@@ -21,6 +21,9 @@
  *                                   'insult' | 'help' { name | who, text }.  Kindness and insult are remembered by that person.
  *   Talk.remember(who, key)      a person remembers something the king said (GameUI.scene calls it for `remember`).
  *   Talk.heard(n)                -> up to n (default 3) sentences of "what people are saying" today, for the morning word.
+ *   Talk.threads(ctx)            -> [{ key, title, who, id, town, visit, of }]: who has something new to say today (a small story told
+ *                                   over three to five visits; Talk.tree returns the visit when one is due).  For a marker over a head.
+ *   Talk.ambient(person, ctx)    -> a very short line to float over a head when nobody is speaking to them (a cry, a count, a prayer), or null.
  *   Talk.stats()                 -> counts of everything written, by person and category (tools/talk-check.js).
  *
  * HOW A LINE IS CHOSEN
@@ -220,7 +223,7 @@ const Talk = (function () {
   function treeName(P) { if (TREES[P.name]) return P.name; if (P.town) for (const [f, n] of TREEFOR) if (f(P.cit)) return n; return null; }
   function tree(person, ctx) {
     try {
-      const P = who(person); if (!P) return null; const tn = treeName(P); if (!tn) return null; ctx = ctx || {}; if (ctx.asleep) return null;
+      const P = who(person); if (!P) return null; ctx = ctx || {}; if (ctx.asleep) return null; const tv = visitTree(P, ctx); if (tv) return tv; const tn = treeName(P); if (!tn) return null;
       const T = TREES[tn], Q = tagsFor(P, ctx), s = S(), nodes = {};
       if (P.name === 'Ambrose Thistlewood' && Q.T.has('grief')) return null;
       for (const k of T.order) { const n = T.nodes[k], sy = n.says.find(c => holds(c.need, Q)); if (!sy) continue; const text = fill(sy.text, P); if (!text) continue;
@@ -232,13 +235,14 @@ const Talk = (function () {
   }
 
   /* ------------------------------------------------ between two people ------------------------------------------------ */
-  const fits = (P, spec) => spec === 'any' || spec === P.name || (P.town ? spec === 'j:' + P.group || (spec === 'kid' && P.cit.age === 'child') || (spec === 'old' && P.cit.age === 'elder') || (spec === 'fem' && P.cit.fem && P.cit.age !== 'child') || (spec === 'man' && !P.cit.fem && P.cit.age !== 'child') || (spec === 'adult' && P.cit.age !== 'child')
+  const fits = (P, spec) => spec === 'any' || spec === P.name || (P.town ? spec === 'j:' + P.group || spec === 'job:' + P.cit.job || (spec === 'kid' && P.cit.age === 'child') || (spec === 'old' && P.cit.age === 'elder') || (spec === 'fem' && P.cit.fem && P.cit.age !== 'child') || (spec === 'man' && !P.cit.fem && P.cit.age !== 'child') || (spec === 'adult' && P.cit.age !== 'child')
     : P.kinds.indexOf(spec) >= 0 || (spec === 'page' && /page/.test(P.job)) || (spec === 'cook' && /cook|scullion/.test(P.job)) || (spec === 'maid' && /maid|laundress/.test(P.job)) || (spec === 'groom' && /groom|stable/.test(P.job)) || (spec === 'gardener' && /garden/.test(P.job)));
   const NOTICE = { hi: ['Hush. It\'s himself. Your Grace!', 'Oh! Your Grace. We were only saying good things.', 'Mind your tongue, here\'s the king. God keep you, sire.'], mid: ['Hsst. The king.', 'Your Grace. We were just talking of the weather.', '...Your Grace.'], lo: ['Say no more. He\'s behind you.', '...We\'ll finish this another time.', 'Your Grace. We\'ve work to get back to.'] };
   function between(a, b, ctx) {
     try {
       const A = who(a), B = who(b); if (!A || !B || A.key === B.key) return null; ctx = ctx || {}; const tk = mem(), Q = tagsFor(A, ctx), where = A.town ? 'town' : 'castle';
       if (!A.town && (Q.T.has('grief') && (A.name === 'Ambrose Thistlewood' || B.name === 'Ambrose Thistlewood'))) return null;
+      if (A.town && B.town && A.cit.home === B.cit.home) { Q.T.add('kin'); if (A.cit.age === 'adult' && B.cit.age === 'adult' && !A.cit.fem !== !B.cit.fem) Q.T.add('wed'); }
       const hood = !!(ctx.hooded || Q.T.has('hooded')), seen = !hood && (ctx.kingPresent !== undefined ? !!ctx.kingPresent : !A.town); if (seen) Q.T.add('kp');
       const cand = []; let tot = 0;
       for (const x of EX) { if (x.where !== where || tk.ex.indexOf(x.id) >= 0 || !holds(x.need, Q)) continue; if (hood && A.town && !x.cats.hooded && x.cats.kpOnly) continue;
@@ -275,6 +279,66 @@ const Talk = (function () {
     } catch (e) { return []; }
   }
 
+
+  /* ------------------------------------------------ threads: small stories told over several visits ------------------------------------------------ */
+  // Talk.thread(key, who, title, block).  who: a household name, a citizen's name, or 'job:cobbler' (the first citizen of that trade).
+  //   "@ 5"  or "@ 5 ; tags"      a visit, open from that day (and while the tags hold)
+  //   "? tags : what they say // second paragraph"      the first variant whose tags hold is used (f:tm_key = the king said that earlier)
+  //   "> (tone) option => their reply  +key {commons:1} !flag"      +key is remembered (flag tm_key); !flag sets a game flag; fx given once
+  // Each answered visit sets tv_<key>_<n>; the last also sets th_<key>, which tap lines may read (f:th_key).
+  const THREADS = [];
+  function thread(key, whoSpec, title, block) {
+    const th = { key, who: whoSpec, title, visits: [], bad: [] }; let cur = null;
+    for (let ln of String(block).split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '#') continue;
+      if (ln[0] === '@') { const m = /^@\s*(\d+)\s*(?:;\s*(.*))?$/.exec(ln); if (!m) { th.bad.push(ln); continue; } const c = compile(m[2] || '', ''); ALL.pop(); cur = { day: +m[1], need: c.need, says: [], opts: [] }; th.visits.push(cur); continue; }
+      if (!cur) { th.bad.push(ln); continue; }
+      if (ln[0] === '?') { const q = /^\?\s*(.*?)\s*:\s+(.*)$/.exec(ln); if (!q) { th.bad.push(ln); continue; } const c = compile(q[1], q[2]); ALL.pop(); cur.says.push(c); continue; }
+      if (ln[0] === '>') { const m = /^>\s*(?:\((\w+)\)\s*)?(.*?)\s*=>\s*(.*?)\s*((?:(?:\+\w+|!\w+|\{[^}]*\})\s*)*)$/.exec(ln); if (!m) { th.bad.push(ln); continue; }
+        const o = { t: m[2], tone: m[1] || null, reply: m[3], mem: [], flags: [], fx: null };
+        (m[4] || '').replace(/\+(\w+)|!(\w+)|\{([^}]*)\}/g, (q, a, b, c) => { if (a) o.mem.push(a); else if (b) o.flags.push(b); else { o.fx = {}; c.replace(/(\w+)\s*:\s*(-?[\d.]+)/g, (q2, k, v) => { o.fx[k] = +v; }); } });
+        cur.opts.push(o); continue; }
+      th.bad.push(ln); }
+    THREADS.push(th); return th;
+  }
+  const BYE = ['Good day to you.', 'God keep you.', 'I shall look in again.', 'Good day.'];
+  const thMatch = (th, P) => { if (th.who.indexOf('job:') === 0) { if (!P.town || P.cit.job !== th.who.slice(4)) return false; const tf = X.Townfolk; if (tf && tf.list) { const f = tf.list.find(c => c.job === P.cit.job); return !f || f === P.cit || f.id === P.cit.id; } return true; } return th.who === P.name; };
+  const thAt = th => { const fl = S().flags || {}; let v = 0; while (v < th.visits.length && fl['tv_' + th.key + '_' + v]) v++; return v; };
+  function visitDue(th, Q) { const v = thAt(th); if (v >= th.visits.length) return -1; const vis = th.visits[v]; return Q.wd.day >= vis.day && holds(vis.need, Q) ? v : -1; }
+  function visitTree(P, ctx) {
+    for (const th of THREADS) { if (!thMatch(th, P)) continue; const Q = tagsFor(P, ctx), v = visitDue(th, Q); if (v < 0) continue;
+      if (P.name === 'Ambrose Thistlewood' && Q.T.has('grief')) return null;
+      const vis = th.visits[v], sy = vis.says.find(c => holds(c.need, Q)); if (!sy) continue; const text = fill(sy.text, P); if (!text) continue; const last = v === th.visits.length - 1, nodes = {};
+      nodes.start = { speaker: P.name, say: text.split(/\s*\/\/\s*/), options: vis.opts.map((o, i) => { const r = { t: o.t, to: 'r' + i }; if (o.tone) r.tone = o.tone; if (o.fx) r.fx = o.fx; r.flags = ['tv_' + th.key + '_' + v].concat(o.mem.map(m => 'tm_' + m), o.flags, last ? ['th_' + th.key] : []); return r; }) };
+      vis.opts.forEach((o, i) => { nodes['r' + i] = { speaker: P.name, say: (fill(o.reply, P) || o.reply).split(/\s*\/\/\s*/), options: [{ t: BYE[(v + i) % BYE.length], end: true }] }; });
+      return { who: P.name, start: 'start', nodes, thread: th.key, title: th.title, visit: v + 1, of: th.visits.length }; }
+    return null;
+  }
+  // who has something new to say today: [{ key, title, who, name, id, town, visit, of }]
+  function threads(ctx) {
+    const out = [];
+    try { const tf = X.Townfolk;
+      for (const th of THREADS) { let person = th.who, cit = null;
+        if (th.who.indexOf('job:') === 0) { cit = tf && tf.list ? tf.list.find(c => c.job === th.who.slice(4)) : null; if (!cit) continue; person = cit; }
+        else if (!OWN[th.who] && !roster(th.who)) { cit = tf && tf.list ? tf.list.find(c => c.name === th.who) : null; if (!cit) continue; person = cit; }
+        const P = who(person); if (!P) continue; const Q = tagsFor(P, ctx || {}), v = visitDue(th, Q); if (v < 0) continue; if (P.name === 'Ambrose Thistlewood' && Q.T.has('grief')) continue;
+        out.push({ key: th.key, title: th.title, who: P.name, name: P.name, id: cit ? cit.id : null, town: !!cit, visit: v + 1, of: th.visits.length }); }
+    } catch (e) { if (W.console) console.error('Talk.threads', e); }
+    return out;
+  }
+
+  /* ------------------------------------------------ ambient: one short line over a head ------------------------------------------------ */
+  // Talk.mutter(spec, block): spec is 'town', a kind of castle person (guard servant monk knight court family house), or a name.
+  const MUT = {}; let mutN = 0; const ML = {};
+  function mutter(spec, block) { const a = MUT[spec] = MUT[spec] || []; parse(block, (t, x) => { const c = compile(t, x); ALL.pop(); c.mid = mutN++; a.push(c); }); }
+  function ambient(person, ctx) {
+    try { const P = who(person); if (!P) return null; ctx = ctx || {}; if (ctx.asleep) return null; const Q = tagsFor(P, ctx); if (P.name === 'Ambrose Thistlewood' && Q.T.has('grief')) return null;
+      const lists = P.town ? [MUT.town] : [MUT[P.name]].concat(P.kinds.map(k => MUT[k])), cand = []; let tot = 0; const grief = Q.T.has('grief');
+      for (let li = 0; li < lists.length; li++) for (const L of lists[li] || []) { if (!holds(L.need, Q) || ML[P.key] === L.mid) continue; let w = L.w + (li === 0 && !P.town ? 2 : 0); if (grief && !L.cats.grief && !L.cats.day) w *= 0.4; w *= w; cand.push(L, w); tot += w; }
+      while (cand.length) { let r = rnd() * tot, i = 0; for (; i < cand.length - 2; i += 2) { r -= cand[i + 1]; if (r <= 0) break; } const L = cand[i], t = L.tok ? fill(L.text, P) : L.text; if (t) { ML[P.key] = L.mid; return t; } tot -= cand[i + 1]; cand.splice(i, 2); }
+      return null;
+    } catch (e) { if (W.console) console.error('Talk.ambient', e); return null; }
+  }
+
   /* ------------------------------------------------ for tools ------------------------------------------------ */
   function stats() {
     const per = {}, cat = { flag: 0, day: 0, grief: 0, battle: 0, hooded: 0, asleep: 0, pester: 0, pass: 0, act: 0, king: 0 }; let own = 0, pools = 0;
@@ -282,14 +346,14 @@ const Talk = (function () {
     for (const n in OWN) { per[n] = OWN[n].length; own += OWN[n].length; OWN[n].forEach(tally); }
     const pk = {}; for (const k in POOLS) { pk[k] = POOLS[k].length; pools += POOLS[k].length; POOLS[k].forEach(tally); } TOWN.forEach(tally);
     let nodes = 0, opts = 0; for (const t in TREES) for (const k in TREES[t].nodes) { nodes++; opts += TREES[t].nodes[k].opts.length; }
-    return { per, pools: pk, own, pooled: pools, town: TOWN.length, townBlank: TOWN.filter(L => L.tok).length, cat, exCastle: EX.filter(x => x.where === 'castle').length, exTown: EX.filter(x => x.where === 'town').length, exLines: EX.reduce((a, x) => a + x.lines.length + x.seen.length, 0), trees: Object.keys(TREES).length, nodes, opts, heard: HEARD.length, total: ALL.length };
+    return { per, pools: pk, own, pooled: pools, town: TOWN.length, townBlank: TOWN.filter(L => L.tok).length, cat, exCastle: EX.filter(x => x.where === 'castle').length, exTown: EX.filter(x => x.where === 'town').length, exLines: EX.reduce((a, x) => a + x.lines.length + x.seen.length, 0), trees: Object.keys(TREES).length, nodes, opts, heard: HEARD.length, total: ALL.length, threads: THREADS.length, visits: THREADS.reduce((a, t) => a + t.visits.length, 0), threadsTown: THREADS.filter(t => !OWN[t.who] && !roster(t.who)).length, ambient: mutN, ambientBy: Object.keys(MUT).reduce((o, k) => { o[k] = MUT[k].length; return o; }, {}) };
   }
   // a story's person may be found by trade and house in the town
   const treeFor = (test, name) => TREEFOR.push([test, name]);
   // existing stock lines of the household join each person's own (GameData.WHO, written before this layer)
   let stock = false; const adopt = () => { if (stock) return; const d = X.GameData; if (!d || !d.WHO) return; stock = true; for (const n in d.WHO) for (const t of d.WHO[n] || []) { if ((OWN[n] || []).some(o => o.text.slice(0, 24) === t.slice(0, 24))) continue; const L = compile('', t); L.own = n; L.stock = 1; (OWN[n] = OWN[n] || []).push(L); } };
   const api = { line: (p, c) => { adopt(); return line(p, c); }, tree, between, verbs, react, remember, heard, stats, who,
-    say, pool, town, talk, grow, rumour, treeFor, _: { OWN, POOLS, TOWN, EX, TREES, ALL, HEARD, tagsFor, holds, world, GROUP, TEMPERS, regard } };
+    say, pool, town, talk, grow, rumour, treeFor, thread, threads, mutter, ambient, _: { THREADS, MUT, OWN, POOLS, TOWN, EX, TREES, ALL, HEARD, tagsFor, holds, world, GROUP, TEMPERS, regard } };
   return api;
 })();
 if (typeof window !== 'undefined') window.Talk = Talk;

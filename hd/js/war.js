@@ -91,12 +91,12 @@ const War = {};
       won: ['The siege is broken', 'The companies withdraw in good order and send a herald to ask for their dead. The engines burn through the night, and Underwall watches from its roofs. The red and gold still flies over the east gate.'],
       held: ['The wall stands', 'Night ends it. The gate is splintered and standing, and so is the Host. The companies make their camp outside the meadow and wait for morning.'],
       lost: ['The gate is down', 'The Host holds the inner ward. The companies hold the east wall and half of Underwall. Harrow Keep has not fallen, and the king is still in it.'] },
-    3: { day: 21, title: 'Fenwick', place: 'The common before Fenwick', foe: 'Varrow\'s line', def: false, limit: 780, stance: 'advance', sc: 2.55,
+    3: { day: 21, title: 'Fenwick', place: 'The common before Fenwick', foe: 'Varrow\'s line', def: false, limit: 840, stance: 'advance', sc: 2.55,
       own: { a0: 3.2, gap: 6.2, slotW: 7.4, files: 7, regs: [[SW(42), 2, 0], [SP(42), 2, 1], [SW(42), 2, 2], [SP(42), 1, 0], [SW(42), 1, 1], [SP(42), 1, 2], [BW(33), 0, 0], [BW(33), 0, 1], [BW(33), 0, 2]] },
       foes: [['vspear', 40, 8.6, -7.4, 8, { name: 'Vale Levy of the North Bank', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 0, 8, { name: 'Vale Levy of Mere', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 7.4, 8, { name: 'Vale Levy of Three Fords', stance: 'hold', trig: 6.5 }], ['vbow', 28, 12.2, 3.6, 14, { name: 'Vale Bowmen', stance: 'hold' }],
         ['dsword', 54, 16.4, -6.6, 9, { name: 'The Second Column', stance: 'hold', trig: 5.5 }], ['dspear', 54, 16.4, 0.6, 9, { name: 'The Fourth Column', stance: 'hold', trig: 5.5 }], ['dsword', 54, 16.4, 7.4, 9, { name: 'The Seventh Column', stance: 'hold', trig: 5.5 }],
         ['dxbow', 30, 19.6, -3.6, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['dxbow', 30, 19.6, 5, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['guard', 20, 22.6, 0.2, 8, { name: 'The Marshal\'s Guard', stance: 'hold', trig: 6, lord: 'varrow' }],
-        ['dsword', 50, 24.6, 1, 10, { name: 'The Town Column', at: 300, say: ['A fresh column from the town', 'Ser Isolde: "He kept a reserve in the streets. Of course he did."'] }], ['dspear', 46, 24.6, -3, 10, { name: 'The Bridge Column', at: 430, say: ['Drossen spears from the bridge', 'Ser Wat: "More of them. Close up, and keep going forward."'] }]],
+        ['dsword', 50, 24.6, 1, 10, { name: 'The Town Column', at: 340, say: ['A fresh column from the town', 'Ser Isolde: "He kept a reserve in the streets. Of course he did."'] }], ['dspear', 46, 24.6, -3, 10, { name: 'The Bridge Column', at: 500, say: ['Drossen spears from the bridge', 'Ser Wat: "More of them. Close up, and keep going forward."'] }]],
       open: ['Day 21. The common before Fenwick.', 'Marshal Varrow holds the town with Drossen\'s regulars. He has put the Vale March levies in front of his stakes, where they will be killed first. Three years ago they were Harrowmark\'s neighbours.', 'Cross the common and take the gaps in the palisade. Varrow is behind it, and can be reached.'],
       quip: ['Ser Isolde', 'Their flag is on the Tally House. I should like to be the one who takes it down.'],
       won: ['Fenwick is free', 'The bells of Fenwick ring for the first time in three weeks. Drossen\'s flag comes down from the Tally House and the red and gold goes up. The townsfolk come out into the street to see their king.'],
@@ -464,7 +464,7 @@ const War = {};
   };
   let GAPC = [], kb = 5; const KDEF = { 1: 1, 2: 0.9, 3: 0.7, 4: 0.6 }[N];   // the press is thicker on the big fields; the king's harness is the same
   // pace: [rank and file against each other, the king's weapons] per battle. The bigger the field, the slower men fall, so that a battle of a thousand lasts minutes and not seconds.
-  const PACE = { 1: [0.17, 1, 2.1], 2: [0.15, 1.1, 1.6], 3: [0.125, 1.4, 2.3], 4: [0.12, 1.65, 1.5] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
+  const PACE = { 1: [0.17, 1, 2.1], 2: [0.15, 1.1, 1.6], 3: [0.085, 1.4, 2.3], 4: [0.12, 1.65, 1.5] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
   War.dmgMul = function (o, f, spec) {
     const K = api.K(); let m = 1;
     // men shoved into each other in the press (combat.js calls it a slam, and counts it as the king's): away from the king it is only a bruise

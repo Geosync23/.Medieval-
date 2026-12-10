@@ -103,12 +103,16 @@ const TownLife = (() => {
     mid: [['What do you make of the king?', 'I make of him what I make of the weather. I own a hat.'], ['He hears cases himself, they say.', 'Then he hears a deal of lying. It may do him good.']],
     lo: [['A soldier on the throne, and the price of bread where it is.', 'Lower your voice.', 'In here? This is the one place I need not.'], ['They say he means well.', 'So did the last frost.']] };
   const SONG = ['♪ The miller he ground both early and late...', '♪ ...and one part in sixteen he took for the weight...', '♪ Oh the boar had a wife and the wife had a say...', '♪ ...and the boar he regretted it day upon day!'];
+  let kseat = null;      // where the king is sitting, when he is
+  function kingSit() { const used = new Set(pat.map(p => p.seat)), free = seats().filter(s => !used.has(s)); if (!free.length) return false; free.sort((p, q) => Math.hypot(p.x - 108.7, p.y - 10.2) - Math.hypot(q.x - 108.7, q.y - 10.2)); const s = free[0], K = api().K(); K.path = null; K.hold = null; K.x = s.x; K.y = s.y; K.z = s.sit; K.p.sit = true; K.p.fx = s.fx; K.p.fy = s.fy; K.p.moving = false; kseat = s; return true; }
+  function kingStand() { if (!kseat) return; const K = api().K(), n = api().nearest(kseat.x, kseat.y, INN.Z, 1.6); kseat = null; K.p.sit = false; if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } }
+  addEventListener('pointerdown', e => { if (kseat && e.target && e.target.tagName === 'CANVAS') kingStand(); }, true);
   let pat = [], srv = null, innClock = 0, hush = 0, chatT = 4, queue = [], songT = 0, songI = 0, firstSync = true, lastK = null;
   const seats = () => Castle.areas.boar.seats || [];
   function sprite(c, x, y, z) { const L = c.look, m = api().mkStaff({ role: L.role || 'villager', name: c.name, at: [x, y, z], top: c.top, fem: c.fem, hat: L.hat, apron: !!L.apron }, c.idx + 11); m.ctl = true; m.cit = c; m.inn = true; m.speed = c.speed || 1.2; m.doing = '';
     Object.assign(m.p, { child: c.age === 'child', skin: c.skin, hair: c.hair, bot: c.bot, hat: c.hat, hatc: c.hatc, phase: c.idx * 0.37 }); api().staff().push(m); return m; }
   const sit = p => { const s = p.seat, m = p.m; m.path = null; m.x = s.x; m.y = s.y; m.z = s.sit; m.p.sit = true; m.p.fx = s.fx; m.p.fy = s.fy; p.st = 'sit'; };
-  const walk = (m, x, y) => { const n = api().nearest(x, y, INN.Z, 1.6); if (!n) return false; const pth = api().findPath(m.x, m.y, n[0], n[1]); if (pth && pth.length) { m.p.sit = false; m.z = INN.Z; m.path = pth; return true; } return false; };
+  const walk = (m, x, y, Z) => { Z = Z === undefined ? INN.Z : Z; const n = api().nearest(x, y, Z, 1.6); if (!n) return false; const pth = api().findPath(m.x, m.y, n[0], n[1]); if (pth && pth.length) { m.p.sit = false; m.z = Z; m.path = pth; return true; } return false; };
   const STAFF = { innkeeper: 1, alewife: 1, barmaid: 1, potboy: 1 };
   function innSync() {
     const st = api().staff(), h = TF.hour(), open = h >= 10 && h < 22.7;
@@ -118,7 +122,7 @@ const TownLife = (() => {
     for (const c of want) { if (have.has(c)) continue;
       if (STAFF[c.job] && !srv) { if (!INN.ok) { INN.ok = true; const n = api().nearest(INN.bar[0], INN.bar[1], INN.Z, 0.6), d = api().nearest(INN.door[0], INN.door[1], INN.Z, 1); if (!n || !d || !api().findPath(n[0], n[1], d[0], d[1])) INN.bar = [106.05, 12.6]; }      // behind the counter if he can get out from there
         srv = { c, m: sprite(c, INN.bar[0], INN.bar[1], INN.Z), st: 'bar', t: 1 }; srv.m.p.fx = 1; srv.m.p.fy = 0.2; continue; }
-      const used = new Set(pat.map(p => p.seat)), free = seats().filter(s => !used.has(s)); if (!free.length) break; const seat = free[Math.floor(h2(c.idx, 7) * free.length)];
+      const used = new Set(pat.map(p => p.seat)); if (kseat) used.add(kseat); const free = seats().filter(s => !used.has(s)); if (!free.length) break; const seat = free[Math.floor(h2(c.idx, 7) * free.length)];
       const p = { c, seat, m: sprite(c, firstSync ? seat.x : INN.door[0], firstSync ? seat.y : INN.door[1], INN.Z), st: 'walk', mug: firstSync && h2(c.idx, 9) < 0.7 ? 30 + h2(c.idx, 4) * 80 : 0, sip: 3 + h2(c.idx, 2) * 6 };
       if (firstSync || !walk(p.m, seat.x, seat.y)) sit(p); else if (window.Snd) snd('door', INN.door[0], INN.door[1], 2); pat.push(p); }
     for (const p of pat) if (want.indexOf(p.c) < 0 && p.st !== 'leave') { p.st = 'leave'; if (!walk(p.m, INN.door[0], INN.door[1])) p.gone = true; }
@@ -155,9 +159,10 @@ const TownLife = (() => {
     if (queue.length) { if (chatT <= 0 && hush <= 0) { const q = queue.shift(); if (api().staff().indexOf(q.m) >= 0 && TF.bubble) TF.bubble(q.m, q.text, 2.9); chatT = 2.7; } }
     else if (chatT <= 0 && hush <= 0) { chatT = 4 + Math.random() * 5; const s = pat.filter(p => p.st === 'sit'); if (s.length >= 2) { const a = s[Math.floor(Math.random() * s.length)], b = s.filter(q => q !== a).sort((p, q) => Math.hypot(p.m.x - a.m.x, p.m.y - a.m.y) - Math.hypot(q.m.x - a.m.x, q.m.y - a.m.y))[0]; say(between(a, b), a.m, b.m); } }
     if (late && hush <= 0) { songT -= dt; if (songT <= 0) { songT = 3.4; const s = pat.filter(p => p.st === 'sit'), singer = s.find(p => p.c.job === 'minstrel') || s[songI % Math.max(1, s.length)]; if (singer && TF.bubble && !queue.length) { TF.bubble(singer.m, SONG[songI++ % SONG.length], 3.2); chatT = 3.4; } } }
-    void K;
+    if (kseat && !K.p.sit) kseat = null;
   }
   function innDraw(t) {
+    if (kseat) { const s = kseat; box(s.x + s.fx * 0.5 - 0.04, s.y + s.fy * 0.5 - 0.04, INN.Z + 0.74, 0.09, 0.09, 0.11, 0xc8b088); dot(s.x + s.fx * 0.5, s.y + s.fy * 0.5, INN.Z + 0.87, 0xf4ecd8, 2); }
     for (const p of pat) { if (p.st !== 'sit' || p.mug <= 0) continue; const m = p.m, s = p.seat, up = p.sip < 0 && !(p.up > 0); if (up) box(m.x + s.fx * 0.16 - 0.04, m.y + s.fy * 0.16 - 0.04, m.z + 0.5, 0.09, 0.09, 0.11, 0xb8a078); else box(s.x + s.fx * 0.5 - 0.04, s.y + s.fy * 0.5 - 0.04, INN.Z + 0.74, 0.09, 0.09, 0.11, 0xb8a078); }
     if (srv) { const m = srv.m; if (srv.st === 'draw') { line([INN.tap[0], INN.tap[1], INN.Z + 1.0], [INN.tap[0] + 0.12, INN.tap[1], INN.Z + 0.8], 0xd8a040, 2, true); if (Math.random() < 0.4) puff(INN.tap[0] + 0.12, INN.tap[1], INN.Z + 0.8, 1, 0xf4ecd8, { sp: 0.2, up: 0.2, life: 0.3 }); }
       if (srv.st === 'go' || srv.st === 'draw') { box(m.x + m.p.fx * 0.22 - 0.05, m.y + m.p.fy * 0.22 - 0.05, m.z + 0.95, 0.1, 0.1, 0.12, 0xb8a078); dot(m.x + m.p.fx * 0.22, m.y + m.p.fy * 0.22, m.z + 1.1, 0xf4ecd8, 2); } }
@@ -165,9 +170,8 @@ const TownLife = (() => {
   }
   function defineInn() {
     const I = INN, Z = I.Z, use = Site.use, m = Castle.areas.market; if (!m || Castle.areas.boar) return;
-    Castle.add('boar', { name: "Underwall · the Boar's Regret", short: "The Boar's Regret", blurb: 'The alehouse on the Market Square: a good fire, benches worn to a shine, and the opinion of the town, nightly.', bounds: [I.X0 - 5, I.Y0 - 5, I.X1 + 5, I.Y1 + 6, Z + 3.4], spawn: [I.door[0], I.door[1], Z], z0: Z, village: true, interior: true, noFringe: true, inn: true,
+    Castle.add('boar', { name: "Underwall · the Boar's Regret", short: "The Boar's Regret", blurb: 'The alehouse on the Market Square: a good fire, benches worn to a shine, and the opinion of the town, nightly.', bounds: [I.X0 - 5, I.Y0 - 5, I.X1 + 5, I.Y1 + 6, Z + 3.4], spawn: [I.door[0], I.door[1], Z], z0: Z, village: true, interior: true, noFringe: true, inn: true, room: true,
       build(a) {
-        Kit.floor(I.X0 - 5, I.Y0 - 5, I.X1 + 5, I.Y1 + 6, () => 0x1c1820, Z - 0.03, { noWalk: true, noShadow: true });
         Kit.floor(I.X0, I.Y0, I.X1, I.Y1, Kit.planks(0x7a5a3c), Z); Kit.floor(I.door[0] - 0.7, I.Y1, I.door[0] + 0.7, I.Y1 + 1.5, Kit.flags(), Z);
         Kit.wallX(I.X0, I.Y0, I.Y1, Z, 2.9, null, {}); Kit.wallY(I.Y0, I.X0, I.X1, Z, 2.9, null, {}); Kit.stub(I.X0, I.Y0, I.X1, I.Y1, Z, { gapsY: [[I.door[0] - 0.6, I.door[0] + 0.6]] });
         use('fireplace', 108.7, I.Y0, Z, { w: 1.9 }); use('stagHead', 106.2, I.Y0, Z, { h: 1.8 }); use('cask', 104.35, 9.1, Z); use('barCounter', 105.15, 10.5, Z, { len: 2.7, face: 'x', stools: false });
@@ -183,7 +187,8 @@ const TownLife = (() => {
       TownShops.on((pl, it) => { try { if (typeof Talk !== 'undefined' && Talk && Talk.react) Talk.react(it.flag && it.flag.indexOf('gift_') === 0 ? 'gift' : 'purchase', { who: pl.name, text: it.t }); } catch (e) { } });
       TownShops.on((pl, it) => { if (pl.id !== 'tavern' || !api().cur() || api().cur().id !== 'boar') return;
         if (it.once === 'round') { for (const q of pat) { q.mug = 90 + Math.random() * 60; q.sip = -0.1 - Math.random() * 0.5; } const s = pat.filter(q => q.st === 'sit'); if (s.length && TF.bubble) { TF.bubble(s[0].m, hooded() ? 'A health to the stranger!' : 'The king! The king!', 3); if (s[1]) setTimeout(() => TF.bubble(s[1].m, 'And his purse, long may it open!', 3), 900); } hush = 0; }
-        if (it.listen) { hush = 0; chatT = 0.3; queue = []; } }); }
+        if (it.listen) { hush = 0; chatT = 0.3; queue = []; }
+        if (it.once !== 'round') kingSit(); }); }
   }
 
   /* ---------------- 3. the king passes ---------------- */
@@ -246,6 +251,40 @@ const TownLife = (() => {
   try { if (typeof Realm !== 'undefined' && Realm && Realm.on) Realm.on('change', () => { lookT = 0; }); } catch (e) { }
   const workState = id => { const w = look.works && look.works[id], st = !w ? 'none' : typeof w === 'string' ? w : w.state || 'none'; return st === 'halted' ? 'building' : st; };
   const housed = () => !!look.housed || workState('row') === 'done';
+
+  /* Finished works are built into the district the next time it is baked (they then cast shadows, take the
+   * light and stand in the way like any other building). Until that bake the flat overlay of built() stands in:
+   * castle.js keeps its bake cache to itself, so a work finished while the king is standing in the district
+   * only becomes solid when he next comes back to it. */
+  function bakeWork(a, id, W) {
+    const x = W.at[0], y = W.at[1], w = W.w, d = W.d, k = W.kind, F = Site.feat, flat = T.flat, wood = c => ({ side: T.wood, P: { c } }), stone = (seed, tint, top) => ({ side: T.facade, P: { mat: 'stone', seed, tint }, top: flat(top || 0x9a958a) });
+    const zl = zOf(a, x + w / 2, y + d / 2);
+    if (k === 'house') { B.house({ x, y, w, d, floors: 0, h0: 1.75, seed: 40 + (x | 0), plaster: 0xe9dcc0, shutter: 0x4a6688, roof: id === 'watch' ? T.ROOF_SLATE : T.ROOF_RED, axis: 'x', base: id === 'watch' ? 'stone' : 'timber', fx: [F.win(0.5)], fy: [F.door(0.3), F.win(0.74)] }); B.block(x, y, w, d);
+      if (id === 'watch') { B.lamp(x + w + 0.5, y + d + 0.4); } if (id === 'infirmary') B.box(x + w * 0.62, y + d, 1.15, 0.5, 0.04, 0.4, { side: (s, t) => (Math.abs(s - 0.5) < 0.12 || Math.abs(t - 0.5) < 0.14 ? 0xb01818 : 0xf0ece0), noShadow: true }); }
+    else if (k === 'barn') { B.box(x, y, 0, w, d, 1.9, wood(0x8a6a44)); B.gable(x, y, 1.9, w, d, 0.8, 'y', { P: { pal: T.ROOF_BROWN, seed: 5 } }); B.box(x + w * 0.3, y + d, 0, 0.55, 0.03, 1.0, { side: flat(0x3a2a1c), noShadow: true }); B.box(x + w / 2 - 0.04, y + d, 1.78, 0.08, 0.55, 0.08, wood(0x5a4026)); B.box(x + w / 2 - 0.12, y + d + 0.4, 1.3, 0.24, 0.2, 0.3, { side: flat(0xc9b48a), top: flat(0xd8c8a0) }); B.block(x, y, w, d); }
+    else if (k === 'roof') { const hh = W.h || 1.9; for (const q of [[x, y], [x + w - 0.18, y], [x, y + d - 0.18], [x + w - 0.18, y + d - 0.18]]) B.box(q[0], q[1], 0, 0.18, 0.18, hh, wood(0x7a5a36)); B.gable(x - 0.12, y - 0.12, hh, w + 0.24, d + 0.24, 0.75, 'x', { P: { pal: T.ROOF_SLATE, seed: 9 } });
+      B.box(x + 0.5, y + 0.5, 0, w - 1.0, 0.5, 0.5, { side: T.wood, P: { c: 0x8a6444 }, top: T.woodTop });      // the reeve's table under it
+      B.box(x + w / 2 - 0.08, y + d + 0.55, 0, 0.16, 0.16, 1.55, wood(0x6a4a34)); B.box(x + w / 2 - 0.32, y + d + 0.71, 0.9, 0.64, 0.04, 0.5, { side: (s, t) => (t > 0.15 && t < 0.85 && Math.floor(t * 9) % 2 && s > 0.12 && s < 0.88 ? 0x4a4038 : 0xe8dcb8), noShadow: true }); B.box(x + w / 2 - 0.05, y + d + 0.75, 0.84, 0.1, 0.02, 0.12, { side: flat(0xb01818), noShadow: true });
+      B.block(x, y, w, d); B.block(x + w / 2 - 0.3, y + d + 0.5, 0.6, 0.3); }
+    else if (k === 'conduit') { B.box(x, y, 0, w, d, 0.5, stone(3, 0xb0aca4, 0xb8b4aa)); B.box(x + 0.12, y + 0.12, 0.47, w - 0.24, d - 0.24, 0.05, { side: flat(0x3f7fae), top: (s, t) => (h2(Math.floor(s * 40), Math.floor(t * 40)) < 0.12 ? 0x9fd0e8 : 0x4a8ab8), noShadow: true }); B.box(x + w / 2 - 0.16, y + d / 2 - 0.16, 0.5, 0.32, 0.32, 1.0, stone(5, 0xa8a49c, 0xb0aca4)); B.box(x + w / 2 - 0.22, y + d / 2 - 0.22, 1.5, 0.44, 0.44, 0.1, stone(6, 0x98948c, 0xb8b4aa)); B.box(x + w / 2 + 0.16, y + d / 2 - 0.03, 1.1, 0.16, 0.06, 0.06, { side: flat(0x8a6a2a) }); B.box(x + w / 2 - 0.03, y + d / 2 + 0.16, 1.1, 0.06, 0.16, 0.06, { side: flat(0x8a6a2a) }); B.block(x, y, w, d); }
+    else if (k === 'beacon') { B.box(x + 0.1, y + 0.1, 0, w - 0.2, d - 0.2, 2.6, stone(8, 0xa29e94)); B.box(x, y, 2.6, w, d, 0.14, stone(9, 0x7a766e, 0x8a867c)); B.box(x + 0.26, y + 0.26, 2.74, w - 0.52, d - 0.52, 0.3, { side: (s, t) => (Math.floor(s * 8) % 2 ? 0x30303a : 0x4a3a30), top: flat(0x2a2420) }); B.box(x + w, y + d * 0.4, 0, 0.1, 0.1, 2.5, wood(0x6a4a2a)); for (let i = 1; i < 9; i++) B.box(x + w, y + d * 0.4 - 0.12, i * 0.28, 0.06, 0.34, 0.04, wood(0x7a5a34)); E.addLight(x + w / 2, y + d / 2, zl + 3.2, 7.5, [1, 0.62, 0.26], 1.3); B.block(x, y, w + 0.15, d); }
+    else if (k === 'deck') { B.box(x, y, 0, w, d, 0.12, { side: flat(0x6a4a34), top: (s, t) => T.planks(t, s, 0x9a7650), noShadow: true }); for (let i = 0; i < 4; i++) { B.box(x + 0.1 + i * (w - 0.34) / 3, y + d - 0.14, 0, 0.14, 0.14, 0.62, wood(0x6a4a2a)); B.box(x + 0.1 + i * (w - 0.34) / 3, y, 0, 0.14, 0.14, 0.62, wood(0x6a4a2a)); } B.box(x + 0.1, y + d - 0.1, 0.5, w - 0.2, 0.06, 0.07, wood(0x8a6a44)); B.box(x + 0.1, y + 0.04, 0.5, w - 0.2, 0.06, 0.07, wood(0x8a6a44)); B.box(x + w + 0.15, y + 0.2, 0, 0.45, 0.45, 0.4, { side: T.wood, P: { c: 0xa8824a }, top: T.woodTop }); B.block(x, y - 0.05, w, 0.2); B.block(x, y + d - 0.15, w, 0.2); B.block(x + w + 0.15, y + 0.2, 0.45, 0.45); }
+    else if (k === 'wheel') { B.box(x, y, 0, w, d, 1.3, wood(0x7a5a36)); B.gable(x, y, 1.3, w, d, 0.6, 'y', { P: { pal: T.ROOF_BROWN, seed: 12 } }); B.box(x + w, y + d / 2 - 0.06, 0.64, 0.14, 0.12, 0.12, { side: flat(0x3a3028) }); B.block(x, y, w + 0.2, d); }
+    else if (k === 'wall') { B.box(x, y, 0, 0.4, d, 1.5, stone(11, 0xc6c2b8, 0xd0ccc2)); B.box(x - 0.06, y - 0.06, 1.5, 0.52, d + 0.12, 0.12, stone(12, 0xb0aca4, 0xc0bcb2)); for (let i = 0; i < 3; i++) B.box(x + 0.4, y + 0.3 + i * (d - 0.9) / 2, 0, 0.3, 0.3, 0.9 - i * 0.02, stone(14 + i, 0xb8b4aa, 0xc6c2b8)); B.block(x, y, 0.75, d); }
+    else if (k === 'forge') { B.box(x, y, 0, w, d, 0.7, stone(13, 0x8a857c, 0x4a4440)); B.box(x + 0.25, y + 0.25, 0.7, w - 0.5, d - 0.5, 0.05, { side: T.emis ? T.emis(0xff8a30) : flat(0xff8a30), top: T.emis ? T.emis(0xffb040) : flat(0xffb040), noShadow: true }); B.box(x, y, 0.7, w, 0.16, 1.5, stone(15, 0x7a756c)); B.box(x + w + 0.2, y, 0, 0.12, 1.2, 1.1, wood(0x6a4a2a)); for (let i = 0; i < 5; i++) B.box(x + w + 0.32, y + 0.13 + i * 0.22, 0.2, 0.03, 0.06, 0.85, { side: flat(0xc8ccd4), noShadow: true }); E.addLight(x + w / 2, y + d / 2 + 0.3, zl + 1.1, 3.6, [1, 0.55, 0.22], 1.0); B.block(x, y, w, d); B.block(x + w + 0.2, y, 0.2, 1.2); }
+    else if (k === 'row') { for (let i = 0; i < 6; i++) { const hx = x + (i % 3) * 2.6, hy = y + ((i / 3) | 0) * 2.6; B.box(hx, hy, 0, 1.6, 1.1, 0.95, { side: T.facade, P: { mat: 'timber', seed: 60 + i, plaster: [0xd8ccb0, 0xe2d6b8, 0xcfc4a4][i % 3] }, noTop: true }); B.gable(hx, hy, 0.95, 1.6, 1.1, 0.55, 'x', { P: { pal: T.ROOF_BROWN, seed: 20 + i }, ov: 0.14 }); B.box(hx + 0.55, hy + 1.1, 0, 0.42, 0.03, 0.72, { side: flat(0x3a2a1c), noShadow: true }); B.block(hx, hy, 1.6, 1.1); } }
+    else return false;
+    return true;
+  }
+  Village.extra = function (a) { a._bk = {}; for (const id in WORKS) { const W = WORKS[id]; if (W.district !== a.id || workState(id) !== 'done') continue; try { if (bakeWork(a, id, W)) a._bk[id] = 1; } catch (e) { if (window.console) console.warn('work not baked', id, e); } } };
+  // what still moves on a baked work
+  function alive(W, x, y, z, t) { const w = W.w, d = W.d;
+    if (W.kind === 'conduit') { if (Math.random() < 0.6) puff(x + w / 2 + 0.3, y + d / 2, z + 1.1, 1, 0xcfeef6, { sp: 0.15, up: 0.05, g: 3, life: 0.4 }); if (Math.random() < 0.6) puff(x + w / 2, y + d / 2 + 0.3, z + 1.1, 1, 0xcfeef6, { sp: 0.15, up: 0.05, g: 3, life: 0.4 }); }
+    else if (W.kind === 'beacon') { if (NK < 1 || look.fever || look.curfew) { box(x + 0.32, y + 0.32, z + 3.02, 0.36, 0.36, 0.22 + Math.random() * 0.2, 0xff9a30, true); if (Math.random() < 0.5) puff(x + 0.5, y + 0.5, z + 3.3, 1, 0xffd070, { sp: 0.3, up: 1.2, g: 0.2, life: 0.6, raw: true }); } }
+    else if (W.kind === 'wheel') { const cx = x + w + 0.16, cy = y + d / 2; for (let i = 0; i < 8; i++) { const an = t * 1.4 + i * Math.PI / 4; line([cx, cy, z + 0.7], [cx, cy + Math.cos(an) * 0.6, z + 0.7 + Math.sin(an) * 0.6], 0x5a4026, 2); dot(cx, cy + Math.cos(an) * 0.6, z + 0.7 + Math.sin(an) * 0.6, 0x7a5a36, 3); } if (Math.random() < 0.4) puff(cx, cy + 0.5, z + 0.15, 1, 0xdfeef4, { sp: 0.4, up: 0.5, life: 0.4 }); }
+    else if (W.kind === 'forge') { if (Math.random() < 0.25) puff(x + w / 2, y + d / 2, z + 0.8, 1, 0xffb040, { up: 1.3, g: 0.4, life: 0.5, sp: 0.4, raw: true }); }
+    else if (W.kind === 'house' && NK < 1) box(x + w, y + d * 0.42, z + 0.85, 0.03, 0.3, 0.3, 0xffc860, true);
+  }
   // sprites the dressing adds: beggars, guards, refugees, the dole queue
   function extra(a, role, name, x, y, o) { const z = zOf(a, x, y), n = api().nearest(x, y, z, 2); if (!n) return; const m = api().mkStaff(Object.assign({ role, name, at: [n[0], n[1], n[2]] }, o || {}), 400 + extras.length); m.ctl = true; m.dress = true; if (o && o.sit) m.p.sit = true; if (o && o.face) { m.p.fx = o.face[0]; m.p.fy = o.face[1]; } api().staff().push(m); extras.push(m); }
   const pkey = a => a.id + '|' + JSON.stringify([look.beggars, look.guards, look.refugees, look.sick, look.queue, look.levy, (look.posted || []).length]);
@@ -281,6 +320,17 @@ const TownLife = (() => {
     else if (W.kind === 'wall') { box(x, y, z, 0.3, d, 0.2, 0xb0aca4); }
     else if (W.kind === 'forge') { box(x, y, z, w, d, 0.7, 0x8a857c); box(x + 0.3, y + 0.3, z + 0.7, w - 0.6, d - 0.6, 0.06, Math.floor(t * 7) & 1 ? 0xff9a30 : 0xffc050, true); box(x + w + 0.2, y, z, 0.12, 1.2, 1.1, 0x6a4a2a); for (let i = 0; i < 5; i++) line([x + w + 0.34, y + 0.15 + i * 0.22, z + 0.2], [x + w + 0.34, y + 0.15 + i * 0.22, z + 1.05], 0xc8ccd4, 1); }
   }
+  // look.repair: 0 sound .. 1 breached. Shored-up fronts and boarded windows; rubble and props at the East Gate and under the castle wall.
+  function rubble(x, y, z, n, sd) { for (let i = 0; i < n; i++) { const s = 0.16 + h2(sd, i) * 0.26; box(x + h2(i, sd) * 1.5, y + h2(i + 9, sd) * 1.1, z, s, s, s * 0.7, [0x9a968c, 0x8a867c, 0xa8a49a, 0x7a766e][i % 4]); } }
+  function drawRepair(a) {
+    const rp = look.repair || 0; if (rp < 0.12) return; let i = 0;
+    for (const k in VB) { const b = VB[k]; if (b.area !== a.id || b.kind === 'out' || !b.door) continue; i++; if (h2(i, 31) > rp * 0.55) continue;
+      onFront(a, b, (P, z, wx, wy) => { const alongX = Math.abs(b.door[3] || 0) > Math.abs(b.door[2] || 0), ox = alongX ? 0 : -(b.door[2] || 0), oy = alongX ? -(b.door[3] || 0) : 0;
+        for (let s = 0; s <= 1; s += 0.02) { const u = 1.05, out = (1 - s) * 0.95; dot(wx + (alongX ? u : 0) + ox * out, wy + (alongX ? 0 : u) + oy * out, z + s * 1.7, 0x7a5a34, 2); }      // a shore against the front
+        for (let zz = 0.75; zz <= 1.3; zz += 0.025) for (let u = -1.15; u <= -0.75; u += 0.02) P(u, zz, Math.floor(zz * 9) % 2 ? 0x8a6a44 : 0x6a4e30); }); }      // a window boarded up
+    if (a.id === 'highst' && workState('gate') !== 'done') { const z = zOf(a, 202.6, 26); rubble(201.2, 24.2, z, 4 + Math.round(rp * 9), 3); if (rp > 0.4) { scaffold(202.0, 26.2, z, 1.0, 1.6, 2.7); rubble(200.8, 27.6, z, 5, 8); } }
+    if (a.id === 'market') { const z = zOf(a, 90.4, 21); rubble(89.4, 19.6, z, 3 + Math.round(rp * 8), 5); if (rp > 0.4) { scaffold(89.3, 32.4, z, 1.0, 2.0, 2.7); rubble(89.6, 35.0, z, 4, 6); } }
+  }
   function drawDress(a, t) {
     if (!a._tg) return;
     // goods on the stalls, and the covers on those that did not open
@@ -292,25 +342,29 @@ const TownLife = (() => {
     if (a.id === 'quay' && look.refugees > 0.5) for (let k = 0; k < 3; k++) tent(146 + k * 3, 78.4, zOf(a, 147, 79), k);
     if (look.fever && a.spawn && Math.random() < 0.5) puff(a.spawn[0] + 2.5, a.spawn[1] + 2.5, zOf(a, a.spawn[0] + 2.5, a.spawn[1] + 2.5) + 0.2, 1, Math.random() < 0.5 ? 0xff9a30 : 0x8a8478, { sp: 0.4, up: 1.1, g: -0.1, life: 1.4, s: 2 });      // straw burned in the street against the fever
     if (look.banners === 'mourning' && a.id === 'market') box(110.55, 28.55, zOf(a, 111, 29) + 0.9, 0.9, 0.9, 0.5, 0x18161c);      // black cloth on the market cross
-    if (a.id === 'green') for (let k = 0; k < Math.round(look.refugees * 6); k++) { const x = 184.6 + (k % 3) * 2.6, y = 77.6 + ((k / 3) | 0) * 2.6, z = zOf(a, 185, 78); if (housed()) { box(x, y, z, 1.6, 1.1, 0.95, 0xc8bca0); roof(x, y, z + 0.95, 1.6, 1.1, 0xb89a50); } else tent(x, y, z, k); }
+    if (a.id === 'green') for (let k = 0; k < Math.round(look.refugees * 6); k++) { const x = 184.6 + (k % 3) * 2.6, y = 77.6 + ((k / 3) | 0) * 2.6, z = zOf(a, 185, 78); if (housed()) { if (!(a._bk && a._bk.row)) { box(x, y, z, 1.6, 1.1, 0.95, 0xc8bca0); roof(x, y, z + 0.95, 1.6, 1.1, 0xb89a50); } } else tent(x, y, z, k); }
     if (a.id === 'mill' && dole()) { const z = zOf(a, 97, 58); box(96.7, 57.7, z, 1.4, 0.6, 0.72, 0x7a5a3a); for (let k = 0; k < 4; k++) box(96.8 + k * 0.32, 57.85, z + 0.72, 0.24, 0.2, 0.1, 0xd9a860); box(98.2, 57.6, z, 0.5, 0.5, 0.5, 0x8a6a44); }
-    for (const id in WORKS) { const W = WORKS[id]; if (W.district !== a.id || W.kind === 'row') continue; const st = workState(id); if (st === 'none') continue; const z = zOf(a, W.at[0] + W.w / 2, W.at[1] + W.d / 2); if (st === 'building') { scaffold(W.at[0], W.at[1], z, W.w, W.d, W.h || (W.kind === 'beacon' ? 2.8 : W.kind === 'deck' || W.kind === 'conduit' ? 0.95 : 1.9)); if (Math.floor(t * 1.6) % 3 === 0 && once('wk' + id, Math.floor(t * 1.6))) { puff(W.at[0] + W.w * 0.6, W.at[1] + W.d, z + 1.0, 3, 0xd8c8a0, { sp: 0.6, up: 0.4, life: 0.35 }); snd('thump', W.at[0], W.at[1], 1.2); } } else if (st === 'done') built(W, W.at[0], W.at[1], z, t); }
+    for (const id in WORKS) { const W = WORKS[id]; if (W.district !== a.id || W.kind === 'row') continue; const st = workState(id); if (st === 'none') continue; const z = zOf(a, W.at[0] + W.w / 2, W.at[1] + W.d / 2); if (st === 'building') { scaffold(W.at[0], W.at[1], z, W.w, W.d, W.h || (W.kind === 'beacon' ? 2.8 : W.kind === 'deck' || W.kind === 'conduit' ? 0.95 : 1.9)); if (Math.floor(t * 1.6) % 3 === 0 && once('wk' + id, Math.floor(t * 1.6))) { puff(W.at[0] + W.w * 0.6, W.at[1] + W.d, z + 1.0, 3, 0xd8c8a0, { sp: 0.6, up: 0.4, life: 0.35 }); snd('thump', W.at[0], W.at[1], 1.2); } } else if (st === 'done') { if (a._bk && a._bk[id]) alive(W, W.at[0], W.at[1], z, t); else built(W, W.at[0], W.at[1], z, t); } }
+    drawRepair(a, t);
   }
 
   /* ---------------- wiring ---------------- */
   function update(dt) {
     const a = api() && api().cur(); if (!a || !a.village) return; stepParts(dt);
     lookT -= dt; if (lookT <= 0) { lookT = 2; readRealm(); }
-    if (a.inn) innUpdate(dt); else { passing(dt, a); setOut(); const key = pkey(a); if (key !== extrasFor || extras.some(m => api().staff().indexOf(m) < 0)) people(a); }
+    if (a.inn) innUpdate(dt); else if (!a.room) { passing(dt, a); setOut(); const key = pkey(a); if (key !== extrasFor || extras.some(m => api().staff().indexOf(m) < 0)) people(a); }
   }
   function draw() {
     const a = api() && api().cur(); if (!a || !a.village) return; const t = api().time(); NK = E.light.night ? 0.5 : 1;
-    if (a.inn) innDraw(t); else { drawWork(a, t); drawDress(a, t); drawDog(); }
+    if (a.inn) innDraw(t); else if (!a.room) { drawWork(a, t); drawDress(a, t); drawDog(); }
     for (const p of parts) dot(p.x, p.y, p.z, p.c, p.s, p.raw);
   }
   Castle.on('update', update); Castle.on('draw', draw);
-  Castle.on('enter', a => { parts.length = 0; tag = []; dog.on = false; extrasFor = null; extras = []; if (a.inn) { pat = []; srv = null; firstSync = true; innClock = 0; lastK = null; queue = []; hush = 0; } });
+  Castle.on('enter', a => { parts.length = 0; tag = []; dog.on = false; extrasFor = null; extras = []; kseat = null; if (a.inn) { pat = []; srv = null; firstSync = true; innClock = 0; lastK = null; queue = []; hush = 0; } });
   const vd = Village.define; Village.define = function () { vd.apply(this, arguments); defineInn(); };
 
-  return { ACTS, WORKS, INN, working: () => Object.keys(working).filter(k => working[k]), inn: () => ({ patrons: pat.length, seated: pat.filter(p => p.st === 'sit').length, mugs: pat.filter(p => p.mug > 0).length, server: srv ? srv.st : null, seats: seats().length }), dog, look: () => look, extras: () => extras.length, tagging: () => tag.length, notice };
+  // inside a room of the town there is no forest behind the walls: the plain dark of the castle's interiors
+  { const bd = Castle.backdrop; if (bd) Castle.backdrop = function (ctx, camX, camY, zoom, tod, a) { if (a && a.room) return; return bd.apply(this, arguments); }; }
+
+  return { kit: { sprite, walk, sit, box, dot, line, puff, face, zOf, snd, hooded, once, who, h2 }, kingSeat: () => kseat, bakeWork, ACTS, WORKS, INN, working: () => Object.keys(working).filter(k => working[k]), inn: () => ({ patrons: pat.length, seated: pat.filter(p => p.st === 'sit').length, mugs: pat.filter(p => p.mug > 0).length, server: srv ? srv.st : null, seats: seats().length }), dog, look: () => look, extras: () => extras.length, tagging: () => tag.length, notice };
 })();
