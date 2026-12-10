@@ -28,7 +28,7 @@ const GameStaff = (function () {
   };
   const api = () => Castle.api; let last = -1;
   function apply(area) {
-    const b = block(Game.hour()), full = (FULL[area.id] || [1, 1, 1, 1, 1, 1, 1])[b], st = api().staff(); let n = 0;
+    const b = block(Game.hour()), full = GameStaff.boost[area.id] !== undefined ? GameStaff.boost[area.id] : (FULL[area.id] || [1, 1, 1, 1, 1, 1, 1])[b], st = api().staff(); let n = 0;
     for (const m of st) {
       if (m.dyn) continue;
       const v = VIP[m.canon]; let on;
@@ -47,5 +47,5 @@ const GameStaff = (function () {
   const TOWN = new Proxy({}, { get: (o, k) => Castle.areas[k] && !Site.KEYS[k] && ['court', 'bailey', 'garden'].indexOf(k) < 0 ? 1 : undefined });      // the town runs its own people (townfolk.js)
   Castle.on('enter', a => { last = block(Game.hour()); if (!TOWN[a.id]) apply(a); });
   Castle.on('update', () => { const b = block(Game.hour()); if (b !== last && api().cur()) { last = b; if (!TOWN[api().cur().id]) apply(api().cur()); } });
-  return { block: () => BLOCKS[block(Game.hour())], VIP };
+  return { block: () => BLOCKS[block(Game.hour())], VIP, boost: {}, refresh: () => { if (api().cur() && !TOWN[api().cur().id]) apply(api().cur()); } };
 })();

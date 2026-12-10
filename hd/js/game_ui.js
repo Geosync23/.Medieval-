@@ -91,6 +91,7 @@ const GameUI = (function () {
     if (s.open.length && h < 15) return s.open.length + ' matter' + (s.open.length > 1 ? 's' : '') + ' to settle in person · bailey gate';
     if (h >= 17.5 && h < 21 && t.meals < 3) return 'The great dinner · great hall';
     if (h >= 21) return 'To bed · royal apartments, top of the north range';
+    const ev = ext.now && ext.now(); if (ev) return ev;
     if (s.needs.clean < 35) return 'A bath would be widely welcomed · bath house, garden terrace';
     return 'The day is yours';
   }
@@ -220,7 +221,7 @@ const GameUI = (function () {
     if (s.day === 7 && s.flags.march_fenwick) extra = 'You wake in a tent. The Host lies before Fenwick, and it is not yet light.';
     else if (s.day > (D.WRITTEN || 7)) extra = '<i>The written story currently ends with day ' + (D.WRITTEN || 7) + '. Court will go on drawing from what remains, and everything else still works.</i>';
     card({ kicker: 'Day ' + s.day + ' of 30 · ' + Game.weekday(), title: 'Six o\'clock',
-      body: [extra || 'Alys opens the shutters. "Six o\'clock, Your Grace, and a fair one. Lord Finch has ' + (n ? n + ' on the roll' : 'nothing on the roll, and is looking for something') + '."', s.needs.clean < 40 ? '"And the bath house says the water is hot whenever you are, Your Grace. They were very particular I should mention it."' : ''] });
+      body: [extra || 'Alys opens the shutters. "Six o\'clock, Your Grace, and a fair one. Lord Finch has ' + (n ? n + ' on the roll' : 'nothing on the roll, and is looking for something') + '."', ext.morning ? ext.morning() : '', s.needs.clean < 40 ? '"And the bath house says the water is hot whenever you are, Your Grace. They were very particular I should mention it."' : ''] });
   }
   function mapTable() {
     S().seen.gMap = 1; const s = S(), n = s.nb, line = (k, name, who) => '<b>' + name + '</b> (' + who + '): ' + stance(n[k]);
@@ -339,5 +340,5 @@ const GameUI = (function () {
     $('tnew').style.display = isNew ? 'none' : ''; $('tnew').onclick = () => { if ($('tnew').dataset.sure) begin(true); else { $('tnew').dataset.sure = 1; $('tnew').textContent = 'Erase the saved reign? Tap again'; } };
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
-  return { start, card, toast, close, ext, esc, hud, isOpen: () => cardOpen };
+  return { start, card, toast, close, ext, esc, hud, tip, snd, isOpen: () => cardOpen, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id] };
 })();
