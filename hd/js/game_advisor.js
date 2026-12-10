@@ -329,16 +329,17 @@ const Advisor = (function () {
    * The morning word
    * ===================================================================================== */
   function dawn() { const a = AD(), s = S(); a.due = s.day; a.obj = null; if (s.day === 28 || (s.day % 7 === 6 && s.day < 28)) teach('battleeve'); stage(); company(); Game.save(); }
-  const atDoor = () => gone() ? ['Alys', '"The queen is in the solar, Your Grace, with the ledger and the day. She said to say there is no hurry."'] : AD().with ? ['Alys', '"Master Thistlewood is outside the door with the day, Your Grace. He has been there since five. He says he has not."'] : ['Alys', '"Master Thistlewood left the day on your table, Your Grace, and says the bell will fetch him."'];
+  const atDoor = () => S().day === 2 && has('sickroom') && !UI.sceneSeen('sickroom') ? ['Alys', '"Your Grace. The Queen is in the nursery, and says will you come. It is the Princess Wren. Master Reed is with her."'] : (D.AFTER_AMBROSE || {}).morning && D.AFTER_AMBROSE.morning[S().day] && gone() ? [D.AFTER_AMBROSE.morning[S().day][0], '"' + D.AFTER_AMBROSE.morning[S().day][1] + '"'] : gone() ? ['Alys', '"The queen is in the solar, Your Grace, with the ledger and the day. She said to say there is no hurry."'] : AD().with ? ['Alys', '"Master Thistlewood is outside the door with the day, Your Grace. He has been there since five. He says he has not."'] : ['Alys', '"Master Thistlewood left the day on your table, Your Grace, and says the bell will fetch him."'];
   function giveWord() {
     const s = S(), a = AD(), o = objective(), g = gone(); if (UI.isOpen()) return;
-    if (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area && D.SCENES && D.SCENES[o.goal.scene]) { a.word = s.day; return UI.scene(o.goal.scene, () => { stage(); company(); const n = now(); if (n.to) guide(n.to, { lead: true, quiet: true }); teach('walk'); }); }
+    if (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot && has(gscene(o))) { a.word = s.day; return UI.scene(gscene(o), () => { stage(); company(); const n = now(); if (n.to) guide(n.to, { lead: true, quiet: true }); teach('walk'); }); }
     a.word = s.day; const body = [], n = UI.buildDocket().length;
     const rep = window.Realm && Realm.report ? Realm.report() : null; for (const p of [].concat(rep || [])) if (p) body.push(esc(p));
     if (!rep) { const y = a.y || {}, dA = y.ap === undefined ? 0 : Game.approval - y.ap, dT = y.tr === undefined ? 0 : Math.round(s.treasury - y.tr); body.push('<b>Overnight.</b> ' + (dA ? 'The town\'s good opinion is ' + (dA > 0 ? 'up' : 'down') + ' ' + Math.abs(dA) + ', to ' + Game.approval + '. ' : 'The town thinks of you as it did yesterday: ' + Game.approval + ' in the hundred. ') + (dT ? 'The treasury is ' + (dT > 0 ? 'up ' : 'down ') + Math.abs(dT) + ' crowns, at ' + Math.round(s.treasury) + '. ' : 'The treasury holds ' + Math.round(s.treasury) + ' crowns. ') + 'The granary has ' + s.granary + ' week' + (s.granary === 1 ? '' : 's') + (s.granary <= 4 ? ', which is not enough and I have said so to the granary.' : '.')); }
     a.y = { ap: Game.approval, tr: s.treasury };
     const heard = window.Talk && Talk.heard ? Talk.heard() : null; for (const p of [].concat(heard || [])) if (p) body.push('<b>Heard.</b> ' + esc(p));
     let today = '<b>Today.</b> ' + (s.flags.battle_due ? 'There were horns before light. The Host stands to arms today, and the gate is where you are wanted once court has risen. ' : '') + (n ? 'Lord Finch has ' + n + ' on the roll for court. ' : 'The roll is empty, and Finch is looking for something to put on it. ') + (s.open.length ? 'You promised to see to ' + s.open.map(UI.missionName).join(' and ') + ' yourself. ' : '');
+    const mw = dig('morning.' + s.day); if (mw && !g) body.unshift('"' + esc(mw[0]) + '"');
     body.push(today); for (const m of UI.all('morning')) for (const p of [].concat(m)) if (p) body.push(p);
     const lowN = Object.keys(s.needs).filter(k => s.needs[k] < 40).map(k => Game.LABEL[k].toLowerCase()); if (lowN.length) body.push('<i>And you are short of ' + lowN.join(' and ') + '. I mention it as a friend and enforce it as a chamberlain.</i>');
     if (s.day > 2) body.push('<b>For the rest:</b> the day is yours to spend. I will have suggestions; they are only that.');
@@ -466,7 +467,7 @@ const Advisor = (function () {
   });
   Castle.on('draw', time => { drawGuide(time);
     const sw = $('scwait'); let shown = false; if (!UI.isOpen()) for (const q of UI.scenesDue()) { if (!q.person) continue; const m = api().staff().find(p => !p.off && (p.canon === q.person || p.p.name === q.person)); if (m) { const p = api().toScreen(m.x, m.y, m.z + (m.p.child ? 1.6 : 2.1)); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; break; } }
-    if (!shown && !UI.isOpen() && !gone()) { const ad = AD(), o = objective(), m = him(); if (m && ((ad.due === S().day && ad.word !== S().day && Game.hour() < 11) || (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area))) { const p = api().toScreen(m.x, m.y, m.z + 2.1); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; } }
+    if (!shown && !UI.isOpen() && !gone()) { const ad = AD(), o = objective(), m = him(); if (m && ((ad.due === S().day && ad.word !== S().day && Game.hour() < 11) || (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot))) { const p = api().toScreen(m.x, m.y, m.z + 2.1); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; } }
     sw.style.display = shown ? 'block' : 'none'; });
   UI.hook('enter', area => { const a = AD(), s = S(); a.vis[area.id] = s.day; stage(); company(); if (GD) { gdT = 0.3; GD.wp = null; GD.pts = []; }
     const k = area.id[0] === 'T' && Castle.areas.T0 && !UI.isTown(area.id) && area.id.length === 2 ? 'T0' : area.id; const tour = dig('intro.' + (INTRO[k] || '-')) || [], nT = Math.max(1, tour.length), seenP = a.told['p:' + k] | 0;
@@ -475,7 +476,16 @@ const Advisor = (function () {
   UI.hook('met', name => { AD().met[name] = S().day; });
   UI.hook('whatnow', now);
   // scenes that belong to a soft objective and a person: that person waits with a marker
-  UI.hook('scenes', () => { const o = objective(), g = o && o.goal; return g && g.scene && (g.person || g.area) && D.SCENES && D.SCENES[g.scene] && !S().seen['sc:' + g.scene] ? [{ id: g.scene, person: g.person, area: g.area }] : null; });
+  UI.hook('scenes', () => { const o = objective(), g = o && o.goal, id = gscene(o); return id && (g.person || g.area) && has(id) && !UI.sceneSeen(id) && !(D.SCENE_AT || []).some(q => q.id === id) ? [{ id, person: g.person, area: g.area }] : null; });
+  // what a scene leaves behind in the day
+  UI.hook('react', (kind, d) => { if (kind !== 'scene' || !d) return; const s = S();
+    if (d.id === 'breakfast1') { Game.apply({ hunger: 45, spirits: 6 }); s.today.meals++; Game.pass(35); AD().used.table = s.day; }
+    if (d.id === 'sickroom' || d.id === 'wren_sickroom') Game.pass(20);
+    if (d.id === 'feverbreaks' && has('feverbreaks')) Game.apply({ spirits: 10 });
+    stage(); Game.save(); if (STAGED[d.id] && !UI.isOpen()) setTimeout(() => { if (!UI.isOpen() && S().day <= 3) { const n = now(); if (n && n.to && !GD && AD().with && !gone()) guide(n.to, { lead: true, quiet: true }); } }, 600); });
+  // a ride the adventure page may not have: the gate can have it told, so the day cannot dead-end
+  UI.hook('rideTold', id => { if (id !== 'wrens-fever') return null; const W = (D.MISSION_WHY || {})[id] || {}; return () => { Game.missionDone(id, 'success', { reward: { approval: 3, renown: 3, xp: 30 } }); Game.save();
+    UI.card({ kicker: 'The high moor · the Broken Watch', title: 'Feverwort for the princess', body: ['Three hours out, at a pace Dunstan will have words about. Old Hob the shepherd is at the watchtower with his ewes, and knows the leaf: the white one, like a saw. Not the yellow. The yellow is for cows.', 'You fill the linen bag from the rings of stones while Hob lights a fire and shouts. There are wolves at the edge of the light before you are done; they think better of it.', esc(W.ends || 'Home by lantern, at a canter, with the bag carried inside a shield arm, because it bruises.')], advice: [lead('mission')], options: [{ t: 'Up to the nursery' }] }); }; });
   Game.on('day', () => { AD().obj = null; });
   // coming back to the page: from a ride, from a battle, or just continuing
   function resume(back) {
@@ -521,6 +531,18 @@ const Advisor = (function () {
   SC('wren_remedy', { who: 'Master Lorcan Reed', where: 'the nursery', nodes: {
     start: { speaker: 'Master Lorcan Reed', say: ['Root and all. Good. Give me a quarter of an hour and a kettle.', 'There. She will sleep now, and wake cooler. You may breathe, Your Grace. I prescribe it.'], options: [{ t: 'Sit by her a while.', tone: 'kind', fx: { spirits: 8 }, to: 'amb', remember: 'You sat by Wren until she slept.' }, { t: 'Thank you, Master Reed. Ask me for anything.', tone: 'fair', fx: { spirits: 5 }, to: 'amb' }] },
     amb: { speaker: AMB, aside: true, say: ['I told her you would be back before the candle was down, sire. I am very glad not to have been made a liar.', 'The court can wait an hour more. It has been told why, and for once nobody has complained.'] } } });
+
+  { const ib = dig('intro.bedchamber'), fam = dig('intro.family'); if (ib) { const say = ib.concat(fam ? [fam[0]] : []);
+      D.SCENES.amb_intro = { who: AMB, where: 'at the chamber door', nodes: { start: { speaker: AMB, say, options: [
+        { t: 'Lead on, Ambrose. I would be lost by the second stair.', tone: 'kind', to: 'a' }, { t: 'Twenty years, and you still tell me where to stand.', tone: 'wry', to: 'b' }, { t: 'And if I would rather wander?', tone: 'shrewd', to: 'c' }] },
+        a: { speaker: AMB, say: ['"Everybody is, at first. I drew a plan. Then I found that the plan was wrong, and that the castle was not. Breakfast is laid in the solar, through the tower door. I shall go ahead. Tap me and you have the ledger; send me off and I go; ring the bell and I come."'] },
+        b: { speaker: AMB, say: ['"Somebody must. You stand very well, once told." He tucks the ledger under his arm. "Breakfast is laid in the solar, through the tower door. Tap me and you have the ledger; send me off and I go; ring the bell and I come."'] },
+        c: { speaker: AMB, say: ['"Then wander. It is your house, and nobody ever learned one from a list. I shall mention what is due, once, and then admire the tapestries with you. But breakfast first: the solar, through the tower door. The Queen is not to be kept waiting by either of us."'] } } }; } }
+  // scenes staged where they happen wait there as places or with their person (GameUI makes spots of GameData.SCENE_AT at start)
+  { D.SCENE_AT = D.SCENE_AT || []; const sol = window.GameBeds && window.GameBeds.solar;
+    for (const id in STAGED) { const q = STAGED[id]; if (!has(id) || D.SCENE_AT.some(x => x.id === id)) continue;
+      if (q.solar) { const c = sol && sol.chairs && sol.chairs[0]; if (c) D.SCENE_AT.push({ id, day: q.day, to: q.to, area: sol.area, x: c.ax, y: c.ay, z: c.z, label: q.label }); }
+      else D.SCENE_AT.push({ id, day: q.day, to: q.to, person: q.person, area: q.area }); } }
 
   const A_ = { ready: true, AMB, add, open, summon, bell, say, note, teach, now, lead, guide, stopGuide, guideOn: () => !!GD, guideStep: () => GD && GD.wp ? Object.assign({ area: api().cur().id, target: GD.t.label || GD.t.a }, GD.wp) : null, route, resolve,
     setWith, setKnights, withKing: () => !gone() && AD().with, knights: () => knightList().length, where: whereText, gone, isHim: m => !!(m && m.rost && m.rost.name === AMB), tapped, hud, dawn, atDoor, giveWord, resume, objective, sections: () => SEC, LINES, TEACH, state: AD, line };

@@ -254,6 +254,7 @@ const GameUI = (function () {
     const s = S(), d = s.day, a0 = Game.approval, notes = Game.endDay(), a1 = Game.approval; react('sleep', { day: d });
     const body = ['The castle goes quiet floor by floor: kitchens, hall, the staff range, the watch calling the hour on the wall.'].concat(notes.map(esc));
     body.push('Approval ' + a1 + (a1 !== a0 ? ' (' + (a1 > a0 ? '+' : '') + (a1 - a0) + ' overnight)' : '') + ' · Treasury ' + Math.round(s.treasury) + ' · Granary ' + s.granary + ' weeks');
+    if (D.TOMORROW && D.TOMORROW[d]) body.push('<i>' + esc(D.TOMORROW[d]) + '</i>');
     card({ kicker: 'Day ' + d + ' is done', title: 'The king sleeps', body, options: [{ t: 'Morning', on: morning }] });
   }
   // the king wakes.  Alys Fenn wakes him (hook 'wake' replaces this card); the Chamberlain's morning word follows at the chamber door.

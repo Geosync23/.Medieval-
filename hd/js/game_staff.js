@@ -111,7 +111,7 @@ const GameStaff = (function () {
     for (let i = 0; i < 12; i++) at('ba.rank' + i, a, i < 8 ? 54 + i * 1.6 : 55 + (i - 8) * 1.6, i < 8 ? 38 : 39.4, 0, 0, -1);
     at('ba.master', a, 56.4, 36.3, 0, 0, 1); at('ba.hob', a, 58.6, 27.4, 0, 0.2, 1); at('ba.watch', a, 57, 30.3, 0, 0, 1);
     at('ba.anvil', a, 47.12, 17.35, 0, 0, -1); at('ba.forge', a, 49.35, 17.45, 0, 0, -1); at('ba.grind', a, 45.6, 18.25, 0, 0, -1); at('ba.well', a, 49, 23.65, 0, 0, -1);
-    at('ba.st0', a, 79.85, 16.8, 0, 0, -1); at('ba.st1', a, 83.4, 16.35, 0, 0, -1); at('ba.st2', a, 81.2, 16.2, 0, 0, -1); at('ba.st3', a, 84.8, 16.2, 0, 0, -1); at('ba.stall1', a, 81.05, 14.6, 0, 0, -1); at('ba.stall3', a, 84.65, 14.6, 0, 0, -1); at('ba.cart', a, 80.6, 23.6, 0, 0.3, -1); at('ba.horses', a, 52.6, 30.8, 0, -1, -0.4);
+    at('ba.st0', a, 80.75, 17.2, 0, 0, -1); at('ba.st1', a, 83.4, 16.35, 0, 0, -1); at('ba.st2', a, 81.2, 16.2, 0, 0, -1); at('ba.st3', a, 84.8, 16.2, 0, 0, -1); at('ba.stall1', a, 81.05, 14.6, 0, 0, -1); at('ba.stall3', a, 84.65, 14.6, 0, 0, -1); at('ba.cart', a, 80.6, 23.6, 0, 0.3, -1); at('ba.horses', a, 52.6, 30.8, 0, -1, -0.4);
     bed('b.garrick', a, 49.9, 18.7, 0, 0.03, -1, 0, true); bed('b.dunstan', a, 76.9, 14.1, 0, 0.03, -1, 0, true); bed('b.kit', a, 76.9, 15, 0, 0.03, -1, 0, true); bed('b.rafe', a, 76.9, 15.9, 0, 0.03, -1, 0, true);
   }
   { // great court
@@ -597,9 +597,18 @@ const GameStaff = (function () {
   /* ---------- orders: a planned supper, walk with me, go home, take the afternoon off ---------- */
   const FAMILY = ['Queen Elinor', 'Prince Tam', 'Princess Wren'];
   let tonightKind = null, tonightDay = -1;
+  // the family at their own table in the morning (day 1's breakfast in the solar): the queen and the two elder children, until half past ten
+  function breakfast(on) {
+    init(); const day = S().day, sol = window.GameBeds && window.GameBeds.solar, seats = sol && (sol.chairs || sol.seats); let ch = false;
+    FAMILY.forEach((n, i) => { const cur = OV[n] && OV[n].bfast;
+      if (!on) { if (cur) { delete OV[n]; ch = true; } return; } if (OV[n] && OV[n].day === day) return;
+      let k = 'fam.' + i; const q = Array.isArray(seats) && seats[i + 1]; if (q && Castle.areas[sol.area]) { const g = Array.isArray(q) ? { x: q[0], y: q[1], z: q[2] } : q; k = 'solb.' + i; if (g.sit !== undefined) seat(k, sol.area, g.x, g.y, g.z || 0, g.sit, g.fx || 0, g.fy === undefined ? -1 : g.fy, g.ax === undefined ? g.x : g.ax, g.ay === undefined ? g.y + 0.45 : g.ay); else at(k, sol.area, g.x, g.y, g.z || 0); }
+      OV[n] = { day, t0: 0, t1: 10.4, k, act: 'at breakfast in the solar', bfast: true }; ch = true; });
+    if (ch && api() && api().cur() && !GameUI.isTown(api().cur().id)) syncAll(false);
+  }
   function tonight(kind) {
     init(); const day = S().day; for (const n of FAMILY) if (OV[n] && OV[n].supper) delete OV[n]; tonightKind = kind; tonightDay = day;
-    if (kind === 'family') { const sol = window.GameBeds && window.GameBeds.solar, seats = sol && (sol.seats || sol);
+    if (kind === 'family') { const sol = window.GameBeds && window.GameBeds.solar, seats = sol && (sol.chairs || sol.seats || sol);
       FAMILY.forEach((n, i) => { let k = 'fam.' + i; const q = Array.isArray(seats) && seats[i]; if (q && Castle.areas[sol.area || q.area]) { const g = Array.isArray(q) ? { x: q[0], y: q[1], z: q[2] } : q; k = 'sol.' + i; if (g.sit !== undefined) seat(k, sol.area || q.area, g.x, g.y, g.z || 0, g.sit, g.fx || 0, g.fy === undefined ? -1 : g.fy, g.ax === undefined ? g.x : g.ax, g.ay === undefined ? g.y + 0.45 : g.ay); else at(k, sol.area || q.area, g.x, g.y, g.z || 0); }
         for (const rk in RC) if (rk.indexOf('sol.') >= 0) delete RC[rk]; OV[n] = { day, t0: 17.5, t1: 19.5, k, act: 'at the family supper', supper: true }; }); }
     if (kind === 'great' && !EV) { /* the whole household already dines in the hall; a great dinner keeps them at table an hour longer */ for (const R of ROS) if (R.din && !OV[R.name]) OV[R.name] = { day, t0: 17.6, t1: 20.6, k: R.din, act: 'at the great dinner', supper: true }; }

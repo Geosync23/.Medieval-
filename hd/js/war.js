@@ -74,10 +74,10 @@ const War = {};
   const BATTLES = {
     1: { day: 7, title: 'The Clans at the Wall', place: 'Harrow Keep, the east wall', foe: 'The clans', def: true, limit: 480, stance: 'hold', sc: 2,
       own: { a0: 3.4, gap: 4.8, slotW: 6.4, files: 6, regs: [[SP(27), 2, 0], [SW(27), 2, 1], [SP(27), 2, 2], [BW(21), 1, 0], [SW(27), 1, 1], [BW(21), 1, 2]] },
-      foes: [['caxe', 22, 9, -6.5, 6, { name: 'Brannoc\'s Axes' }], ['caxe', 22, 10, 0, 6, { name: 'The Greywall Kin' }], ['cspear', 20, 9, 6.5, 6, { name: 'Sons of the Pass' }], ['cbow', 14, 15.5, 8.2, 6, { name: 'Hill Bows', wait: 6 }],
-        ['cspear', 22, 16.2, 4, 6, { name: 'The Sheep Lords', at: 100, say: ['More of them on the hill road', 'Ser Bryn: "The Sheep Lords, late and unwilling. Hold the line where it stands."'] }],
-        ['caxe', 24, 16.2, -3.4, 6, { name: 'The Wolf Hearth', goal: 'gate', at: 200, say: ['A warband makes for the gate', 'Ser Wat: "They are going round us. The gate, sire. Someone must stand in it."'] }],
-        ['caxe', 26, 16.4, 1, 6, { name: 'The Thane\'s Hearth-band', mor: 16, at: 290, say: ['The Thane\'s own band comes down', 'Ser Bryn: "That is the last of them. Break these and the hill goes home."'] }]],
+      foes: [['caxe', 32, 9, -6.5, 8, { name: 'Brannoc\'s Axes' }], ['caxe', 32, 10, 0, 8, { name: 'The Greywall Kin' }], ['cspear', 30, 9, 6.5, 8, { name: 'Sons of the Pass' }], ['cbow', 22, 15.5, 8.2, 8, { name: 'Hill Bows', wait: 6 }], ['cspear', 34, 13.6, -2.5, 9, { name: 'The Men of the High Fold', wait: 26 }],
+        ['cspear', 44, 16.2, 4, 8, { name: 'The Sheep Lords', at: 85, say: ['More of them on the hill road', 'Ser Bryn: "The Sheep Lords, late and unwilling. Hold the line where it stands."'] }],
+        ['caxe', 48, 16.2, -3.4, 8, { name: 'The Wolf Hearth', goal: 'gate', at: 165, say: ['A warband makes for the gate', 'Ser Wat: "They are going round us. The gate, sire. Someone must stand in it."'] }],
+        ['caxe', 52, 16.4, 1, 9, { name: 'The Thane\'s Hearth-band', mor: 16, at: 245, say: ['The Thane\'s own band comes down', 'Ser Bryn: "That is the last of them. Break these and the hill goes home."'] }]],
       open: ['Day 7. Dawn under the east wall.', 'The Skarn clans have come down from the Greywall with Drossen silver in their purses and no love for the errand. They mean to rush the wall before Underwall is awake.', 'Hold the line before the gate. They do not want to be here: break their nerve and they will go home.'],
       quip: ['Ser Bryn', 'They would rather be stealing our sheep. Let us remind them why they do not.'],
       won: ['The clans break', 'They go back up the hill road, and no one is sent after them. Underwall opens its shutters. The horns sound from the gatehouse; on the wall the town is cheering the Host, and the Host is cheering its king.'],
@@ -188,7 +188,7 @@ const War = {};
   /* ---------- the royal standard, its bearer, and Ambrose Thistlewood ----------
    * None of the three is a fighter (they are not in the fighter list), so nothing on the field can hurt them: the
    * bearer falls and Ambrose takes the staff only when the story says so (battle 4, when the Iron Guard comes out). */
-  const AMBL = { 1: ['Ambrose Thistlewood is on the wall', 'He is sending arrows and water down to the line by the basket. The standard flies beside the king'],
+  const AMBL = { 1: ['Ambrose Thistlewood is at the gate', 'He is sending arrows and water out to the line. The standard flies beside the king'],
     2: ['Ambrose has the water barrels', 'Prince Tam keeps the tally beside him. Every bucket on the wall has a hand on it'],
     3: ['The wagons are up', 'Ambrose waits with the train, and blankets for four hundred. Reach the Tally House'],
     4: ['Ambrose is with the baggage, counting', '"Somebody ought to see how it comes out." The royal standard goes forward beside the king'] };

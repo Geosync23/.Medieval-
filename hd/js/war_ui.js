@@ -29,7 +29,7 @@ const WarUI = {};
     if (k === 'mid') { const p = F.P(0, 0); return [p[0], p[1]]; }
     return null;
   }
-  function look(k) { const p = spot(k); if (p) War.scene(p[0], p[1]); else War.scene(null); }
+  function look(k, mid) { const p = spot(k); if (!p) return War.scene(null); let o = 0; if (!mid) { const v = War.api.view(), per = E.sy(1, 1, 0) - E.sy(0, 0, 0); o = 0.2 * (v[3] - v[1]) / per; } War.scene(p[0] + o, p[1] + o); }   // a sheet covers the lower half: rest the place in the upper half
   function intro() {
     const B = War.texts(), T = texts(), n = T.eve.length, cutAt = n > 2 ? Math.ceil(n / 2) : n;
     const pages = n > 2 ? [T.eve.slice(0, cutAt), T.eve.slice(cutAt)] : [T.eve];
@@ -80,7 +80,7 @@ const WarUI = {};
     h += '<p>Felled by the king\'s own hand: <b>' + d.kingKills + '</b>. ' + (d.knightsDown.length ? 'Knights carried from the field: <b>' + d.knightsDown.map(k => War.KN.find(q => q.id === k).full).join(', ') + '</b>. ' : 'All four knights are on their feet. ') + (War.n === 2 ? 'Engines burned: <b>' + d.engines + '</b> of 3. ' : '') + (War.n === 4 ? 'The royal standard: <b>returned, one, in good order</b>. ' : '') + 'The fighting lasted ' + mm + '.</p>';
     if (T.next) h += '<p class="quip"><b>What comes next</b>' + esc(T.next) + '</p>';
     h += '<div class="btns">' + (War.free ? '<button class="go" id="c_again">Fight again</button>' + (War.n < 4 ? '<button id="c_next">Next battle</button>' : '') : '<button class="go" id="c_back">Back to the keep</button>') + '</div>';
-    War.scene(null); look('std'); show(h); wire();
+    look('std', true); show(h); wire();
   }
   function wire() {
     if ($('c_back')) $('c_back').onclick = () => { location.href = 'king.html'; };
