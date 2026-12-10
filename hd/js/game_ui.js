@@ -218,7 +218,7 @@ const GameUI = (function () {
   }
   function morning() {
     const s = S(), n = buildDocket().length; let extra = '';
-    if (s.day === 7 && s.flags.march_fenwick) extra = 'You wake in a tent. The Host lies before Fenwick, and it is not yet light.';
+    if (s.flags.battle_due) extra = 'Horns before light. Today the Host stands to arms: the gate is where you are wanted.';
     else if (s.day > (D.WRITTEN || 7)) extra = '<i>The written story currently ends with day ' + (D.WRITTEN || 7) + '. Court will go on drawing from what remains, and everything else still works.</i>';
     card({ kicker: 'Day ' + s.day + ' of 30 · ' + Game.weekday(), title: 'Six o\'clock',
       body: [extra || 'Alys opens the shutters. "Six o\'clock, Your Grace, and a fair one. Lord Finch has ' + (n ? n + ' on the roll' : 'nothing on the roll, and is looking for something') + '."', ext.morning ? ext.morning() : '', s.needs.clean < 40 ? '"And the bath house says the water is hot whenever you are, Your Grace. They were very particular I should mention it."' : ''] });

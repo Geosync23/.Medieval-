@@ -29,7 +29,7 @@ const Game = (function () {
   let S = fresh(); const subs = {};
   const emit = (e, a) => { for (const f of subs[e] || []) try { f(a); } catch (er) { console.error(er); } };
   const NEED_PER_HOUR = { hunger: -5, rest: -5.2, clean: -2.4, spirits: -1.2 };
-  const ALIAS = { 'bandit-camp': 'wool-road', 'grey-pack': 'wolves', 'shrine-boar': 'reliquary' }, PAGE = { 'wool-road': 'bandit-camp', 'wolves': 'grey-pack', 'reliquary': 'shrine-boar' };   // adventure page id <-> court id
+  const ALIAS = { 'bandit-camp': 'wool-road', 'grey-pack': 'wolves', 'shrine-boar': 'reliquary' }, PAGE = { 'wool-road': 'bandit-camp', 'wolves': 'grey-pack', 'reliquary': 'shrine-boar', 'survey-party': 'quarry-brands', 'foragers': 'granary', 'strange-stone': 'tally-ledger' }, SOFT = { 'quarry-brands': 'survey-party', 'granary': 'foragers', 'tally-ledger': 'strange-stone' };   // SOFT: only when the court sent him   // adventure page id <-> court id
   // the king's skills: one point a level, five ranks each (docs/DESIGN.md, progression)
   const SKILLS = {
     arm: ['Sword arm', 'Your blows land harder: +8% weapon damage a rank.'],
@@ -102,7 +102,7 @@ const Game = (function () {
 
     /* reports from the other phases */
     missionDone(id, outcome, detail) {      // called by the adventure page; ids there may differ from the court's (ALIAS)
-      id = ALIAS[id] || id; S.missions[id] = outcome; const i = S.open.indexOf(id); if (i >= 0) S.open.splice(i, 1);
+      id = ALIAS[id] || (SOFT[id] && S.open.indexOf(SOFT[id]) >= 0 ? SOFT[id] : id); S.missions[id] = outcome; const i = S.open.indexOf(id); if (i >= 0) S.open.splice(i, 1);
       const r = (detail && detail.reward) || (outcome === 'success' ? { approval: 4, renown: 4 } : { approval: -3, renown: -1 });
       G.pass(240); S.needs.clean = Math.min(S.needs.clean, 30); S.needs.rest = clamp(S.needs.rest - 15, 0, 100);
       G.apply({ commons: r.approval || 0, treasury: r.gold || 0, renown: r.renown || 0, spirits: outcome === 'success' ? 8 : -10, xp: r.xp || (outcome === 'success' ? 30 : 10) }); S.flags['m:' + id + ':' + outcome] = true; G.save();

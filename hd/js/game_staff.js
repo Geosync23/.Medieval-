@@ -460,13 +460,15 @@ const GameStaff = (function () {
   if (typeof Sim !== 'undefined' && Sim.drawPerson && !Sim.drawPerson.staff) {
     const dp = Sim.drawPerson, HW = E.HW, HH = E.HH, ZS = E.ZS;
     const lying = p => {
-      const L = p.lie, x = p.x, y = p.y, z = p.z || 0, sx = E.sx(x, y), lt = E.lightAt(x, y, z), hx = L.hx, hy = L.hy;
-      const sh = (c, k) => { const r = Math.min(255, (c >> 16 & 255) * lt[0] * k), g = Math.min(255, (c >> 8 & 255) * lt[1] * k), b = Math.min(255, (c & 255) * lt[2] * k); return (r << 16) | (g << 8) | (b | 0); };
-      const layer = (dz, fn) => { const sy = E.sy(x, y, z + dz), R = 30; for (let iy = Math.floor(sy - R * 0.6); iy <= sy + R * 0.6; iy++) for (let ix = Math.floor(sx - R); ix <= sx + R; ix++) { const u = (ix + 0.5 - sx) / HW, v = (iy + 0.5 - sy) / HH, dx = (v + u) / 2, dy = (v - u) / 2, c = fn(dx * hx + dy * hy, dy * hx - dx * hy); if (c >= 0) E.px(ix, iy, x + dx + y + dy + z + dz + 0.3, c); } };
+      const L = p.lie, x = p.x, y = p.y, z = p.z || 0, sx = E.sx(x, y), lt = E.lightAt(x, y, z), hx = L.hx, hy = L.hy, key = x + ',' + y + ',' + z + ',' + lt[0] + ',' + lt[1] + ',' + lt[2] + ',' + sx;
+      if (L.key === key) { const q = L.px; for (let i = 0; i < q.length; i += 4) E.px(q[i], q[i + 1], q[i + 2], q[i + 3]); return; }   // a sleeper does not move: the pixels are worked out once
+      const q = L.px = []; L.key = key;
+      const l0 = Math.min(1.12, lt[0]), l1 = Math.min(1.05, lt[1]), l2 = Math.min(1, lt[2]), sh = (c, k) => { const r = Math.min(255, (c >> 16 & 255) * l0 * k), g = Math.min(255, (c >> 8 & 255) * l1 * k), b = Math.min(255, (c & 255) * l2 * k); return (r << 16) | (g << 8) | (b | 0); };
+      const layer = (dz, fn) => { const sy = E.sy(x, y, z + dz), R = 30; for (let iy = Math.floor(sy - R * 0.6); iy <= sy + R * 0.6; iy++) for (let ix = Math.floor(sx - R); ix <= sx + R; ix++) { const u = (ix + 0.5 - sx) / HW, v = (iy + 0.5 - sy) / HH, dx = (v + u) / 2, dy = (v - u) / 2, c = fn(dx * hx + dy * hy, dy * hx - dx * hy); if (c >= 0) { const d = x + dx + y + dy + z + dz + 0.3; q.push(ix, iy, d, c); E.px(ix, iy, d, c); } } };
       const c = L.c || 0x8a8272, hair = p.role === 'monk' ? 0x6a4a30 : p.hair;
-      if (L.roll) layer(0.02, (al, ac) => al > -0.7 && al < 0.64 && Math.abs(ac) < 0.3 ? sh((Math.floor(al * 16) + Math.floor(ac * 16)) & 1 ? 0xb89a5a : 0xa88a4c, 1) : -1);
+      if (L.roll) layer(0.02, (al, ac) => al > -0.7 && al < 0.64 && Math.abs(ac) < 0.3 ? sh((Math.floor(al * 16) + Math.floor(ac * 16)) & 1 ? 0x8a7444 : 0x7a663a, Math.abs(ac) > 0.26 || al < -0.66 || al > 0.6 ? 0.55 : 1) : -1);
       layer(0.07, (al, ac) => al > -0.6 && al < 0.24 && Math.abs(ac) < 0.23 ? sh(c, 0.62) : -1);
-      layer(0.17, (al, ac) => { if (al < -0.56 || al > 0.3 || Math.abs(ac) > 0.2) return -1; if (al > 0.22) return sh(0xe8e0cc, 1); return sh(c, Math.abs(ac) > 0.13 ? 0.82 : (Math.floor(al * 14) & 3) === 0 ? 0.92 : 1.05); });
+      layer(0.17, (al, ac) => { if (al < -0.56 || al > 0.3 || Math.abs(ac) > 0.2) return -1; if (al > 0.22) return sh(0xe8e0cc, 1); return sh(c, Math.abs(ac) > 0.17 || al < -0.53 ? 0.5 : Math.abs(ac) > 0.13 ? 0.82 : (Math.floor(al * 14) & 3) === 0 ? 0.92 : 1.05); });
       layer(0.2, (al, ac) => { const d = Math.hypot(al - 0.44, ac); if (d > 0.125) return -1; return al > 0.5 || (p.fem && Math.abs(ac) > 0.07) ? sh(hair, 1) : sh(p.skin, d > 0.09 ? 0.85 : 1); });
     };
     Sim.drawPerson = function (p, time) {

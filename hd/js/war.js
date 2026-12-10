@@ -103,7 +103,8 @@ const War = {};
       own: { a0: 3.2, gap: 5.6, slotW: 9.2, files: 10, regs: [[SW(60), 2, 0], [SP(60), 2, 1], [SW(60), 2, 2], [SP(60), 1, 0], [SW(60), 1, 1], [SP(60), 1, 2], [BW(48), 0, 0], [BW(48), 0, 1], [BW(48), 0, 2]] },
       foes: [['dspear', 60, 9, -9.2, 10, { name: 'The First Column' }], ['dsword', 60, 9, 0, 10, { name: 'The Second Column' }], ['dspear', 60, 9, 9.2, 10, { name: 'The Third Column' }],
         ['dsword', 60, 14.8, -9.2, 10, { name: 'The Fourth Column', wait: 26 }], ['dspear', 60, 14.8, 0, 10, { name: 'The Fifth Column', wait: 30 }], ['dsword', 60, 14.8, 9.2, 10, { name: 'The Sixth Column', wait: 26 }],
-        ['dxbow', 48, 20.4, -9.2, 12, { name: 'The Seventh Column' }], ['dsword', 56, 20.8, 0, 10, { name: 'The Eighth Column', wait: 70 }], ['dxbow', 48, 20.4, 9.2, 12, { name: 'The Ninth Column' }]],
+        ['dxbow', 48, 20.4, -9.2, 12, { name: 'The Seventh Column' }], ['dsword', 56, 20.8, 0, 10, { name: 'The Eighth Column', wait: 70 }], ['dxbow', 48, 20.4, 9.2, 12, { name: 'The Ninth Column' }],
+        ['dsword', 60, 15, -12.2, 10, { name: 'The Tenth Column', at: 70, edge: 1, say: ['The gates of Drossen open', 'A fresh column marches out, in step'] }], ['dspear', 60, 15, -12.2, 10, { name: 'The Eleventh Column', at: 125, edge: 1, say: ['Another column from the gate', 'Drossen has men to spend'] }]],
       open: ['Day 28. The Black Field, before the gates of Drossen.', 'Osric Vane\'s whole army stands on it in ruled lines, and has not moved since dawn. Harrowmark has come farther than anyone believed it could. The Host knows it, and is looking at its king.', 'Break the line. When Osric comes out, meet him.'],
       quip: ['Ser Bryn', 'Twenty years I have followed you into worse ideas than this. Not many.'],
       won: ['The Black Field is won', 'Osric Vane gives up his sword on the road before his own gate. "Then it falls to you," he says. "I did try to be in time." He seems relieved. Behind the king, the Host of Harrowmark is cheering loud enough to be heard on the walls.'],
@@ -126,7 +127,7 @@ const War = {};
 
   /* ---------- building regiments ---------- */
   function mkUnit(R, base, spec, i) {
-    const u = api.mk(base, 0, 0, R.team, i); u.spec = spec; u.hp = u.max = Math.round(spec.hp * HPX); u.poise = spec.poise; u.r = spec.r; if (R.liv) u.liv = R.liv; if (R.sk) u.sk = R.sk;
+    const u = api.mk(base, 0, 0, R.team, i); if (HPX !== 1 && !spec.hx) { spec = Object.assign({}, spec, { poise: spec.poise * HPX, hx: 1 }); } u.spec = spec; u.hp = u.max = Math.round(spec.hp * HPX); u.poise = spec.poise; u.r = spec.r; if (R.liv) u.liv = R.liv; if (R.sk) u.sk = R.sk;
     u.reg = R; u.free = false; u.noT = 0; u.melee = false; u.think = rnd() * 0.4; u.cd = 0.5 + rnd() * 2; u.imp = 0; return u;
   }
   function seat(R, snapTo) {                               // formation offsets; snapTo puts the men on their marks at once
@@ -318,7 +319,7 @@ const War = {};
   /* ---------- the script: timed beats, waves, allies ---------- */
   function addWave(R) { R.stance = 'advance'; }
   function script(dt) {
-    while (waveQ.length && tb >= waveQ[0][5].at) { const f = waveQ.shift(); const R = mkReg(1, f[0], f[1], f[2], f[3], f[4], Object.assign({ stance: 'advance' }, f[5])); for (const u of R.units) BF.clamp(u); if (f[5].say) say(f[5].say[0], f[5].say[1], 3200, 'alarm'); }
+    while (waveQ.length && tb >= waveQ[0][5].at) { const f = waveQ.shift(); const R = mkReg(1, f[0], f[1], f[2], f[3], f[4], Object.assign({ stance: 'advance' }, f[5])); if (f[5].edge) edgeIn(R, [0, 1]); for (const u of R.units) BF.clamp(u); if (f[5].say) say(f[5].say[0], f[5].say[1], 3200, 'alarm'); }
     const K = api.K(), REG = api.REG(), foes = REG.filter(R => R.team === 1 && !R.company), broken = foes.filter(R => R.routed || R.gone || !R.n).length;
     if (N === 1) {
       if (!beats.gate && gateHP < 80) { beats.gate = 1; say('The gate is threatened!', 'A warband is at the timbers', 3200, 'alarm'); }
@@ -337,7 +338,7 @@ const War = {};
     } else {
       if (!beats.a1 && (tb > 62 || (broken >= 2 && tb > 40))) { beats.a1 = 1; if (flag('ally_skarn')) { const R = mkReg(0, 'caxe', 44, 1.5, BF.wid - 1.2, 8, { name: 'Thane Brannoc\'s Clansmen', ally: true, stance: 'advance', mor: 60 }); edgeIn(R, [0, -1]); say('The clans! Thane Brannoc keeps his word', 'They come in on the flank, howling', 3800, 'horn'); pulse(K.x, K.y, 60, 8); } else beats.alone = (beats.alone || 0) + 1; }
       if (!beats.a2 && (tb > 100 || (broken >= 3 && tb > 70))) { beats.a2 = 1; if (flag('ally_saltmere')) { mkReg(0, 'sxbow', 40, -BF.len + 12, -BF.wid + 3, 10, { name: 'Saltmere Marksmen', ally: true, stance: 'advance', mor: 20 }); say('Saltmere\'s crossbows take the field', 'Paid, and on time', 3600, 'horn'); pulse(K.x, K.y, 60, 6); } else beats.alone = (beats.alone || 0) + 1; }
-      if (!beats.osric && (tb > 215 || (broken >= 7 && tb > 75))) {
+      if (!beats.osric && (tb > 215 || (broken >= 9 && tb > 140))) {
         beats.osric = 1; const ga = BF.spots.gateA || 15, R = mkReg(1, 'guard', 46, ga, -BF.wid + 2.2, 8, { name: 'The Iron Guard', stance: 'advance' }); edgeIn(R, [0, 1]); addLord(R, 'osric', 'King Osric Vane', 640);
         const R2 = mkReg(1, 'dsword', 50, ga + 8, -BF.wid + 2.6, 10, { name: 'The Gate Column', stance: 'advance' }); edgeIn(R2, [0, 1]);
         for (const Q of foes) if (!Q.routed && Q.n) Q.mor = Math.min(Q.morMax, Q.mor + 30);
@@ -398,7 +399,7 @@ const War = {};
   };
   let GAPC = [];
   // pace: [rank and file against each other, the king's weapons] per battle. The bigger the field, the slower men fall, so that a battle of a thousand lasts minutes and not seconds.
-  const PACE = { 1: [0.27, 1, 1], 2: [0.26, 1.1, 1.1], 3: [0.2, 1.4, 1.5], 4: [0.18, 1.65, 1.3] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
+  const PACE = { 1: [0.27, 1, 1], 2: [0.26, 1.1, 1.1], 3: [0.2, 1.4, 1.3], 4: [0.18, 1.65, 1.05] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
   War.dmgMul = function (o, f, spec) {
     const K = api.K(); let m = 1;
     if (f === K || f.byK) m *= CB.dmg;
@@ -407,6 +408,8 @@ const War = {};
     if (kw && f !== K && !f.byK) m *= CB.dmg;
     if (kw && !o.eng) { const wh = api.mode().id === 'whirl'; m *= (o.lord ? (wh ? 0.5 : 0.8) : (wh ? 0.38 : 0.65)) * (wh && f !== K && f.byK ? 0.55 : 1); }   // bodies flung into a packed regiment would otherwise fell a rank each                      // one man, even this one, does not unmake an army in a minute
     const hero = kw || f.kn || f.lord; if (!hero && o !== K) m *= (spec.arrow ? 1.25 : 1) * PACE[N][0] * (f.team === 1 ? PACE[N][2] : 1);   // rank and file wear each other down slowly: the day is decided by nerve
+    if (!kw && o.state === 'stag') m *= 0.625;                  // a man knocked off his feet by the king is not simply butchered by the ranks behind
+    if (f.kn) m *= 0.75;
     const R = o.reg;
     if (f.reg && f.reg.insp > 0) m *= 1.2;
     if (o.lord && !(f === K || f.byK || f.kn)) m *= 0.45;       // a marshal is not felled by the rank and file
