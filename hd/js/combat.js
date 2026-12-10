@@ -753,6 +753,7 @@
     if (d > 0.15) { const sp = Math.min(f.spec.speed, d * 3 + 0.4); f.mx = dx / d * sp; f.my = dy / d * sp; if (d > 0.5) f.face = Math.atan2(dy, dx); else f.face = Math.atan2(R.fw[1], R.fw[0]); }
   }
   function gridSeparate() {
+    if (WAR && WAR.sepSkip && WAR.sepSkip()) return;
     for (const [k, l] of GRID) { const cx = (k / 4096) | 0, cy = k % 4096;
       for (const a of l) { if (!a.alive || a.ifr > 0) continue;
         for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) { const m = gx === cx && gy === cy ? l : GRID.get(gx * 4096 + gy); if (!m) continue;
@@ -919,7 +920,7 @@
     if (f === K.focus && mode.id === 'guard') for (let i = 0; i < 3; i++) for (let j = -(2 - i); j <= 2 - i; j++) E.px(sx + j, top - 12 + i - (Math.floor(time * 4) & 1), d + 1, 0xffe27a);
   }
   function draw() {
-    if (BATTLE || ADV) { const vh = cv.height / zoom, r0 = clamp(Math.floor(camY - vh / 2 - 90), 0, E.H), r1 = clamp(Math.ceil(camY + vh / 2 + 90), 0, E.H); E.frame = frame; frame.set(E.base.subarray(r0 * E.W, r1 * E.W), r0 * E.W); }
+    if (BATTLE || ADV) { const vh = cv.height / zoom, r0 = clamp(Math.floor(camY - vh / 2 - 90), 0, E.H), r1 = clamp(Math.ceil(camY + vh / 2 + 90), 0, E.H); E.frame = frame; if (WAR) { const vw = cv.width / zoom, c0 = clamp(Math.floor(camX - vw / 2 - 160), 0, E.W), c1 = clamp(Math.ceil(camX + vw / 2 + 160), 0, E.W); for (let r = r0; r < r1; r++) { const o = r * E.W; frame.set(E.base.subarray(o + c0, o + c1), o + c0); } } else frame.set(E.base.subarray(r0 * E.W, r1 * E.W), r0 * E.W); }
     else E.begin(frame);
     // ground marks
     for (const d of decals) { const x1 = d.x - Math.cos(d.a) * 0.3, y1 = d.y - Math.sin(d.a) * 0.3, ax = Math.round(E.sx(d.x, d.y)), ay = Math.round(E.sy(d.x, d.y, 0)); sline(ax, ay, Math.round(E.sx(x1, y1)), Math.round(E.sy(x1, y1, 0.35)), d.x + d.y + 0.2, 0x8a6a46, 0, 1); }
@@ -958,9 +959,10 @@
     const shx = shake > 0.2 ? (rnd() - 0.5) * shake : 0, shy = shake > 0.2 ? (rnd() - 0.5) * shake : 0; shake *= 0.86;
     const vw = cv.width / zoom, vh = cv.height / zoom, x0 = camX + shx - vw / 2, y0 = camY + shy - vh / 2;
     const dx0 = Math.max(0, Math.floor(x0)), dy0 = Math.max(0, Math.floor(y0)), dw = Math.min(E.W, Math.ceil(x0 + vw) + 1) - dx0, dh = Math.min(E.H, Math.ceil(y0 + vh) + 1) - dy0;
+    if (WAR && WAR.present && WAR.present(ctx, cv, img, dx0, dy0, dw, dh, x0, y0, zoom)) { /* war.js blits the visible part through a small canvas */ } else {
     octx.putImageData(img, 0, 0, dx0, dy0, dw, dh);
     ctx.fillStyle = '#14111a'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = zoom < 1;
-    ctx.drawImage(off, dx0, dy0, dw, dh, Math.round((dx0 - x0) * zoom), Math.round((dy0 - y0) * zoom), dw * zoom, dh * zoom);
+    ctx.drawImage(off, dx0, dy0, dw, dh, Math.round((dx0 - x0) * zoom), Math.round((dy0 - y0) * zoom), dw * zoom, dh * zoom); }
     if (K.aim || slow < 0.5) { ctx.fillStyle = 'rgba(40,60,120,0.16)'; ctx.fillRect(0, 0, cv.width, cv.height); }
     $('hp').firstChild.style.width = Math.max(0, K.hp / K.max * 100) + '%'; $('st').firstChild.style.width = clamp(mode.meter ? mode.meter() * 100 : K.sta, 0, 100) + '%'; if (mode.id === 'duel') $('bal').firstChild.style.width = clamp(K.poise / KINDS.king.poise * 100, 0, 100) + '%';
   }

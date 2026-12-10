@@ -191,11 +191,12 @@ const Talk = (function () {
   /* ------------------------------------------------ choosing a line ------------------------------------------------ */
   const LT = {};
   function choose(P, Q, lists, tk, peek) {
-    const recent = tk.last[P.key] || [], cand = []; let tot = 0; const hood = Q.T.has('hooded') && P.town, pass = Q.T.has('pass'), asleep = Q.T.has('asleep'), d = Q.wd.day, grave = Q.T.has('grief') || d === 2 || d === 8 || d === 15, pest = Q.T.has('pester') && !grave;
+    const recent = tk.last[P.key] || [], cand = []; let tot = 0; const hood = Q.T.has('hooded') && P.town, pass = Q.T.has('pass'), asleep = Q.T.has('asleep'), d = Q.wd.day, grief = Q.T.has('grief'), grave = grief || d === 2 || d === 8 || d === 15, pest = Q.T.has('pester') && !grave;
     for (let li = 0; li < lists.length; li++) for (const L of lists[li] || []) {
       if (pass !== !!L.isPass) continue; if (asleep && !L.cats.asleep) continue; if (hood && !L.cats.hooded) continue;
       if (!holds(L.need, Q) || recent.indexOf(L.id) >= 0 || L.text === LT[P.key] || (grave && L.cats.pester)) continue;
-      let w = L.w + (L.own ? 2.5 : 0); if (pest && L.cats.pester) w += 8; w = w * w; cand.push(L, w); tot += w; }
+      let w = L.w + (L.own ? 2.5 : 0); if (pest && L.cats.pester) w += 8; if (grief && !L.cats.grief && !L.cats.day && !L.cats.asleep && !L.isPass && !L.cats.hooded) w *= 0.3;      // in the days of mourning the everyday lines stand back
+      w = w * w; cand.push(L, w); tot += w; }
     while (cand.length) { let r = rnd() * tot, i = 0; for (; i < cand.length - 2; i += 2) { r -= cand[i + 1]; if (r <= 0) break; } const L = cand[i], text = L.tok ? fill(L.text, P) : L.text;
       if (text) { if (!peek) { LT[P.key] = L.text; recent.push(L.id); while (recent.length > 10) recent.shift(); tk.last[P.key] = recent; } return text; } tot -= cand[i + 1]; cand.splice(i, 2); }
     return null;

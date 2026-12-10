@@ -119,11 +119,13 @@ const Advisor = (function () {
 
   /* ---------- speaking: a bubble at him when he is beside the king, a note on the strip when he is not ---------- */
   let noteT = 0, sayQ = [];
-  function note(text, from) { const n = $('hnote'); if (!n) return; n.innerHTML = '<b>' + esc(from || (gone() ? 'From the ledger' : 'From the Chamberlain')) + '</b> ' + esc(text); n.style.display = 'block'; noteT = 7 + text.length * 0.06; }
+  function note(text, from) { const n = $('hnote'); if (!n) return; n.innerHTML = '<b>' + esc(from || (gone() ? 'From the ledger' : 'From the Chamberlain')) + '</b><span>' + esc(text) + '</span>'; n.className = text.length > 90 ? 'more' : ''; n.style.display = 'block'; noteT = 8 + text.length * 0.05; }
+  const hush = () => { const n = $('hnote'); if (n) n.style.display = 'none'; noteT = 0; };
   function say(text, o) {
     if (!text) return; o = o || {};
-    if (UI.isOpen()) { if (sayQ.length < 3) sayQ.push([text, o]); return; }
-    const m = him(); if (!gone() && m && dist(m) < 8) { const s = api().toScreen(m.x, m.y, m.z + 1); if (s[0] > -20 && s[0] < innerWidth + 20 && s[1] > 40 && s[1] < innerHeight) { UI.speak(m, { name: 'Ambrose', line: text, cls: 'amb', verbs: o.verbs, secs: o.secs }); return; } }
+    if (UI.isOpen() || UI.speaking()) { if (sayQ.length < 3 && !sayQ.some(q => q[0] === text)) sayQ.push([text, o]); return; }      // one voice at a time: wait for the card, the scene or the other bubble
+    if (text.length > 170 && !o.verbs) return note(text, o.from);                                                                  // long things go in the note, which opens on a tap; bubbles stay small
+    const m = him(); if (!gone() && m && dist(m) < 8) { const s = api().toScreen(m.x, m.y, m.z + 1); if (s[0] > -20 && s[0] < innerWidth + 20 && s[1] > 40 && s[1] < innerHeight) { hush(); UI.speak(m, { name: 'Ambrose', line: text, cls: 'amb', verbs: o.verbs, secs: o.secs }); return; } }
     note(text, o.from);
   }
   function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; s.tips[k] = 1; const st = dig('teach.' + (TEACHKEY[k] || k)); say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || (st && st[0]) || TEACH[k], { secs: 9 }); }
@@ -420,8 +422,9 @@ const Advisor = (function () {
     const s = S(), a = AD(), g = gone();
     if (g) return UI.card({ kicker: 'In his hand', title: 'His last pages', cls: 'ledger', body: [esc(line('lastpages'))], options: [{ t: 'Turn the page', on: secTalk }, back] });
     const pool = ['family', 'soldier', 'wit', 'wise', 'personal']; a.tk = ((a.tk | 0) + 1) % pool.length; let k = pool[a.tk];
+    const TK = window.Talk, tctx = UI.ctx && him() ? UI.ctx(him()) : {}, tl = TK && TK.line ? TK.line(AMB, Object.assign({}, tctx, { kind: 'tap' })) : null, tree = TK && TK.tree ? TK.tree(AMB, tctx) : null;
     const m = Game.manner(), ctxl = a.tk === 0 && s.treasury < 150 ? line('lowtreasury') : a.tk === 1 && Game.approval < 38 ? line('sour') : a.tk === 2 && m && !a.told.manner ? (a.told.manner = 1, 'They have started calling you Edric ' + m + ' in the town. I have heard worse names. I have been called most of them.') : null;
-    UI.card({ kicker: 'A word, between old soldiers', title: 'Ambrose', cls: 'ledger', body: ['"' + esc(ctxl || line(k)) + '"'], options: [{ t: 'Go on', on: secTalk }, { t: 'Tell me about the family', on: () => { a.tk = pool.length - 1; secTalk(); } }, { t: 'Tell me about the old days', on: () => { a.tk = 0; secTalk(); } }, back] });
+    UI.card({ kicker: 'A word, between old soldiers', title: 'Ambrose', cls: 'ledger', body: ['"' + esc(ctxl || tl || line(k)) + '"'], options: [{ t: 'Go on', on: secTalk }].concat(tree ? [{ t: 'Talk, properly', note: 'sit him down and ask', on: () => { UI.close(); UI.scene('talk:' + AMB, null, tree); } }] : []).concat([ { t: 'Tell me about the family', on: () => { a.tk = pool.length - 1; secTalk(); } }, { t: 'Tell me about the old days', on: () => { a.tk = 0; secTalk(); } }, back]) });
     UI.react('smalltalk', {}); Game.apply({ spirits: a.told.talkDay === s.day ? 0 : 2 }); a.told.talkDay = s.day;
   }
   add({ id: 'word', order: 5, label: () => gone() ? 'The queen\'s morning word' : 'The morning word', hint: 'what happened overnight, what today holds', when: () => AD().word !== S().day && Game.hour() < 12, badge: () => '!', open: giveWord });
@@ -452,7 +455,7 @@ const Advisor = (function () {
   Castle.on('update', dt => {
     const a = api(); if (!a || !a.cur()) return; const ad = AD(), s = S();
     if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('hnote').style.display = 'none'; }
-    if (sayQ.length && !UI.isOpen()) { const q = sayQ.shift(); say(q[0], q[1]); }
+    if (sayQ.length && !UI.isOpen() && !UI.speaking()) { const q = sayQ.shift(); say(q[0], q[1]); }
     if (summoning) { summoning.t += dt; const m = him(); if (m && dist(m) < 2.4) { summoning = null; say(line('summon')); UI.hud(); } else if (summoning.t > summoning.eta + 25) summoning = null; }
     if (GD) { gdT -= dt; if (gdT <= 0) { gdT = 0.45; refreshGuide(); } }
     clock -= dt; if (clock > 0) return; clock = 0.5; company();
@@ -471,7 +474,7 @@ const Advisor = (function () {
     sw.style.display = shown ? 'block' : 'none'; });
   UI.hook('enter', area => { const a = AD(), s = S(); a.vis[area.id] = s.day; stage(); company(); if (GD) { gdT = 0.3; GD.wp = null; GD.pts = []; }
     const k = area.id[0] === 'T' && Castle.areas.T0 && !UI.isTown(area.id) && area.id.length === 2 ? 'T0' : area.id; const tour = dig('intro.' + (INTRO[k] || '-')) || [], nT = Math.max(1, tour.length), seenP = a.told['p:' + k] | 0;
-    if ((PLACE[k] || tour.length) && seenP < nT && !gone() && a.with && s.day <= 7) setTimeout(() => { if ((objective() || {}).id !== 'd1_word' && api().cur() === area && beside() && !UI.isOpen() && (a.told['p:' + k] | 0) === seenP && (!GD || GD.t.a !== area.id || tour.length)) { a.told['p:' + k] = seenP + 1; say(tour[seenP] || (D.AMBROSE && D.AMBROSE['place_' + k]) || PLACE[k], { secs: 11 }); } }, 2600); });
+    if ((PLACE[k] || tour.length) && seenP < nT && !gone() && a.with && s.day <= 7) setTimeout(() => { if ((objective() || {}).id !== 'd1_word' && api().cur() === area && beside() && !UI.isOpen() && (a.told['p:' + k] | 0) === seenP && (!GD || GD.t.a !== area.id || tour.length)) { a.told['p:' + k] = seenP + 1; say((tour[seenP] || '').replace('a hundred and fifty souls', 'two hundred souls and more') || (D.AMBROSE && D.AMBROSE['place_' + k]) || PLACE[k], { secs: 11 }); } }, 2600); });
   UI.hook('used', sp => { const a = AD(); if (sp.id) a.used[sp.id] = S().day; if (sp.id === 'table' && Game.hour() >= 17.5) a.dined = S().day; if (GD && GD.t.spot === sp) { GD = null; lead_(null); } });
   UI.hook('met', name => { AD().met[name] = S().day; });
   UI.hook('whatnow', now);
@@ -505,7 +508,7 @@ const Advisor = (function () {
     try { fireside(); } catch (e) { console.error(e); }
     const b = $('bell'); if (b) b.onclick = e => { e.stopPropagation(); bell(); };
     for (const k of ['gmark', 'garrow']) { const d = $(k); if (d) d.onclick = e => { e.stopPropagation(); stopGuide(); }; }
-    const n = $('hnote'); if (n) n.onclick = e => { e.stopPropagation(); n.style.display = 'none'; noteT = 0; };
+    const n = $('hnote'); if (n) n.onclick = e => { e.stopPropagation(); if (n.className === 'more') { n.className = 'open'; noteT = Math.max(noteT, 14); } else { n.style.display = 'none'; noteT = 0; } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 

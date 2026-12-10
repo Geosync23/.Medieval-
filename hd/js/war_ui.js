@@ -30,9 +30,9 @@ const WarUI = {};
     return null;
   }
   let z0 = 0;
-  function look(k, mid) {                                    // a sheet covers the lower half: come in closer, and rest the place in the upper half
+  function look(k, mid, zf) {                                    // a sheet covers the lower half: come in closer, and rest the place in the upper half
     const p = spot(k); if (!p) return War.scene(null); let o = 0;
-    if (!mid) { const A = War.api, cv = $('view'), zmin = cv.height / E.H; if (!z0) z0 = A.zoom(); const z = Math.max(z0, zmin * 1.7); A.zoom(z); o = 0.2 * (cv.height / z) / (E.sy(1, 1, 0) - E.sy(0, 0, 0)); }
+    if (!mid) { const A = War.api, cv = $('view'), zmin = cv.height / E.H; if (!z0) z0 = A.zoom(); const z = Math.max(z0, zmin * (zf || 1.7)); A.zoom(z); o = 0.2 * (cv.height / z) / (E.sy(1, 1, 0) - E.sy(0, 0, 0)); }
     War.scene(p[0] + o, p[1] + o);
   }
   function unlook() { if (z0) { War.api.zoom(z0); z0 = 0; } War.scene(null); }
@@ -105,7 +105,7 @@ const WarUI = {};
     // the field afterwards: the view walks it, one paragraph at each place
     const P = T[r.outcome], last = P.length - 1, places = War.n === 4 ? ['gate', 'std', 'std', 'std'] : War.field.spots.gate ? ['foe', 'gate', 'std'] : ['mid', 'gate', 'std'];
     if (cut > last) return bill();
-    look(cut === last ? (War.n >= 3 ? 'amb' : 'std') : places[Math.min(cut, places.length - 1)]);
+    look(cut === last ? (War.n >= 3 ? 'amb' : 'std') : places[Math.min(cut, places.length - 1)], false, cut === last ? 2.8 : 0);   // the last page comes in close and stays on the standard
     show('<h2>' + (r.outcome === 'won' ? 'Afterwards' : 'At dusk') + ' &middot; ' + esc(B.title) + '</h2><p>' + esc(P[cut]) + '</p><div class="btns"><button class="go" id="c_cut">' + (cut < last ? 'Go on' : 'The reckoning') + '</button></div>', true);
     $('c_cut').onclick = () => { cut++; outcome(); };
   }

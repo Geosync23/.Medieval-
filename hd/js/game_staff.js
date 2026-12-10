@@ -603,7 +603,7 @@ const GameStaff = (function () {
     FAMILY.forEach((n, i) => { const cur = OV[n] && OV[n].bfast;
       if (!on) { if (cur) { delete OV[n]; ch = true; } return; } if (OV[n] && OV[n].day === day) return;
       let k = 'fam.' + i; const q = Array.isArray(seats) && seats[i + 1]; if (q && Castle.areas[sol.area]) { const g = Array.isArray(q) ? { x: q[0], y: q[1], z: q[2] } : q; k = 'solb.' + i; if (g.sit !== undefined) seat(k, sol.area, g.x, g.y, g.z || 0, g.sit, g.fx || 0, g.fy === undefined ? -1 : g.fy, g.ax === undefined ? g.x : g.ax, g.ay === undefined ? g.y + 0.45 : g.ay); else at(k, sol.area, g.x, g.y, g.z || 0); }
-      OV[n] = { day, t0: 0, t1: 10.4, k, act: 'at breakfast in the solar', bfast: true }; ch = true; });
+      OV[n] = { day, t0: 6.1, t1: 10.4, k, act: 'at breakfast in the solar', bfast: true }; ch = true; });
     if (ch && api() && api().cur() && !GameUI.isTown(api().cur().id)) syncAll(false);
   }
   function tonight(kind) {

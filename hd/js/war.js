@@ -91,18 +91,18 @@ const War = {};
       won: ['The siege is broken', 'The companies withdraw in good order and send a herald to ask for their dead. The engines burn through the night, and Underwall watches from its roofs. The red and gold still flies over the east gate.'],
       held: ['The wall stands', 'Night ends it. The gate is splintered and standing, and so is the Host. The companies make their camp outside the meadow and wait for morning.'],
       lost: ['The gate is down', 'The Host holds the inner ward. The companies hold the east wall and half of Underwall. Harrow Keep has not fallen, and the king is still in it.'] },
-    3: { day: 21, title: 'Fenwick', place: 'The common before Fenwick', foe: 'Varrow\'s line', def: false, limit: 720, stance: 'advance', sc: 2.1,
+    3: { day: 21, title: 'Fenwick', place: 'The common before Fenwick', foe: 'Varrow\'s line', def: false, limit: 780, stance: 'advance', sc: 2.55,
       own: { a0: 3.2, gap: 6.2, slotW: 7.4, files: 7, regs: [[SW(42), 2, 0], [SP(42), 2, 1], [SW(42), 2, 2], [SP(42), 1, 0], [SW(42), 1, 1], [SP(42), 1, 2], [BW(33), 0, 0], [BW(33), 0, 1], [BW(33), 0, 2]] },
       foes: [['vspear', 40, 8.6, -7.4, 8, { name: 'Vale Levy of the North Bank', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 0, 8, { name: 'Vale Levy of Mere', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 7.4, 8, { name: 'Vale Levy of Three Fords', stance: 'hold', trig: 6.5 }], ['vbow', 28, 12.2, 3.6, 14, { name: 'Vale Bowmen', stance: 'hold' }],
         ['dsword', 54, 16.4, -6.6, 9, { name: 'The Second Column', stance: 'hold', trig: 5.5 }], ['dspear', 54, 16.4, 0.6, 9, { name: 'The Fourth Column', stance: 'hold', trig: 5.5 }], ['dsword', 54, 16.4, 7.4, 9, { name: 'The Seventh Column', stance: 'hold', trig: 5.5 }],
-        ['dxbow', 30, 19.6, -3.6, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['dxbow', 30, 19.6, 5, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['guard', 14, 22.6, 0.2, 7, { name: 'The Marshal\'s Guard', stance: 'hold', trig: 6, lord: 'varrow' }],
-        ['dsword', 50, 24.6, 1, 10, { name: 'The Town Column', at: 260, say: ['A fresh column from the town', 'Ser Isolde: "He kept a reserve in the streets. Of course he did."'] }], ['dspear', 46, 24.6, -3, 10, { name: 'The Bridge Column', at: 400, say: ['Drossen spears from the bridge', 'Ser Wat: "More of them. Close up, and keep going forward."'] }]],
+        ['dxbow', 30, 19.6, -3.6, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['dxbow', 30, 19.6, 5, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['guard', 20, 22.6, 0.2, 8, { name: 'The Marshal\'s Guard', stance: 'hold', trig: 6, lord: 'varrow' }],
+        ['dsword', 50, 24.6, 1, 10, { name: 'The Town Column', at: 300, say: ['A fresh column from the town', 'Ser Isolde: "He kept a reserve in the streets. Of course he did."'] }], ['dspear', 46, 24.6, -3, 10, { name: 'The Bridge Column', at: 430, say: ['Drossen spears from the bridge', 'Ser Wat: "More of them. Close up, and keep going forward."'] }]],
       open: ['Day 21. The common before Fenwick.', 'Marshal Varrow holds the town with Drossen\'s regulars. He has put the Vale March levies in front of his stakes, where they will be killed first. Three years ago they were Harrowmark\'s neighbours.', 'Cross the common and take the gaps in the palisade. Varrow is behind it, and can be reached.'],
       quip: ['Ser Isolde', 'Their flag is on the Tally House. I should like to be the one who takes it down.'],
       won: ['Fenwick is free', 'The bells of Fenwick ring for the first time in three weeks. Drossen\'s flag comes down from the Tally House and the red and gold goes up. The townsfolk come out into the street to see their king.'],
       held: ['The common is taken; the town is not', 'The Host sleeps on the ash of the common, within sight of the stakes. Fenwick\'s bells do not ring yet.'],
       lost: ['The assault fails', 'The Host goes back across the common, carrying its wounded. Behind the stakes, Drossen\'s drums beat the hour. Fenwick will have to wait.'] },
-    4: { day: 28, title: 'The Black Field', place: 'Before Vane\'s Gate', foe: 'Drossen', def: false, limit: 900, stance: 'advance', sc: 1.8,
+    4: { day: 28, title: 'The Black Field', place: 'Before Vane\'s Gate', foe: 'Drossen', def: false, limit: 900, stance: 'advance', sc: 2.4,
       own: { a0: 3.0, gap: 6.2, slotW: 9.4, files: 10, regs: [[SW(60), 2, 0], [SP(60), 2, 1], [SW(60), 2, 2], [SP(60), 1, 0], [SW(60), 1, 1], [SP(60), 1, 2], [BW(48), 0, 0], [BW(48), 0, 1], [BW(48), 0, 2]] },
       foes: [['dspear', 60, 8, -9.4, 10, { name: 'The First Column' }], ['dsword', 60, 8, 0, 10, { name: 'The Second Column' }], ['dspear', 60, 8, 9.4, 10, { name: 'The Third Column' }],
         ['dsword', 60, 14.6, -9.4, 10, { name: 'The Fourth Column', wait: 45 }], ['dspear', 60, 14.6, 0, 10, { name: 'The Fifth Column', wait: 55 }], ['dsword', 60, 14.6, 9.4, 10, { name: 'The Sixth Column', wait: 45 }],
@@ -121,7 +121,7 @@ const War = {};
 
   /* ---------- state ---------- */
   let api = null, ph = 'intro', T0 = 0, tb = 0, outcome = null, endT = 0, kingOut = false, order = BT.stance, ended = false;
-  let scene = null, objT = '', RS = null, speech = -1;
+  let scene = null, sceneT = 0, objT = '', RS = null, speech = -1, kingK = 0, keen = 1;
   let slots = [], KR = null, HR = null, knights = [], lords = {}, engines = [], wrecks = [], stones = [], pulses = [], pavs = [], beats = {}, gateHP = 100, gateMax = 100;
   let choice = { weapon: 'whirl', ride: { bryn: true, isolde: true, wat: false, corwin: false }, allies: { skarn: true, saltmere: true, aurenne: true } };
   const tally = { own0: 0, foe0: 0, dead: [0, 0], fled: [0, 0], sent: [0, 0] };
@@ -174,7 +174,7 @@ const War = {};
     for (let line = 0; line < 3; line++) for (let j = 0; j < 3; j++) slots.push({ line, j, R: null });
     for (const r of BT.own.regs) { const kind = r[0][0], s = slots[r[1] * 3 + r[2]], q = slotPos(s.line, s.j); s.R = mkReg(0, 'h' + kind, r[0][1], q[0], q[1], BT.own.files + (kind === 'bow' ? 1 : 0), { name: OWN_NAMES[kind][cnt[kind]++ % OWN_NAMES[kind].length] }); }
     // the enemy
-    for (const f of BT.foes) { if (f[5].at) { waveQ.push(f); continue; } const R = mkReg(1, f[0], f[1], f[2], f[3], f[4], f[5]); if (f[5].lord === 'varrow') addLord(R, 'varrow', 'Marshal Varrow', 520); }
+    for (const f of BT.foes) { if (f[5].at) { waveQ.push(f); continue; } const R = mkReg(1, f[0], f[1], f[2], f[3], f[4], f[5]); if (f[5].lord === 'varrow') addLord(R, 'varrow', 'Marshal Varrow', 700); }
     // engines (battle 2): bodies the king and the Host can attack, immovable
     if (BF.spots.engines) for (const e of BF.spots.engines) { const u = api.mk('sword', e[0], e[1], 1, 0); u.spec = { hp: 420, speed: 0, poise: 1e9, r: 0.95, atk: A(9, 0, 0, 0, 0, 9, 99) }; u.hp = u.max = 420; u.poise = 1e9; u.r = 0.95; u.eng = true; u.hx = e[0]; u.hy = e[1]; u.custom = drawEngine; u.cdS = 4 + engines.length * 2.3; u.arm = 0; u.name = 'engine'; engines.push(u); api.F().push(u); }
     enginesLeft = engines.length;
@@ -182,6 +182,7 @@ const War = {};
     KR = companyReg('The King\'s Company'); HR = companyReg('The King\'s Following');
     KN.forEach((d, i) => { const u = api.mk('knight', K.x, K.y, 0, i); u.spec = Object.assign({}, KD.knight, { hp: Math.round(d.hp * CB.knights * HPX), speed: d.speed || 2.6, poise: d.poise || 90, blk: d.blk, atk: Object.assign({}, d.atk, { dmg: d.atk.dmg * CB.knights }) }); u.hp = u.max = u.spec.hp; u.poise = u.spec.poise; u.liv = 'hk'; u.sk = d.sk; u.kn = d.id; u.p.name = d.name; u.seed = i * 5 + 2; u.free = false; u.noT = 0; u.melee = true; u.think = 0; u.imp = 0; u.reg = null; knights.push(u); api.F().push(u); });
     assignKnights(); api.allies();
+    try { if (!FREE && typeof Wardrobe !== 'undefined' && Game.S.outfit && K.p) Wardrobe.dress(K.p); } catch (e) { console.error(e); }   // the king takes the field in what he put on this morning
     tally.own0 = tally.sent[0]; tally.foe0 = tally.sent[1];
     if (window.__warCard) window.__warCard();
   };
@@ -203,6 +204,7 @@ const War = {};
     if (N === 4 && beats.osricT && A.st === 'baggage' && tb > beats.osricT + 7) { A.st = 'run'; say('The Iron Guard goes for the standard', 'Ser Wat: "The banner! They are on the banner!"', 3400, 'alarm'); }
     if (A.st === 'run' && stepTo(A, RS.x, RS.y, 5.2, dt) < 0.6) {
       A.st = 'hold'; RS.holder = 'ambrose'; RS.bd = true; RS.bx = RS.x - 0.5; RS.by = RS.y + 0.4;
+      scene = { x: RS.x, y: RS.y }; sceneT = tb + 4.5;   // the view goes to him for a few seconds; the king is still the player's
       say('The standard does not fall', 'The bearer is down. Ambrose Thistlewood has the staff in both hands. Stand by him, and bring down Osric', 6000, 'horn');
       for (const R of api.REG()) if (R.team === 0 && !R.company) { if (R.routed && R.n >= 3) rally(R); R.mor = Math.min(R.morMax, R.mor + 30); R.fb = 0; } pulse(RS.x, RS.y, 60, 0); }
     if (frameN % 30 === 0) for (const R of api.REG()) if (R.team === 0 && !R.company && !R.routed && R.n && Math.hypot(R.cx - RS.x, R.cy - RS.y) < 7.5) R.mor = Math.min(R.morMax, R.mor + (RS.holder === 'ambrose' ? 1.4 : 0.7));
@@ -214,20 +216,20 @@ const War = {};
     else if (speech === 2) { for (const u of knights) { u.max = Math.round(u.max * 1.2); u.hp = u.max; } K.max = Math.round(K.max * 1.08); K.hp = K.max; }
   }
   War.speech = i => { speech = i; }; War.std = () => RS;
-  function fig(x, y, d, rows) { for (const r of rows) api.rectS(x + r[0], y + r[1], r[2], r[3], d, r[4]); }
+  function fig(x, y, d, rows, k) { k = k || 1; for (const r of rows) api.rectS(Math.round(x + r[0] * k), Math.round(y + r[1] * k), Math.ceil(r[2] * k), Math.ceil(r[3] * k), d, r[4]); }
   function drawAmb(A, time) {
-    const X = Math.round(E.sx(A.x, A.y)), Y = Math.round(E.sy(A.x, A.y, 0)), d = A.x + A.y + 0.6, b = A.st === 'run' ? (Math.floor(time * 9) & 1) : 0;
-    if (A.st === 'down') fig(X, Y, d, [[-7, -13, 14, 13, 0x1b1520], [-6, -12, 12, 11, 0x6a4a32], [-6, -5, 12, 2, 0x4a3424], [-4, -21, 8, 9, 0x1b1520], [-3, -20, 6, 7, 0xe0b08a], [-3, -20, 6, 2, 0xb8b0a8], [3, -9, 4, 5, 0x7a2a22], [-8, -3, 5, 2, 0xe8c84a]]);
-    else fig(X, Y - b, d, [[-5, -19, 10, 19, 0x1b1520], [-4, -18, 8, 17, 0x6a4a32], [-4, -10, 8, 2, 0x4a3424], [-4, -27, 8, 9, 0x1b1520], [-3, -26, 6, 7, 0xe0b08a], [-3, -26, 6, 2, 0xb8b0a8], [3, -15, 4, 5, 0x7a2a22], [-5, -9, 2, 3, 0xe8c84a], [-4, 0 + b, 3, 2, 0x2a1c10], [1, 0 - b, 3, 2, 0x2a1c10]]);
+    const X = Math.round(E.sx(A.x, A.y)), Y = Math.round(E.sy(A.x, A.y, 0)), d = A.x + A.y + 0.6, b = A.st === 'run' ? (Math.floor(time * 9) & 1) : 0, k = A.st === 'baggage' ? 1.15 : 1.5;
+    if (A.st === 'down') fig(X, Y, d, [[-7, -13, 14, 13, 0x1b1520], [-6, -12, 12, 11, 0x6a4a32], [-6, -5, 12, 2, 0x4a3424], [-4, -21, 8, 9, 0x1b1520], [-3, -20, 6, 7, 0xe0b08a], [-3, -20, 6, 2, 0xb8b0a8], [3, -9, 4, 5, 0x7a2a22], [-8, -3, 5, 2, 0xe8c84a]], k);
+    else fig(X, Y - b, d, [[-5, -19, 10, 19, 0x1b1520], [-4, -18, 8, 17, 0x6a4a32], [-4, -10, 8, 2, 0x4a3424], [-4, -27, 8, 9, 0x1b1520], [-3, -26, 6, 7, 0xe0b08a], [-3, -26, 6, 2, 0xb8b0a8], [3, -15, 4, 5, 0x7a2a22], [-5, -9, 2, 3, 0xe8c84a], [-4, 0 + b, 3, 2, 0x2a1c10], [1, 0 - b, 3, 2, 0x2a1c10]], k);
   }
   function drawBearer(x, y, down, time) {
     const X = Math.round(E.sx(x, y)), Y = Math.round(E.sy(x, y, 0)), d = x + y + 0.55;
-    if (down) fig(X, Y, d, [[-10, -7, 20, 7, 0x1b1520], [-9, -6, 12, 5, 0xb8323a], [-9, -4, 12, 1, 0xe8c84a], [3, -6, 6, 5, 0x9aa0a8]]);
-    else fig(X, Y, d, [[-5, -19, 10, 19, 0x1b1520], [-4, -18, 8, 17, 0xb8323a], [-4, -12, 8, 2, 0xe8c84a], [-4, -27, 8, 9, 0x1b1520], [-3, -26, 6, 7, 0x9aa0a8], [-2, -22, 4, 2, 0xe0b08a], [-4, 0, 3, 2, 0x2a1c10], [1, 0, 3, 2, 0x2a1c10]]);
+    if (down) fig(X, Y, d, [[-10, -7, 20, 7, 0x1b1520], [-9, -6, 12, 5, 0xb8323a], [-9, -4, 12, 1, 0xe8c84a], [3, -6, 6, 5, 0x9aa0a8]], 1.5);
+    else fig(X, Y, d, [[-5, -19, 10, 19, 0x1b1520], [-4, -18, 8, 17, 0xb8323a], [-4, -12, 8, 2, 0xe8c84a], [-4, -27, 8, 9, 0x1b1520], [-3, -26, 6, 7, 0x9aa0a8], [-2, -22, 4, 2, 0xe0b08a], [-4, 0, 3, 2, 0x2a1c10], [1, 0, 3, 2, 0x2a1c10]], 1.15);
   }
   // where the view rests: on the Host while it is being drawn up, on the king once the horns have sounded
   War.scene = function (x, y) { scene = x === null || x === undefined ? null : { x, y }; };
-  War.cam = function (K) { if (scene) return scene; if (ph === 'fight' || ended || !slots.length) return K; const q = slotPos(1, 1), p = BF.P(q[0] + 1.5, q[1]); return { x: p[0], y: p[1] }; };
+  War.cam = function (K) { if (scene && sceneT && ph === 'fight' && !ended && tb > sceneT) { scene = null; sceneT = 0; } if (scene) return scene; if (ph === 'fight' || ended || !slots.length) return K; const q = slotPos(1, 1), p = BF.P(q[0] + 1.5, q[1]); return { x: p[0], y: p[1] }; };
   function assignKnights() {                               // riders stand with the king; the rest captain the foremost regiments
     const front = slots.filter(s => s.R).sort((a, b) => b.line - a.line || Math.abs(a.j - 1) - Math.abs(b.j - 1)); let ci = 0;
     for (const s of slots) if (s.R) { s.R.cap = null; }
@@ -247,7 +249,8 @@ const War = {};
     api.setMode(api.MODES[choice.weapon] ? choice.weapon : 'whirl'); api.fight(); drumMode = choice.weapon === 'drum'; lastCombo = 0;
     for (const R of api.REG()) if (R.team === 0 && !R.company) R.stance = order;
         setTimeout(() => { const h = $('help'); if (h) h.classList.add('min'); }, 6500);
-    document.body.classList.add('fighting'); say(BT.title, BT.def ? 'The serjeant: "Stand fast. Let them come to us."' : 'Ser Bryn: "Forward, at the walk. Keep your dressing."', 3000, 'horn'); syncOrder(); applySpeech();
+    document.body.classList.add('fighting'); try { if (!FREE && Game.S.flags && Game.S.flags.keen_edge) { keen = 1.1; delete Game.S.flags.keen_edge; if (Game.save) Game.save(); setTimeout(() => api.pop(api.K(), 'A KEEN EDGE', 'good'), 900); } } catch (e) { console.error(e); }   // the town smith's whetstone: one battle
+    say(BT.title, BT.def ? 'The serjeant: "Stand fast. Let them come to us."' : 'Ser Bryn: "Forward, at the walk. Keep your dressing."', 3000, 'horn'); syncOrder(); applySpeech();
   };
   War.order = function (o) { order = o || (order === 'hold' ? 'advance' : 'hold'); for (const R of api.REG()) if (R.team === 0 && !R.company && !R.ally) R.stance = order; syncOrder(); if (ph === 'fight') { api.pop(api.K(), order === 'hold' ? 'HOLD THE LINE' : 'ADVANCE!', 'good'); snd('horn'); } };
   function syncOrder() { const b = $('order'); if (b) { b.textContent = order === 'hold' ? 'Sound the advance' : 'Hold the line'; b.className = order === 'hold' ? 'on' : ''; } }
@@ -363,7 +366,7 @@ const War = {};
     for (const s of stones) {
       s.t += dt; if (s.t < s.T) continue; s.dead = true; api.dust(s.tx, s.ty, 14); const K = api.K(), g = BF.spots.gate;
       if (Math.hypot(s.tx - K.x, s.ty - K.y) < 9) { api.shake(5); api.sfx('boom'); }
-      if (g && Math.hypot(s.tx - g[0], s.ty - g[1]) < 2.6) { gateHP -= 1.8; wrecks.push({ x: s.tx, y: s.ty, t: 0, crater: true }); continue; }
+      if (g && Math.hypot(s.tx - g[0], s.ty - g[1]) < 2.6) { gateHP -= 3.2; wrecks.push({ x: s.tx, y: s.ty, t: 0, crater: true }); continue; }
       let n = 0; for (const o of api.F()) { if (!o.alive || o.eng || n > 6) continue; const dd = Math.hypot(o.x - s.tx, o.y - s.ty); if (dd < 1.5) { n++; api.hit(o, { x: s.tx, y: s.ty, team: 1 - o.team }, { dmg: o === K ? 26 : 44, pd: 60, push: 4 }); if (o.reg) o.reg.shock += 0.6; } }
     }
     if (stones.length && stones.some(s => s.dead)) stones = stones.filter(s => !s.dead);
@@ -425,7 +428,7 @@ const War = {};
   }
   function finish(o, why) {
     if (ended) return; ended = true; outcome = o; endT = 1.6; ph = 'end';
-    const secs = Math.round(tb), detail = { losses: tally.dead[0], fled: tally.fled[0], kills: tally.dead[1], routed: tally.fled[1], kingKills: api.kills(), seconds: secs, kingFell: kingOut, knightsDown: knights.filter(k => !k.alive).map(k => k.kn), why: why || '' };
+    const secs = Math.round(tb), detail = { losses: tally.dead[0], fled: tally.fled[0], kills: tally.dead[1], routed: tally.fled[1], kingKills: kingK, seconds: secs, kingFell: kingOut, knightsDown: knights.filter(k => !k.alive).map(k => k.kn), why: why || '' };
     if (N === 3) { if (o === 'won' && varrow === 'escaped' && lords.varrow && lords.varrow.alive) varrow = 'escaped'; detail.varrow = varrow; } if (N === 2) detail.engines = engines.length - enginesLeft; if (N === 4) detail.osric = lords.osric ? (lords.osric.alive ? 'standing' : 'yielded') : 'unseen';
     War.result = { n: N, outcome: o, detail };
     say(o === 'won' ? 'Victory' : o === 'held' ? 'The horns sound the recall' : 'The line gives way', '', 2400, o === 'won' ? 'cheer' : 'horn');
@@ -461,14 +464,15 @@ const War = {};
   };
   let GAPC = [], kb = 5; const KDEF = { 1: 1, 2: 0.9, 3: 0.7, 4: 0.6 }[N];   // the press is thicker on the big fields; the king's harness is the same
   // pace: [rank and file against each other, the king's weapons] per battle. The bigger the field, the slower men fall, so that a battle of a thousand lasts minutes and not seconds.
-  const PACE = { 1: [0.17, 1, 1.6], 2: [0.15, 1.1, 1.6], 3: [0.125, 1.4, 2.3], 4: [0.12, 1.65, 1.5] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
+  const PACE = { 1: [0.17, 1, 2.1], 2: [0.15, 1.1, 1.6], 3: [0.125, 1.4, 2.3], 4: [0.12, 1.65, 1.5] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
   War.dmgMul = function (o, f, spec) {
     const K = api.K(); let m = 1;
     // men shoved into each other in the press (combat.js calls it a slam, and counts it as the king's): away from the king it is only a bruise
-    if (f.byK && f !== K && Math.abs(f.x - o.x - o.kx) < 1e-6 && Math.abs(f.y - o.y - o.ky) < 1e-6 && Math.hypot(o.x - K.x, o.y - K.y) > 5) return PACE[N][0] * 0.6;
-    if (f === K || f.byK) m *= CB.dmg;
+    if (f.byK && f !== K && Math.abs(f.x - o.x - o.kx) < 1e-6 && Math.abs(f.y - o.y - o.ky) < 1e-6 && Math.hypot(o.x - K.x, o.y - K.y) > 5) { o.kwT = -1; return PACE[N][0] * 0.6; }
+    if (f === K || f.byK) m *= CB.dmg * keen;
     if (o.eng) { m *= spec.arrow ? 0.08 : (f === K || f.byK) ? (api.mode().id === 'pots' ? 2.4 : 1.25) : 0.75; return m; }
     const kw = f === K || f.byK || (f.team === 0 && f.kind === undefined && !spec.arrow);   // the king's own weapons (some strike from a bare point)
+    o.kwT = kw ? tb : -1;
     if (kw && f !== K && !f.byK) m *= CB.dmg;
     if (kw && !o.eng) { const wh = api.mode().id === 'whirl'; m *= o.lord ? (wh ? 0.5 : 0.8) : (wh ? 0.6 : 0.8);
       // one arm: the king lands three or four telling blows a second however many men are packed around him; the rest of a sweep only bruises
@@ -491,10 +495,11 @@ const War = {};
     }
     if (f.eng) { wrecks.push({ x: f.hx, y: f.hy, t: 0 }); B.flames.push({ x: f.hx, y: f.hy, z: 0.5, s: 3.4 }); B.flames.push({ x: f.hx + 0.4, y: f.hy - 0.3, z: 1.5, s: 2.4 }); try { E.lights().push({ x: f.hx, y: f.hy, z: 1, r: 7, col: [1, 0.55, 0.22], p: 1.6 }); } catch (e) { } BF.smokes.push([f.hx, f.hy, 1.6, 1]); api.sfx('boom'); api.shake(6); return; }
     tally.dead[f.team]++;
+    if (f.team === 1 && f.kwT === tb) kingK++;   // the king's own blows only (War.dmgMul marks them), not men crushed in the press far from him
     const R = f.reg; if (R) { R.dead++; }
     if (f.kn) { api.allies(); api.pop(f, f.p.name + ' is down', 'hurt'); if (R && R.cap === f) { R.cap = null; R.mor -= 14; } shockAll(0, 3); }
     if (f.lord) {
-      if (f.lord === 'varrow') { varrow = (by === K || (by && (by.byK || (by.team === 0 && by.kind === undefined)))) ? 'taken' : 'killed'; say(varrow === 'taken' ? 'Varrow yields his sword' : 'Marshal Varrow is down', 'Drossen\'s line has lost its head', 3800, 'cheer'); shockAll(1, 45); }
+      if (f.lord === 'varrow') { varrow = 'taken'; say('Varrow yields his sword', 'Ser Isolde: "He is ours, sire, and living. The grey line has lost its head."', 3800, 'cheer'); shockAll(1, 45); }
       else { say('Osric Vane yields', 'The king of Drossen gives up his sword', 4200, 'cheer'); }
     }
   };
@@ -530,7 +535,7 @@ const War = {};
     if (!api) return; const o = strength(0), f = strength(1), w = $('wave');
     if (w) w.innerHTML = '<b class="h">Harrowmark ' + o + '</b> &middot; <b class="d">' + BT.foe + ' ' + f + '</b>' + (ph === 'fight' ? ' &middot; ' + fmt(Math.max(0, BT.limit - tb)) : '');
     const b = $('army'); if (b) b.firstChild.style.width = (o / Math.max(1, o + f) * 100) + '%';
-    const ob = $('obj'); if (ob) { let t = ''; if (BT.def) t = 'Gate <i style="width:' + Math.max(0, gateHP) * 0.6 + 'px"></i>' + (N === 2 ? ' &middot; engines ' + enginesLeft : ''); else if (N === 3) t = lords.varrow && lords.varrow.alive ? 'Varrow holds the Tally House' : 'Varrow is ' + (varrow === 'taken' ? 'taken' : 'down'); else t = lords.osric ? (lords.osric.alive ? 'Osric Vane is on the field' : 'Osric has yielded') : 'Break the line'; ob.innerHTML = (objT && ph === 'fight' ? '<b style="color:#ffe27a">' + objT + '</b><br>' : '') + t + ' &middot; felled by the king ' + kills; }
+    const ob = $('obj'); if (ob) { let t = ''; if (BT.def) t = 'Gate <i style="width:' + Math.max(0, gateHP) * 0.6 + 'px"></i>' + (N === 2 ? ' &middot; engines ' + enginesLeft : ''); else if (N === 3) t = lords.varrow && lords.varrow.alive ? 'Varrow holds the Tally House' : 'Varrow is ' + (varrow === 'taken' ? 'taken' : 'down'); else t = lords.osric ? (lords.osric.alive ? 'Osric Vane is on the field' : 'Osric has yielded') : 'Break the line'; ob.innerHTML = (objT && ph === 'fight' ? '<b style="color:#ffe27a">' + objT + '</b><br>' : '') + t + ' &middot; felled by the king ' + kingK; }
   };
   const fmt = s => Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2);
 
@@ -579,6 +584,19 @@ const War = {};
     api.rectS(x0 - 1, top - 8, w + 2, 5, d, 0x1b1520); api.rectS(x0, top - 7, Math.max(0, Math.round(w * u.hp / u.max)), 3, d, col);
     const b = Math.floor(time * 4) & 1; api.rectS(sx - 3, top - 13 - b, 7, 2, d, 0xe8c84a); for (const i of [-3, 0, 3]) api.rectS(sx + i, top - 16 - b, 1, 3, d, 0xe8c84a);
   }
+  /* The whole bake is some 3,300 x 1,200 pixels, and sending all of it to the canvas every frame is most of a phone's frame.
+   * Only the part in view goes through a small canvas of its own (it grows in steps, never shrinks). */
+  let sepN = 0; War.sepSkip = () => api.F().length > 1100 && (sepN++ & 1) === 1;   // a very full field: men are pushed apart every second step
+  let pc = null, pcx = null;
+  War.present = function (ctx, cv, img, dx0, dy0, dw, dh, x0, y0, zoom) {
+    if (dw <= 0 || dh <= 0) return false;
+    if (!pc) { pc = document.createElement('canvas'); pc.width = pc.height = 0; }
+    if (pc.width < dw || pc.height < dh) { pc.width = Math.ceil((dw + 8) / 64) * 64; pc.height = Math.ceil((dh + 8) / 64) * 64; pcx = pc.getContext('2d'); }
+    pcx.putImageData(img, -dx0, -dy0, dx0, dy0, dw, dh);
+    const X = Math.round((dx0 - x0) * zoom), Y = Math.round((dy0 - y0) * zoom), w = dw * zoom, h = dh * zoom;
+    ctx.fillStyle = '#14111a'; if (Y > 0) ctx.fillRect(0, 0, cv.width, Y); if (X > 0) ctx.fillRect(0, 0, X, cv.height); if (Y + h < cv.height - 1.5) ctx.fillRect(0, Y + h - 1, cv.width, cv.height - Y - h + 1); if (X + w < cv.width - 1.5) ctx.fillRect(X + w - 1, 0, cv.width - X - w + 1, cv.height);   // only the bands the field does not cover
+    ctx.imageSmoothingEnabled = zoom < 1; ctx.drawImage(pc, 0, 0, dw, dh, X, Y, w, h); return true;
+  };
   War.sprites = function (DL, time) {
     const vw = api.view(), REG = api.REG(), K = api.K(), vis = (x, y, m) => { const sx = E.sx(x, y), sy = E.sy(x, y, 0); return sx > vw[0] - m && sx < vw[2] + m && sy > vw[1] - m && sy < vw[3] + m + 60; };
     // men outside the view are not drawn at all: with a thousand on the field this is most of the frame on a phone

@@ -231,8 +231,8 @@ const GameUI = (function () {
     card({ kicker: 'The great hall · ' + Game.clock(), title: 'Between meals', body: ['The kitchen is between meals and says so. Tobin brings bread and a heel of cheese anyway, and a look from Mistress Brask goes with it.'], moved });
   }
   function seating(m, fed) {
-    const s = S(), n = D.SEATS.length, four = [0, 1, 2, 3].map(i => D.SEATS[(s.day * 3 + i * 2 + (i > 1 ? 1 : 0)) % n]).filter((x, i, a) => a.indexOf(x) === i);
-    card({ kicker: 'The high table', title: 'Who sits at your right hand?', body: ['The queen has the left. The other chair is yours to give, and the hall will notice who gets it.'],
+    const s = S(), n = D.SEATS.length, ill = s.day === 2 || (s.flags.wren_fever && !s.flags.wren_well), four = [0, 1, 2, 3].map(i => D.SEATS[(s.day * 3 + i * 2 + (i > 1 ? 1 : 0)) % n]).filter((x, i, a) => a.indexOf(x) === i && !(ill && /Wren|Reed|Ottilie/.test(x.name)));
+    card({ kicker: 'The high table', title: 'Who sits at your right hand?', body: ['The queen has the left. The other chair is yours to give, and the hall will notice who gets it.', ill ? '<i>The Princess Wren\'s place is laid and empty. Master Reed has not come down. Nobody mentions it, and the whole hall is listening for the stair.</i>' : ''],
       options: four.map(g => ({ t: g.name, on: () => {
         let gossip = ''; for (const [flag, text] of D.GOSSIP) if (s.flags[flag] && !s.seen['g:' + flag]) { s.seen['g:' + flag] = s.day; gossip = esc(text); break; }
         const fx = Object.assign({ xp: 5 }, m.fx); for (const k in g.fx) fx[k] = (fx[k] || 0) + g.fx[k];
@@ -415,5 +415,5 @@ const GameUI = (function () {
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
   return { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
-    isOpen: () => cardOpen || sceneOn, inScene: () => sceneOn, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id] };
+    isOpen: () => cardOpen || sceneOn, inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id] };
 })();

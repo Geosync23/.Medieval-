@@ -16,7 +16,7 @@ const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barrac
   const wait = ms => p.waitForTimeout(ms);
   await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await wait(5000);
   await p.click('#tgo'); await wait(300);
-  for (let i = 0; i < 8; i++) await p.evaluate(() => { const c = document.querySelector('#card.on .cop:not(.off)'); if (c) c.click(); });
+  for (let i = 0; i < 14; i++) { await p.evaluate(() => { const c = document.querySelector('#card.on .cop:not(.off)'); if (c) c.click(); if (GameUI.closePrompt) GameUI.closePrompt(); }); await wait(250); }      // the waking, however long Alys takes over it
   await p.evaluate(() => { Game.tod = () => 'day'; window.__h = h => { Game.S.min = h * 60; }; });
   // the king walks alone for this check: the Chamberlain and the knights keep to their own timetables
   await p.evaluate(() => { if (window.Advisor && Advisor.setWith) { Advisor.setWith(false); Advisor.setKnights(0); } if (GameUI.closePrompt) GameUI.closePrompt(); });
@@ -97,6 +97,7 @@ const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barrac
     console.log('red box: in the throne room the page is', a ? a.d.toFixed(1) + ' from the king (' + a.job + ')' : 'absent', '; followed to the council floor:', c2 ? c2.d.toFixed(1) : 'absent');
     if (!a || a.d > 2.6 || !a.box) fail('the page did not reach the king after court'); if (!c2 || c2.d > 2.6) fail('the page did not follow the king to another floor');
     const opened = await p.evaluate(() => { const m = GameStaff.sprite('Wilf'), s = Castle.api.toScreen(m.x, m.y, m.z + 0.8); return [s[0], s[1]]; });
+    await p.evaluate(() => { GameUI.close(); if (GameUI.closePrompt) GameUI.closePrompt(); });
     if (out) await p.screenshot({ path: out + '/staff-redbox.png' });
     await p.touchscreen.tap(opened[0], opened[1]); await wait(400); const t = await p.evaluate(() => { const t = document.querySelector('#card.on .ckick'), u = document.querySelector('#card.on .ctitle'); return t || u ? (t ? t.textContent : '') + ' / ' + (u ? u.textContent : '') : null; });
     console.log('tapping the page opens:', t); if (!t) fail('tapping the page did not open the red box');
