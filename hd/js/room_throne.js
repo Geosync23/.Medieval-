@@ -27,7 +27,7 @@
       for (const p of [[CX - 3.9, DY + 4.9], [CX + 3.9, DY + 4.9], [X0 + 2.2, Y1 - 1.2], [X1 - 2.2, Y1 - 1.2]]) if (!use('brazier', p[0], p[1], Z, {})) E.addLight(p[0], p[1], Z + 1.2, 5, [1, 0.6, 0.25], 1.2);
       for (const p of [[X0 + 0.7, Y0 + 0.8], [X1 - 0.7, Y0 + 0.8], [X0 + 0.7, Y1 - 0.8]]) use('plant', p[0], p[1], Z, { kind: 'tree', s: 1.1 });
       // the court
-      Kit.person({ role: 'noble', fem: true, name: 'The Queen', at: [kx - 1.15, ky + 0.83, zt + 0.42], sit: 0.82, fixed: [0.3, 1] });
+      Kit.person({ role: 'noble', fem: true, name: 'The Queen', at: [kx - 1.15, ky + 0.83, zt + 0.42], sit: zt + 0.42, fixed: [0.3, 1] });
       Kit.person({ role: 'monk', name: 'The Chancellor', at: [CX + 1.6, DY + 2.6, zt], fixed: [-0.2, 1] });
       for (const g of [[CX - 3.9, DY + 5.8], [CX + 3.9, DY + 5.8], [CX - 1.9, Y0 + 11], [CX + 1.9, Y0 + 11], [CX - 1.9, Y0 + 16], [CX + 1.9, Y0 + 16], [X1 - 1.0, 29.9], [X1 - 1.0, 32.5]]) Kit.person({ role: 'guard', name: 'Royal guard', at: [g[0], g[1], Z], fixed: [g[0] < CX ? 1 : -1, 0.5] });
       for (let i = 0; i < 6; i++) Kit.person({ role: i % 3 ? 'villager' : 'noble', name: i % 3 ? 'Petitioner' : 'Courtier', at: [CX + (i & 1 ? 0.35 : -0.35), Y0 + 8 + i * 1.6, Z], kinds: ['court'] });

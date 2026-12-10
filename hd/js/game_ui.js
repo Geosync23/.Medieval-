@@ -1,0 +1,247 @@
+'use strict';
+/*
+ * The king's day, played in the castle (docs/DESIGN.md, section 4): the clock and needs strip, parchment
+ * cards, places the king can use (throne, table, bath, bed, map table, training room, gate), court and
+ * the red box, named staff, the end-of-day summary.  Sits on castle.js through Castle.on / Castle.api.
+ */
+const GameUI = (function () {
+  const $ = id => document.getElementById(id), D = GameData, S = () => Game.S, api = () => Castle.api;
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const pick = a => a[(Math.random() * a.length) | 0];
+  let cardOpen = false, pending = null, spotEls = [], toastT = 0;
+
+  /* ---------------- cards ---------------- */
+  // card({ kicker, title, body: [html], advice: [[who, line]], options: [{ t, note, off, on }], moved })
+  function card(c) {
+    const host = $('card'); host.innerHTML = ''; cardOpen = true; Castle.paused = true;
+    const box = el('div', 'cbox');
+    if (c.kicker) box.appendChild(el('div', 'ckick', esc(c.kicker)));
+    if (c.title) box.appendChild(el('div', 'ctitle', esc(c.title)));
+    for (const p of c.body || []) box.appendChild(el('p', 'cp', p));
+    for (const a of c.advice || []) box.appendChild(el('p', 'cadv', '<b>' + esc(a[0]) + '</b> ' + esc(a[1])));
+    if (c.moved && c.moved.length) box.appendChild(el('div', 'cfx', c.moved.map(m => '<span class="' + (m[1] > 0 ? 'up' : 'dn') + '">' + esc(m[0]) + ' ' + (m[1] > 0 ? '&#9650;' : '&#9660;') + '</span>').join(' ')));
+    const ops = el('div', 'cops');
+    for (const o of c.options || [{ t: 'Continue' }]) {
+      const b = el('button', 'cop' + (o.off ? ' off' : ''), esc(o.t) + (o.note ? '<small>' + esc(o.note) + '</small>' : ''));
+      if (!o.off) b.onclick = () => { close(); if (o.on) o.on(); };
+      ops.appendChild(b);
+    }
+    box.appendChild(ops); host.appendChild(box); host.classList.add('on'); box.scrollTop = 0;
+  }
+  function close() { $('card').classList.remove('on'); cardOpen = false; Castle.paused = false; hud(); }
+  function toast(name, sub, line) {
+    const t = $('toast'); t.innerHTML = '<b>' + esc(name) + '</b>' + (sub ? ' <i>' + esc(sub) + '</i>' : '') + '<br>' + esc(line); t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 5200);
+  }
+
+  /* ---------------- the strip ---------------- */
+  function whatNow() {
+    const s = S(), h = Game.hour(), t = s.today;
+    if (s.day === 7 && s.flags.march_fenwick && !s.flags.battle1) return 'The Host is before Fenwick · ride out from the bailey gate';
+    if (!t.court && h < 13) return 'Court awaits · throne room, west range, upper floor';
+    if (t.court && !t.box) return 'The red box wants signing · tap RED BOX';
+    if (h < 10.5 && t.meals === 0) return 'Breakfast is laid · great hall';
+    if (s.open.length && h < 15) return s.open.length + ' matter' + (s.open.length > 1 ? 's' : '') + ' to settle in person · bailey gate';
+    if (h >= 17.5 && h < 21 && t.meals < 3) return 'The great dinner · great hall';
+    if (h >= 21) return 'To bed · royal apartments, top of the north range';
+    if (s.needs.clean < 35) return 'A bath would be widely welcomed · bath house, garden terrace';
+    return 'The day is yours';
+  }
+  function hud() {
+    const s = S(), n = s.needs;
+    $('hday').textContent = 'Day ' + s.day + ' · ' + Game.weekday() + ' · ' + Game.clock();
+    for (const k of ['hunger', 'rest', 'clean', 'spirits']) { const b = $('n_' + k); b.style.width = Math.round(n[k]) + '%'; b.parentNode.className = 'nbar' + (n[k] < 25 ? ' low' : ''); }
+    $('happ').textContent = Game.approval; $('hnow').textContent = whatNow();
+    $('bbox').style.display = s.today.court && !s.today.box ? '' : 'none';
+  }
+  const stance = v => v <= -60 ? 'hostile' : v <= -20 ? 'cold' : v < 20 ? 'wary' : v < 60 ? 'cordial' : 'allied';
+  const word = v => v >= 80 ? 'devoted' : v >= 62 ? 'content' : v >= 42 ? 'watchful' : v >= 25 ? 'restless' : 'near revolt';
+  function sheet() {
+    const s = S(), e = s.est, m = Game.manner();
+    card({ kicker: 'Day ' + s.day + ' of 30 · ' + Game.weekday(), title: 'Edric III' + (m ? ', ' + m : '') + ' · the realm',
+      body: ['<b>Approval ' + Game.approval + '</b> · the town is ' + word(Game.approval) + '.',
+        'Commons ' + Math.round(e.commons) + ' (' + word(e.commons) + ') · Nobles ' + Math.round(e.nobles) + ' · Church ' + Math.round(e.church) + ' · The Host ' + Math.round(e.host),
+        'Treasury <b>' + Math.round(s.treasury) + '</b> crowns · Granary <b>' + s.granary + '</b> weeks · Renown ' + s.renown,
+        'Drossen: ' + stance(s.nb.drossen) + ' · Aurenne: ' + stance(s.nb.aurenne) + ' · Saltmere: ' + stance(s.nb.saltmere) + ' · the clans: ' + stance(s.nb.skarn),
+        'Weapons learned: ' + s.learned.join(', ') + '.',
+        s.open.length ? 'To settle in person: ' + s.open.map(missionName).join('; ') + '.' : ''],
+      options: [{ t: 'Back to the day' }, { t: 'Begin a new reign', note: 'erases the saved game', on: () => card({ title: 'Begin again from day 1?', options: [{ t: 'Yes, begin again', on: () => { Game.reset(); location.hash = ''; location.reload(); } }, { t: 'No' }] }) }] });
+  }
+
+  /* ---------------- court ---------------- */
+  let docket = [], di = 0;
+  function buildDocket() {
+    const s = S(), ids = [], ok = id => D.C[id] && ids.indexOf(id) < 0 && (!D.C[id].when || D.C[id].when(s));
+    for (const id of Game.due()) if (ok(id) && ids.length < 5) ids.push(id);
+    for (const id of D.DAYS[s.day] || []) if (ok(id) && !s.seen[id] && ids.length < 5) ids.push(id);
+    for (const id of D.FILL) if (ids.length < 3 && ok(id) && !s.seen[id]) ids.push(id);
+    return ids;
+  }
+  function seat(on) {
+    const K = api().K(); K.path = null; K.hold = null;
+    if (on) { K.x = 9.5; K.y = 18.92; K.z = 4.1; K.p.sit = true; K.p.fx = 0.2; K.p.fy = 1; K.p.moving = false; }
+    else { K.p.sit = false; const n = api().nearest(9.5, 19.9, 3.6, 2); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } }
+  }
+  function court() {
+    const s = S(), h = Game.hour();
+    if (s.today.court) return toast('Lord Aldous Finch', 'Chancellor', 'The court has risen for today, Your Grace. The roll will keep until morning. It always does.');
+    if (h >= 13) return toast('Lord Aldous Finch', 'Chancellor', 'It is past noon, Your Grace. The petitioners have gone home to be aggrieved in comfort.');
+    docket = buildDocket(); di = 0; seat(true);
+    const n = docket.length;
+    card({ kicker: 'The throne room · ' + Game.clock(), title: 'The court is in session',
+      body: ['Rowan Tuck strikes the floor three times with his staff. The hall settles.', n ? 'Lord Finch has <b>' + n + '</b> matter' + (n > 1 ? 's' : '') + ' on the roll this morning.' : 'The roll is empty. Lord Finch looks faintly ashamed of it.',
+        s.needs.hunger < 25 ? '<i>You have not eaten. Patience will be hard to find this morning.</i>' : '', s.needs.rest < 25 ? '<i>You are tired. Not all of the advice is reaching you.</i>' : ''],
+      options: [{ t: n ? 'Call the first' : 'Rise', on: nextCase }] });
+  }
+  function nextCase() {
+    if (di >= docket.length) return riseCourt();
+    const c = D.C[docket[di]], s = S(), hungry = s.needs.hunger < 25, tired = s.needs.rest < 25;
+    const adv = tired ? (c.advice || []).slice(0, 1) : c.advice;
+    card({ kicker: 'Matter ' + (di + 1) + ' of ' + docket.length + ' · Rowan Tuck announces', title: c.who, body: c.text.map(esc), advice: adv,
+      options: c.options.map(o => ({ t: o.t, off: hungry && (o.tone === 'kind') && c.options.length > 2, note: hungry && o.tone === 'kind' && c.options.length > 2 ? 'too hungry to be patient' : (o.mission ? 'opens a mission' : ''), on: () => {
+        const moved = Game.choose(o); Game.take(c.id); di++;
+        card({ kicker: 'The king has spoken', title: o.t, body: [esc(o.out || '')], moved, options: [{ t: di < docket.length ? 'Call the next' : 'Rise', on: nextCase }] });
+      } })) });
+  }
+  function riseCourt() {
+    const s = S(); s.today.court = true; Game.until(11 * 60); seat(false); Game.save();
+    const body = ['The court rises at eleven. A page is waiting with the red box: three writs for your hand.'];
+    if (s.open.length) body.push('You have undertaken to settle in person: <b>' + s.open.map(missionName).join('; ') + '</b>. The horses can be at the bailey gate after noon.');
+    card({ kicker: 'Day ' + s.day + ' · ' + Game.clock(), title: 'The court has risen', body, options: [{ t: 'Open the red box', on: redBox }, { t: 'Later' }] });
+  }
+
+  /* ---------------- the red box ---------------- */
+  function redBox() {
+    const s = S(); if (s.today.box) return;
+    const list = D.WRITS.filter(w => !s.seen['w:' + w.id]).slice(0, 3); let i = 0;
+    const step = () => {
+      if (i >= list.length) { s.today.box = true; Game.save(); return card({ kicker: 'The red box', title: 'Signed and sealed', body: ['The page shuts the box and runs. He has been told not to run. He runs.'] }); }
+      const w = list[i], go = o => () => { s.seen['w:' + w.id] = s.day; const moved = Game.choose(o); i++; card({ kicker: 'Writ ' + i + ' of ' + list.length, title: o.t, body: [esc(o.out || '')], moved, options: [{ t: 'Next', on: step }] }); };
+      card({ kicker: 'The red box · writ ' + (i + 1) + ' of ' + list.length, title: 'For the king\'s hand', body: [esc(w.text)], options: [{ t: w.yes.t, on: go(w.yes) }, { t: w.no.t, on: go(w.no) }] });
+    };
+    if (!list.length) { s.today.box = true; return toast('Wilf', 'page', 'Box is empty, Your Grace. Master Pike says that\'s a first.'); }
+    step();
+  }
+
+  /* ---------------- living ---------------- */
+  function table() {
+    const s = S(), h = Game.hour(), fed = (fx, mins, title, text, cost) => { const moved = Game.apply(Object.assign({ treasury: -(cost || 0) }, fx)); s.today.meals++; Game.pass(mins); Game.save(); card({ kicker: 'The great hall · ' + Game.clock(), title, body: [text], moved }); };
+    if (h < 10.5) return fed({ hunger: 35 }, 25, 'Breakfast', 'Bread from the first baking, cold beef, small ale. The household eats at the lower tables and pretends not to watch what you take.');
+    if (h >= 11 && h < 15.5) return fed({ hunger: 25 }, 20, 'The midday meal', 'Bread, hard cheese and an apple, brought by Wilf, who stays to see it eaten. He has orders.');
+    if (h >= 17.5 && h < 21.5) return card({ kicker: 'The great hall · ' + Game.clock(), title: 'The great dinner',
+      body: ['The household is assembling by rank. Mistress Brask sends up the bill of fare with Tobin, who recites it at speed and from memory.', s.granary <= 4 ? '<i>"And Mistress Brask says to say the stores are thin, Your Grace, and she can\'t make swan out of barley."</i>' : ''],
+      options: D.MENUS.map((m, i) => ({ t: m.t, note: m.cost ? m.cost + ' crowns' : 'from the stores', off: (i === 2 && s.granary <= 4) || s.treasury < m.cost, on: () => fed(m.fx, 75, 'Dinner is served', m.out, m.cost) })).concat([{ t: 'Not yet' }]) });
+    const moved = Game.apply({ hunger: 12 }); Game.pass(10);
+    card({ kicker: 'The great hall · ' + Game.clock(), title: 'Between meals', body: ['The kitchen is between meals and says so. Tobin brings bread and a heel of cheese anyway, and a look from Mistress Brask goes with it.'], moved });
+  }
+  function bath() {
+    const s = S(); s.today.bath = true; s.needs.clean = 100; const moved = Game.apply({ spirits: 5 }); Game.pass(45); Game.save();
+    card({ kicker: 'The bath house · ' + Game.clock(), title: 'The king bathes', body: ['Greta Voss has the water hot: she says she "had a feeling", by which she means Alys sent word an hour ago. For three quarters of an hour nobody petitions you for anything.'], moved: [['Cleanliness', 1]].concat(moved) });
+  }
+  function bed() {
+    const s = S(), h = Game.hour();
+    if (h < 20) return card({ kicker: 'The royal bedchamber · ' + Game.clock(), title: 'Rest a while?', body: ['It is not night. But a king may lie down when he likes, and an hour\'s sleep is an hour\'s sleep.'],
+      options: [{ t: 'Sleep an hour', on: () => { Game.pass(60); const moved = Game.apply({ rest: 25 }); card({ title: 'You sleep', body: ['Alys closes the shutters and stands in the door, daring the castle to knock.'], moved }); } }, { t: 'No' }] });
+    card({ kicker: 'The royal bedchamber · ' + Game.clock(), title: 'End the day?', body: ['Alys has turned down the bed and banked the fire.'], options: [{ t: 'To bed', on: sleep }, { t: 'Not yet' }] });
+  }
+  function sleep() {
+    const s = S(), d = s.day, a0 = Game.approval, notes = Game.endDay(), a1 = Game.approval;
+    const body = ['The castle goes quiet floor by floor: kitchens, hall, the staff range, the watch calling the hour on the wall.'].concat(notes.map(esc));
+    body.push('Approval ' + a1 + (a1 !== a0 ? ' (' + (a1 > a0 ? '+' : '') + (a1 - a0) + ' overnight)' : '') + ' · Treasury ' + Math.round(s.treasury) + ' · Granary ' + s.granary + ' weeks');
+    card({ kicker: 'Day ' + d + ' is done', title: 'The king sleeps', body, options: [{ t: 'Morning', on: morning }] });
+  }
+  function morning() {
+    const s = S(), n = buildDocket().length; let extra = '';
+    if (s.day === 7 && s.flags.march_fenwick) extra = 'You wake in a tent. The Host lies before Fenwick, and it is not yet light.';
+    else if (s.day > 7) extra = '<i>The written story currently ends with the first week. Court will go on drawing from what remains, and everything else still works.</i>';
+    card({ kicker: 'Day ' + s.day + ' of 30 · ' + Game.weekday(), title: 'Six o\'clock',
+      body: [extra || 'Alys opens the shutters. "Six o\'clock, Your Grace, and a fair one. Lord Finch has ' + (n ? n + ' on the roll' : 'nothing on the roll, and is looking for something') + '."', s.needs.clean < 40 ? '"And the bath house says the water is hot whenever you are, Your Grace. They were very particular I should mention it."' : ''] });
+  }
+  function mapTable() {
+    const s = S(), n = s.nb, line = (k, name, who) => '<b>' + name + '</b> (' + who + '): ' + stance(n[k]);
+    card({ kicker: 'The council chamber', title: 'The map table',
+      body: ['Harrowmark is painted in red and gold in the middle, smaller than you remember it.', line('drossen', 'Drossen', 'King Osric Vane'), line('aurenne', 'Aurenne', 'Queen Maud'), line('saltmere', 'Saltmere', 'Duchess Ilse'), line('skarn', 'The Skarn clans', 'Thane Brannoc'),
+        '<i>Letters, gifts and envoys are not yet playable from the table. For now it reports where your decisions at court have left each neighbour.</i>'] });
+  }
+  const MISSION = { 'wool-road': 'The Wool Road', 'wolves': 'Wolves at the Drovers\' Rest', 'tax-chest': 'The Tax Chest' };
+  const missionName = id => (typeof Adventure !== 'undefined' && Adventure.missions && (Adventure.missions.find(m => m.id === id) || {}).title) || MISSION[id] || id;
+  function training() {
+    const s = S();
+    card({ kicker: 'The barracks · training room', title: 'Ser Bryn Oakes',
+      body: ['"You\'ve ' + s.learned.length + ' of the twelve, Your Grace: ' + esc(s.learned.join(', ')) + '. The rest want teaching, and I\'d sooner you learned them here than in front of Drossen."', '<a class="clink" href="adventure.html#training">Go to the training yard</a>', '<i>Lessons run on the adventure page for now; a weapon learned there is remembered here when both pages are opened from the same place.</i>'] });
+  }
+  function gate() {
+    const s = S(), body = [];
+    if (s.day === 7 && s.flags.march_fenwick && !s.flags.battle1) body.push('<b>The Relief of Fenwick.</b> <a class="clink" href="battle.html">Take the field</a> (the battle test: not yet dressed as Harrowmark and Drossen, and it does not yet report back).');
+    if (s.open.length) for (const id of s.open) body.push('<b>' + esc(missionName(id)) + '</b> · <a class="clink" href="adventure.html#' + id + '">Ride out</a>');
+    else body.push('Nothing is waiting on your sword today. Ser Bryn says this as if it were his own achievement.');
+    body.push('<i>Missions open on the adventure page for now and report back through the shared save.</i>');
+    card({ kicker: 'The bailey gate', title: 'Dunstan has the horses', body });
+  }
+
+  /* ---------------- places ---------------- */
+  const SPOTS = [
+    { a: 'W1', x: 9.5, y: 19.8, z: 3.6, r: 1.5, label: () => S().today.court ? null : 'Hold court', go: court },
+    { a: 'W0', x: 7.0, y: 21.8, z: 0.2, r: 1.6, label: () => { const h = Game.hour(); return h < 10.5 ? 'Breakfast' : h >= 17.5 && h < 21.5 ? 'The great dinner' : h >= 11 && h < 15.5 ? 'Midday meal' : 'Ask for food'; }, go: table },
+    { a: 'RC0', x: 23.6, y: 51.6, z: 0, r: 1.6, label: () => 'Bathe', go: bath },
+    { a: 'N2', x: 22.3, y: 7.3, z: 6.4, r: 1.6, label: () => Game.hour() >= 20 ? 'To bed' : 'Rest', go: bed },
+    { a: 'N1', x: 21.2, y: 10.9, z: 3.4, r: 1.6, label: () => 'The map table', go: mapTable },
+    { a: 'BK0', x: 68.5, y: 20.2, z: 0, r: 1.6, label: () => 'Training', go: training },
+    { a: 'bailey', x: 52, y: 29.5, z: 0, r: 1.8, label: () => S().open.length || (S().day === 7 && S().flags.march_fenwick && !S().flags.battle1) ? 'Ride out' : null, go: gate },
+  ];
+  function useSpot(sp) {
+    const K = api().K(), n = api().nearest(sp.x, sp.y, sp.z, 2.5) || [sp.x, sp.y, sp.z];
+    if (Math.hypot(K.x - n[0], K.y - n[1]) < sp.r && Math.abs(K.z - n[2]) < 1) { pending = null; sp.go(); }
+    else if (api().walkTo(n[0], n[1], n[2])) pending = { sp, n };
+  }
+  function spots(area) {
+    const host = $('spots'); host.innerHTML = ''; spotEls = [];
+    for (const sp of SPOTS) if (sp.a === area.id) { const d = el('div', 'slabel'); d.onclick = e => { e.stopPropagation(); if (!cardOpen) useSpot(sp); }; host.appendChild(d); spotEls.push([sp, d]); }
+  }
+
+  /* ---------------- people ---------------- */
+  function christen(area) {
+    const used = {}; let k = 0; for (const c of area.id) k += c.charCodeAt(0);
+    api().staff().forEach((m, i) => {
+      if (m.canon) return; const raw = m.o.name || m.p.name || '', role = m.p.role; let name = D.NAMES[raw];
+      if (!name || used[name]) { const pool = D.POOL[role === 'guard' ? 'guard' : role === 'noble' ? 'noble' : role === 'monk' ? 'monk' : m.p.fem ? 'fem' : 'masc']; for (let t = 0; t < pool.length; t++) { name = pool[(k + i + t) % pool.length]; if (!used[name]) break; } }
+      used[name] = true; m.canon = name; m.job = raw && raw !== name ? raw.toLowerCase() : role; m.p.name = name;
+    });
+  }
+  function tapPerson(m) {
+    if (cardOpen) return true; const K = api().K();
+    if (Math.hypot(K.x - m.x, K.y - m.y) > 5) return false;
+    const lines = D.WHO[m.canon], tier = Game.tier, pool = (D.SAY[m.p.role] || D.SAY.villager)[tier];
+    toast(m.canon || m.p.name, m.job, lines && Math.random() < 0.8 ? pick(lines) : pick(pool)); return true;
+  }
+
+  /* ---------------- wiring ---------------- */
+  let hudT = 0;
+  Castle.on('update', dt => {
+    Game.tick(dt); hudT -= dt; if (hudT <= 0) { hudT = 0.5; hud(); }
+    if (pending) { const K = api().K(), p = pending; if (Math.hypot(K.x - p.n[0], K.y - p.n[1]) < 0.5) { pending = null; p.sp.go(); } else if (!K.path && !K.hold) pending = null; if (K.hold) pending = null; }
+    if (!cardOpen && Game.tod() !== api().tod() && !api().busy()) api().setTod(Game.tod());
+    if (!cardOpen && S().min >= 23.6 * 60) card({ kicker: Game.clock(), title: 'Enough', body: ['You have fallen asleep on your feet. Alys and two of the watch convey the Crown to bed with great tact.'], options: [{ t: 'Sleep', on: sleep }] });
+  });
+  Castle.on('draw', () => {
+    for (const [sp, d] of spotEls) { const t = sp.label(); if (!t) { d.style.display = 'none'; continue; } if (d.textContent !== t) d.textContent = t; d.style.display = ''; const p = api().toScreen(sp.x, sp.y, sp.z + 1.9); d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; }
+  });
+  Castle.on('enter', area => { christen(area); spots(area); pending = null; hud(); });
+  Castle.on('tapPerson', tapPerson);
+
+  function start() {
+    $('hud').onclick = () => { if (!cardOpen) sheet(); };
+    $('bbox').onclick = e => { e.stopPropagation(); if (!cardOpen) redBox(); };
+    const s = S(), isNew = s.day === 1 && s.min <= Game.DAY0 + 1 && !s.today.court;
+    if (isNew || !Castle.areas[(location.hash || '').slice(1)]) { Castle.start = ['N2', null]; let once = true; Castle.on('enter', a => { if (once && a.id === 'N2') { once = false; const K = api().K(), n = api().nearest(22.3, 7.3, 6.4, 2); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } } }); }
+    Castle.go(); hud();
+    if (isNew) card({ kicker: 'Harrowmark · the first day', title: 'The Soldier King',
+      body: ['You are <b>Edric III</b>. You spent twenty years on campaign and expected to die a captain. Then your brother, King Aldwin, annoyed a boar he had been told not to annoy.',
+        'You have been king for six months. You have a castle, a queen cleverer than you, forty-eight servants, a town under the wall, and a neighbour called Drossen that has begun to measure your border.',
+        'Each day: <b>hold court</b> in the throne room, <b>sign the red box</b>, <b>eat</b>, and <b>sleep</b>. And, as the household would put it, for all our sakes, <b>bathe</b>. The rest of the day is yours.',
+        '<i>Hold a finger down to walk · tap to walk there · tap a person to speak · tap a yellow tag for doors, a white tag to use a place · tap the strip at the top for the state of the realm.</i>'],
+      options: [{ t: 'Rise' }] });
+  }
+  return { start, card, toast, close };
+})();
