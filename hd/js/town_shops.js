@@ -41,6 +41,7 @@ const TownShops = (() => {
     { id: 'smithy', a: 'smithrow', b: 'smithy', name: 'The smithy', open: [6, 19], wares: 'smith',
       text: 'Heat, din and the smell of quenched iron. The smith finishes the heat before he looks up: iron does not wait for kings, and he sees no reason to pretend it does.',
       items: [
+        { t: 'A hunting knife, bone-handled, off the board', cost: 8, flag: 'own_knife', mins: 5, fx: { spirits: 3 }, sold: 'The knife is on your belt', out: 'A plain knife with a good weight to it. "Bone off the same ox as the dinner," says the smith. "Nothing wasted. I would not say that of the court."' },
         { t: 'Have the king\'s blade ground and honed', cost: 10, flag: 'keen_edge', mins: 30, sold: 'The edge is still keen', out: 'He takes his time, tries the edge on a hair of his own forearm, and hands it back hilt first. "It\'ll bite. Mind it bites the right people." It will tell on your next ride out.' },
         { t: 'Order forty spearheads for the Host', cost: 60, fx: { host: 2 }, mins: 20, once: 'spears', out: 'He counts on his fingers, then on the apprentice\'s. "Friday. Thursday if the boy stays awake." The barracks will hear of it before you are back through the gate.' },
         { t: 'Watch the work a while', cost: 0, fx: { spirits: 5 }, mins: 25, out: 'A bar becomes a hinge in nine heats. It is the only thing you will see today that is simply better at the end than at the beginning.' },

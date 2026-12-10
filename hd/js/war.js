@@ -93,7 +93,7 @@ const War = {};
       lost: ['The gate is down', 'The Host holds the inner ward. The companies hold the east wall and half of Underwall. Harrow Keep has not fallen, and the king is still in it.'] },
     3: { day: 21, title: 'Fenwick', place: 'The common before Fenwick', foe: 'Varrow\'s line', def: false, limit: 840, stance: 'advance', sc: 2.55,
       own: { a0: 3.2, gap: 6.2, slotW: 7.4, files: 7, regs: [[SW(42), 2, 0], [SP(42), 2, 1], [SW(42), 2, 2], [SP(42), 1, 0], [SW(42), 1, 1], [SP(42), 1, 2], [BW(33), 0, 0], [BW(33), 0, 1], [BW(33), 0, 2]] },
-      foes: [['vspear', 40, 8.6, -7.4, 8, { name: 'Vale Levy of the North Bank', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 0, 8, { name: 'Vale Levy of Mere', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 7.4, 8, { name: 'Vale Levy of Three Fords', stance: 'hold', trig: 6.5 }], ['vbow', 28, 12.2, 3.6, 14, { name: 'Vale Bowmen', stance: 'hold' }],
+      foes: [['vspear', 40, 6.6, -7.4, 8, { name: 'Vale Levy of the North Bank', stance: 'hold', trig: 6.5 }], ['vspear', 40, 6.6, 0, 8, { name: 'Vale Levy of Mere', stance: 'hold', trig: 6.5 }], ['vspear', 40, 6.6, 7.4, 8, { name: 'Vale Levy of Three Fords', stance: 'hold', trig: 6.5 }], ['vbow', 28, 10.9, 3.6, 14, { name: 'Vale Bowmen', stance: 'hold' }],
         ['dsword', 54, 16.4, -6.6, 9, { name: 'The Second Column', stance: 'hold', trig: 5.5 }], ['dspear', 54, 16.4, 0.6, 9, { name: 'The Fourth Column', stance: 'hold', trig: 5.5 }], ['dsword', 54, 16.4, 7.4, 9, { name: 'The Seventh Column', stance: 'hold', trig: 5.5 }],
         ['dxbow', 30, 19.6, -3.6, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['dxbow', 30, 19.6, 5, 12, { name: 'Drossen Crossbows', stance: 'hold' }], ['guard', 20, 22.6, 0.2, 8, { name: 'The Marshal\'s Guard', stance: 'hold', trig: 6, lord: 'varrow' }],
         ['dsword', 50, 24.6, 1, 10, { name: 'The Town Column', at: 340, say: ['A fresh column from the town', 'Ser Isolde: "He kept a reserve in the streets. Of course he did."'] }], ['dspear', 46, 24.6, -3, 10, { name: 'The Bridge Column', at: 500, say: ['Drossen spears from the bridge', 'Ser Wat: "More of them. Close up, and keep going forward."'] }]],
@@ -105,8 +105,8 @@ const War = {};
     4: { day: 28, title: 'The Black Field', place: 'Before Vane\'s Gate', foe: 'Drossen', def: false, limit: 900, stance: 'advance', sc: 2.4,
       own: { a0: 3.0, gap: 6.2, slotW: 9.4, files: 10, regs: [[SW(60), 2, 0], [SP(60), 2, 1], [SW(60), 2, 2], [SP(60), 1, 0], [SW(60), 1, 1], [SP(60), 1, 2], [BW(48), 0, 0], [BW(48), 0, 1], [BW(48), 0, 2]] },
       foes: [['dspear', 60, 8, -9.4, 10, { name: 'The First Column' }], ['dsword', 60, 8, 0, 10, { name: 'The Second Column' }], ['dspear', 60, 8, 9.4, 10, { name: 'The Third Column' }],
-        ['dsword', 60, 14.6, -9.4, 10, { name: 'The Fourth Column', wait: 45 }], ['dspear', 60, 14.6, 0, 10, { name: 'The Fifth Column', wait: 55 }], ['dsword', 60, 14.6, 9.4, 10, { name: 'The Sixth Column', wait: 45 }],
-        ['dxbow', 48, 21.2, -9.4, 12, { name: 'The Seventh Column' }], ['dsword', 56, 21.4, 0, 10, { name: 'The Eighth Column', wait: 110 }], ['dxbow', 48, 21.2, 9.4, 12, { name: 'The Ninth Column' }],
+        ['dsword', 60, 14.6, -9.4, 10, { name: 'The Fourth Column', wait: 22 }], ['dspear', 60, 14.6, 0, 10, { name: 'The Fifth Column', wait: 28 }], ['dsword', 60, 14.6, 9.4, 10, { name: 'The Sixth Column', wait: 22 }],
+        ['dxbow', 48, 21.2, -9.4, 12, { name: 'The Seventh Column' }], ['dsword', 56, 21.4, 0, 10, { name: 'The Eighth Column', wait: 60 }], ['dxbow', 48, 21.2, 9.4, 12, { name: 'The Ninth Column' }],
         ['dsword', 60, 15, -12.2, 10, { name: 'The Tenth Column', at: 150, edge: 1, say: ['The gates of Drossen open', 'Ser Bryn: "A fresh column, in step. He has men to spend, sire."'] }], ['dspear', 60, 15, -12.2, 10, { name: 'The Eleventh Column', at: 270, edge: 1, say: ['Another column from the gate', 'Ser Isolde: "And another. Break the centre before the next one forms."'] }]],
       open: ['Day 28. The Black Field, before the gates of Drossen.', 'Osric Vane\'s whole army stands on it in ruled lines, and has not moved since dawn. Harrowmark has come farther than anyone believed it could. The Host knows it, and is looking at its king.', 'Break the line. When Osric comes out, meet him.'],
       quip: ['Ser Bryn', 'Twenty years I have followed you into worse ideas than this. Not many.'],
@@ -275,6 +275,8 @@ const War = {};
     KR.ax = HR.ax = K.x; KR.ay = HR.ay = K.y; if (K.alive) { const fx = Math.cos(K.face), fy = Math.sin(K.face); KR.fw = HR.fw = [fx, fy]; KR.sd = HR.sd = [-fy, fx]; }
     if (ph !== 'fight' || ended) { if (ended) { endT -= dt; } return; }
     tb += dt; kb = Math.min(5, kb + 3.4 * dt); stdThink(dt);
+    // the Host fights for a king it can see fighting: if he has not struck a blow for a while and the enemy is on the field, its heart goes
+    if (frameN % 30 === 0 && !kingOut && tb > 40 && tb - lastBlow > 22 && strength(1) > 0) { for (const R of REG) if (R.team === 0 && !R.company && !R.routed && R.n) R.mor -= 1.1; if (!beats.seeK || tb - beats.seeK > 45) { beats.seeK = tb; say('The Host looks for its king', 'Ser Bryn: "They need to see you strike, sire. Go to them."', 3600, 'alarm'); } }
     if (kingOut && api.mode().id !== 'watch') api.setMode('watch');
     // the king's presence, and the drum
     if (drumMode && K.alive) { const m = api.mode().meter ? Math.round(api.mode().meter() * 8) : 0; if (m > lastCombo) pulse(K.x, K.y, 5 + m * 0.7, 3 + m); lastCombo = m; }
@@ -366,7 +368,7 @@ const War = {};
     for (const s of stones) {
       s.t += dt; if (s.t < s.T) continue; s.dead = true; api.dust(s.tx, s.ty, 14); const K = api.K(), g = BF.spots.gate;
       if (Math.hypot(s.tx - K.x, s.ty - K.y) < 9) { api.shake(5); api.sfx('boom'); }
-      if (g && Math.hypot(s.tx - g[0], s.ty - g[1]) < 2.6) { gateHP -= 3.2; wrecks.push({ x: s.tx, y: s.ty, t: 0, crater: true }); continue; }
+      if (g && Math.hypot(s.tx - g[0], s.ty - g[1]) < 2.6) { gateHP -= 2.4; wrecks.push({ x: s.tx, y: s.ty, t: 0, crater: true }); continue; }
       let n = 0; for (const o of api.F()) { if (!o.alive || o.eng || n > 6) continue; const dd = Math.hypot(o.x - s.tx, o.y - s.ty); if (dd < 1.5) { n++; api.hit(o, { x: s.tx, y: s.ty, team: 1 - o.team }, { dmg: o === K ? 26 : 44, pd: 60, push: 4 }); if (o.reg) o.reg.shock += 0.6; } }
     }
     if (stones.length && stones.some(s => s.dead)) stones = stones.filter(s => !s.dead);
@@ -433,7 +435,7 @@ const War = {};
     War.result = { n: N, outcome: o, detail };
     say(o === 'won' ? 'Victory' : o === 'held' ? 'The horns sound the recall' : 'The line gives way', '', 2400, o === 'won' ? 'cheer' : 'horn');
     api.finish(); document.body.classList.remove('fighting');
-    if (N === 4) detail.ambrose = 'fell';
+    if (N === 4 && o !== 'lost') detail.ambrose = 'fell';
     if (N === 4 && o !== 'lost' && RS) { if (RS.holder !== 'ambrose') { RS.bd = true; RS.holder = 'ambrose'; RS.amb.x = RS.x + 0.3; RS.amb.y = RS.y; } RS.amb.st = 'down'; }
     if (!FREE && o !== 'lost') try { Game.battleDone(N, o, detail); } catch (e) { console.error(e); }   // one story: a lost field is fought again (Stand again), never reported
     setTimeout(() => { if (window.__warCard) window.__warCard(); }, 1700);
@@ -462,9 +464,9 @@ const War = {};
       }
     }
   };
-  let GAPC = [], kb = 5; const KDEF = { 1: 1, 2: 0.9, 3: 0.7, 4: 0.6 }[N];   // the press is thicker on the big fields; the king's harness is the same
+  let GAPC = [], kb = 5; const KDEF = { 1: 0.75, 2: 0.85, 3: 0.7, 4: 0.6 }[N]; let lastBlow = 0;   // the press is thicker on the big fields; the king's harness is the same
   // pace: [rank and file against each other, the king's weapons] per battle. The bigger the field, the slower men fall, so that a battle of a thousand lasts minutes and not seconds.
-  const PACE = { 1: [0.17, 1, 2.1], 2: [0.15, 1.1, 1.6], 3: [0.085, 1.4, 2.3], 4: [0.12, 1.65, 1.5] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
+  const PACE = { 1: [0.17, 1, 1.8], 2: [0.15, 1.1, 1.6], 3: [0.085, 1.4, 2.3], 4: [0.12, 1.65, 2.3] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
   War.dmgMul = function (o, f, spec) {
     const K = api.K(); let m = 1;
     // men shoved into each other in the press (combat.js calls it a slam, and counts it as the king's): away from the king it is only a bruise
@@ -472,7 +474,7 @@ const War = {};
     if (f === K || f.byK) m *= CB.dmg * keen;
     if (o.eng) { m *= spec.arrow ? 0.08 : (f === K || f.byK) ? (api.mode().id === 'pots' ? 2.4 : 1.25) : 0.75; return m; }
     const kw = f === K || f.byK || (f.team === 0 && f.kind === undefined && !spec.arrow);   // the king's own weapons (some strike from a bare point)
-    o.kwT = kw ? tb : -1;
+    o.kwT = kw ? tb : -1; if (kw || f === K) lastBlow = tb;
     if (kw && f !== K && !f.byK) m *= CB.dmg;
     if (kw && !o.eng) { const wh = api.mode().id === 'whirl'; m *= o.lord ? (wh ? 0.5 : 0.8) : (wh ? 0.6 : 0.8);
       // one arm: the king lands three or four telling blows a second however many men are packed around him; the rest of a sweep only bruises
@@ -628,7 +630,7 @@ const War = {};
 
   /* ---------- quick start for the bot ---------- */
   War.quick = function (o) { o = o || {}; if (o.weapon) choice.weapon = o.weapon; if (o.knights) for (const k of KN) choice.ride[k.id] = o.knights.indexOf(k.id) >= 0; if (o.allies) Object.assign(choice.allies, o.allies); assignKnights(); document.body.classList.remove('carded'); const c = $('card'); if (c) c.className = ''; War.begin(); };
-  War.fast = v => { fast = v; }; War._end = (o, why) => finish(o, why);   // test hook: end the battle now
+  War.fast = v => { fast = v; }; War._end = (o, why) => finish(o, why); War._t = v => { tb = v; lastBlow = v; };   // test hook: end the battle now
   War.tickFast = function () { if (fast && ph === 'fight' && !ended) for (let i = 0; i < fast; i++) api.sim(1 / 45); };
   War.ready = () => { if (api && KR && !RS) stdInit(); return !!api && !!KR; };
   War.KN = KN; War.toDeploy = () => { if (ph === 'intro') ph = 'deploy'; }; War.phase = () => ph;

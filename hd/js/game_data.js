@@ -421,7 +421,7 @@ const GameData = (function () {
         `After court a page brings the red box: three writs, yes or no. I shall have read them first. I shall not tell you what to sign. I may clear my throat.`],
       bailey: [`The lower bailey: stables, smithy, barracks. Ser Bryn has the training room and will teach you the weapons properly, which will pain you both, since you learned them improperly and are still alive. When something at court wants seeing to in person, the horses wait here after noon.`,
         `The bath house is across the court. Greta Voss keeps the water hot. Use it. The court forgives a king a great deal, but not at close quarters.`],
-      gate: [`And the east gate. That is Underwall down there: a hundred and fifty souls who will live with whatever you decided this morning. Go down often. Go alone if you like, or take an escort if you would rather be bowed at. They liked you before the court did. I should keep it that way.`,
+      gate: [`And the east gate. That is Underwall down there: two hundred souls and more, who will live with whatever you decided this morning. Go down often. Go alone if you like, or take an escort if you would rather be bowed at. They liked you before the court did. I should keep it that way.`,
         `That is the house. The day is yours between the things that must be done, and I shall tell you when one of them is due. If you want me, I am never far. If you do not want me, I am usually nearer.`],
     },
     teach: {

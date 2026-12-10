@@ -31,6 +31,9 @@ const { chromium } = require('playwright');
     return { bad, cases: Object.keys(D.C).length, writs: (window.GameStory || GameStory).ALLW.length, gossip: D.GOSSIP.length, written: D.WRITTEN }; });
   console.log('content: ' + stat.cases + ' cases, ' + stat.writs + ' writs, ' + stat.gossip + ' gossip lines, written to day ' + stat.written); stat.bad.forEach(x => problems.add(x));
 
+  const sers = await p.evaluate(() => GameStory.SERIALS), stagedPlayed = new Set();
+  const sc = await p.evaluate(() => ({ scenes: Object.keys(GameData.SCENES).length, staged: (GameData.SCENE_AT || []).length, beats: Object.keys(GameData.SCENES).map(id => Object.keys(GameData.SCENES[id].nodes).length) }));
+  console.log('serials: ' + sers.length + ' (' + sers.join(' ') + '); scenes: ' + sc.scenes + ', staged about the castle: ' + sc.staged + ', nodes ' + Math.min(...sc.beats) + ' to ' + Math.max(...sc.beats));
   for (let seed = 1; seed <= seeds; seed++) {
     await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(5000); await p.click('#tgo'); await wait(200);
     for (let i = 0; i < 12 && await card(); i++) await p.evaluate(() => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[0].click(); });
@@ -38,7 +41,7 @@ const { chromium } = require('playwright');
     for (let i = 0; i < 12 && await card(); i++) { await p.evaluate(() => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[0].click(); }); await wait(150); }      // the waking (Alys, the wardrobe) may still be in hand
     let r = seed * 7919 + 13; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
     const mode = seed % 3, fav = ['kind', 'stern', 'shrewd', 'fair', 'soldierly'][seed % 5], empty = [], rolls = []; let boxEmpty = 0, mapActs = 0;
-    const spine = [], plot = {};
+    const spine = [], plot = {}; let serHeard = 0, serNewDays = 0; const serDone = new Set(), stagedDays = new Set();
     for (let day = 1; day <= 31; day++) {
       await p.evaluate(() => { const n = Game.S.needs; n.hunger = n.rest = n.clean = 90; Game.S.min = 6.5 * 60; });
       const due = await p.evaluate(() => Game.S.day % 7 === 0 && Game.S.day <= 28);
@@ -59,6 +62,13 @@ const { chromium } = require('playwright');
         c = await card();
       }
       rolls.push(cases); if (!cases) empty.push(day);
+      if (cases < 3 && !due) problems.add('seed ' + seed + ' day ' + day + ': only ' + cases + ' matters on the roll');
+      { const ser = (spine[day] || []).filter(id => id && sers.some(k => id.replace(/\d$/, '') === k)); serHeard += ser.length; if (ser.some(id => /1$/.test(id))) serNewDays++; for (const id of ser) if (/3$/.test(id)) serDone.add(id); }
+      // the scenes staged about the castle today: played through the real scene player
+      { const ids = await p.evaluate(() => (GameData.SCENE_AT || []).filter(q => q.day === Game.S.day && GameData.SCENES[q.id] && !(Game.S.seen['scene:' + q.id]) && !(GameUI.sceneSeen && GameUI.sceneSeen(q.id))).map(q => q.id));
+        for (const id of ids) { await p.evaluate(id => GameUI.scene(id, () => {}), id); await wait(60); const got = await playScene(rnd()); if (got !== id) problems.add('staged scene ' + id + ' did not play (' + got + ')'); else { stagedPlayed.add(id); stagedDays.add(day); if (seed === 1) await shot('staged-' + id); }
+          n = 0; while (await card() && n++ < 4) await press(0); } }
+      if ((spine[day] || []).some(id => /^scene:/.test(id))) stagedDays.add(day);
       if (!await p.evaluate(() => Game.S.today.court)) problems.add('seed ' + seed + ' day ' + day + ': court not marked held');
       // the red box
       n = 0; c = await card(); let writs = 0; while (c && n++ < 12) { if (/writ/i.test(c.kicker) && c.ops.length === 2) { writs++; await press(rnd() < 0.6 ? 0 : 1); } else await press(0); c = await card(); }
@@ -84,11 +94,13 @@ const { chromium } = require('playwright');
     if (end.eul !== 4) problems.add('seed ' + seed + ': the eulogy has ' + end.eul + ' of 4 lines');
     if (seed === 1) { plot0 = end.plot; spine0 = spine.map(x => (x || []).join(' ')); console.log('THE SPINE (seed 1), day by day:'); for (let d = 1; d <= 31; d++) console.log('  ' + String(d).padStart(2) + '  ' + (spine[d] || []).join(', ')); }
     else { if (end.plot !== plot0) problems.add('seed ' + seed + ': the plot facts differ from seed 1'); for (let d = 1; d <= 31; d++) if (['scene', 'after', 'muster', 'eulogy'].some(k => (spine0[d] || '').indexOf(k) >= 0 !== ((spine[d] || []).join(' ').indexOf(k) >= 0))) problems.add('seed ' + seed + ' day ' + d + ': spine differs'); }
+    console.log('  seed ' + seed + ': serial hearings ' + serHeard + ', serials finished ' + serDone.size + ' of ' + sers.length + ', days with a new serial ' + serNewDays + ', days with a long scene ' + stagedDays.size + ' of 31' + (stagedDays.size < 31 ? ' (none on ' + [...Array(31)].map((x, i) => i + 1).filter(d => !stagedDays.has(d)).join(', ') + ')' : ''));
     if (empty.length) problems.add('seed ' + seed + ': empty roll on day ' + empty.join(', '));
     console.log('seed ' + seed + ' (' + fav + ', battles ' + ['left unplayed', 'won or held', 'all won'][mode] + '): approval ' + end.approval + ' [' + end.est + '] treasury ' + end.tr + ' granary ' + end.gr + ' | ' + end.nb + ' | battles ' + end.battles + ' allies ' + end.allies + ' | Bryn ' + end.bryn + ' | ' + (end.manner || 'no manner') + ' | level ' + end.lvl + ' | rolls ' + rolls.join('') + ' | box empty ' + boxEmpty + ' days | map acts ' + mapActs + ' | left in queue ' + end.queue);
   }
   const never = await p.evaluate(seen => Object.keys(GameData.C).filter(id => seen.indexOf(id) < 0), [...seenAll]);
   console.log('cases reached in at least one run: ' + seenAll.size + ' of ' + stat.cases + (never.length ? '; never reached: ' + never.join(' ') : ''));
+  console.log('staged scenes played through the scene player: ' + stagedPlayed.size);
   console.log('problems: ' + (problems.size ? '\n  ' + [...problems].join('\n  ') : 'none')); console.log('page errors: ' + ne);
   await b.close(); process.exit(ne || problems.size ? 1 : 0);
 })();

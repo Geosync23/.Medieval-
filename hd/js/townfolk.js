@@ -714,12 +714,14 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   }
   function bubble(m, text, secs) {
     dom(); for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].m === m) { bubbles[i].el.remove(); bubbles.splice(i, 1); }
-    while (bubbles.length >= 4) { bubbles[0].el.remove(); bubbles.shift(); }      // a street, not a shouting match
+    while (bubbles.length >= 3) { bubbles[0].el.remove(); bubbles.shift(); }      // a street, not a shouting match
     const el = document.createElement('div'); el.className = 'tf-b'; el.textContent = text; layer.appendChild(el); bubbles.push({ m, el, t: secs || 2.6 });
   }
   function drawDom() {
     if (!api) return; const st = api.staff();
-    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= 1 / 60; if (b.t <= 0 || st.indexOf(b.m) < 0) { b.el.remove(); bubbles.splice(i, 1); continue; } const p = api.toScreen(b.m.x, b.m.y, b.m.z + (b.m.p.child ? 1.0 : 1.35)); b.el.style.left = p[0] + 'px'; b.el.style.top = p[1] + 'px'; b.el.style.opacity = b.t < 0.3 ? 0 : 1; }
+    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= 1 / 60; if (b.t <= 0 || st.indexOf(b.m) < 0) { b.el.remove(); bubbles.splice(i, 1); continue; } const p = api.toScreen(b.m.x, b.m.y, b.m.z + (b.m.p.child ? 1.0 : 1.35)); b.sx = p[0]; b.sy = p[1]; b.el.style.opacity = b.t < 0.3 ? 0 : 1; }
+    // no two on top of each other: a later one is lifted clear of an earlier one it would cover
+    for (let i = 0; i < bubbles.length; i++) { const b = bubbles[i]; b.h = b.el.offsetHeight || 22; b.w = b.el.offsetWidth || 120; for (let k = 0; k < 3; k++) for (let j = 0; j < i; j++) { const o = bubbles[j]; if (Math.abs(b.sx - o.sx) < (b.w + o.w) / 2 + 4 && b.sy > o.sy - o.h - 4 && b.sy - b.h < o.sy + 4) b.sy = o.sy - o.h - 6; } b.el.style.left = b.sx + 'px'; b.el.style.top = Math.max(b.h + 4, b.sy) + 'px'; }
     if (cardFor && st.indexOf(cardFor) < 0) hideCard();
   }
   TF.atWork = c => { const s = c.seg; if (!s || c.route.length) return false; if (s.at) return !!s.work || s.at.indexOf('stall:') === 0 && c.routine === 'stall' || ['forge', 'woodyard', 'cooper', 'weave', 'dye', 'cobbler', 'potter', 'millyard', 'barber', 'tavern_serve', 'bakery_front'].indexOf(s.at) >= 0; return false; };
