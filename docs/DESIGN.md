@@ -934,6 +934,46 @@ the strength and heart of the Host and what people say. They never change the pl
 - **Checked** by `tools/realm-check.js`: simulated months under neglect, a generous king, a miser and a steward.
   Not yet played by hand; the town does not yet dress itself from `Realm.look()`.
 
+## 18. The Chamberlain (BUILT, first version)
+
+Ambrose Thistlewood is the game's menu, tutor and narrator, and he is a person in the castle first
+(`hd/js/game_advisor.js`, global `Advisor`; the words are the story's, in `GameData.AMBROSE`).
+
+- **A person.** He is on the household roster with his own timetable, his chamber on the royal floor
+  (`GameBeds['Ambrose Thistlewood']`: bed, desk, his chair, and the king's chair by his fire, where the king may
+  sit and talk), a ledger under his arm and keys at his belt. He can always be found: the household page of his
+  ledger says where anyone is and lays the way to them.
+- **Company is the king's choice.** Ambrose walks with the king or does not; none, two or four knights come
+  along, inside the castle as well as in town. Companions follow across doors, stairs and the town gate at a
+  polite distance, keep out of doorways, and wait outside the bedchamber and the bath with a line.
+- **The bell.** The round button in the corner rings for him. He comes from where his timetable has him, by the
+  real doors, after a time that depends on the route (1.5 to 16 seconds), and says something. When he is beside
+  the king the same button (or a tap on him) opens the ledger.
+- **The ledger is the menu.** The morning word; What should I do?; the day's business (roll, red box, events,
+  rides, battle); the realm; the household; Take me to...; the map and letters; skills; company; a word with him;
+  sound. Other systems add pages with `Advisor.add({ id, label, hint, order, when, open, badge })`. Everything in
+  it is also reachable in the world without him.
+- **The way.** `Advisor.guide(target)` lays gold chevrons on the floor to the next door or stair, an arrow at
+  the edge of the screen when it is out of sight, and a marker on the destination, across areas and into the
+  town and back. Asked to "take me there", he walks ahead and waits at doors. The line under the clock says
+  where the way leads; a tap ends it.
+- **Teaching.** There are no tip boxes. Each mechanic is explained once, by him, the first time it matters: as
+  a speech bubble when he is beside the king, as a note "from the Chamberlain" on the strip when he is not.
+- **The first days are led.** Day 1: his word at the chamber door, breakfast with the family in the solar
+  (a scene, where it happens), a short court, the red box, a walk through the house and down to the town with
+  his remarks, the household's presentation, dinner, bed. Day 2: the nursery before dawn, two matters at court,
+  the ride for the feverwort (playable, or told at the gate), and home to the sickroom. The line under the clock
+  always carries the current soft objective; nothing is forced, and leaving one alone earns a warm remark, once.
+  After day 3 the guidance loosens to suggestions.
+- **Scenes.** Long conversations (`GameData.SCENES`, played by `GameUI.scene`) appear in a panel at the foot of
+  the screen: a speaker, a paragraph at a time, then replies. They change tone, flags and memory, never the
+  plot. A scene on the court roll is heard at the throne; one that belongs elsewhere (the breakfast, the
+  sickroom, the chapel) waits at its place or with its person, with a marker, and is still on the roll if the
+  king never goes.
+- **After the twenty-eighth day** he is gone. The bell becomes "Ledger" and Wilf carries the book; the Queen
+  gives the morning word; Alys, Wilf, the Queen and Pike speak the lines he used to (`GameData.AFTER_AMBROSE`);
+  his chair by the fire is empty and can still be sat beside. Nothing the menu did is lost.
+
 ## 19. Life in the castle (BUILT, first version)
 
 `hd/js/wardrobe.js` (`Wardrobe`) and `hd/js/game_life.js` (`Life`), loaded last by `hd/king.html`. Rule of this

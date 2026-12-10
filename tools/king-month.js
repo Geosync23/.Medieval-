@@ -16,6 +16,8 @@ const { chromium } = require('playwright');
   const shot = async n => { if (out && !shots[n]) { shots[n] = 1; await wait(80); await p.screenshot({ path: out + '/month-' + n + '.png' }); } };
   const card = () => p.evaluate(() => { const c = document.querySelector('#card.on'); if (!c) return null; const q = s => { const e = c.querySelector(s); return e ? e.textContent : ''; };
     return { kicker: q('.ckick'), title: q('.ctitle'), len: c.querySelector('.cbox').textContent.length, ops: [...c.querySelectorAll('.cop')].map(e => ({ t: e.textContent, off: e.classList.contains('off') })) }; });
+  // a dialogue scene on the roll (GameUI.scene) is not a card: play it through, choosing by r, and say which it was
+  const playScene = r => p.evaluate(r => { if (!GameUI.inScene || !GameUI.inScene()) return null; const id = GameUI.sceneNow(); let n = 0; while (GameUI.inScene() && n++ < 400) { const s = document.getElementById('scene'), bs = [...s.querySelectorAll('.sop')]; if (bs.length) bs[Math.floor(r * bs.length) % bs.length].click(); else s.click(); } return id; }, r);
   const press = i => p.evaluate(i => { const bs = [...document.querySelectorAll('#card.on .cop')]; bs[i].click(); }, i);
   const seenAll = new Set(), problems = new Set(), rows = []; let plot0 = null, spine0 = null;
 
@@ -53,6 +55,7 @@ const { chromium } = require('playwright');
           const tones = await p.evaluate(id => id ? GameData.C[id].options.map(o => o.tone) : [], id || ''); const f = open.filter(i => tones[i] === fav);
           await press(f.length && rnd() < 0.5 ? f[0] : pick(open)); }
         else await press(0);
+        for (let sid; (sid = await playScene(rnd()));) { cases++; seenAll.add('scene:' + sid); spine[day] = (spine[day] || []).concat('scene:' + sid); if (seed === 1) await shot('scene-' + sid); }
         c = await card();
       }
       rolls.push(cases); if (!cases) empty.push(day);
