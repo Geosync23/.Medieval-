@@ -38,13 +38,21 @@ const Troops = {};
     { main: 0x2a56c6, light: 0x4a7ce4, dark: 0x1e3a90, hood: 0x24387c, cap: 0xd8cfb0 },      // France: blue and gold
   ];
   const SKIN = [0xf0c8a0, 0xe6b88a, 0xd9a273, 0xb9805a], HAIR = [0x3a2a20, 0x8a5a2c, 0xc9a04a, 0x5a3a24];
+  let LV = null;                                              // livery being painted (Troops.livery); null = the two original teams
+  const tcol = team => LV ? LV.C : TC[team];
 
   /* ---------- frames ---------- */
   const F = { IDLE: 0, IDLE2: 1, W1: 2, W3: 3, WIND: 4, SWA: 5, SWB: 6, AIMA: 7, AIMB: 8, STAG: 9, D0: 10, D1: 11, D2: 12, D3: 13 }, NF = 14, NV = 4;
   const KIND = { sword: 0, spear: 1, bow: 2 };
 
   /* ---------- equipment ---------- */
+  function axe(hx, hy, tx, ty) {                         // hill axe: ash haft, bearded iron head near the tip
+    const L = Math.hypot(tx - hx, ty - hy) || 1, ux = (tx - hx) / L, uy = (ty - hy) / L, ex = hx + ux * (L - 1), ey = hy + uy * (L - 1);
+    line(hx - ux * 1.5, hy - uy * 1.5, ex, ey, WOOD, WOODD);
+    for (let k = 0; k < 5; k++) for (let j = 1; j <= (k < 1 ? 2 : k < 4 ? 4 : 3); j++) sp(rnd(ex - ux * k - uy * j * (ux >= 0 ? 1 : -1)), rnd(ey - uy * k + ux * j * (ux >= 0 ? 1 : -1)), j >= 3 ? STEELL : k === 0 ? STEELD : STEEL);
+  }
   function sword(hx, hy, tx, ty) {
+    if (LV && LV.def.axe) return axe(hx, hy, tx, ty);
     const L = Math.hypot(tx - hx, ty - hy) || 1, ux = (tx - hx) / L, uy = (ty - hy) / L;
     line(hx + ux * 2, hy + uy * 2, tx, ty, STEELL, STEEL);
     sp(rnd(tx), rnd(ty), WHITE);
@@ -52,24 +60,26 @@ const Troops = {};
     sp(rnd(hx - ux * 1.6), rnd(hy - uy * 1.6), GOLD);
   }
   function spear(x0, y0, x1, y1, team, pennon) {
-    const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, C = TC[team];
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, C = tcol(team);
+    if (LV && LV.def.bill) pennon = false;
     if (pennon) { const px = x1 - ux * 2, py = y1 - uy * 2, vx = Math.abs(ux) > 0.7 ? 0 : -1, vy = Math.abs(ux) > 0.7 ? -1 : 0; for (let i = 1; i <= 5; i++) for (let j = 0; j < (i < 3 ? 4 : i < 5 ? 3 : 2); j++) sp(rnd(px + vx * i - (vx ? 0 : j)), rnd(py + vy * i - (vy ? 0 : j)), j === 0 && i < 5 ? C.light : i === 2 ? GOLD : C.main); }
     line(x0, y0, x1, y1, WOOD, WOODD);
     for (let k = 1; k <= 6; k++) { const px = x1 + ux * k, py = y1 + uy * k; sp(rnd(px), rnd(py), STEELL); if (k < 5) { sp(rnd(px - uy), rnd(py + ux), k < 3 ? STEELL : STEEL); if (k > 1 && k < 4) sp(rnd(px + uy), rnd(py - ux), STEEL); } }
     sp(rnd(x1 + ux * 6), rnd(y1 + uy * 6), WHITE);
   }
   function heater(x, y, team, mini) {                   // x, y: top-left of a 9 x 11 heater shield
-    const C = TC[team], wd = [9, 9, 9, 9, 9, 9, 9, 7, 7, 5, 3];
+    const C = tcol(team), wd = [9, 9, 9, 9, 9, 9, 9, 7, 7, 5, 3];
     for (let r = 0; r < 11; r++) {
       const w = wd[r], x0 = x + ((9 - w) >> 1), yy = y - r;
       for (let i = 0; i < w; i++) sp(x0 + i, yy, r === 0 ? GOLD : i === 0 ? C.light : i >= w - 2 ? C.dark : C.main);
       if (r > 6) { sp(x0, yy, C.dark); }
     }
+    if (LV && LV.def.dev) { LV.def.dev(x, y, sp, C); return; }
     if (team === 0) { for (const r of [2, 4, 6]) { rect(x + 2, y - r, x + 5, y - r, GOLD); sp(x + 6, y - r + (r === 6 ? 0 : 0), GOLDD); } }       // three lions
     else { for (const p of [[2, 2], [6, 2], [4, 5], [2, 5], [6, 5], [4, 8]]) sp(x + p[0], y - p[1], GOLD); sp(x + 4, y - 2, GOLD); }                // fleurs-de-lis
   }
   function roundShield(cx, cy, team) {
-    const C = TC[team];
+    const C = tcol(team);
     for (let dy = -5; dy <= 5; dy++) for (let dx = -4; dx <= 4; dx++) {
       const d = dx * dx * 1.35 + dy * dy; if (d > 26) continue;
       let c = d > 17 ? STEELD : (team === 0 ? (Math.abs(dx) < 1 || Math.abs(dy) < 1 ? WHITE : C.main) : (dx + dy + 40) % 4 === 0 ? GOLD : C.main);
@@ -111,7 +121,7 @@ const Troops = {};
   let headTop = 31;
   function paint(kind, team, v, back, f, limp) {
     G.fill(-1);
-    const C = TC[team], cx = CX, xbow = kind === 2 && team === 1;
+    const C = tcol(team), cx = CX, xbow = LV && LV.def.xbow !== undefined ? kind === 2 && !!LV.def.xbow : kind === 2 && team === 1, wild = !!(LV && LV.def.wild);
     let s = 0, bob = 0, lean = 0, sL = 0, sR = 0, crouch = 0;
     if (f === F.IDLE2) bob = 1; else if (f === F.W1) { s = 1; bob = 1; } else if (f === F.W3) { s = -1; bob = 1; }
     else if (f === F.WIND) { lean = kind === 2 ? (xbow ? 2 : 0) : -1; sR = 1; crouch = xbow ? 1 : 0; }
@@ -179,7 +189,7 @@ const Troops = {};
         if (f === F.STAG || f >= F.D0) { sp(hx - 1, hb + 2, EYE); sp(hx, hb + 2, EYE); }            // open mouth
       }
       const ht = hTop + 2; headTop = ht + 1;
-      if (kind === 0) {
+      if (kind === 0 && !wild) {
         if (v === 2) {                                   // great helm with a gold cross
           rect(hx - 5, hb - 1, hx + 3, hTop + 1, STEEL); rect(hx - 4, hTop + 2, hx + 2, hTop + 2, STEELL); for (let y = hb - 1; y <= hTop + 1; y++) { sp(hx - 5, y, STEELL); sp(hx + 3, y, STEELD); sp(hx + 2, y, dk(STEEL, 0.86)); } rect(hx - 5, hb - 1, hx + 3, hb - 1, STEELD);
           if (!back) { rect(hx - 1, hb + 1, hx - 1, hTop, GOLD); rect(hx - 4, hb + 5, hx + 2, hb + 5, GOLD); sp(hx - 3, hb + 4, EYE); sp(hx - 2, hb + 4, EYE); sp(hx, hb + 4, EYE); sp(hx + 1, hb + 4, EYE); sp(hx - 3, hb + 1, STEELD); sp(hx + 1, hb + 1, STEELD); sp(hx - 3, hb + 2, STEELD); }
@@ -197,7 +207,7 @@ const Troops = {};
           if (v === 3 || v === 0) { sp(hx - 1, hTop + 4, C.main); sp(hx - 2, hTop + 5, C.light); sp(hx - 3, hTop + 5, C.main); sp(hx - 4, hTop + 4, C.main); sp(hx - 2, hTop + 4, C.main); sp(hx - 3, hTop + 4, C.dark); sp(hx - 5, hTop + 3, C.dark); }   // plume
           headTop = hTop + 4;
         }
-      } else if (kind === 1 || (kind === 2 && team === 1 && v === 2)) {          // kettle hat
+      } else if (!wild && (kind === 1 || (kind === 2 && team === 1 && v === 2))) {          // kettle hat
         const kc = v === 3 ? 0x7a808c : STEEL;
         if (v === 2 && kind === 1) { for (let y = hb - 1; y <= hTop - 2; y++) { sp(hx - 4, y, (y & 1) ? STEEL : STEELD); sp(hx + 2, y, STEELD); } rect(hx - 3, hb - 1, hx + 1, hb - 1, STEELD); if (!back) { rect(hx - 3, hb, hx + 1, hb, STEEL); } }
         rect(hx - 7, hTop - 1, hx + 5, hTop - 1, dk(kc, 0.72)); rect(hx - 6, hTop, hx + 4, hTop, kc); rect(hx - 6, hTop, hx - 3, hTop, STEELL);
@@ -205,7 +215,7 @@ const Troops = {};
         rect(hx - 4, hTop + 1, hx + 2, hTop + 1, dk(kc, 0.86)); sp(hx - 3, hTop + 1, kc);
         headTop = hTop + 4;
       } else {                                           // archers: hood, cap, bare head, coif
-        const hv = v;
+        const hv = wild && v === 3 ? 2 : v;
         if (hv === 0) {
           const hc = C.hood, hcl = dk(hc, 1.25), hcd = dk(hc, 0.72);
           rect(hx - 5, hb - 1, hx - 4, hTop, hc); rect(hx + 2, hb - 1, hx + 3, hTop, hcd); rect(hx - 4, hTop - 1, hx + 2, hTop + 1, hc); rect(hx - 3, hTop + 2, hx + 1, hTop + 2, hcl); sp(hx - 5, hTop - 1, hcl); sp(hx - 5, hTop - 2, hcl);
@@ -326,6 +336,30 @@ const Troops = {};
     }
     luts = new Map();
   };
+  /* ---------- liveries: further factions painted with the same code ----------
+   * Troops.livery(name, { main, light, dark, hood, cap, base, xbow, axe, wild, bill, dev, map })
+   *   base: which original team's cut to use (0 lions and longbows, 1 lilies and crossbows); xbow overrides the bows
+   *   axe: swordsmen carry axes; wild: no helmets; bill: spears without pennons; dev(x, y, sp, C): shield device
+   *   map: { fromColour: toColour } applied to every painted pixel (retint steel, gold trim, ...)
+   * A unit with u.liv = name is drawn in that livery; u.sk overrides the sprite kind ('sword' | 'spear' | 'bow'). */
+  const LIVS = {};
+  Troops.livery = function (name, def) { LIVS[name] = { def, C: { main: def.main, light: def.light, dark: def.dark, hood: def.hood || def.dark, cap: def.cap || def.light }, base: def.base ? 1 : 0, spr: null }; };
+  const lidx = (kind, v, back, f) => (((kind * NV + v) * 2 + back) * NF + f);
+  function buildLiv(L) {
+    if (!SPR) Troops.init();
+    LV = L; const arr = new Array(3 * NV * 2 * NF), team = L.base, map = L.def.map;
+    const enc = top => { if (map) for (let i = 0; i < G.length; i++) { const c = G[i]; if (c >= 0) { const m = map[c & 0xffffff]; if (m !== undefined) G[i] = m | (c & NOL); } } return encode(top); };
+    for (let kind = 0; kind < 3; kind++) for (let v = 0; v < NV; v++) for (let back = 0; back < 2; back++) for (let f = 0; f < NF; f++) {
+      let top;
+      if (f < F.D0) { paint(kind, team, v, back, f, false); top = headTop + 1; }
+      else if (f === F.D0) { paint(kind, team, v, back, F.STAG, false); fall(24, 1, 3); top = headTop; }
+      else { paint(kind, team, v, back, F.STAG, true); if (f === F.D1) { fall(52, 0.95, 8); top = 26; } else if (f === F.D2) { fall(78, 0.85, 12); top = 16; } else { fall(90, 0.72, 15); dropped(kind, team); top = 12; } }
+      arr[lidx(kind, v, back, f)] = enc(top);
+    }
+    LV = null; L.spr = arr; luts = new Map(); epoch++;
+  }
+  Troops.prep = function (names) { for (const n of names) if (LIVS[n] && !LIVS[n].spr) buildLiv(LIVS[n]); };
+  Troops.liveries = LIVS;
   Troops.H = 32;
   Troops.frames = F;
   Troops.relight = function () { epoch++; };
@@ -371,7 +405,9 @@ const Troops = {};
     else if (an === 'wind') f = F.WIND; else if (an === 'swing') f = t < 0.5 ? F.SWA : F.SWB; else if (an === 'aim') f = t < 0.5 ? F.AIMA : F.AIMB;
     else if (an === 'stag') f = F.STAG; else if (an === 'dead') f = t < 0.2 ? F.D0 : t < 0.45 ? F.D1 : t < 0.7 ? F.D2 : F.D3;
     else f = ((time * 0.7 + u._v * 0.137) % 1) < 0.3 ? F.IDLE2 : F.IDLE;
-    const kind = KIND[u.kind] || 0, S = SPR[sprIndex(kind, u.team ? 1 : 0, u._v & 3, u._bk, f)];
+    const kind = KIND[u.sk || u.kind] || 0; let S;
+    if (u.liv && LIVS[u.liv]) { const L = LIVS[u.liv]; if (!L.spr) buildLiv(L); S = L.spr[lidx(kind, u._v & 3, u._bk, f)]; }
+    else S = SPR[sprIndex(kind, u.team ? 1 : 0, u._v & 3, u._bk, f)];
     u.scrX = sx; u.scrY = sy - 16; u.scrTop = sy - S.top;
     if (clip && (sx + 34 < clip[0] || sx - 34 > clip[2] || sy < clip[1] || sy - 58 > clip[3])) return;
     if (sx < -34 || sx > W + 34 || sy < 0 || sy - 58 >= H) return;
@@ -430,6 +466,34 @@ const Troops = {};
     if (kind === 2) return r < 2 || r > 12 || c < 4 ? GOLD : (Math.abs(c - 13) + Math.abs(r - 7) < 4 ? GOLD : C.main);
     const m = (c + (((r + 1) / 5 | 0) & 1) * 3) % 6, n = (r + 1) % 5; return (m === 2 && n < 3) || (n === 1 && m > 0 && m < 4) ? GOLD : C.main;   // fleurs-de-lis
   }
+  /* a standard in any colours: cols = { main, trim, alt }, dev 0 bordered field, 1 cross, 2 chevron, 3 ruled bars, 4 saltire, 5 disc, 6 pale (halved) */
+  function device2(cols, dev, c, r) {
+    const M = cols.main, Tm = cols.trim, A = cols.alt === undefined ? cols.trim : cols.alt;
+    if (dev === 1) return (r >= 6 && r <= 8) || (c >= 11 && c <= 13) ? Tm : M;
+    if (dev === 2) { const m = r - 3 - Math.abs(c - 13) * 0.75; return m > 0 && m < 3 ? Tm : M; }
+    if (dev === 3) return r === 3 || r === 4 || r === 10 || r === 11 ? Tm : r === 7 ? A : M;
+    if (dev === 4) { const k = Math.abs(Math.abs(c - 12.5) * 0.58 - Math.abs(r - 7)); return k < 1.3 ? Tm : M; }
+    if (dev === 5) { const k = (c - 12) * (c - 12) * 0.8 + (r - 7) * (r - 7); return k < 14 ? Tm : k < 22 ? A : M; }
+    if (dev === 6) return c < 12 ? M : (r % 4 < 2 ? Tm : A);
+    return r < 2 || r > 12 || c < 2 ? Tm : M;
+  }
+  Troops.standard = function (x, y, cols, time, dev, z, pole, big) {
+    z = z || 0; pole = pole || 2.2; dev = dev || 0;
+    const sx = Math.round(E.sx(x, y)), syB = Math.round(E.sy(x, y, z)), syT = Math.round(E.sy(x, y, z + pole)), d = x + y + z + 0.5, L = E.lightAt(x, y, z + pole * 0.6);
+    const lit = c => (Math.min(255, (c >> 16 & 255) * L[0]) << 16) | (Math.min(255, (c >> 8 & 255) * L[1]) << 8) | (Math.min(255, (c & 255) * L[2]) | 0);
+    const pc = lit(0x8a6a48), pd = lit(0x5a4030), oc = lit(dk(OUTC, 0.8)), k = big ? 2 : 1, wdt = 25 * k, hgt = 15 * k;
+    for (let yy = syT; yy <= syB; yy++) { E.px(sx, yy, d, pc); E.px(sx + 1, yy, d, pd); }
+    const g = lit(cols.finial || GOLD); E.px(sx, syT - 1, d, g); E.px(sx + 1, syT - 1, d, g); E.px(sx, syT - 2, d, g); E.px(sx + 1, syT - 2, d, g); E.px(sx, syT - 3, d, lit(WHITE));
+    let prev = 0;
+    for (let c = 2; c <= wdt + 2; c++) {
+      const ph = time * 5 - c * 0.3 / k + x * 1.7, off = Math.round(Math.sin(ph) * 2.6 * k * c / (wdt + 2)), sl = Math.cos(ph), tail = c > wdt - 3 * k ? (c - (wdt - 3 * k)) : 0, sh = sl > 0.3 ? 1.12 : sl < -0.3 ? 0.76 : 0.94;
+      const y0 = syT + off, mid = hgt >> 1;
+      E.px(sx + c, y0 - 1, d, oc); E.px(sx + c, y0 + hgt, d, oc);
+      for (let r = 0; r < hgt; r++) { if (tail && Math.abs(r - mid) < tail) { if (Math.abs(r - mid) === tail - 1) E.px(sx + c, y0 + r, d, oc); continue; } E.px(sx + c, y0 + r, d, lit(dk(device2(cols, dev, ((c - 2) / k) | 0, (r / k) | 0), sh))); }
+      prev = off;
+    }
+    for (let r = 0; r < hgt; r++) if (Math.abs(r - (hgt >> 1)) >= 6 * k) E.px(sx + wdt + 3, syT + prev + r, d, oc);
+  };
   Troops.banner = function (x, y, team, time, kind, z, pole) {
     z = z || 0; pole = pole || 2.2; kind = kind || 0; team = team ? 1 : 0;
     const sx = Math.round(E.sx(x, y)), syB = Math.round(E.sy(x, y, z)), syT = Math.round(E.sy(x, y, z + pole)), d = x + y + z + 0.5, L = E.lightAt(x, y, z + pole * 0.6);

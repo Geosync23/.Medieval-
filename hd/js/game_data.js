@@ -75,12 +75,13 @@ const GameData = (function () {
       { t: 'It is Pell\'s loss. Let him recover it.', tone: 'stern', fx: { treasury: -120, commons: 1 }, flags: ['pell_chest_lost'], out: 'Pell goes very white. Whatever is in that ledger, he did not want it loose.' },
     ] });
   add({ id: 'pell3', who: 'Ser Bryn Oakes, returned from the Old Workings, with a strongbox and an opinion.',
-    text: ['The box is recovered, a third lighter. The ledger is recovered whole. It records, in Pell\'s neat hand, a great many small sums that never reached the treasury, and where they went instead: timber, lime, masons\' wages. For three years Osbert Pell has been quietly rebuilding the walls of Fenwick, which the old king would not pay for.'],
-    advice: [['Ser Humphrey Gault', 'It is theft. It is extremely well-documented theft.'], ['Queen Elinor', 'It is also the only wall between Drossen and your barley. I would think before I hanged him.']],
+    text: ['The box is recovered, a third lighter. The ledger is recovered whole. It records, in Pell\'s neat hand, a great many small sums that never reached the treasury, and where they went instead: to a broker at Harrowmouth, at eleven crowns a head.',
+      'For three years Osbert Pell has been buying children out of the Tally Houses of Drossen. Forty-one so far. Each is entered by name, by the number Drossen gave them, and by the household in Underwall that took them in. He has never told anyone. He did not think it was the kind of thing the Crown did.'],
+    advice: [['Ser Humphrey Gault', 'It is theft. It is extremely well-documented theft. And at eleven crowns a child it is a market, Your Grace, and he has been feeding it.'], ['Queen Elinor', 'Forty-one children are asleep in this town tonight who would otherwise be numbers. I would think before I hanged him.']],
     options: [
-      { t: 'Pardon him, and pay for the rest of the wall openly.', tone: 'kind', fx: { treasury: -150, commons: 3, host: 3, nobles: -2 }, flags: ['fenwick_walls', 'pell_pardoned'], out: 'Pell weeps, briefly and neatly, and asks for a receipt.' },
-      { t: 'Fine him the full sum. The wall stands as it is.', tone: 'stern', fx: { treasury: 120, commons: -2 }, flags: ['pell_fined'], out: 'The law is satisfied. The wall is two thirds of a wall.' },
-      { t: 'Make him Treasurer\'s clerk, where Ser Humphrey can watch him.', tone: 'shrewd', fx: { treasury: 40, nobles: -1 }, flags: ['fenwick_walls', 'pell_clerk'], out: 'The two men regard each other across the ledger like cats across a fish.' },
+      { t: 'Pardon him, and let the Crown pay the ransoms openly.', tone: 'kind', fx: { treasury: -150, commons: 3, church: 3, nobles: -2, drossen: -4 }, flags: ['ward_fund', 'pell_pardoned'], out: 'Pell weeps, briefly and neatly, and asks for a receipt.' },
+      { t: 'Fine him the full sum. The Crown does not buy children, even back.', tone: 'stern', fx: { treasury: 120, commons: -2, church: -2 }, flags: ['pell_fined'], out: 'The law is satisfied. At Harrowmouth, a broker waits for a payment that does not come, and sends eleven children back up the river to Drossen.' },
+      { t: 'Make him Treasurer\'s clerk, where Ser Humphrey can watch him. The ledger stays open.', tone: 'shrewd', fx: { treasury: 40, nobles: -1, church: 1 }, flags: ['ward_fund', 'pell_clerk'], out: 'The two men regard each other across the ledger like cats across a fish.' },
     ] });
 
   /* ------------------------------------------------ The Widow's Son ------------------------------------------------ */
@@ -112,44 +113,69 @@ const GameData = (function () {
       { t: 'Bring him to dine in the hall. I want to look at him.', tone: 'soldierly', fx: { nobles: -2, spirits: 3 }, flags: ['spy_dined'], out: 'Master Pike asks where a prisoner sits, in order of precedence. Nobody knows. He is put by the fool.' },
     ] });
 
-  /* ------------------------------------------------ Drossen and Fenwick (main plot, week one) ------------------------------------------------ */
-  add({ id: 'envoy1', who: 'Ser Casimir Vey, envoy of Osric, King of Drossen, Protector of the Vale and Fen Marches.',
-    text: ['He is courteous, grey, and precise. King Osric sends his cousin of Harrowmark warm congratulation on his accession, a gift of six Drossen hounds, and a small matter of housekeeping: the border at Fenwick was drawn in haste, long ago. A commission of clerks might "clarify" it. Drossen will supply the clerks.'],
-    advice: [['Lord Finch', 'That is word for word how the Fen March began, Your Grace. I kept the letter.'], ['Ser Humphrey Gault', 'They are very good hounds.']],
+  /* ------------------------------------------------ Drossen, the Tally and the League of Order (main plot, week one) ------------------------------------------------ */
+  add({ id: 'envoy1', who: 'Ser Casimir Vey, envoy of Osric, King of Drossen, Protector of the Vale and Fen Marches, First Signatory of the League of Order.',
+    text: ['He is courteous, grey, and precise. King Osric sends his cousin of Harrowmark warm congratulation on his accession, a gift of six Drossen hounds, and an invitation. Three realms have now joined the League of Order. Its members admit the clerks of the Tally, "to count what there is". In return they have peace, kept roads, and their children educated at the League\'s expense.',
+      'He says "educated" the way another man would say "weighed".'],
+    advice: [['Lord Finch', 'That is word for word how the Fen March began, Your Grace. I kept the letter. The March was under our protection by the Treaty of the Reeds, and your brother let it go and called it keeping the peace. I advised him to. Forty years without a war. I would advise it again, and sleep no better.'], ['Ser Humphrey Gault', 'They are very good hounds.']],
     options: [
-      { t: 'The border is where my grandfather put it. Keep your clerks.', tone: 'soldierly', fx: { drossen: -10, host: 3, nobles: -1 }, flags: ['envoy_refused'], later: [{ in: 5, id: 'envoy2' }], out: '"I shall convey Your Grace\'s clarity," says the envoy. He leaves the hounds.' },
-      { t: 'A joint commission: our clerks and theirs, meeting here.', tone: 'shrewd', fx: { drossen: 4, nobles: 2 }, flags: ['envoy_commission'], later: [{ in: 5, id: 'envoy2' }], out: 'The envoy bows. He seems, very slightly, disappointed to have been understood.' },
-      { t: 'We shall consider it. Thank the king for the hounds.', tone: 'fair', fx: { drossen: 2 }, flags: ['envoy_stalled'], later: [{ in: 5, id: 'envoy2' }], out: 'Considering is free, Lord Finch remarks afterwards. It is the only thing about Drossen that is.' },
+      { t: 'Harrowmark counts its own. Keep your clerks.', tone: 'soldierly', fx: { drossen: -10, host: 3, nobles: -1 }, flags: ['envoy_refused'], later: [{ in: 4, id: 'envoy2' }], out: '"I shall convey Your Grace\'s clarity," says the envoy. He leaves the hounds.' },
+      { t: 'Your clerks may come as far as the gate, and count what we choose to show them.', tone: 'shrewd', fx: { drossen: 4, nobles: 2 }, flags: ['envoy_commission'], later: [{ in: 4, id: 'envoy2' }], out: 'The envoy bows. He seems, very slightly, disappointed to have been understood.' },
+      { t: 'We shall consider it. Thank the king for the hounds.', tone: 'fair', fx: { drossen: 2 }, flags: ['envoy_stalled'], later: [{ in: 4, id: 'envoy2' }], out: 'Considering is free, Lord Finch remarks afterwards. It is the only thing about Drossen that is.' },
     ] });
-  add({ id: 'fen0', who: 'No petitioner. The captain of the gate, with a report.',
-    text: ['Forty people came down the east road at dawn with handcarts: families from the Fen March, which has been Drossen\'s since the spring. They say the new lords count everything. Grain, children, hours. They are camped outside the town ditch and have asked for nothing yet.'],
-    advice: [['Father Anselm', 'They will ask by Friday, Your Grace. People always wait until the children are hungry, out of politeness.'], ['Ser Humphrey Gault', 'Forty mouths is a week of the granary in a season.']],
+  add({ id: 'audited', who: 'Mistress Odile Farrow, mercer, of Underwall. She has a receipt, and wishes the court to read it.',
+    text: ['Her caravan was stopped at the Vale March border by clerks of the Tally and "audited". A third of the cloth was taken as discrepancy. Her two drivers, Underwall men, could not pay the fee of assessment, so their labour was sold to the Drossen silver mines for seven years to cover it.',
+      'The receipt is for the men. It gives their weight.'],
+    advice: [['Ser Humphrey Gault', 'The receipt is in order. I mean that as the worst thing I can say about it.'], ['Lord Finch', 'They are our subjects, taken on Drossen\'s ground under Drossen\'s law. The remedy is a protest. I have drafted forty in my time, Your Grace, and I can tell you what they weigh.'], ['Ser Bryn Oakes', 'The mines are eight days inside Drossen. I\'d need an army to reach them and another to come back. We have a garrison and a good opinion of ourselves.']],
     options: [
-      { t: 'Feed them from the granary and find them roofs.', tone: 'kind', fx: { commons: 2, church: 3, granary: -1 }, flags: ['refugees_in'], out: 'By evening there are Fen children on the chapel steps, being counted by nobody.' },
-      { t: 'They may camp and work. No dole.', tone: 'fair', fx: { church: -1, commons: 1 }, flags: ['refugees_camp'], out: 'The camp stays. It acquires a cookfire, a washing line and, somehow, a goat.' },
-      { t: 'Move them on. We cannot keep every stray Drossen makes.', tone: 'stern', fx: { church: -4, commons: -2, granary: 0 }, flags: ['refugees_out'], out: 'They go west, slowly. Father Anselm does not come to dinner.' },
+      { t: 'Buy them back. Whatever the mine paid, and a crown over.', tone: 'kind', fx: { treasury: -60, commons: 3 }, flags: ['drivers_bought'], out: 'They are home in a fortnight, thinner. Drossen sends a receipt for that as well, and a note that the price of such labour has since gone up.' },
+      { t: 'A protest, under the great seal, naming both men.', tone: 'fair', fx: { nobles: 1, commons: -1 }, flags: ['drivers_protest'], out: 'Lord Finch drafts it beautifully. Mistress Farrow watches him seal it, and asks whether she should tell the men\'s wives to wait up.' },
+      { t: 'Close the Drossen road. No wool goes east, and no toll comes west.', tone: 'stern', fx: { treasury: -30, commons: 1, drossen: -5, host: 1 }, flags: ['road_closed'], out: 'The toll-gate is barred that night. It is the first thing Harrowmark has done to Drossen in forty years, and it is a gate.' },
     ] });
-  add({ id: 'fen1', who: 'Alderman Jory Braddock, of Fenwick, for the town.',
-    text: ['Fenwick is two days east: four hundred people, a wool market and a wall that was old when your grandfather was young. Drossen riders have been on the common three times this month, measuring. The alderman asks for a garrison: fifty men, until spring.'],
-    advice: [['Ser Bryn Oakes', 'Fifty men in Fenwick is fifty I haven\'t got here. But it\'s where I\'d put them.'], ['Ser Humphrey Gault', 'Fifty men for a winter is four hundred crowns. Fenwick\'s whole tax is three hundred.']],
+  add({ id: 'fen0', who: 'No petitioner. The captain of the gate, with a report, and something he wants you to see for yourself.',
+    text: ['Forty people came down the east road at dawn with handcarts: families out of the Fen March, which has been Drossen\'s these two years. Every grown one of them has the same mark burned into the back of the right hand: three strokes and a bar.',
+      'It is what the Tally does to those who leave without being struck off, so that the next town knows whose they are. There is not a child under ten among them. Nobody at the gate has liked to ask.'],
+    advice: [['Father Anselm', 'I asked one woman where her children were, Your Grace. She told me their numbers.'], ['Ser Humphrey Gault', 'Forty mouths is a week of the granary in a season. I say it because it is my office to say it. I did see their hands.']],
     options: [
-      { t: 'Fifty men. They march tomorrow.', tone: 'soldierly', fx: { treasury: -120, host: 2, drossen: -6, commons: 2 }, flags: ['fenwick_garrison'], out: 'The alderman tries to kiss your hand and gets Lord Finch\'s by mistake.' },
-      { t: 'Twenty, and arms for the townsmen.', tone: 'shrewd', fx: { treasury: -50, drossen: -3, commons: 1 }, flags: ['fenwick_arms'], out: 'It is less than he asked and more than he expected. He takes it and goes before it shrinks.' },
-      { t: 'Not yet. Send to me if they do more than measure.', tone: 'fair', fx: { commons: -1, drossen: 2 }, flags: ['fenwick_waited'], out: '"If they do more than measure, Your Grace," says the alderman, "I don\'t know that I\'ll be sending anything."' },
+      { t: 'Feed them from the granary and find them roofs.', tone: 'kind', fx: { commons: 2, church: 3, granary: -1, drossen: -2 }, flags: ['refugees_in'], out: 'By evening they are on the chapel steps. The town has brought blankets, and gloves. Mostly gloves.' },
+      { t: 'They may camp at the ditch and work. No dole.', tone: 'fair', fx: { church: -1, commons: 1 }, flags: ['refugees_camp'], out: 'The camp stays. It acquires a cookfire, a washing line and, somehow, a goat.' },
+      { t: 'Move them on west. We cannot keep every soul Drossen brands.', tone: 'stern', fx: { church: -4, commons: -2, drossen: 2 }, flags: ['refugees_out'], out: 'They go west, slowly. Father Anselm does not come to dinner.' },
     ] });
-  add({ id: 'envoy2', who: 'Ser Casimir Vey, envoy of Drossen. He has not brought hounds.',
-    text: ['King Osric notes with regret the unsettled state of the Fenwick border, and the presence there of armed men, whoever\'s they may be. For the peace of both realms Marshal Varrow has been asked to "secure" the common. Harrowmark need do nothing. Harrowmark is asked, with every courtesy, to do nothing.'],
-    advice: [['Lady Crowe', 'Varrow left Drossen six days ago. This is not a warning, Your Grace. It is a receipt.'], ['Queen Elinor', 'Write to my aunt tonight. And then, Edric, go and be what you are.']],
+  add({ id: 'wards1', who: 'Maren Dowe, weaver, late of Fenwick. She has walked in from the camp at the ditch with her hand bound up.',
+    text: ['She has two children: Tib, who is nine, and Annot, who is six. They are wards of the Tally, numbers 2,208 and 2,209, kept in the Tally House at Fenwick "against the good conduct of the town". When the alderman of Fenwick asked for the children back in writing, he was hanged from his own market cross. The notice called it an administrative correction.',
+      'She ran so that there would be someone outside to ask. She asks the King of Harrowmark to go and get them.'],
+    advice: [['Ser Bryn Oakes', 'Fenwick is two days east, walled and garrisoned, on ground we signed away. I could take it. I could not hold it a week, and then they hang forty more aldermen. I hate saying it. I have now said it.'], ['Lord Finch', 'Harrowmark has not crossed its own border under arms in forty years, mistress. It is not a thing we have failed to do. It is the thing we are.'], ['Queen Elinor', 'Look at her, Edric. Then come up to the nursery and look at Ada. I do not tell you what to do. I tell you to look.']],
     options: [
-      { t: 'Tell your king that Fenwick is mine, and I am coming to it.', tone: 'soldierly', fx: { drossen: -15, host: 4, commons: 3 }, flags: ['war_declared'], out: 'The envoy bows for the last time. "I believe His Grace rather hoped you would."' },
-      { t: 'Harrowmark protests in the strongest terms, in writing.', tone: 'fair', fx: { drossen: -4, nobles: 2, host: -2 }, flags: ['war_protested'], out: 'Lord Finch drafts it beautifully. It will be read, somewhere, by someone.' },
+      { t: 'I cannot fetch them today. I will fetch them. Enter their names on the roll, and their numbers.', tone: 'soldierly', fx: { commons: 3, drossen: -3, spirits: -2, nobles: -1 }, flags: ['wards_promised'], out: 'Lord Finch enters it. His pen stops at the numbers, and then goes on. A king\'s word on the roll is law, and everyone in the hall knows what this one will cost.' },
+      { t: 'Twenty-two crowns to the broker at Harrowmouth. There are ways these things are done.', tone: 'shrewd', fx: { treasury: -22, commons: 1 }, flags: ['wards_ransom_tried'], out: 'The money comes back in a week, with regrets. Children of Fenwick are not for sale. They are what keeps Fenwick quiet.' },
+      { t: 'The Crown will write to King Osric, by name, for these two children.', tone: 'fair', fx: { nobles: 1, commons: -1 }, flags: ['wards_letter'], out: 'The answer comes by return. It is a receipt: two wards, in good order, numbers as stated. It is signed by a clerk.' },
     ] });
-  add({ id: 'fen2', who: 'Alderman Braddock of Fenwick. He has ridden two days without stopping, and it shows.',
-    text: ['Marshal Varrow is on Fenwick common with a flying column: perhaps a hundred horse and foot. He has sent in terms. The town may open its gates and be "protected", or it may not. The alderman left by the river gate with the town seal sewn into his coat. He puts it on the step of the dais.', '"We held the old king\'s peace for thirty years, Your Grace, and paid for the privilege. I am asking what it bought."'],
-    advice: [['Ser Humphrey Gault', 'A campaign is nine hundred crowns we do not have.'], ['Ser Bryn Oakes', 'The Host can be at Fenwick by dawn tomorrow. A hundred of ours for a hundred of theirs. I\'ve had worse odds with you. So have they.'], ['Lord Finch', 'If Fenwick opens its gates, Your Grace, every town east of the Harrow will know the price of yours.']],
+  add({ id: 'envoy2', who: 'Ser Casimir Vey, envoy of Drossen. He has not brought hounds. He has brought a list.',
+    text: ['It concerns the forty who came down the east road. They are, the envoy explains, persons of the Tally, with numbers attached, mislaid in transit. He asks for the return of the property and reads each number aloud.',
+      'He adds a piece of news, as a courtesy. The Skarn clans have acceded to the League of Order. The sons of Thane Brannoc are being educated at Fenwick. The clans may, he understands, wish to raise the matter of Harrowmark\'s northern border "in their own way".'],
+    advice: [['Lady Crowe', 'Brannoc has never put his mark to anything in his life. If the clans have acceded, somebody is holding something of his. He has just told us what.'], ['Queen Elinor', 'He calls them property with our children in the gallery. Wren has stopped writing. Tam has not sat down since the third number.']],
     options: [
-      { t: 'Sound the muster. We march tonight; I lead.', tone: 'soldierly', fx: { host: 5, commons: 4, treasury: -150, nobles: -2 }, flags: ['march_fenwick'], out: 'The hall is very still, and then very loud. Rowan Tuck has to announce it twice.' },
-      { t: 'The Host marches under Ser Bryn. A king\'s place is here.', tone: 'fair', fx: { host: -2, nobles: 3, treasury: -150 }, flags: ['march_fenwick', 'king_stayed'], out: 'Ser Bryn looks at you for a long moment. "As you say. I\'ll saddle your horse anyway. You\'ll want it by midnight."' },
+      { t: 'They are under my roof. Tell your king to come and count them himself.', tone: 'soldierly', fx: { drossen: -12, host: 3, commons: 4 }, flags: ['runaways_kept', 'envoy_defied1'], out: 'The envoy bows. "I believe His Grace rather expects to," he says.' },
+      { t: 'Harrowmark knows of no property. It has forty guests, and no list of them.', tone: 'shrewd', fx: { drossen: -6, commons: 2, nobles: 1 }, flags: ['runaways_kept'], out: 'Lord Finch remarks afterwards that it is the first lie he has ever entered on the roll, and that he did it in his good hand.' },
+      { t: 'They will be sent on, west, out of both our realms. Harrowmark takes no side.', tone: 'fair', fx: { drossen: 3, commons: -4, church: -4 }, flags: ['runaways_sent'], out: 'It is done within the week, with bread for the road. Nobody in the hall will look at anybody else while it is read out.' },
+    ] });
+  add({ id: 'clans1', who: 'A drover of the Greywall, who has run most of the way; and behind him, under a green branch, Dervla of the Skarn, with a spear she declines to leave at the door.',
+    text: ['The clans are coming down. Six hundred spears will be on the east meadow before Harrow Keep by tomorrow\'s dawn.',
+      'Dervla speaks for Thane Brannoc, and has been made to learn it by heart. His sons, Ruari and Con, are wards of the Tally at Fenwick. He has been told what becomes of them if the clans do not come. He will come hard, because he is watched. He says he is sorry for it. He asks the King of Harrowmark to hold his wall.'],
+    advice: [['Lord Finch', 'To defend one\'s own gate is not war, Your Grace. It is the forty years\' peace, kept with the door shut. I can advise it with a clear conscience. I mention that because it may be the last time.'], ['Ser Bryn Oakes', 'Six hundred hill men against a wall with Wat Dunmore standing in the gate of it. I\'d not want to be the six hundred. I don\'t much want to kill them, either.'], ['Ser Humphrey Gault', 'Arrows, pitch, bread for the town inside the walls. Sixty crowns. I have never before paid for a thing and hoped so hard it would be wasted.']],
+    options: [
+      { t: 'Bar the gates, bring the town inside, man the wall. I stand in the gate myself.', tone: 'soldierly', fx: { host: 5, commons: 3, treasury: -60, nobles: -1, xp: 10 }, flags: ['clans_coming', 'plan1_gate'], out: 'The hall is very still, and then very loud. Rowan Tuck has to announce it twice.' },
+      { t: 'Hold the wall, and no more than hold it. No pursuit. Their wounded are to be tended with ours.', tone: 'kind', fx: { host: 2, skarn: 6, church: 2, treasury: -60, xp: 10 }, flags: ['clans_coming', 'plan1_mercy'], out: 'Dervla hears it. She does not thank you. She puts it away, carefully, to carry back up the hill.' },
+      { t: 'I will meet Brannoc before the gate first, in plain sight. Let whoever watches him see that he came.', tone: 'shrewd', fx: { host: 3, skarn: 4, nobles: 1, treasury: -60, xp: 10 }, flags: ['clans_coming', 'plan1_parley'], out: '"He will spit at your feet," says Dervla. "He must. Stand where it will not reach."' },
+    ] });
+  add({ id: 'muster1', who: 'No petitioners. The clans are on the east meadow, and the court of Harrowmark has come up onto its own wall to look at them.',
+    text: ['Six hundred men in undyed wool, standing in the wet grass, not shouting. Behind them, on a small hill, are a dozen riders in black and red who have not come to fight. They have come with a writing desk.',
+      'The town is inside the bailey. Prince Tam has been found on the wall-walk twice and removed twice. One matter only: the word to be given before it begins.'],
+    advice: [['Ser Wat Dunmore', 'I am to stand in the gate, Your Grace. Ser Bryn said, "until told otherwise". I should like to know who is allowed to tell me otherwise. I would not want to move for the wrong person.'], ['Ser Bryn Oakes', 'Forty years since anyone came at this wall. It\'s a good wall. Keep it short, they\'re cold.']],
+    options: [
+      { t: '"They do not want to be here. Neither do we. Hold the wall, and remember who sent them."', tone: 'fair', fx: { host: 3, skarn: 2 }, out: 'It goes along the wall-walk from mouth to mouth. Down in the meadow, a few of the clansmen look up, as if they had heard it too.' },
+      { t: '"This is our house. Nobody comes into it uninvited."', tone: 'soldierly', fx: { host: 4, commons: 1 }, out: 'The garrison beats its spears on the stone. In the bailey the town takes it up, a little late and a good deal louder.' },
+      { t: 'Say nothing. Go down and stand in the gate beside Ser Wat.', tone: 'stern', fx: { host: 3, renown: 2 }, out: 'Ser Wat moves over by exactly the width of one king. "Now I am sure nobody will tell me otherwise," he says.' },
     ] });
 
   /* ------------------------------------------------ Missions offered at court ------------------------------------------------ */
@@ -172,12 +198,13 @@ const GameData = (function () {
 
   /* ------------------------------------------------ Aurenne ------------------------------------------------ */
   add({ id: 'aurenne1', who: 'The Lord Ambassador of Aurenne, Guillem d\'Ancy, with a retinue of nine and a harpist.',
-    text: ['Queen Maud of Aurenne greets her niece\'s husband and proposes, in eleven clauses, the betrothal of the Princess Wren to her grandson, Prince Aymer, who is fourteen and said to be musical. Aurenne\'s friendship would, of course, follow the blood.', 'Princess Wren, in the gallery, has a copy of the treaty. She is making notes in the margin.'],
-    advice: [['Queen Elinor', 'My aunt will help us against Drossen for this and for nothing less. I know her. I also know Aymer. He is musical.'], ['Princess Wren', 'Clause seven gives them the wool staple for twenty years. Has anybody read clause seven?']],
+    text: ['Queen Maud of Aurenne greets her niece\'s husband and proposes, in eleven clauses, that the Princess Wren be fostered at her court from her tenth birthday, as daughters of the blood have been for two hundred years; and that a betrothal to her great-grandson Prince Aymer, who is ten and said to be musical, be considered when both are of an age to be asked. Aurenne\'s friendship would, of course, follow the blood.',
+      'Princess Wren, who is nine, is in the gallery with a copy of the treaty. She is making notes in the margin.'],
+    advice: [['Queen Elinor', 'I was fostered there myself, from ten to sixteen. I learned four languages and how to win an argument with my aunt. It is not the Tally, Edric. She would write home, and come home. But do notice that this week everybody wants one of our children.'], ['Princess Wren', 'Clause seven gives them the wool staple for twenty years. Has anybody read clause seven? It is nothing to do with me at all.']],
     options: [
       { t: 'We are honoured, and will answer when the princess has finished reading it.', tone: 'shrewd', fx: { aurenne: 3, spirits: 2 }, flags: ['match_pending'], out: 'The ambassador looks up at the gallery. The princess looks back. He is the first to look away.' },
       { t: 'Agreed in principle.', tone: 'fair', fx: { aurenne: 15, nobles: 3, spirits: -4 }, flags: ['match_agreed'], out: 'The harpist plays. Upstairs a door is closed, not quite slammed, with great control.' },
-      { t: 'My daughter is twelve. Ask me again when she is not.', tone: 'kind', fx: { aurenne: -10, spirits: 5, commons: 1 }, flags: ['match_refused'], out: 'The ambassador withdraws to compose a letter. The queen says only, "Well. Now we shall have to be clever instead."' },
+      { t: 'My daughter is nine, and this is a poor month to ask me for a child. Ask again in a better one.', tone: 'kind', fx: { aurenne: -10, spirits: 5, commons: 1 }, flags: ['match_refused'], out: 'The ambassador withdraws to compose a letter. The queen says only, "Well. Now we shall have to be clever instead."' },
     ] });
 
   /* ------------------------------------------------ one-off cases ------------------------------------------------ */
@@ -193,7 +220,7 @@ const GameData = (function () {
     text: ['A boundary stone between their manors has moved forty yards in the night. It has done this three times, in alternating directions. Each Ser Odo suspects the other. Each has brought a map. The maps are identical, and both wrong.'],
     advice: [['Lord Finch', 'The survey of your great-grandfather puts the line through the middle of a pond that is no longer there.'], ['Pip', 'Nuncle, give each of them the other\'s land. Then they may steal their own back and be content.']],
     options: [
-      { t: 'The stone goes back. The next man to move it carries it to Fenwick on his back.', tone: 'stern', fx: { nobles: -1, commons: 1 }, out: 'The stone stays put. It is a very heavy stone and a very long way.' },
+      { t: 'The stone goes back. The next man to move it carries it up the Greywall on his back.', tone: 'stern', fx: { nobles: -1, commons: 1 }, out: 'The stone stays put. It is a very heavy stone and a very long way.' },
       { t: 'Split the forty yards. Each pays for half a new wall.', tone: 'fair', fx: { nobles: 1 }, out: 'They leave by separate doors, which takes some arranging.' },
       { t: 'The disputed strip is forfeit to the Crown. I shall keep geese on it.', tone: 'shrewd', fx: { nobles: -3, treasury: 15, spirits: 3 }, out: 'For the first time in twenty years the two Ser Odos are in perfect agreement about something.' },
     ] });
@@ -233,12 +260,12 @@ const GameData = (function () {
   /* which cases are set down for which morning (others arrive through "later") */
   const DAYS = {
     1: ['weir1', 'loaves', 'envoy1'],
-    2: ['goose1', 'woolroad', 'pell1'],
-    3: ['widow1', 'fen0', 'stones'],
-    4: ['fen1', 'cell1', 'wolves'],
-    5: ['aurenne1', 'bell'],
-    6: ['fen2', 'debts'],
-    7: [],
+    2: ['goose1', 'pell1', 'audited'],
+    3: ['fen0', 'widow1', 'woolroad'],
+    4: ['wards1', 'cell1', 'wolves'],
+    5: ['envoy2', 'aurenne1', 'bell'],
+    6: ['clans1', 'debts'],
+    7: ['muster1'],
   };
   const FILL = ['weather', 'apprentice', 'debts', 'bell', 'stones', 'loaves'];
 
@@ -290,10 +317,11 @@ const GameData = (function () {
     'Ser Humphrey Gault': ['The treasury stands as it stands, Your Grace. I could tell you the figure but you would only spend it.', 'I do not say no for pleasure, Your Grace. It is merely the correct answer more often than not.'],
     'Ser Bryn Oakes': ['Walls are sound. Men are fed. I disapprove of nothing in particular, which worries me.', 'You\'re wanted in the training room when you\'ve a moment. You\'ve gone soft. Six months of chairs will do it.', 'If you\'re riding out, I\'m coming. I\'ll complain, but I\'m coming.'],
     'Lady Sabine Crowe': ['I have heard nothing of interest, Your Grace. That is rarely true and I am looking into it.', 'A letter came for the envoy last night. He burned it. People do not burn good news.'],
-    'Prince Tam': ['When can I have a real sword? Ser Wat says when I\'m as tall as his shield. That\'s NEVER.', 'I named the hounds. Do you want to know their names? They\'re all Biter. Except one.'],
+    'Prince Tam': ['I am eleven. Ser Bryn was a page at eleven. He told me so himself and then looked as if he wished he had not.', 'When can I have a real sword? Ser Wat says when I\'m as tall as his shield. That\'s NEVER.', 'I named the hounds. Do you want to know their names? They\'re all Biter. Except one.'],
     'Father Anselm': ['The Fen folk are on the chapel steps again, Your Grace. I have not the heart to count them.', 'I find I am well informed, Your Grace. People tell a priest things. I try to forget the dull ones.'],
     'Brother Tam Oswin': ['The princess has borrowed the treaty rolls again. All of them. She returns them corrected.'],
-    'Dame Ottilie': ['The princess is reading. The prince is not. I leave Your Grace to guess which worries me more.'],
+    'Dame Ottilie': ['The princess is reading. The prince is not. I leave Your Grace to guess which worries me more.', 'Princess Ada has a tooth coming, Your Grace. The whole north range knows it. She would like you to know it also.', 'She slept four hours together last night. I have had it entered in the nursery book as a feast day.'],
+    'Princess Wren': ['I have read the Treaty of the Reeds. All of it. We promised to look after the Fen March. It says so twice.', 'Father, is a ward of the Tally the same as being fostered? Mother says no. I should like to know what the difference is exactly.'],
     'Alys Fenn': ['Your clothes are laid out, Your Grace. And I had the bath house told, in case. Just in case.', 'There\'s mud on the good cloak again. I don\'t ask.'],
     'Hale Garrick': ['Good steel wants good charcoal, Your Grace, and good charcoal wants paying for.', 'Bring me whatever you break out there. I like to see how.'],
     'Serjeant Hob Carter': ['Garrison\'s all present, Your Grace. Present and complaining, which is how you know they\'re well.'],
@@ -329,7 +357,45 @@ const GameData = (function () {
     ['spy_dined', 'The man from the third cell eats neatly, compliments the mutton, and counts the doors. Lady Crowe counts him counting.'],
     ['envoy_refused', 'The Drossen hounds have been given the run of the hall. They sit in a row and watch you eat. They are very well trained.'],
     ['match_agreed', 'The harpist from Aurenne plays something long. Princess Wren applauds exactly twice.'],
-    ['march_fenwick', 'Nobody lingers tonight. The smithy can be heard from the hall: hammer, hammer, hammer.'],
+    ['clans_coming', 'Nobody lingers tonight. The smithy can be heard from the hall: hammer, hammer, hammer. Up in the nursery the baby is awake, and somebody is singing to her.'],
   ];
-  return { SEATS, GOSSIP, C, DAYS, FILL, WRITS, NAMES, POOL, SAY, WHO, MENUS };
+  /* ------------------------------------------------ the household knights ------------------------------------------------ */
+  // Each knight has a role at court, a week in which the story leans on them (docs/DESIGN.md, section 9), and
+  // things to say on the road: week[n] by week of the campaign (1..4), and flag lines said once the flag is set.
+  // The adventure page may read this as GameData.KNIGHTS[id] with id in bryn | isolde | wat | corwin.
+  const KNIGHTS = {
+    bryn: { name: 'Ser Bryn Oakes', role: 'Captain of the guard. Twenty years beside the king in other men\'s wars. Disapproves, and stays.', leans: 4,
+      week: {
+        1: ['Forty years since this kingdom drew a sword in earnest. I\'d have liked to make it forty-one.', 'You were a captain when I met you, and too quick to go first. You\'re a king now. I notice nothing else has changed.'],
+        2: ['A wall is an honest thing. It doesn\'t ask what you meant. It asks whether you built it properly.', 'Hired companies fight until the pay runs out. Watch for the hour when they start looking at the sun.'],
+        3: ['I never thought to cross that border with you. I thought we\'d done with borders, you and I.', 'Keep the prince behind Ser Wat. I\'ve told Ser Wat. I\'ve also told the prince, for what that\'s worth.'],
+        4: ['Twenty years I\'ve followed you. If today\'s the day I\'m told I may stop, I\'d as soon it was beside you.', 'When this is done I am going to sit in a chair, Your Grace. In the sun. And disapprove of nothing at all.'],
+      },
+      flags: [['wards_promised', 'You gave that weaver your word before the whole court. Good. I\'d have thought less of you, and I\'ve no room left to.'], ['deserters_hanged', 'I cut the boy down from the ladder. I\'d do it again. You may put that on the roll.'], ['finch_resigned', 'The old man still comes to the hall every morning. Stands where he always stood. I\'ve told the guard to let him.']] },
+    isolde: { name: 'Ser Isolde Marrin', role: 'Youngest of the four, and the best with a lance. Born in Fenwick, in the Fen March, before it was Drossen\'s.', leans: 3,
+      week: {
+        1: ['I was nine when we left Fenwick. My mother would not go. I used to think she was being brave.', 'Race you to the tree line, sire. No? Then I shall race Ser Corwin, who will cheat.'],
+        2: ['They are throwing stones the size of cows at my king\'s house. I should like to go out and discuss it with them.', 'Ser Bryn says I am reckless. I say he has simply forgotten what his knees were for.'],
+        3: ['That is the Fenwick road. I know every stone of it. I know which house is ours.', 'If Varrow is under that banner, sire, I ask one thing. Do not send me anywhere else.'],
+        4: ['My mother is at Harrow Keep, in the good chair, telling the cook her business. I did that. We did that.', 'I shall be the best of us one day. Ser Bryn said so. He said "if you live", and I have decided to.'],
+      },
+      flags: [['varrow_captured', 'He asked my name when he gave up his sword. I told him. He said he would remember it. I find I do not mind.'], ['tourney_king', 'You unhorsed Ser Corwin at the tourney. He let you, he says. He says it quite often.']] },
+    wat: { name: 'Ser Wat Dunmore', role: 'The Wall. Carries the great shield and takes every order exactly as given. Prince Tam\'s favourite, to the alarm of the queen.', leans: 1,
+      week: {
+        1: ['I am to hold the gate. I like the gate. One always knows which side of it one is on.', 'The prince asked how tall he must be for a sword. I said as tall as my shield. He has started standing on things.'],
+        2: ['They threw a very large stone. I watched it come. I did not see what else there was to do about it.', 'The princess corrected my letters home. She was right about all of them.'],
+        3: ['I have the prince, Your Grace. I shall bring back the same amount of him as I took.', 'There were children in that house with numbers sewn on. I should like to meet the man who sewed them.'],
+        4: ['I shall go first, then. It is no trouble. I am the widest.', 'The baby took hold of my finger and would not let go. I stood there an hour. Nobody told me otherwise.'],
+      },
+      flags: [['standard_shared', 'The Skarn champion struck me for a quarter of an hour. He was very good. I told him so afterwards, when he had his breath.'], ['squire_cael', 'The boy Cael cleans my shield. He is from the hills. He sings to it. I have not asked him to stop.']] },
+    corwin: { name: 'Ser Corwin Hale', role: 'Bowman. Sardonic. Keeps count of everything, aloud, until the day he stops.', leans: 2,
+      week: {
+        1: ['Six hundred clansmen and I am told to shoot to discourage. I have never discouraged anyone in my life.', 'Lovely country. Shame about the neighbours. All of the neighbours.'],
+        2: ['Three engines, forty paces apart, tarred timber, and the wind from the west. Somebody ought to do something unkind to them.', 'I count mine, sire. Eleven on the wall. I\'d stopped enjoying it by four.'],
+        3: ['First time over the border in forty years, and it\'s raining. That is Harrowmark all over.', 'I\'ve stopped counting. Don\'t make a thing of it. I simply lost my place.'],
+        4: ['A thousand of them. I have ninety arrows. I shall have to be selective.', 'When we are home I am going to be extremely idle, in a public place, where Ser Bryn can see me.'],
+      },
+      flags: [['engines_burnt', 'I burned two engines out of three. The third was damp. I take it personally.'], ['hunt_corwin', 'They hunt boar with a short spear up there. On foot. I do not wish to discuss it.']] },
+  };
+  return { KNIGHTS, SEATS, GOSSIP, C, DAYS, FILL, WRITS, NAMES, POOL, SAY, WHO, MENUS };
 })();

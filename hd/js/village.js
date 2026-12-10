@@ -19,7 +19,7 @@
  *   Village.STALLS     the market stalls: { id, name, kind, keeper: [x, y, fx, fy], cust: [[x, y, fx, fy], ...] }
  *   Village.LINKS      the roads between the areas
  */
-const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'smithrow', 'mill'] };
+const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'smithrow', 'mill', 'highst', 'quay', 'church', 'green'] };
 (function () {
   const h2 = E.h2, Q = E.quad, norm = E.norm, mul = T.mul, CS = Kit.CS, F = Site.feat, use = Site.use;
   const RED = 0xc8503c, CREAM = 0xeadfc4, BLUE = 0x4a6a9a, GREEN = 0x5a8a4a, GOLD = 0xd9a83a, PURP = 0x8a5aa0, STN = 0xb0a898, WD = 0x6a4a36;
@@ -77,6 +77,47 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     ['f2', 'mill', 'cottage', 'the cottage past the bridge', 111.6, 77.4, 4.6, 4.2, 'y', 0.5, 0, 4],
     ['f3', 'mill', 'cottage', 'the far cottage', 120.4, 80.0, 4.8, 4.2, 'y', 0.4, 0, 4],
     ['f4', 'mill', 'cottage', 'the cottage over the water', 93.6, 77.6, 4.6, 4.2, 'y', 0.6, 0, 4],
+    // --- High Street: the north side, the low shops opposite, Cheap Lane behind
+    ['guildhall', 'highst', 'hall', 'the Guildhall', 171.2, 11.2, 8.0, 6.8, 'y', 0.5, 2, 2],
+    ['apoth', 'highst', 'shop', "the apothecary's", 180.0, 12.2, 5.4, 5.8, 'y', 0.3, 2, 4],
+    ['draper', 'highst', 'shop', "the draper's house", 190.0, 11.6, 5.6, 6.4, 'y', 0.7, 3, 6],
+    ['packhorse', 'highst', 'tavern', 'the Packhorse', 196.4, 11.0, 7.0, 7.0, 'y', 0.5, 2, 6],
+    ['saddler', 'highst', 'lowshop', "the saddler's", 172.4, 25.8, 4.6, 4.8, 'x', 0.5, 0, 4],
+    ['goldsmith', 'highst', 'lowshop', "the goldsmith's", 179.0, 25.8, 4.4, 4.8, 'x', 0.5, 0, 3],
+    ['shambles', 'highst', 'lowshop', 'the shambles', 191.0, 25.8, 4.6, 4.8, 'x', 0.5, 0, 4],
+    ['hc1', 'highst', 'cottage', 'the cottage on Cheap Lane', 173.0, 39.6, 4.6, 4.2, 'y', 0.5, 0, 4],
+    ['hc2', 'highst', 'cottage', "the candle-maker's cottage", 180.2, 40.6, 4.6, 4.2, 'y', 0.4, 0, 4],
+    ['lodge', 'highst', 'house', 'the gate lodge', 196.6, 38.4, 4.6, 4.6, 'x', 0.5, 1, 4],
+    // --- Tanners' Row and the quay
+    ['tannery', 'quay', 'tannery', 'the tannery', 131.6, 50.2, 6.6, 5.4, 'y', 0.7, 1, 5],
+    ['currier', 'quay', 'house', "the currier's", 139.4, 50.4, 4.8, 5.0, 'y', 0.4, 1, 4],
+    ['q1', 'quay', 'house', "the tall house on Tanners' Row", 145.6, 50.2, 4.8, 5.2, 'y', 0.5, 2, 6],
+    ['ropewalk', 'quay', 'ropewalk', 'the ropewalk', 154.2, 50.4, 11.6, 3.4, 'y', 0.12, 0, 2],
+    ['q2', 'quay', 'cottage', "the netmaker's cottage", 166.6, 58.4, 4.4, 4.2, 'y', 0.5, 0, 4],
+    ['warehouse', 'quay', 'warehouse', 'the wool warehouse', 155.0, 62.4, 8.4, 6.0, 'y', 0.5, 1, 0],
+    ['eelpot', 'quay', 'tavern', 'the Eel Pot', 165.0, 67.4, 5.4, 5.0, 'y', 0.4, 1, 4],
+    ['q3', 'quay', 'cottage', "the fisherman's cottage", 131.2, 72.2, 4.4, 4.0, 'y', 0.5, 0, 4],
+    ['q4', 'quay', 'cottage', 'the cottage by the brook mouth', 137.2, 72.8, 4.2, 3.6, 'y', 0.5, 0, 4],
+    ['q5', 'quay', 'cottage', 'the cottage on the quay', 147.4, 70.6, 3.6, 3.8, 'y', 0.5, 0, 3],
+    // --- All Hallows and the Back Lanes
+    ['church', 'church', 'church', "All Hallows' church", 175.0, -30.0, 7.6, 15.0, 'y', 0.5, 0, 0],
+    ['vicarage', 'church', 'house', 'the rectory', 186.6, -33.6, 5.4, 5.4, 'y', 0.5, 1, 3],
+    ['almshouse', 'church', 'almshouse', 'the almshouse', 193.2, -33.4, 12.0, 4.6, 'y', 0.5, 0, 6],
+    ['sexhut', 'church', 'cottage', "the gravedigger's hut", 171.6, -3.6, 3.4, 3.2, 'x', 0.5, 0, 2],
+    ['b1', 'church', 'cottage', 'the first hovel on Back Lane', 192.6, -21.4, 3.8, 3.6, 'y', 0.5, 0, 4],
+    ['b2', 'church', 'cottage', 'the hovel with the patched roof', 197.4, -21.8, 3.8, 3.6, 'y', 0.5, 0, 4],
+    ['b3', 'church', 'cottage', 'the last hovel on Back Lane', 202.4, -21.2, 3.8, 3.6, 'y', 0.5, 0, 3],
+    ['b4', 'church', 'cottage', 'the leaning cottage', 193.6, -13.2, 3.8, 3.6, 'y', 0.5, 0, 4],
+    ['b5', 'church', 'cottage', 'the cottage behind the midden', 198.8, -12.8, 4.0, 3.6, 'y', 0.5, 0, 3],
+    // --- the Fair Green and the farms
+    ['windmill', 'green', 'mill', 'the windmill', 174.2, 52.0, 2.8, 2.8, 'y', 0.5, 0, 2],
+    ['farm1', 'green', 'house', 'Longacre farm', 197.0, 50.0, 6.0, 5.4, 'y', 0.4, 1, 6],
+    ['barn1', 'green', 'barn', 'the great barn at Longacre', 204.4, 50.2, 6.6, 6.6, 'y', 0.5, 0, 0],
+    ['farm2', 'green', 'house', 'Brook End farm', 171.4, 60.6, 5.4, 5.6, 'x', 0.5, 1, 6],
+    ['byre', 'green', 'barn', 'the byre at Brook End', 171.4, 67.6, 5.0, 4.4, 'x', 0.5, 0, 0],
+    ['g1', 'green', 'cottage', "the shepherd's cottage", 175.4, 80.6, 4.4, 4.0, 'y', 0.5, 0, 4],
+    ['g2', 'green', 'cottage', "the hayward's cottage", 205.0, 71.4, 4.4, 4.0, 'y', 0.5, 0, 4],
+    ['g3', 'green', 'cottage', 'the cottage by the fair field', 196.4, 82.0, 4.4, 4.0, 'y', 0.5, 0, 4],
   ];
   TABLE.forEach((r, i) => {
     const b = { id: r[0], area: r[1], kind: r[2], name: r[3], x: r[4], y: r[5], w: r[6], d: r[7], face: r[8], dx: r[9], fl: r[10], cap: r[11], seed: i * 7 + 3 };
@@ -84,7 +125,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     Village.B[b.id] = b;
   });
   // ways out of town: people who work elsewhere leave by these and are not seen until they come back
-  for (const o of [['out_keep', 'market', 'Harrow Keep', 93.0, 28.0], ['out_east', 'smithrow', 'the Harrow road', 169.3, 27.6], ['out_south', 'mill', 'the south fields', 107.5, 89.3]]) Village.B[o[0]] = { id: o[0], area: o[1], kind: 'out', name: o[2], door: [o[3], o[4], 0, 1], cap: 0 };
+  for (const o of [['out_keep', 'market', 'Harrow Keep', 93.0, 28.0], ['out_east', 'highst', 'the Harrow road', 211.2, 22.0], ['out_south', 'mill', 'the south fields', 107.5, 89.3]]) Village.B[o[0]] = { id: o[0], area: o[1], kind: 'out', name: o[2], door: [o[3], o[4], 0, 1], cap: 0 };
   const BB = Village.B;
 
   // market stalls: [id, name, kind, x, y, face, awning colours]
@@ -149,10 +190,86 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   spots('hives', 'mill', [[125.0, 58.6, 1, 0]]);
   spots('l_garden', 'mill', [[105.0, 65.2, 0, -1], [114.2, 83.0, 0, -1], [123.2, 85.6, 0, -1], [96.2, 83.2, 0, -1], [124.6, 56.8, 0, 1]], true);
 
+  // ---- high street
+  spots('hall_front', 'highst', [[174.0, 19.2, 0, 1], [176.4, 19.3, 0, 1]]);
+  spots('apoth_front', 'highst', [[183.6, 19.0, 0, 1], [181.0, 19.4, 0, -1]]);
+  spots('draper_front', 'highst', [[191.6, 19.9, 0, 1], [194.6, 19.2, 0, -1]]);
+  spots('pack_out', 'highst', [[197.2, 20.8, 0, -1], [198.4, 20.8, 0, -1], [201.0, 20.8, 0, -1], [202.0, 20.9, 0, -1], [199.6, 20.0, 0.5, 1], [199.9, 21.7, 0, -1]]);
+  spots('pack_serve', 'highst', [[199.5, 18.5, 0, 1], [199.7, 22.0, 0, -1]]);
+  spots('saddle', 'highst', [[178.3, 26.7, -1, 0.3], [178.2, 29.6, -1, -0.2]]);
+  spots('gold_front', 'highst', [[184.7, 26.9, -1, 0.3]]);
+  spots('shambles_front', 'highst', [[196.6, 26.9, -1, 0], [196.7, 29.3, -1, 0]]);
+  spots('ostler', 'highst', [[200.9, 27.0, 0, 1], [201.0, 29.3, -1, 0]]);
+  spots('candle', 'highst', [[183.3, 46.7, 1, -0.3]]);
+  spots('eastgate', 'highst', [[202.5, 20.7, -1, 0.2], [202.5, 23.4, -1, -0.2]]);
+  spots('h_green', 'highst', [[182.3, 22.6, -1, 0], [180.4, 24.1, 0, -1], [178.9, 22.2, 1, 0], [181.8, 20.9, -0.6, 0.7], [179.4, 23.8, 0.7, -0.7]], 0.5);
+  spots('h_well', 'highst', [[182.1, 23.5, -1, -0.4], [179.0, 21.3, 1, 0.5], [180.6, 20.7, 0, 1]], 0.4);
+  spots('h_bench', 'highst', [[185.2, 19.5, 0, 1], [185.9, 19.5, 0, 1], [175.8, 24.3, 0, -1], [176.8, 24.3, 0, -1], [192.8, 24.3, 0, -1], [186.0, 24.2, 0, -1]]);
+  spots('h_play', 'highst', [[184.0, 22.0, 1, 0], [190.6, 21.6, 0, 1], [176.6, 21.4, 1, 1], [195.0, 23.0, -1, 0], [188.0, 31.0, 0, 1], [188.2, 37.6, 1, 0], [178.0, 35.6, 1, 0], [194.0, 35.4, -1, 0]], true);
+  spots('h_garden', 'highst', [[176.6, 46.6, 0, -1], [185.8, 44.6, -1, 0], [193.4, 46.6, 0, -1], [189.8, 44.0, 1, 0], [199.6, 45.6, 0, -1]], true);
+  spots('h_patrol', 'highst', [[173.0, 22.4, 1, 0], [184.0, 23.2, 1, 0], [192.0, 21.4, 1, 0], [201.4, 22.0, 1, 0], [188.0, 30.0, 0, 1], [188.0, 40.0, 0, 1], [180.0, 35.6, -1, 0], [197.0, 35.4, 1, 0]]);
+  spots('h_browse', 'highst', [[182.6, 20.0, 0, -1], [192.6, 20.4, 0, -1], [185.0, 28.0, -1, 0], [197.0, 28.0, -1, 0], [178.4, 28.2, -1, 0], [175.2, 19.8, 0, -1]], 0.5);
+  // ---- the quay
+  spots('tanpits', 'quay', [[134.1, 60.3, -0.5, -0.7], [136.3, 60.3, 0.5, 0.7], [138.6, 60.4, -1, 0.2], [134.1, 62.9, 0, -1]]);
+  spots('hides', 'quay', [[133.3, 66.1, 0, -1], [136.6, 66.5, 0, -1], [139.9, 66.1, 0, -1]]);
+  spots('ropewalk', 'quay', [[156.4, 56.6, 0, -1], [162.6, 56.8, 0, -1], [167.6, 56.9, 0, -1]]);
+  spots('nets', 'quay', [[158.5, 75.7, 0, -1], [161.7, 75.9, 0, -1], [167.2, 65.8, 0, -1]]);
+  spots('jetty', 'quay', [[153.7, 85.9, 0, 1], [163.1, 84.9, 0, 1], [153.7, 83.6, 1, 0], [163.1, 83.0, -1, 0]]);
+  spots('crane', 'quay', [[157.7, 78.9, 0.5, 1], [159.8, 79.3, -0.5, 1]]);
+  spots('ware_front', 'quay', [[158.2, 70.0, 0.3, 1], [160.4, 70.2, -0.3, -1], [158.8, 71.0, 0, -1]]);
+  spots('eel_out', 'quay', [[165.6, 76.7, 0, -1], [166.8, 76.7, 0, -1], [168.2, 75.0, -1, 0], [164.3, 75.0, 1, 0]]);
+  spots('eel_serve', 'quay', [[168.6, 73.4, 0, 1]]);
+  spots('smoke', 'quay', [[149.9, 64.6, -1, 0]]);
+  spots('q_wash', 'quay', [[134.0, 71.1, 0, -1], [135.6, 71.2, 0, -1], [136.9, 71.5, 0, -1]]);
+  spots('q_green', 'quay', [[149.6, 78.0, 0, 1], [154.6, 78.2, 0, 1], [163.6, 78.6, 0, 1], [167.6, 78.8, 0, 1], [160.2, 77.4, -1, 0], [151.6, 76.2, 1, 0]], 0.6);
+  spots('q_well', 'quay', [[151.2, 68.0, -1, 0], [149.9, 69.0, 0, -1], [148.8, 67.6, 1, 0]], 0.3);
+  spots('q_bench', 'quay', [[150.4, 81.1, 0, 1], [155.3, 81.1, 0, 1], [167.2, 81.1, 0, 1], [169.6, 81.1, 0, 1]]);
+  spots('q_play', 'quay', [[142.0, 78.4, 1, 0], [149.0, 76.0, 0, 1], [155.6, 76.4, 1, 1], [163.6, 78.0, -1, 0], [152.2, 64.0, 0, 1], [152.2, 57.4, 0, 1], [144.4, 66.0, 1, 0], [134.6, 78.0, 1, 0]], true);
+  spots('q_garden', 'quay', [[130.9, 78.2, 0, -1], [142.4, 76.6, -1, 0], [168.6, 65.0, 0, -1], [164.8, 61.0, 1, 0], [144.6, 57.8, 0, -1], [170.6, 76.0, 0, -1]], true);
+  spots('q_patrol', 'quay', [[133.0, 78.6, 1, 0], [143.0, 78.7, 1, 0], [150.0, 79.0, 1, 0], [160.0, 78.4, 1, 0], [168.0, 79.2, -1, 0], [152.2, 70.0, 0, -1], [152.2, 60.0, 0, -1], [152.2, 52.6, 0, 1]]);
+  // ---- All Hallows
+  spots('church_out', 'church', [[178.8, -12.6, 0, -1], [177.4, -12.0, 0.2, -1], [180.2, -12.0, -0.2, -1], [178.2, -10.8, 0, -1], [179.8, -10.6, 0, -1], [176.4, -11.0, 0.4, -1], [181.6, -10.8, -0.4, -1], [178.8, -9.4, 0, -1], [183.0, -12.4, -0.6, -1], [182.4, -9.6, -0.5, -1], [176.0, -12.8, 0.5, -1], [180.8, -8.8, -0.2, -1]], 1.0);
+  spots('church_step', 'church', [[180.3, -13.5, -0.4, 1]]);
+  spots('graves', 'church', [[176.4, -5.9, 0, -1], [183.4, -3.5, 0, -1], [178.4, -1.1, 0, -1], [183.6, 1.3, 0, -1]]);
+  spots('vic_front', 'church', [[190.4, -26.4, -0.5, 1]]);
+  spots('alms_front', 'church', [[195.2, -27.3, 0, 1], [197.0, -27.3, 0, 1], [201.8, -27.3, 0, 1], [203.6, -27.3, 0, 1], [198.0, -26.6, 0, 1]]);
+  spots('backlane', 'church', [[195.8, -15.9, 0, 1], [200.4, -16.2, 0, -1], [205.6, -15.8, -1, 0], [197.2, -7.4, 0, 1], [203.4, -7.6, 0, -1], [208.6, -10.6, -1, 0]], 0.5);
+  spots('midden', 'church', [[208.2, -5.4, 1, 0.3]]);
+  spots('c_gate', 'church', [[187.0, 4.5, 1, 0.3]]);
+  spots('c_well', 'church', [[191.9, -12.2, -1, 0], [190.4, -11.2, 0, -1], [189.6, -13.7, 0.6, 0.7]], 0.3);
+  spots('c_green', 'church', [[182.6, -5.9, -1, 0.5], [181.0, -3.4, 0, -1], [179.4, -5.9, 1, 0.5], [182.4, -3.6, -0.7, -0.7]]);
+  spots('c_bench', 'church', [[184.4, -8.6, -1, 0.3], [176.2, -8.6, 0.4, -1], [191.8, -3.0, -1, 0], [186.0, -12.2, -1, 0.2]]);
+  spots('c_play', 'church', [[188.4, -6.0, 0, 1], [190.6, -17.6, 1, 0], [200.0, -16.4, 1, 0], [196.6, -8.0, -1, 0], [204.0, -8.0, 1, 0], [188.2, 0.6, 0, 1], [193.6, -0.8, 1, 0]], true);
+  spots('c_garden', 'church', [[193.2, -24.6, 0, -1], [204.0, -24.4, 0, -1], [207.6, -27.0, -1, 0], [198.0, 0.8, 0, 1], [203.0, 1.2, 0, 1]], 0.5);
+  spots('c_patrol', 'church', [[188.0, 2.0, 0, -1], [188.4, -8.0, 0, -1], [189.2, -20.0, 0, -1], [196.0, -27.0, 1, 0], [204.0, -27.2, 1, 0], [200.0, -16.2, 1, 0], [206.0, -7.8, 1, 0], [181.0, -11.4, -1, 0]]);
+  // ---- the fair green
+  const BCUST = [[181.4, 60.2], [185.2, 59.8], [190.4, 59.8], [194.2, 60.2]];
+  spots('booths', 'green', [].concat(...BCUST.map(b => [[b[0] + 0.7, b[1] + SD + 0.75, 0, -1], [b[0] + 1.9, b[1] + SD + 0.8, 0, -1], [b[0] + 1.3, b[1] + SD + 1.5, 0, -1]])), 0.5);
+  spots('booth_keep', 'green', BCUST.map(b => [b[0] + SW + 0.55, b[1] + SD * 0.75, -1, 0.3]));
+  spots('stage', 'green', [[182.7, 73.6, 0, 1]]);
+  spots('stage_see', 'green', [[181.6, 74.6, 0.3, -1], [182.8, 74.9, 0, -1], [184.0, 74.6, -0.3, -1], [183.4, 75.6, 0, -1]], 0.5);
+  spots('butts', 'green', [[199.85, 69.4, 0, -1], [202.05, 69.2, 0, -1]]);
+  spots('pens', 'green', [[182.3, 81.2, 0, -1], [186.4, 78.2, -1, 0]]);
+  spots('fold', 'green', [[202.2, 80.6, 1, 0], [206.0, 84.2, 0, -1]]);
+  spots('windmill', 'green', [[177.8, 56.9, -1, -0.6], [174.4, 56.6, 0.4, -1]]);
+  spots('farmyard1', 'green', [[198.6, 57.4, 0.5, 1], [202.4, 57.2, -0.5, 1], [206.0, 58.8, 0.5, -1]]);
+  spots('farmyard2', 'green', [[178.4, 64.8, -1, 0], [178.6, 68.6, -1, 0.2]]);
+  spots('g_fields', 'green', [[188.4, 84.4, 1, 0], [191.6, 86.2, 0, 1], [193.6, 83.6, -1, 0], [204.6, 86.4, 1, 0], [208.6, 87.8, 0, 1], [181.0, 51.8, 1, 0], [183.6, 54.2, 0, 1], [180.0, 53.6, -1, 0], [206.6, 88.4, 1, 0], [189.8, 88.2, 0, 1], [172.4, 77.0, 1, 0]], 1.2);
+  spots('g_green', 'green', [0, 1, 2, 3, 4, 5].map(i => [188 + Math.cos(i * 1.047 + 0.3) * 2.0, 66.6 + Math.sin(i * 1.047 + 0.3) * 2.0, -Math.cos(i * 1.047 + 0.3), -Math.sin(i * 1.047 + 0.3)]), 0.6);
+  spots('g_well', 'green', [[180.3, 74.4, -1, 0], [177.8, 76.3, 0, -1], [175.5, 74.4, 1, 0]], 0.3);
+  spots('g_bench', 'green', [[186.6, 72.5, 0, -1], [190.4, 64.3, 0, -1], [185.6, 64.5, 0, -1]]);
+  spots('g_play', 'green', [[188.0, 62.6, 0, 1], [184.6, 66.6, 1, 0], [191.6, 66.6, -1, 0], [188.0, 71.6, 0, -1], [196.6, 74.6, 1, 0], [186.6, 75.0, -1, 0], [194.0, 58.2, 1, 0], [181.6, 58.2, -1, 0]], true);
+  spots('g_garden', 'green', [[196.2, 52.6, -1, 0], [181.6, 86.0, 0, -1], [201.0, 85.4, 0, -1], [208.0, 76.8, 0, -1], [180.0, 59.8, 0, -1]], 0.5);
+  spots('g_patrol', 'green', [[188.0, 52.0, 0, 1], [188.0, 62.8, 0, 1], [184.4, 66.6, -1, 0], [191.8, 66.8, 1, 0], [188.6, 76.0, 0, 1], [198.0, 76.8, 1, 0], [180.4, 69.4, -1, 0], [200.0, 60.6, 1, 0]]);
+
   // the roads between the areas: [areaA, portal in A [x, y], arrival in A [x, y], areaB, portal in B, arrival in B, names]
   Village.LINKS = [
     { a: 'market', pa: [129.3, 28.0], aa: [127.9, 28.0], b: 'smithrow', pb: [129.3, 28.0], ab: [130.9, 28.0], name: 'east' },
     { a: 'market', pa: [107.5, 49.3], aa: [107.5, 47.9], b: 'mill', pb: [107.5, 49.3], ab: [107.5, 50.8], name: 'south' },
+    { a: 'smithrow', pa: [169.3, 27.6], aa: [167.9, 27.6], b: 'highst', pb: [170.7, 27.6], ab: [172.1, 27.6], name: 'high' },
+    { a: 'highst', pa: [188.0, 6.7], aa: [188.0, 8.1], b: 'church', pb: [188.0, 5.3], ab: [188.0, 3.9], name: 'church' },
+    { a: 'highst', pa: [188.0, 47.3], aa: [188.0, 45.9], b: 'green', pb: [188.0, 48.7], ab: [188.0, 50.1], name: 'green' },
+    { a: 'mill', pa: [129.3, 78.6], aa: [127.9, 78.6], b: 'quay', pb: [130.7, 78.6], ab: [132.1, 78.6], name: 'quay' },
   ];
   Village.GATE = { bailey: [86.7, 28], baileyArr: [85.2, 28], town: [92.0, 28], townArr: [93.7, 28] };
 
@@ -232,9 +349,9 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   const waysOf = (id) => { const I = INNER[id], out = [], add = (x, y) => { const d = [x - I[0], y - I[1], I[2] - x, I[3] - y], k = d.indexOf(Math.min(d[0], d[1], d[2], d[3])); out.push(k & 1 ? { ax: 'y', c: x, dir: k === 3 ? 1 : -1 } : { ax: 'x', c: y, dir: k === 2 ? 1 : -1 }); };
     for (const l of Village.LINKS) { if (l.a === id) add(l.pa[0], l.pa[1]); if (l.b === id) add(l.pb[0], l.pb[1]); } for (const k in BB) if (BB[k].kind === 'out' && BB[k].area === id && k !== 'out_keep') add(BB[k].door[0], BB[k].door[1]); return out; };
   const onWay = (ways, I, x, y, w) => ways.some(q => Math.abs((q.ax === 'x' ? y : x) - q.c) < w && (q.ax === 'x' ? (q.dir > 0 ? x > I[2] - 1 : x < I[0] + 1) : (q.dir > 0 ? y > I[3] - 1 : y < I[1] + 1)));
-  function ground(a, fn) {
+  function ground(a, fn, mfn) {                                        // mfn: what runs on through the margin (a river)
     const b = a.bounds, I = INNER[a.id], ways = waysOf(a.id);
-    Kit.floor(b[0], b[1], b[2], b[3], (x, y) => { if (x < I[0] || y < I[1] || x > I[2] || y > I[3]) return onWay(ways, I, x, y, 1.25 + (T.fbm(x * 0.9, y * 0.9) - 0.5) * 0.7) ? T.dirt(x, y) : T.grass(x, y); return fn(x, y); }, 0);
+    Kit.floor(b[0], b[1], b[2], b[3], (x, y) => { if (x < I[0] || y < I[1] || x > I[2] || y > I[3]) { const m = mfn ? mfn(x, y) : null; if (m !== null && m !== undefined) return m; return onWay(ways, I, x, y, 1.25 + (T.fbm(x * 0.9, y * 0.9) - 0.5) * 0.7) ? T.dirt(x, y) : T.grass(x, y); } return fn(x, y); }, 0);
   }
   function fringe(a, o) {
     o = o || {}; const b = a.bounds, I = INNER[a.id], ways = waysOf(a.id), sd = a.id.length * 7 + a.id.charCodeAt(0), skip = (x, y) => onWay(ways, I, x, y, 1.6) || (o.skip && o.skip(x, y));
@@ -414,12 +531,12 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
       const n = T.fbm(x * 0.6, y * 0.6), ds = Math.abs(y - SY(x)), wob = (T.vn(x * 1.3, y * 0.4) - 0.5) * 0.3;
       if (ds < 1.15 + wob) return ds > 0.95 + wob ? mul(0x4a8a86, 0.9) : T.water(x, y * 0.7);
       if (ds < 1.5 + wob) return (h2(Math.floor(x * 32) >> 1, Math.floor(y * 32) >> 1) < 0.25) ? 0x8f8a84 : T.dirt(x, y);
-      if (road(x, y, [[107.5, 47], [107.5, 60], [107.5, 91]], 1.45) || road(x, y, [[107.5, 56.6], [96, 57.6], [95.6, 66]], 1.0) || road(x, y, [[107.5, 76.2], [126, 78.6]], 0.7) || road(x, y, [[107.5, 76.2], [96, 82.6]], 0.6) || road(x, y, [[107.5, 56.4], [124, 56.2]], 0.7)) return T.dirt(x, y);
+      if (road(x, y, [[107.5, 47], [107.5, 60], [107.5, 91]], 1.45) || road(x, y, [[107.5, 56.6], [96, 57.6], [95.6, 66]], 1.0) || road(x, y, [[107.5, 76.2], [126, 78.6], [131, 78.6]], 0.8) || road(x, y, [[107.5, 76.2], [96, 82.6]], 0.6) || road(x, y, [[107.5, 56.4], [124, 56.2]], 0.7)) return T.dirt(x, y);
       if (y < 57.4 && x < 100.4 + (n - 0.5)) return n > 0.5 ? T.dirt(x, y) : T.cobble(x, y);            // the barn yard
       for (const f of FIELDS) if (x > f[0] && x < f[2] && y > f[1] && y < f[3]) { const row = Math.floor(x * 32 / 6), k = Math.floor(x * 32) % 6; if (k === 0) return mul(0x8e7352, 0.9); return mul([0xd9b858, 0xcfae4e, 0xe2c466][(h2(row, Math.floor(y * 16)) * 3) | 0], 0.9 + h2(Math.floor(x * 32), Math.floor(y * 32)) * 0.14); }
       return T.grass(x, y);
-    });
-    fringe(a);
+    }, (x, y) => { const ds = Math.abs(y - SY(x)); return ds < 1.15 ? T.water(x, y * 0.7) : ds < 1.5 ? T.dirt(x, y) : null; });
+    fringe(a, { skip: (x, y) => Math.abs(y - SY(x)) < 1.9 });
     for (let x = b[0]; x < b[2]; x += 0.5) { if (x + 0.5 > BR[0] && x < BR[1]) continue; B.block(x, SY(x + 0.25) - 1.0, 0.5, 2.0); }
     // the bridge
     B.box(BR[0], SY(107.5) - 1.9, 0, BR[1] - BR[0], 3.8, 0.07, { side: flat(0x6a4a34), top: (s, t) => T.planks(t, s, 0x9a7650), noShadow: true });
@@ -457,11 +574,303 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     use('dummy', 122.4, 86.4, 0, {}); use('hayBale', 109.6, 80.6, 0, { n: 3 }); B.cart(110.0, 86.0);
     use('vegPatch', 113.4, 82.0, 0, { w: 2.2, d: 1.2 }); use('vegPatch', 121.0, 84.6, 0, { w: 2.2, d: 1.0 }); use('vegPatch', 94.6, 82.2, 0, { w: 2.2, d: 1.0 });
     fence(110.4, 82.8, 110.4, 89.6); fence(97.2, 77.2, 97.2, 82.0);
-    oak(123.6, 74.0, 1.6); tree(127.4, 78.4, { s: 1.2 }); tree(90.0, 74.6, { s: 1.3, pal: T.LEAF_Y, flowers: null }); tree(103.6, 74.6, { s: 1.0, flowers: T.BLOSSOM }); tree(128.0, 66.0, { s: 1.3, pal: T.LEAF_D, flowers: null, n: 10 });
+    oak(123.6, 74.0, 1.6); tree(127.2, 82.0, { s: 1.2 }); tree(90.0, 74.6, { s: 1.3, pal: T.LEAF_Y, flowers: null }); tree(103.6, 74.6, { s: 1.0, flowers: T.BLOSSOM }); tree(128.0, 66.0, { s: 1.3, pal: T.LEAF_D, flowers: null, n: 10 });
     tree(126.4, 51.0, { s: 1.2 }); tree(110.6, 52.0, { s: 0.85, flowers: T.APPLE, fp: 0.04 }); tree(115.8, 73.0, { s: 1.0 }); tree(128.4, 89.0, { s: 1.2 });
     for (let i = 0; i < 26; i++) { const x = 89 + h2(i, 41) * 40, y = SY(x) + (i & 1 ? 1.5 : -1.5) + (h2(i, 42) - 0.5) * 0.3; if (x > BR[0] - 0.8 && x < BR[1] + 0.8) continue; if (x < 96 && !(i & 1)) continue; B.bush(x, y, { s: 0.6 + h2(i, 43) * 0.4, noBlock: true, pal: i % 3 ? T.LEAF_G : T.LEAF_Y, flowers: i % 4 ? null : undefined }); }
     for (const p of [[106.0, 51.6], [109.2, 57.6], [105.6, 69.6], [109.4, 75.0], [97.4, 61.2], [118.0, 56.4]]) lamp(p[0], p[1]);
     linksOf('mill');
+  }
+
+  /* =====================================================================================
+   * The rest of the town: High Street, the quay, the churchyard and the fair green
+   * ===================================================================================== */
+  const pline = (x, y, pts) => { let m = 1e9; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy))); m = Math.min(m, Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t)); } return m; };
+  const wob = (x, y) => (T.fbm(x * 0.9, y * 0.9) - 0.5) * 0.9;
+  // close a body of water to walking: wet(x, y) -> true, on a half-unit grid, joined into runs
+  const flood = (I, wet) => { for (let y = I[1]; y < I[3]; y += 0.5) { let s = null; for (let x = I[0]; x <= I[2] + 0.01; x += 0.5) { const w = x < I[2] && wet(x + 0.25, y + 0.25); if (w && s === null) s = x; if (!w && s !== null) { B.block(s, y, x - s, 0.5); s = null; } } } };
+  // a single-storey tiled shop (lower than a house: it must not hide the street behind it)
+  function lowshop(b, o) {
+    o = o || {}; const sd = b.seed, front = [door(b.dx, { trim: WD })].concat([0.2, 0.8].filter(p => Math.abs(p - b.dx) > 0.22).map(p => (o.shop ? { k: 'shop', x: p, w: 40, h: 44, trim: WD, lit: true, lamp: false } : win(p)))), side = [win(0.5)];
+    const axis = o.axis || (b.w >= b.d ? 'x' : 'y');
+    return B.house(Object.assign({ x: b.x, y: b.y, w: b.w, d: b.d, floors: 0, h0: 2.1, rise: (axis === 'x' ? b.d : b.w) * 0.4, seed: sd, plaster: PLASTER[sd % 6], shutter: SHUT[sd % 4], roof: ROOFS[(sd >> 1) % 4], axis, base: 'stone', fx: b.face === 'x' ? front : side, fy: b.face === 'y' ? front : side }, o));
+  }
+  const post = (x, y, h, c, r) => B.cyl(x, y, 0, r || 0.07, h, 6, flat(c || 0x6a4a34), {});
+  // hides, nets or cloth on a pole frame: a row of hanging slabs along x (or y)
+  function frame(x, y, len, cols, ax, h) {
+    h = h || 1.5; const n = Math.max(1, Math.round(len / 0.75));
+    if (ax === 'y') { post(x, y, h); post(x, y + len, h); B.box(x - 0.03, y, h - 0.06, 0.06, len, 0.06, { side: flat(0x5a4030), noShadow: true }); for (let i = 0; i < n; i++) { const c = cols[i % cols.length]; B.box(x - 0.025, y + 0.12 + i * (len - 0.2) / n, h - 0.95 - h2(i, 7) * 0.15, 0.05, (len - 0.3) / n - 0.06, 0.9 + h2(i, 7) * 0.15, { side: (s, t) => mul(c, 0.86 + h2(Math.floor(s * 40) >> 1, Math.floor(t * 40) >> 1) * 0.22), noShadow: true }); } B.block(x - 0.1, y, 0.2, len); }
+    else { post(x, y, h); post(x + len, y, h); B.box(x, y - 0.03, h - 0.06, len, 0.06, 0.06, { side: flat(0x5a4030), noShadow: true }); for (let i = 0; i < n; i++) { const c = cols[i % cols.length]; B.box(x + 0.12 + i * (len - 0.2) / n, y - 0.025, h - 0.95 - h2(i, 7) * 0.15, (len - 0.3) / n - 0.06, 0.05, 0.9 + h2(i, 7) * 0.15, { side: (s, t) => mul(c, 0.86 + h2(Math.floor(s * 40) >> 1, Math.floor(t * 40) >> 1) * 0.22), noShadow: true }); } B.block(x, y - 0.1, len, 0.2); }
+  }
+  const netTex = c => (s, t) => ((Math.floor(s * 32) + Math.floor(t * 40)) % 4 === 0 || (Math.floor(s * 32) - Math.floor(t * 40) + 400) % 4 === 0 ? c : -1);
+  function boat(x, y, len, ax, c, o) {                                   // a small open boat lying along ax; on the water (z a little below the bank) or pulled up
+    o = o || {}; const z = o.z === undefined ? -0.05 : o.z, w = 0.8, hull = { side: flat(mul(c, 0.8)), top: flat(mul(c, 0.5)), noShadow: !!o.afloat };
+    const bx = (u, v, lu, lv, zz, h, oo) => { if (ax === 'x') B.box(x + u, y + v, zz, lu, lv, h, oo); else B.box(x + v, y + u, zz, lv, lu, h, oo); };
+    bx(0.3, 0, len - 0.6, w, z, 0.34, hull); bx(0, 0.14, 0.3, w - 0.28, z + 0.06, 0.3, hull); bx(len - 0.3, 0.14, 0.3, w - 0.28, z + 0.06, 0.3, hull);
+    bx(0.4, 0.1, len - 0.8, w - 0.2, z + 0.34, 0.02, { side: flat(0x3a2c22), top: (s, t) => T.planks(s, t, 0x8a6a48), noShadow: true });
+    for (const u of [len * 0.35, len * 0.65]) bx(u, 0.06, 0.16, w - 0.12, z + 0.36, 0.05, { side: flat(0x6a4a34), top: flat(0xa8845a), noShadow: true });
+    if (o.mast) { const mx = ax === 'x' ? x + len * 0.45 : x + w / 2, my = ax === 'x' ? y + w / 2 : y + len * 0.45; B.cyl(mx, my, z + 0.3, 0.05, 2.4, 6, flat(0x6a4a34), {}); bx(len * 0.2, w / 2 - 0.08, len * 0.5, 0.16, z + 2.2, 0.22, { side: flat(0xd9cfb4), top: flat(0xeadfc4), noShadow: true }); }
+    if (o.block) { if (ax === 'x') B.block(x, y, len, w); else B.block(x, y, w, len); }
+  }
+  function sheep(x, y, sd) { const w = h2(sd, 1) < 0.8 ? 0xe8e2d2 : 0x5a5048; E.blob([x, y, 0.3], 0.24, (dx, dy) => mul(w, dx + dy < -0.3 ? 1.06 : 0.9)); E.blob([x + 0.12, y + 0.02, 0.33], 0.2, (dx, dy) => mul(w, dx + dy < -0.3 ? 1.06 : 0.9)); const a = h2(sd, 2) * 6.28; E.blob([x + Math.cos(a) * 0.26, y + Math.sin(a) * 0.26, 0.34], 0.1, () => 0x3a3432); B.blockC(x, y, 0.22); }
+  function hens(x, y, n, sd) { for (let i = 0; i < n; i++) { const hx = x + h2(i, sd) * 1.8, hy = y + h2(i, sd + 1) * 1.8, c = [0xe8e0d0, 0x8a5a3c, 0xc98a4a][i % 3]; E.blob([hx, hy, 0.1], 0.1, () => c); E.blob([hx + 0.07, hy + 0.05, 0.2], 0.05, () => c); E.blob([hx + 0.1, hy + 0.08, 0.24], 0.022, () => 0xc8322a); } }
+  const heap = (x, y, r, c) => { E.blob([x, y, r * 0.3], r, (dx, dy, ix, iy) => mul(c, 0.8 + h2(ix >> 1, iy >> 1) * 0.35)); E.blob([x + r * 0.5, y + r * 0.2, r * 0.2], r * 0.6, (dx, dy, ix, iy) => mul(c, 0.75 + h2(ix >> 1, iy >> 1) * 0.35)); B.blockC(x, y, r * 0.8); };
+  const lowWall = (x0, y0, x1, y1, gap) => { const alongX = Math.abs(x1 - x0) > Math.abs(y1 - y0), a0 = alongX ? x0 : y0, a1 = alongX ? x1 : y1, c = alongX ? y0 : x0, P = CS(77, { band: 0, tint: 0xa8a294 });
+    const seg = (s0, s1) => { if (s1 - s0 < 0.2) return; if (alongX) { B.box(s0, c, 0, s1 - s0, 0.3, 0.62, { side: T.facade, P, top: flat(0xb8b2a4) }); B.block(s0, c, s1 - s0, 0.3); } else { B.box(c, s0, 0, 0.3, s1 - s0, 0.62, { side: T.facade, P, top: flat(0xb8b2a4) }); B.block(c, s0, 0.3, s1 - s0); } };
+    if (gap) { seg(a0, gap[0]); seg(gap[1], a1); for (const g of gap) { if (alongX) B.box(g - 0.2, c - 0.05, 0, 0.4, 0.4, 1.0, { side: T.facade, P, top: flat(0xc4bdb0) }); else B.box(c - 0.05, g - 0.2, 0, 0.4, 0.4, 1.0, { side: T.facade, P, top: flat(0xc4bdb0) }); } } else seg(a0, a1); };
+  const wheat = (x, y) => { const row = Math.floor(x * 32 / 6), k = Math.floor(x * 32) % 6; if (k === 0) return mul(0x8e7352, 0.9); return mul([0xd9b858, 0xcfae4e, 0xe2c466][(h2(row, Math.floor(y * 16)) * 3) | 0], 0.9 + h2(Math.floor(x * 32), Math.floor(y * 32)) * 0.14); };
+  const inRect = (r, x, y) => x > r[0] && x < r[2] && y > r[1] && y < r[3];
+
+  /* ---------------- High Street ---------------- */
+  const HGATE = [20.9, 23.1], HRIV = x => Math.abs(x - 208.2) < 1.5, HBR = [20.3, 23.7];
+  function highst(a) {
+    const I = INNER.highst;
+    const river = (x, y) => { if (x < 205.4) return null; if (y > HBR[0] && y < HBR[1] && x < 212) return T.cobble(x, y); const d = Math.abs(x - 208.2 - Math.sin(y * 0.2) * 0.3); if (d < 1.35) return T.water(x * 0.7, y); if (d < 1.6) return mul(0x4a8a86, 0.9); if (d < 1.9) return T.dirt(x, y); return null; };
+    ground(a, (x, y) => {
+      const n = T.fbm(x * 0.6, y * 0.6), e = (n - 0.5) * 1.4, rv = river(x, y); if (rv !== null) return rv;
+      if (y > 18.2 + e * 0.4 && y < 25.4 + e * 0.4 && x < 204.2) return T.cobble(x, y);                                   // the street
+      if (x > 203.2 && y > HGATE[0] - 0.4 && y < HGATE[1] + 0.4) return T.cobble(x, y);
+      if (road(x, y, [[168, 27.6], [172, 27.4], [176.4, 23.6]], 1.6)) return n > 0.6 ? T.dirt(x, y) : T.cobble(x, y);
+      if (Math.abs(x - 188) < 1.5 + e * 0.5 && (y < 19 || y > 25)) return y < 19 ? (n > 0.55 ? T.dirt(x, y) : T.cobble(x, y)) : T.dirt(x, y);   // the lanes to the church and the green
+      if (y > 25.2 && y < 31.2 && ((x > 176.8 && x < 179.2) || (x > 183.2 && x < 186.6) || (x > 195.4 && x < 197.2))) return n > 0.5 ? T.cobble(x, y) : T.dirt(x, y);   // alleys between the shops
+      if (road(x, y, [[172, 35.6], [203, 35.4]], 0.9) || road(x, y, [[176, 36], [176, 46]], 0.5) || road(x, y, [[202.2, 36], [202.2, 41]], 0.5)) return T.dirt(x, y);
+      if (x > 197.2 && x < 203.6 && y > 25.6 && y < 31.4) return T.dirt(x, y);                                            // the inn's stable yard
+      return T.grass(x, y);
+    }, river);
+    fringe(a, { skip: (x, y) => Math.abs(x - 208.2) < 2.2 });
+    flood([205.4, I[1], I[2], I[3]], (x, y) => HRIV(x) && !(y > HBR[0] && y < HBR[1]));
+
+    // the East Gate: a wall across the end of the street, two drum towers, the bridge over the Harrow beyond
+    Kit.curtain('y', 204, I[1], I[3], 3.4, 1.2, { seed: 91, gate: HGATE, feats: [F.arch((I[3] - 22) / (I[3] - I[1]), 44, 84, false), F.slit(0.2, 60), F.slit(0.42, 60), F.slit(0.8, 60), F.slit(0.93, 60)] });
+    Kit.tower(204.6, 19.2, 1.45, 5.0, { seed: 31, n: 12, roof: T.ROOF_SLATE, flag: 0xb8323a, levels: [70, 150] }); Kit.tower(204.6, 24.8, 1.45, 5.0, { seed: 33, n: 12, roof: T.ROOF_SLATE, flag: 0xb8323a, levels: [70, 150] });
+    use('banner', 205.22, 12.0, 0, { h: 3.0, face: 'x', c: 0xb8323a, len: 1.8 }); use('banner', 205.22, 34.0, 0, { h: 3.0, face: 'x', c: 0xb8323a, len: 1.8 });
+    for (const g of [[204.6, 12, 3.4], [204.6, 36, 3.4]]) Kit.person({ role: 'guard', name: 'Gate guard', at: g, fixed: [1, 0.2] });
+    B.box(206.4, HBR[0], 0, 3.6, HBR[1] - HBR[0], 0.08, { side: T.facade, P: CS(35, { band: 0 }), top: T.cobble, noShadow: true });
+    for (const y of [HBR[0] - 0.25, HBR[1]]) { B.box(206.3, y, 0, 3.8, 0.25, 0.6, { side: T.facade, P: CS(36, { band: 0 }), top: flat(0xb4ad9e) }); B.block(206.3, y, 3.8, 0.25); }
+    for (let i = 0; i < 16; i++) { const y = 7 + h2(i, 51) * 40, sd = i & 1 ? 1 : -1; if (y > HBR[0] - 1 && y < HBR[1] + 1) continue; B.bush(208.2 + sd * (1.9 + h2(i, 52) * 0.3), y, { s: 0.6 + h2(i, 53) * 0.4, noBlock: true, pal: i % 3 ? T.LEAF_G : T.LEAF_Y, flowers: null }); }
+    tree(210.6, 14.0, { s: 1.2, pal: T.LEAF_Y, flowers: null }); tree(210.8, 31.0, { s: 1.3 }); tree(211.0, 40.6, { s: 1.1, pal: T.LEAF_D, flowers: null }); B.cart(210.2, 25.4);
+
+    for (const h of inArea('highst')) house(h);
+    // the Guildhall: stone below, two timber floors, a bell-cote
+    { const s = BB.guildhall;
+      const z = B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 2, axis: 'x', seed: 201, plaster: 0xeadfc4, shutter: 0x8a4038, roof: T.ROOF_SLATE, jetty: 0.14, allWin: true, dormer: [0.2, 0.8], tint: 0xb0a898,
+        fy: [win(0.1), { k: 'open', x: 0.3, w: 30, h: 50, trim: STN, lit: true, lamp: false }, F.arch(0.5, 30, 62), { k: 'open', x: 0.7, w: 30, h: 50, trim: STN, lit: true, lamp: false }, win(0.9)], fx: [win(0.25), win(0.72)] });
+      const rz = z + (s.d + 0.28) * 0.64; B.box(s.x + s.w / 2 - 0.45, s.y + s.d / 2 - 0.3, rz - 0.5, 0.9, 0.9, 1.3, { side: T.facade, P: { mat: 'timber', seed: 9, plaster: 0xeadfc4, beam: 0x4d3528, kinds: [0], feats: [{ k: 'awin', x: 0.5, y: 14, w: 12, h: 20, frame: 0x4a4038, lit: false, box: false }] }, noTop: true }); B.pyramid(s.x + s.w / 2 - 0.6, s.y + s.d / 2 - 0.45, rz + 0.8, 1.2, 1.2, 1.5, { P: { pal: T.ROOF_SLATE, seed: 8 }, ov: 0.05 });
+      use('banner', s.x + 1.2, s.y + s.d + 0.02, 0, { h: 4.6, face: 'y', c: 0x34508f, len: 2.2 }); use('banner', s.x + s.w - 1.2, s.y + s.d + 0.02, 0, { h: 4.6, face: 'y', c: 0x34508f, len: 2.2 });
+      B.box(s.x + s.w / 2 - 1.4, s.y + s.d, 0, 2.8, 0.6, 0.12, { side: T.facade, P: { mat: 'stone', seed: 5, tint: 0xa8a294 } }); use('stoneBench', 172.0, 18.4, 0, {}); use('stoneBench', 177.2, 18.4, 0, {}); }
+    // the apothecary
+    { const s = BB.apoth;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 2, axis: 'y', seed: 207, plaster: 0xe2d6b8, shutter: 0x4f7a52, roof: T.ROOF_RED, jetty: 0.16,
+        fy: [door(0.3, { trim: WD }), { k: 'shop', x: 0.7, w: 44, h: 46, trim: WD, lit: true, lamp: false }], fx: [win(0.3), win(0.72)] });
+      B.sign('y', s.x + s.w * 0.52, s.y + s.d, 1.7, 0x4a7a4a, 3); B.awning(s.x + s.w * 0.44, s.y + s.d, 2.05, 2.6, 0.9, 'y', GREEN, CREAM);
+      for (let i = 0; i < 4; i++) B.pot(s.x + s.w + 0.5, s.y + 1.2 + i * 1.1, [0xa8604a, 0x8a5a4a][i & 1], 0.9); }
+    // the draper's: the tallest house in the town
+    { const s = BB.draper;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 3, axis: 'y', seed: 213, plaster: 0xf0dcae, shutter: 0x4a6688, roof: T.ROOF_RED, jetty: 0.15, allWin: true,
+        fy: [{ k: 'shop', x: 0.3, w: 48, h: 46, trim: WD, lit: true, lamp: false }, door(0.7, { trim: STN })], fx: [win(0.2), win(0.5), win(0.8)] });
+      B.sign('y', s.x + s.w * 0.5, s.y + s.d, 1.7, 0x6a4a7a, 3); frame(190.4, 18.9, 2.2, [0x8a3a5a, 0x3a6a8a, 0xd9c070, 0x4f7a52], 'x', 1.5); }
+    // the Packhorse, where the carriers put up
+    { const s = BB.packhorse;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 2, axis: 'x', seed: 219, plaster: 0xe9c9a0, shutter: 0x4f7a52, dormer: [0.3, 0.7], roof: T.ROOF_BROWN, jetty: 0.15, allWin: true,
+        fy: [win(0.1), door(0.5, { trim: WD }), { k: 'open', x: 0.76, w: 30, h: 50, trim: STN, lit: true, lamp: false }], fx: [win(0.25), win(0.7)] });
+      B.sign('y', s.x + s.w * 0.3, s.y + s.d, 1.7, 0x7a5a3a, 1); B.bunting(s.x + 0.2, s.y + s.d + 0.2, 3.3, s.x + s.w, s.y + s.d + 0.2, 3.3, [GREEN, CREAM, GOLD], 0.5);
+      use('feastTable', 196.6, 18.7, 0, { len: 2.3, food: true }); use('feastTable', 200.4, 18.7, 0, { len: 2.3, food: true }); 
+      // the stable yard across the street
+      fence(197.4, 25.9, 203.5, 25.9, { gap: [199.6, 201.2] }); fence(197.4, 25.9, 197.4, 31.2); fence(197.4, 31.2, 203.5, 31.2);
+      use('horse', 198.4, 28.0, 0, { coat: 'bay', face: 'y' }); use('horse', 199.8, 28.6, 0, { coat: 'dun', face: 'y' }); use('horse', 202.2, 27.6, 0, { coat: 'grey', face: '-y' });
+      use('trough', 201.6, 30.2, 0, {}); use('hayBale', 198.0, 30.0, 0, { n: 2 }); use('saddleRack', 202.6, 32.0, 0, {}); }
+    // the low shops on the south side of the street
+    lowshop(BB.saddler, { roof: T.ROOF_BROWN, shop: true }); B.sign('x', 26.6, 177.0, 1.7, 0x8a5a3a, 2); use('saddleRack', 177.3, 30.6, 0, {});
+    lowshop(BB.goldsmith, { roof: T.ROOF_SLATE, tint: 0xb6b0a4 }); B.sign('x', 26.6, 183.4, 1.7, 0xd9a83a, 0); B.lantern('x', 29.6, 183.4, 1.4);
+    lowshop(BB.shambles, { roof: T.ROOF_RED, shop: true }); B.sign('x', 26.4, 195.6, 1.7, 0x8a3a34, 2); use('hangRack', 195.75, 30.0, 0, { len: 1.6, face: 'x' }); use('butcherBlock', 196.0, 25.4, 0, {});
+    // the conduit: piped water, and the town's pride
+    if (!use('fountain', 180.6, 22.4, 0, { r: 1.0, tiers: 2 })) B.cyl(180.6, 22.4, 0, 1.0, 0.5, 12, flat(0xb8b0a2), {});
+    B.bench(185.0, 18.6, 'x'); for (const p of [[175.6, 24.9], [192.6, 24.9], [185.8, 24.8]]) B.bench(p[0], p[1], 'x');
+    for (const p of [[171.6, 20.0], [179.6, 18.9], [186.6, 18.7], [189.7, 19.6], [196.0, 21.4], [202.2, 19.2], [202.2, 25.2], [184.0, 25.0], [190.4, 25.2], [188.9, 33.6], [176.9, 35.0], [198.6, 34.6]]) lamp(p[0], p[1]);
+    B.bunting(179.6, 18.9, 2.5, 184.0, 25.0, 2.5, [RED, GOLD, BLUE, CREAM], 0.5); B.bunting(189.7, 19.6, 2.5, 190.4, 25.2, 2.5, [BLUE, CREAM, GOLD], 0.5); B.bunting(196.0, 21.4, 2.5, 202.2, 25.2, 2.5, [RED, CREAM, GREEN], 0.6);
+    B.cart(193.6, 22.8); B.crate(192.2, 23.4); B.sack(192.6, 24.0); B.barrel(178.6, 19.2); B.crate(186.0, 26.2, 0, 0.45); use('stack', 173.6, 31.4, 0, { kind: 'crates' });
+    // behind the street: yards, gardens, the gate lodge
+    use('vegPatch', 173.0, 45.0, 0, { w: 2.4, d: 1.3 }); use('laundry', 178.4, 38.0, 0, { len: 2.2, seed: 5 }); hedge(172.0, 37.0, 5.6, 0.5); use('vegPatch', 185.2, 41.0, 0, { w: 1.4, d: 2.4 });
+    use('flowerbed', 180.4, 46.2, 0, { w: 2.4, d: 0.9, kind: 'mixed', edge: 'wood' }); for (let i = 0; i < 5; i++) B.cyl(184.2 + (i % 3) * 0.3, 46.0 + ((i / 3) | 0) * 0.3, 0, 0.1, 0.34, 6, flat(0xf0e6c8), { top: flat(0xffe08a) });
+    for (let i = 0; i < 6; i++) { const x = 190.8 + (i % 2) * 2.8, y = 38.4 + ((i / 2) | 0) * 3.2; if (!use('orchardTree', x, y, 0, { seed: i + 9, kind: ['apple', 'plum', 'pear'][i % 3], blossom: i % 2 === 0 })) tree(x, y, { s: 0.9, flowers: T.APPLE, fp: 0.04 }); }
+    fence(189.8, 36.6, 195.6, 36.6, { gap: [192.0, 193.2] }); use('beehive', 195.0, 46.4, 0, {}); woodpile(197.0, 44.2, 5, 'x'); B.barrel(202.6, 38.6); use('weaponRack', 201.5, 43.4, 0, { kind: 'spears', shields: true });
+    tree(172.2, 9.0, { s: 1.3, pal: T.LEAF_D, flowers: null, n: 10 }); tree(186.0, 9.4, { s: 1.0, flowers: T.BLOSSOM }); tree(190.0, 8.4, { s: 0.9 }); tree(171.6, 33.4, { s: 1.0, flowers: T.APPLE, fp: 0.04 }); oak(182.6, 32.6, 1.3);
+    for (let i = 0; i < 12; i++) if (Math.abs(172 + h2(i, 61) * 30 - 188) > 2) B.bush(172 + h2(i, 61) * 30, 47.0 + h2(i, 62) * 0.8, { s: 0.8 + h2(i, 63) * 0.5, noBlock: true });
+    linksOf('highst');
+  }
+
+  /* ---------------- Tanners' Row and the quay ---------------- */
+  const QBK = [[126, 68.9], [138, 69.4], [143.2, 71.6], [145.6, 76], [146, 84]], QRIV = 82.0, QJ = [[153.0, 154.4, 86.6], [162.4, 163.8, 85.6]], QBR = [144.3, 147.5, 77.4, 80.4];
+  const qWet = (x, y) => (y > QRIV || pline(x, y, QBK) < 0.95) && !inRect([QBR[0], QBR[2], QBR[1], QBR[3]], x, y) && !QJ.some(j => x > j[0] && x < j[1] && y < j[2]);
+  function quay(a) {
+    const I = INNER.quay;
+    ground(a, (x, y) => {
+      const n = T.fbm(x * 0.6, y * 0.6), e = (n - 0.5) * 1.4, db = pline(x, y, QBK), w2 = (T.vn(x * 1.3, y * 1.3) - 0.5) * 0.25;
+      if (y > QRIV + (x < 147.6 ? w2 : 0)) return y < QRIV + 0.22 ? mul(0x4a8a86, 0.9) : T.water(x * 0.6, y);
+      if (db < 0.95 + w2) return db > 0.78 + w2 ? mul(0x4a8a86, 0.9) : T.water(x, y * 0.7);
+      if (x > 147.6 && y > QRIV - 0.42) return mul(T.stoneAt(Math.floor(x * 32), Math.floor(y * 40), 31, 0xb4ada0), 1.0);         // the quay wall
+      if (db < 1.3 + w2) return (h2(Math.floor(x * 32) >> 1, Math.floor(y * 32) >> 1) < 0.25) ? 0x8f8a84 : T.dirt(x, y);
+      if (x > 147.2 && y > 76.4 + e * 0.5) return n > 0.66 ? T.dirt(x, y) : T.cobble(x, y);                                        // the quay
+      if (road(x, y, [[126, 78.6], [148, 78.9]], 1.4)) return T.dirt(x, y);
+      if (Math.abs(x - 152.2) < 1.15 + e * 0.5 && y < 77) return T.dirt(x, y);                                                    // Tanners' Row
+      if (x > 131 && x < 143.6 + e && y > 55.8 && y < 67.4 + e * 0.5) return mul(T.dirt(x, y), 0.88);                              // the tan yard
+      if (road(x, y, [[152.2, 62], [143.4, 61.4]], 0.7) || road(x, y, [[152.2, 69.6], [165, 73.6]], 0.7) || road(x, y, [[152.2, 56], [170, 56.6]], 0.6) || road(x, y, [[133.4, 76.6], [133.4, 78.6]], 0.5)) return T.dirt(x, y);
+      return T.grass(x, y);
+    }, (x, y) => { const w2 = (T.vn(x * 1.3, y * 1.3) - 0.5) * 0.25; if (y > QRIV + w2) return y < QRIV + 0.22 ? mul(0x4a8a86, 0.9) : T.water(x * 0.6, y); const db = pline(x, y, QBK); return db < 0.95 ? T.water(x, y * 0.7) : db < 1.3 ? T.dirt(x, y) : null; });
+    fringe(a, { skip: (x, y) => y > QRIV - 0.6 || pline(x, y, QBK) < 1.6 });
+    flood([a.bounds[0], I[1], a.bounds[2], a.bounds[3]], qWet);
+    // bridge, jetties, boats, the crane
+    B.box(QBR[0], QBR[2], 0, QBR[1] - QBR[0], QBR[3] - QBR[2], 0.07, { side: flat(0x6a4a34), top: (s, t) => T.planks(s, t, 0x9a7650), noShadow: true });
+    for (const y of [QBR[2] - 0.2, QBR[3]]) { B.box(QBR[0], y, 0, QBR[1] - QBR[0], 0.2, 0.55, { side: T.facade, P: CS(33, { band: 0 }), top: flat(0xb4ad9e) }); B.block(QBR[0], y, QBR[1] - QBR[0], 0.2); }
+    for (const j of QJ) { B.box(j[0], QRIV - 0.5, 0, j[1] - j[0], j[2] - QRIV + 0.5, 0.07, { side: flat(0x4a3426), top: (s, t) => T.planks(t, s, 0x9a7650), noShadow: true }); for (let y = QRIV + 0.6; y < j[2]; y += 1.5) { post(j[0] - 0.02, y, 0.7, 0x4a3426, 0.09); post(j[1] + 0.02, y, 0.7, 0x4a3426, 0.09); } }
+    boat(155.0, 83.0, 2.4, 'y', 0x7a5a3c, { afloat: true }); boat(160.8, 82.6, 2.2, 'y', 0x5a6a7a, { afloat: true }); boat(164.6, 82.8, 4.6, 'x', 0x6a4a34, { afloat: true, mast: true }); boat(149.0, 83.4, 2.2, 'x', 0x8a6a48, { afloat: true });
+    boat(140.6, 79.9, 2.2, 'x', 0x7a5a3c, { z: 0, block: true }); boat(136.0, 80.2, 2.0, 'x', 0x5a6a7a, { z: 0, block: true });
+    { const cx = 158.6, cy = 80.7; B.cyl(cx, cy, 0, 0.5, 0.3, 10, flat(0x8a857c), { top: flat(0x9a958a) }); B.cyl(cx, cy, 0.3, 0.13, 3.3, 8, flat(0x5a4030), {}); B.box(cx - 0.08, cy - 0.3, 3.4, 0.16, 2.6, 0.16, { side: flat(0x6a4a34), top: flat(0x8a6846), noShadow: true });
+      B.box(cx - 0.015, cy + 2.1, 1.3, 0.03, 0.03, 2.1, { side: flat(0xc9b48a), noShadow: true }); B.box(cx - 0.25, cy + 1.85, 0.8, 0.5, 0.5, 0.5, { side: T.wood, P: { c: 0x9a7448, crate: true }, top: T.woodTop, noShadow: true }); B.blockC(cx, cy, 0.5); }
+    use('stack', 156.2, 79.6, 0, { kind: 'barrels' }); use('stack', 160.6, 80.2, 0, { kind: 'crates', seed: 4 }); B.barrel(165.2, 80.6); B.barrel(165.8, 80.8); B.sack(151.2, 80.6); B.sack(151.6, 80.9, 0, 0xb89a6a); B.crate(168.6, 80.4); use('stack', 148.6, 80.0, 0, { kind: 'sacks', seed: 2 });
+    for (const x of [150.0, 157.4, 161.4, 167.2, 170.4]) { B.cyl(x, QRIV - 0.2, 0, 0.11, 0.36, 6, flat(0x4a4038), { top: flat(0x6a6058) }); }
+
+    for (const h of inArea('quay')) house(h);
+    // the tannery: house, pits, hides
+    { const s = BB.tannery;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 1, h0: 2.2, base: 'stone', axis: 'x', seed: 231, tint: 0x8a8274, plaster: 0xdccfb0, roof: T.ROOF_BROWN, fy: [{ k: 'open', x: 0.26, w: 40, h: 52, trim: 0x6a5a4a, lit: false, lamp: false }, win(0.52, { box: false }), door(0.7, { trim: WD })], fx: [win(0.5, { box: false })] });
+      B.sign('y', s.x + s.w * 0.88, s.y + s.d, 1.7, 0x7a5a3a, 3);
+      for (const [px, py, c] of [[133, 59, 0x4a3020], [135.2, 59, 0x5a3a22], [137.4, 59, 0x3a2a1c], [133, 61.6, 0x6a4426], [135.2, 61.6, 0x4a3020], [137.4, 61.6, 0x5a3a22], [140.4, 59.2, 0xd8d4c4]]) { B.cyl(px, py, 0, 0.72, 0.22, 12, T.facade, { P: CS(40, { band: 0, tint: 0x9a9284 }), top: (u, v, q, ua, va) => (Math.hypot(ua - 0.5, va - 0.5) > 0.4 ? 0xa39c90 : mul(c, 0.9 + h2(Math.floor(ua * 20), Math.floor(va * 20)) * 0.2)) }); B.blockC(px, py, 0.72); }
+      frame(132.2, 64.8, 2.3, [0xb88a5a, 0x9a6a3c, 0xc9a070], 'x'); frame(135.5, 65.2, 2.3, [0x8a5a34, 0xb88a5a], 'x'); frame(138.8, 64.8, 2.3, [0xc9a070, 0x9a6a3c], 'x');
+      heap(141.8, 62.8, 0.7, 0x6a4a2c); B.barrel(140.2, 56.6); B.barrel(140.9, 56.8, 0, 0x6a4a34); use('trough', 131.6, 56.6, 0, {}); woodpile(141.6, 65.6, 5, 'x'); }
+    // the ropewalk: a long shed and the walk beside it
+    { const s = BB.ropewalk;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 0, h0: 2.0, rise: 1.5, base: 'timber', axis: 'x', seed: 237, plaster: 0xdccfb0, roof: T.ROOF_BROWN, fy: [door(0.12, { trim: WD }), win(0.35, { box: false }), win(0.6, { box: false }), win(0.85, { box: false })], fx: [win(0.5, { box: false })] });
+      for (const x of [154.8, 162.0, 169.2]) { post(x, 55.2, 1.0); post(x, 55.8, 1.0); B.box(x - 0.05, 55.15, 0.95, 0.1, 0.75, 0.08, { side: flat(0x6a4a34), noShadow: true }); B.blockC(x, 55.5, 0.3); }
+      for (const y of [55.3, 55.5, 55.7]) B.box(154.8, y, 1.0, 14.4, 0.035, 0.035, { side: flat(0xc9b48a), top: flat(0xd9c8a0), noShadow: true });
+      for (let i = 0; i < 4; i++) B.cyl(158.4 + i * 0.5, 54.4, 0, 0.2, 0.16 + (i & 1) * 0.12, 8, flat(0xc9b48a), { top: flat(0xb8a070), inner: 0.4 }); B.block(158.2, 54.2, 2.0, 0.4); }
+    // the wool warehouse
+    { const s = BB.warehouse;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 1, h0: 2.6, fh: 2.0, base: 'stone', axis: 'y', seed: 243, tint: 0x9a9082, plaster: 0xdccfb0, roof: T.ROOF_SLATE, jetty: 0.08, chimney: false,
+        fy: [{ k: 'door', x: 0.5, w: 46, h: 76, trim: 0x8a8070 }, F.slit(0.14, 60), F.slit(0.86, 60)], fx: [F.slit(0.25, 60), F.slit(0.5, 60), F.slit(0.75, 60)], gfeat: { k: 'door', w: 18, h: 30, y: 4 } });
+      B.box(s.x + s.w / 2 - 0.08, s.y + s.d, 6.0, 0.16, 1.1, 0.16, { side: flat(0x5a4030), noShadow: true }); B.box(s.x + s.w / 2 - 0.015, s.y + s.d + 0.95, 3.6, 0.03, 0.03, 2.4, { side: flat(0xc9b48a), noShadow: true });
+      E.blob([s.x + s.w / 2, s.y + s.d + 0.97, 3.3], 0.34, (dx, dy, ix, iy) => mul(0xe8e0cc, ((ix + iy) & 3) === 0 ? 0.88 : 1));
+      use('stack', 156.0, 69.0, 0, { kind: 'sacks' }); use('stack', 161.6, 69.0, 0, { kind: 'sacks', seed: 5 }); B.cart(153.6, 71.0); }
+    // the Eel Pot
+    { const s = BB.eelpot;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 1, axis: 'x', seed: 249, plaster: 0xe9d2a2, shutter: 0x4a6688, roof: T.ROOF_RED, jetty: 0.15, fy: [door(0.4, { trim: WD }), { k: 'open', x: 0.78, w: 26, h: 46, trim: STN, lit: true, lamp: false }], fx: [win(0.3), win(0.72)] });
+      B.sign('y', s.x + s.w * 0.12, s.y + s.d, 1.6, 0x3f5f8a, 1); use('feastTable', 165.0, 74.4, 0, { len: 2.3, food: true }); B.barrel(169.9, 73.0); B.barrel(170.2, 73.7); }
+    // smokehouse, nets, the well
+    B.box(146.6, 63.2, 0, 2.6, 2.6, 2.0, { side: T.facade, noTop: true, Px: CS(52, { band: 0, tint: 0x8a8478, feats: [{ k: 'door', x: 0.5, w: 16, h: 40, trim: 0x6a5a4a }] }), Py: CS(53, { band: 0, tint: 0x8a8478 }) }); B.pyramid(146.5, 63.1, 2.0, 2.8, 2.8, 1.6, { P: { pal: T.ROOF_BROWN, seed: 4 }, ov: 0.1 }); B.block(146.6, 63.2, 2.7, 2.7); B.smokes.push([147.9, 64.5, 3.7]);
+    frame(146.6, 67.0, 2.0, [0x9aaab4, 0x8a9aa6, 0xb8a078], 'x', 1.2);
+    for (const p of [[157.4, 74.6], [160.6, 74.8]]) { post(p[0], p[1], 1.5); post(p[0] + 2.2, p[1], 1.5); E.quad([p[0], p[1], 0.3], [2.2, 0, 0], [0, 0, 1.2], netTex(0x8a7a5a), { n: [0, 1, 0], cut: true, noShadow: true }); B.block(p[0], p[1] - 0.1, 2.2, 0.2); }
+    frame(166.2, 64.8, 2.0, [0x8a7a5a, 0x9a8a6a], 'x', 1.3); use('wellRoofed', 150.0, 67.8, 0, {});
+    for (let i = 0; i < 5; i++) B.cyl(163.2 + (i % 3) * 0.34, 76.0 + ((i / 3) | 0) * 0.34, 0, 0.15, 0.3, 8, (s, t) => (Math.floor(t * 12) % 3 === 0 ? 0x6a5a3a : 0x9a8a5a), { top: flat(0x4a3a2a) }); B.block(163.0, 75.8, 1.1, 0.8);
+    use('laundry', 135.8, 76.5, 0, { len: 1.9, seed: 8 }); use('vegPatch', 130.6, 76.6, 0, { w: 1.6, d: 1.4 }); use('vegPatch', 164.4, 64.0, 0, { w: 1.4, d: 2.0 }); use('vegPatch', 143.8, 56.4, 0, { w: 2.2, d: 1.2 }); hens(169.0, 74.6, 5, 71);
+    for (const p of [[150.6, 77.4], [155.6, 77.0], [162.0, 77.6], [168.8, 77.6], [153.4, 69.0], [153.4, 58.6], [151.0, 52.4], [143.6, 77.0], [141.6, 77.4]]) lamp(p[0], p[1]);
+    for (let i = 0; i < 26; i++) { const t = h2(i, 81), x = 130 + t * 14, y = (x < 138 ? 68.9 + (x - 126) * 0.042 : 69.4 + (x - 138) * 0.42) + (i & 1 ? 1.5 : -1.5); if (pline(x, y, QBK) < 1.25 || (x > 130.8 && x < 144 && y < 68)) continue; B.bush(x, y, { s: 0.6 + h2(i, 83) * 0.4, noBlock: true, pal: i % 3 ? T.LEAF_G : T.LEAF_Y, flowers: i % 4 ? null : undefined }); }
+    for (let i = 0; i < 9; i++) B.bush(130.4 + h2(i, 85) * 13, QRIV - 0.5 + h2(i, 86) * 0.3, { s: 0.5 + h2(i, 87) * 0.4, noBlock: true, pal: T.LEAF_Y, flowers: null });
+    tree(144.6, 68.4, { s: 1.0, pal: T.LEAF_Y, flowers: null }); tree(170.2, 51.6, { s: 1.2 }); tree(166.2, 49.6, { s: 1.0, flowers: T.BLOSSOM }); tree(171.0, 63.4, { s: 1.1 }); oak(165.2, 59.6, 1.2);
+    linksOf('quay');
+  }
+
+  /* ---------------- All Hallows and the Back Lanes ---------------- */
+  function church(a) {
+    const PATH = [[188, 8], [188, -2], [188.8, -14], [189.4, -26.8]], YARD = [171, -14.6, 186.6, 3.4];
+    ground(a, (x, y) => {
+      const n = T.fbm(x * 0.6, y * 0.6);
+      if (road(x, y, PATH, 1.1) || road(x, y, [[188.4, -8.6], [183.6, -10.2], [178.8, -13]], 0.9)) return n > 0.6 ? T.dirt(x, y) : gravelC(x, y);
+      if (road(x, y, [[186, -27], [208, -27.2]], 0.8)) return gravelC(x, y);
+      if (road(x, y, [[189.2, -16], [209.6, -16.2]], 1.0) || road(x, y, [[194, -8], [208.6, -7.6]], 0.9) || road(x, y, [[192, -16], [192, -8]], 0.7) || road(x, y, [[208.6, -16], [208.8, -6]], 0.7) || road(x, y, [[189, -1.2], [206, -0.6]], 0.6)) return mul(T.dirt(x, y), 0.9);
+      if (x > 175.6 && x < 182 && y > -14.8 && y < -11.2) return gravelC(x, y);
+      return T.grass(x, y);
+    });
+    fringe(a);
+    // the church: nave, tower, porch
+    { const s = BB.church, ST = { mat: 'stone', seed: 260, tint: 0xb0aaa0, band: 0, quoin: true }, g = (x, y, h) => ({ k: 'glass', x, y: y || 40, w: 16, h: h || 84 }), X1 = s.x + s.w, Y1 = s.y + s.d;
+      B.box(s.x, s.y, 0, s.w, s.d, 4.2, { side: T.facade, noTop: true, Px: Object.assign({}, ST, { feats: [g(0.12), g(0.3), g(0.48), g(0.66), g(0.86)] }), Py: Object.assign({}, ST, { seed: 261, feats: [F.arch(0.5, 30, 66), g(0.14, 50, 60), g(0.86, 50, 60)] }) });
+      B.gable(s.x, s.y, 4.2, s.w, s.d, 3.9, 'y', { P: { pal: T.ROOF_SLATE, seed: 16 }, GP: Object.assign({}, ST, { gfeat: { k: 'glass', w: 24, h: 50, y: 10 } }), ov: 0.3 });
+      for (const f of [0.21, 0.39, 0.57, 0.76]) B.box(X1, Y1 - f * s.d - 0.25, 0, 0.45, 0.5, 3.2, { side: T.facade, P: CS(262, { band: 0, tint: 0xa8a298 }), top: flat(0xc4bdb0) });
+      const tx = s.x + 0.8, ty = s.y - 5.2, TW = Object.assign({}, ST, { seed: 263, feats: [F.slit(0.5, 70), F.slit(0.5, 170), { k: 'awin', x: 0.5, y: 300, w: 18, h: 44, frame: 0x4a4038, lit: false, sill: 0xc4bcaa, box: false }] });
+      B.box(tx, ty, 0, 6, 5.4, 9.4, { side: T.facade, noTop: true, P: TW }); B.box(tx - 0.14, ty - 0.14, 9.4, 6.28, 5.68, 0.3, { side: flat(0xbdb5a4) }); B.pyramid(tx + 0.3, ty + 0.3, 9.7, 5.4, 4.8, 4.4, { P: { pal: T.ROOF_SLATE, seed: 18 }, ov: 0.1 });
+      E.blob([tx + 3, ty + 2.7, 14.3], 0.14, () => 0xd9b04a); B.box(tx + 2.96, ty + 2.66, 13.9, 0.08, 0.08, 0.5, { side: flat(0xd9b04a), noShadow: true });
+      B.block(s.x, s.y, s.w + 0.5, s.d + 0.1); B.block(tx, ty, 6.1, 5.5);
+      B.box(s.x + s.w / 2 - 1.2, Y1, 0, 2.4, 0.6, 0.12, { side: T.facade, P: { mat: 'stone', seed: 5, tint: 0xa8a294 } }); B.lantern('y', s.x + s.w / 2 + 1.1, Y1, 1.6); B.ivy('y', s.x + 0.7, Y1, 3.2, 41, 0.5); B.ivy('x', Y1 - 2.4, X1, 3.0, 43, 0.6); }
+    // the churchyard
+    lowWall(YARD[0], YARD[3], YARD[2] + 0.3, YARD[3]); lowWall(YARD[2], YARD[1] + 3.4, YARD[2], YARD[3], [-10.2, -8.3]);
+    for (let i = 0; i < 34; i++) { const cx = 172.2 + (i % 7) * 1.9 + h2(i, 91) * 0.5, cy = -7.4 + ((i / 7) | 0) * 2.4 + h2(i, 92) * 0.5; if (Math.hypot(cx - 181, cy + 5) < 1.7 || (cx < 176.4 && cy > -5.2) || cx > 185.6 || pline(cx, cy, [[188.4, -8.6], [183.6, -10.2], [178.8, -13]]) < 1.4) continue; headstone(cx, cy, i + 20); }
+    { const cx = 181, cy = -5; B.cyl(cx, cy, 0, 0.9, 0.16, 8, flat(0xb4ada0), { top: Kit.paving }); B.cyl(cx, cy, 0.16, 0.6, 0.16, 8, flat(0xb4ada0), { top: Kit.paving }); B.cyl(cx, cy, 0.32, 0.11, 2.0, 8, flat(0xbdb5a4), {}); B.box(cx - 0.3, cy - 0.06, 1.9, 0.6, 0.12, 0.12, { side: flat(0xc4bdb0) }); B.blockC(cx, cy, 0.9); }
+    if (B.flora) { B.flora.pine(172.4, -12.6, 0, 1.0); B.flora.pine(184.8, -1.0, 0, 0.9); B.flora.pine(172.6, 1.6, 0, 0.85); B.flora.pine(184.6, -12.8, 0, 0.8); }
+    use('sarcophagus', 173.6, -11.4, 0, {}); woodpile(172.0, 0.4, 4, 'x');
+    for (const h of inArea('church')) house(h);
+    // the vicarage
+    use('flowerbed', 186.8, -27.6, 0, { w: 1.6, d: 0.8, kind: 'roses' }); use('flowerbed', 190.6, -27.6, 0, { w: 1.2, d: 0.8, kind: 'lavender' }); use('trellis', 187.6, -28.18, 0, { w: 1.2 });
+    // the almshouse: one long roof, a door for every bedesman
+    { const s = BB.almshouse;
+      B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 0, h0: 2.2, rise: 2.2, base: 'stone', axis: 'x', seed: 271, tint: 0xa8a090, plaster: 0xe2d6b8, roof: T.ROOF_SLATE, chimney: false,
+        fy: [0.08, 0.29, 0.5, 0.71, 0.92].map(x => door(x, { trim: STN, w: 16, h: 40 })).concat([0.185, 0.395, 0.605, 0.815].map(x => win(x))), fx: [win(0.5)] });
+      for (const f of [0.18, 0.5, 0.82]) { const cx = s.x + s.w * f, cy = s.y + s.d * 0.5; B.box(cx, cy, 2.2, 0.5, 0.5, 3.0, { side: T.facade, P: { mat: 'stone', seed: 275, tint: 0x9a6a58 } }); B.smokes.push([cx + 0.25, cy + 0.25, 5.4]); }
+      for (const x of [194.4, 196.2, 201.0, 202.8]) use('stool', x, -28.2, 0, {});
+      use('vegPatch', 193.6, -25.6, 0, { w: 2.6, d: 1.2 }); use('vegPatch', 200.4, -25.6, 0, { w: 2.6, d: 1.2 }); use('beehive', 206.6, -25.4, 0, {}); hedge(193.2, -23.8, 12.6, 0.5, { h: 0.6 }); use('sundial', 198.4, -25.2, 0, {}); }
+    // the Back Lanes
+    use('wellRoofed', 190.6, -12.6, 0, {}); use('laundry', 196.6, -15.0, 0, { len: 2.4, seed: 3 }); use('laundry', 202.0, -6.6, 0, { len: 2.2, seed: 7 }); frame(204.2, -14.6, 2.0, [0x8a7a6a, 0x6a6a7a, 0x9a8a6a, 0x7a5a4a], 'x', 1.3);
+    heap(209.6, -4.6, 0.9, 0x4a4030); heap(210.4, -6.2, 0.6, 0x5a4a34); fence(206.4, -3.4, 210.6, -3.4); fence(206.4, -3.4, 206.4, 0.4); fence(206.4, 0.4, 210.6, 0.4); heap(208.4, -1.4, 0.4, 0xd8a8a0); heap(209.4, -2.2, 0.36, 0xc89890);
+    B.cart(192.6, -4.6); B.barrel(197.2, -9.0); B.crate(203.0, -16.9, 0, 0.45); B.sack(194.2, -17.2); hens(199.6, -9.4, 5, 93); hens(193.4, -1.6, 4, 95); use('vegPatch', 196.4, 1.6, 0, { w: 2.6, d: 1.3 }); use('vegPatch', 201.6, 2.0, 0, { w: 2.4, d: 1.3 }); use('vegPatch', 209.2, -12.6, 0, { w: 1.4, d: 2.2 });
+    for (const p of [[189.4, -3.2], [187.0, -14.2], [190.6, -25.4], [199.2, -26.4], [206.6, -27.6], [193.6, -15.2], [201.0, -15.0], [198.0, -7.0], [205.4, -6.6]]) lamp(p[0], p[1]);
+    oak(207.6, -32.4, 1.4); tree(190.2, -20.6, { s: 1.0, flowers: T.BLOSSOM }); tree(209.8, -22.6, { s: 1.1, pal: T.LEAF_Y, flowers: null }); tree(192.0, 3.4, { s: 1.0, flowers: T.APPLE, fp: 0.04 }); tree(208.6, 3.6, { s: 1.2 }); tree(184.0, -32.0, { s: 1.1, pal: T.LEAF_D, flowers: null }); tree(172.0, -18.0, { s: 1.2, pal: T.LEAF_D, flowers: null, n: 10 }); tree(172.6, -25.0, { s: 1.0 });
+    linksOf('church');
+  }
+  const gravelC = (x, y) => (h2(Math.floor(x * 32) >> 1, Math.floor(y * 32) >> 1) < 0.5 ? 0xcfc4a8 : 0xbdb294);
+
+  /* ---------------- the Fair Green and the farms ---------------- */
+  const GFIELDS = [[178.6, 49.2, 185.6, 55.4], [186.6, 82.6, 195.4, 89.7], [201.6, 85.2, 211.7, 89.7], [170.4, 73.6, 174.4, 79.6]], MAY = [188, 66.6];
+  const BOOTHS = [['b_ribbons', 'the ribbon booth', 'wares', 181.4, 60.2, 'y', PURP, CREAM], ['b_ale', 'the ale booth', 'pies', 185.2, 59.8, 'y', GOLD, RED], ['b_ginger', 'the gingerbread booth', 'bread', 190.4, 59.8, 'y', RED, CREAM], ['b_cheap', "the cheapjack's booth", 'cheese', 194.2, 60.2, 'y', BLUE, GOLD]];
+  function green(a) {
+    ground(a, (x, y) => {
+      const n = T.fbm(x * 0.6, y * 0.6);
+      for (const f of GFIELDS) if (inRect(f, x, y)) return wheat(x, y);
+      if (road(x, y, [[188, 46], [188, 60]], 1.3) || road(x, y, [[188, 57.4], [200, 57.4], [208, 57.8]], 0.8) || road(x, y, [[188, 56.4], [177.4, 56.2]], 0.7) || road(x, y, [[185.6, 66.8], [178.4, 64.4]], 0.6) || road(x, y, [[188, 70], [190.4, 78.6], [198.6, 80.8]], 0.7) || road(x, y, [[187, 69.6], [181, 78.4], [177.6, 85.4]], 0.6) || road(x, y, [[198.6, 80.8], [207.2, 76.8]], 0.5)) return T.dirt(x, y);
+      const dm = Math.hypot(x - MAY[0], y - MAY[1]); if (dm < 2.6 + (n - 0.5) * 1.2) return mul(T.dirt(x, y), 1.04);                // trodden bare round the maypole
+      if (y > 57.6 && y < 63.4 && x > 180.6 && x < 198 && n > 0.52) return T.dirt(x, y);
+      if (x > 196.6 && y > 55.6 && y < 60.6 + (n - 0.5)) return n > 0.56 ? T.cobble(x, y) : T.dirt(x, y);                           // Longacre's yard
+      if (x < 180 && y > 60 && y < 72.6 && x > 176.6) return T.dirt(x, y);
+      return T.grass(x, y);
+    });
+    fringe(a);
+    for (const h of inArea('green')) house(h);
+    // the windmill on its mound
+    { const cx = 175.6, cy = 53.4; B.cyl(cx, cy, 0, 1.9, 0.5, 14, (s, t) => mul(0x5a9a48, 0.8 + h2(Math.floor(s * 60), Math.floor(t * 20)) * 0.2), { top: T.grass });
+      B.cyl(cx, cy, 0.5, 1.25, 1.5, 12, T.facade, { P: CS(281, { band: 0, tint: 0xa8a294 }) }); B.cyl(cx, cy, 2.0, 0.22, 0.9, 8, flat(0x4a3426), {});
+      const bx = cx - 1.4, by = cy - 1.4, wd = (s, t) => T.planks(t * 0.6, s, 0x8a6a48);
+      B.box(bx, by, 2.5, 2.8, 2.8, 3.4, { side: wd, noTop: true }); B.gable(bx, by, 5.9, 2.8, 2.8, 1.5, 'y', { P: { pal: T.ROOF_BROWN, seed: 21 }, GP: { mat: 'timber', seed: 283, plaster: 0x8a6a48, beam: 0x4d3528 }, ov: 0.15 });
+      B.box(cx - 0.3, by + 2.8, 2.5, 0.6, 0.04, 1.1, { side: flat(0x4a3426), noShadow: true }); B.box(cx - 0.08, by + 2.8, 4.75, 0.16, 0.7, 0.16, { side: flat(0x4a3426), noShadow: true });
+      const R = 3.0, sail = (u, v, q, ua, va) => { const dx = (ua - 0.5) * 2, dy = (va - 0.5) * 2, c = 0.7071, px = dx * c - dy * c, py = dx * c + dy * c; for (const [p, q2] of [[px, py], [py, -px], [-px, -py], [-py, px]]) { if (p > 0.08 && p < 0.98 && q2 > -0.035 && q2 < 0.03) return 0x5a4030; if (p > 0.22 && p < 0.96 && q2 >= 0.03 && q2 < 0.26) { const gx = Math.floor(p * 26), gy = Math.floor(q2 * 26); return (gx % 3 === 0 || gy % 3 === 0) ? 0x7a5a3c : (h2(gx, gy) < 0.85 ? 0xe2d8c0 : -1); } } return Math.hypot(dx, dy) < 0.07 ? 0x3a2c22 : -1; };
+      Q([cx - R, by + 3.5, 4.85 - R], [2 * R, 0, 0], [0, 0, 2 * R], sail, { n: [0, 1, 0], cut: true });
+      B.blockC(cx, cy, 1.9); use('stack', 177.0, 54.4, 0, { kind: 'sacks', seed: 6 }); B.cart(171.0, 57.2); }
+    // Longacre: farmhouse and great barn
+    { const s = BB.barn1, P0 = { mat: 'timber', seed: 290, plaster: 0x8a6a48, beam: 0x4d3528, kinds: [1, 2, 3], feats: [{ k: 'door', x: 0.5, w: 46, h: 70, trim: 0x5a4030 }] };
+      B.box(s.x, s.y, 0, s.w, s.d, 2.6, { side: T.facade, noTop: true, Py: P0, Px: Object.assign({}, P0, { seed: 291, feats: [] }) }); B.gable(s.x, s.y, 2.6, s.w, s.d, 3.6, 'y', { P: { seed: 23 }, tex: thatch, GP: { mat: 'timber', seed: 292, plaster: 0x8a6a48, beam: 0x4d3528, deco: true }, ov: 0.4 }); B.block(s.x - 0.1, s.y - 0.1, s.w + 0.3, s.d + 0.3);
+      use('hayBale', 203.0, 57.8, 0, { n: 3 }); B.cart(200.6, 58.6); use('trough', 197.4, 58.8, 0, {}); hens(204.4, 59.0, 6, 97); heap(210.6, 58.4, 0.6, 0x5a4a30); use('stack', 209.0, 57.4, 0, { kind: 'sacks', seed: 9 });
+      for (const p of [[207.6, 62.6], [209.8, 63.6], [208.2, 65.4]]) { stook(p[0], p[1], 1.9); } }
+    // Brook End: farmhouse, byre, cows of a sort
+    { const s = BB.byre; B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 0, h0: 2.0, rise: 1.8, base: 'timber', axis: 'x', seed: 297, plaster: 0xdccfb0, roof: T.ROOF_BROWN, chimney: false, fx: [{ k: 'open', x: 0.5, w: 40, h: 50, trim: 0x5a4030, lit: false, lamp: false }], fy: [win(0.5, { box: false })] });
+      fence(177.0, 72.4, 180.2, 72.4); use('trough', 178.6, 71.2, 0, {}); use('hayBale', 178.6, 67.0, 0, { n: 2 }); heap(177.4, 59.4, 0.5, 0x5a4a30); use('vegPatch', 178.8, 58.0, 0, { w: 2.2, d: 1.2 }); }
+    // the fair: maypole, booths, stage, wrestling ring, butts
+    { B.cyl(MAY[0], MAY[1], 0, 0.09, 5.2, 8, (s, t) => (Math.floor((s * 4 + t * 26)) & 1 ? 0xc8503c : 0xeadfc4), {}); E.blob([MAY[0], MAY[1], 5.3], 0.3, T.leaves(T.LEAF_G, T.FLOWERS, 0.4)); B.blockC(MAY[0], MAY[1], 0.25);
+      for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283 + 0.4; B.bunting(MAY[0], MAY[1], 5.0, MAY[0] + Math.cos(an) * 3.4, MAY[1] + Math.sin(an) * 3.4, 0.3, [[RED, GOLD], [BLUE, CREAM], [GREEN, GOLD]][i % 3], 0.2); } }
+    for (const s of BOOTHS) stall({ id: s[0], kind: s[2], x: s[3], y: s[4], face: s[5], a: s[6], b: s[7] });
+    B.box(181.0, 70.8, 0, 3.4, 2.2, 0.5, { side: T.wood, P: { c: 0x7a5a3c }, top: (s, t) => T.planks(s, t, 0xa88254) }); B.block(181.0, 70.8, 3.4, 2.2);
+    for (const x of [181.05, 184.3]) B.box(x, 70.85, 0.5, 0.1, 0.1, 2.3, { side: T.wood, P: { c: 0x6a4a34 } }); Q([181.1, 70.9, 0.9], [3.2, 0, 0], [0, 0, 1.8], T.stripe, { P: { a: RED, b: GOLD, w: 9 }, n: [0, 1, 0] }); B.bunting(181.1, 70.9, 2.8, 184.4, 73.0, 1.4, [RED, GOLD, BLUE], 0.3);
+    use('drum', 182.0, 71.8, 0.5, {}); use('lute', 183.4, 71.6, 0.5, {});
+    use('sparRing', 191.6, 70.4, 0, { w: 3.2, d: 3.0 }); use('archeryButt', 199.4, 64.0, 0, { face: 'y', range: 5 }); use('archeryButt', 201.6, 63.8, 0, { face: 'y', range: 5 }); use('skittles', 196.4, 66.4, 0, { len: 3.0 });
+    if (B.flora && B.flora.log) { B.flora.log(186.2, 71.6, 1.4); B.flora.log(190.0, 63.4, 1.4); B.flora.log(185.2, 63.6, 1.3); }
+    use('pond', 176.2, 73.4, 0, { w: 3.4, d: 2.2 }); use('hayBale', 196.6, 71.6, 0, { n: 2 });
+    // beasts: the horse fair pen and the sheepfold
+    fence(179.2, 76.2, 185.4, 76.2); fence(179.2, 76.2, 179.2, 80.2); fence(179.2, 80.2, 185.4, 80.2, { gap: [181.6, 183.0] }); fence(185.4, 76.2, 185.4, 80.2);
+    use('horse', 180.6, 77.6, 0, { coat: 'chestnut', face: 'x' }); use('horse', 183.6, 78.0, 0, { coat: 'black', face: '-x', blaze: true }); use('horse', 182.2, 78.8, 0, { coat: 'white', face: 'y' });
+    fence(203.0, 78.6, 209.4, 78.6, { gap: [205.4, 206.6] }); fence(203.0, 78.6, 203.0, 83.2); fence(203.0, 83.2, 209.4, 83.2); fence(209.4, 78.6, 209.4, 83.2);
+    for (let i = 0; i < 9; i++) sheep(203.8 + h2(i, 101) * 4.8, 79.4 + h2(i, 102) * 3.2, i);
+    for (let i = 0; i < 5; i++) sheep(197 + h2(i, 105) * 6, 75.6 + h2(i, 106) * 2.6, i + 30);
+    for (const p of [[180.2, 50.6], [183.6, 53.2], [188.2, 85.0], [191.6, 87.8], [193.8, 84.2], [204.0, 87.0], [208.0, 86.6], [210.6, 88.8], [171.6, 75.4], [173.2, 78.4]]) stook(p[0], p[1], 0.9 + h2(p[0] | 0, 3) * 0.3);
+    use('dummy', 190.0, 84.6, 0, {}); use('vegPatch', 190.6, 49.6, 0, { w: 2.6, d: 1.4 }); use('vegPatch', 190.6, 52.0, 0, { w: 2.6, d: 1.4 }); use('vegPatch', 194.2, 50.6, 0, { w: 1.4, d: 2.4 }); fence(186.2, 49.2, 186.2, 55.6); fence(178.4, 55.6, 186.2, 55.6, { gap: [181.4, 182.6] });
+    use('vegPatch', 180.6, 84.2, 0, { w: 2.2, d: 1.2 }); use('beehive', 200.6, 87.6, 0, {}); use('laundry', 200.9, 83.7, 0, { len: 1.9, seed: 4 }); use('vegPatch', 210.0, 72.4, 0, { w: 1.4, d: 2.2 }); hens(172.4, 84.6, 4, 99);
+    for (const p of [[189.4, 50.6], [186.6, 57.8], [189.6, 62.6], [185.0, 72.2], [192.4, 74.6], [199.0, 60.6]]) lamp(p[0], p[1]);
+    oak(204.2, 68.4, 1.5); oak(172.6, 58.6, 1.3); tree(211.0, 67.6, { s: 1.2 }); tree(194.6, 78.6, { s: 1.0, flowers: T.BLOSSOM }); tree(171.6, 88.6, { s: 1.2, pal: T.LEAF_Y, flowers: null }); tree(186.2, 86.0, { s: 0.9, flowers: T.APPLE, fp: 0.04 }); tree(210.4, 80.6, { s: 1.1, pal: T.LEAF_D, flowers: null });
+    linksOf('green');
   }
 
   /* =====================================================================================
@@ -472,6 +881,10 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     add('market', 'Underwall · Market Square', 'Market Square', 'The town under the east wall of Harrow Keep. Stalls round the market cross, the Boar\'s Regret, the bakery and St Osric\'s shrine.', [88.4, 6, 132, 52, 12.4], [95, 28, 0], market);
     add('smithrow', "Underwall · Smith's Row", "Smith's Row", 'Where things get made: the smithy, the carpenter and cooper, the weavers, and the green with its oak and its stocks.', [126.6, 4, 172, 50, 9.4], [132, 28, 0], smithrow);
     add('mill', 'Underwall · Mill Lane', 'Mill Lane', 'The tithe barn, the mill on the Harrow brook, the washing place, the orchard, and the wheat strips over the bridge.', [86, 46.6, 132, 92, 9.4], [107.5, 52, 0], mill);
+    add('highst', 'Underwall · High Street', 'High Street', 'The Guildhall, the apothecary, the draper and the Packhorse inn; the conduit; and the East Gate, where the Harrow road leaves over the bridge.', [168, 4, 214, 50, 9.4], [173, 27.4, 0], highst);
+    add('quay', "Underwall · Tanners' Row & the Quay", 'The Quay', 'Where the mill brook meets the Harrow: the tan pits, the ropewalk, the wool warehouse, the boats, and the Eel Pot.', [128, 46, 174, 92, 9.4], [132.4, 78.6, 0], quay);
+    add('church', 'Underwall · All Hallows & the Back Lanes', 'All Hallows', 'The parish church and its yard, the rectory, the almshouse, and behind them the lanes nobody shows to visitors.', [168, -38, 214, 8, 10.8], [188, 3.6, 0], church);
+    add('green', 'Underwall · the Fair Green', 'Fair Green', 'The maypole, the booths and the butts; the windmill; Longacre and Brook End farms and their fields.', [168, 46, 214, 92, 9.4], [188, 50.4, 0], green);
     // open the east gatehouse: the bailey gets a portal only when the town is loaded
     const bl = Castle.areas.bailey;
     if (bl && !bl._town) { const ob = bl.build, G = Village.GATE; bl._town = true; bl.build = function (a) { ob(a); Kit.portal(G.bailey[0], G.bailey[1], 0, { to: 'market', at: 'gate', name: 'gate', label: 'Underwall', r: 0.55, ex: G.baileyArr[0], ey: G.baileyArr[1] }); }; }
