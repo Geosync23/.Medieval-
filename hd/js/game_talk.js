@@ -204,6 +204,7 @@ const Talk = (function () {
     try {
       const P = who(person); if (!P) return null; ctx = ctx || {}; const tk = mem(), Q = tagsFor(P, ctx);
       if (!P.town && P.name === 'Ambrose Thistlewood' && Q.T.has('grief')) return null;
+      if (P.town && ctx.kind === 'tap' && !Q.T.has('hooded') && rnd() < 0.2) return null;      // one time in five the town's own stock lines (townfolk.js, Realm.say) get their turn
       const rich = !P.town && (OWN[P.name] || []).length >= 14;      // someone with a voice of their own takes only sleep, greetings and the hood from the common pools
       const lists = P.town ? [TOWN] : [OWN[P.name]].concat(P.kinds.map(k => rich && (k === 'house' || k === 'servant' || k === 'guard' || k === 'monk') ? (POOLS[k] || []).filter(L => L.cats.asleep || L.isPass || L.cats.hooded) : POOLS[k]));
       let t = choose(P, Q, lists, tk, ctx.peek);

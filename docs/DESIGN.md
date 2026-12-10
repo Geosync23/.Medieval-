@@ -967,3 +967,28 @@ it happened, and something visibly different afterwards.
   off, fetch.
 - **Checked** by `tools/life-check.js`. Not yet played by hand. `adventure.html` and the battle pages do not yet
   draw the outfit.
+
+---
+
+## 20. Voices: what everybody says (BUILT, first version)
+
+`hd/js/game_talk.js` (global `Talk`) chooses what a person says; the lines are written in `talk_lines.js` (family,
+Chamberlain, council, knights), `talk_house.js` (service, chapel, garrison, and the pools the whole castle draws on),
+`talk_town.js` (Underwall, and the rumours for the morning word), `talk_between.js` (overheard exchanges) and
+`talk_trees.js` (dialogue trees). `tools/talk-check.js` counts them, checks them and prints a reading sample.
+
+- **The story is fixed, so talk is keyed to the day.** Every line carries tags, and most reactive lines are tagged
+  with the day or days on which that thing is what everybody is talking about (`d=2` the fever, `d=8` the first dead,
+  `d=22` the carts, `d=23` "Bo"). What varies is read second: how that person feels about the king (Approval and
+  their own estate, their own leaning, kindness or insult remembered), the hour and what they are doing, petty
+  rulings and the realm's state (`f:weir_low`, `f:realm_hungry`), the king's manner, his needs and clothes, who
+  walks with him, and how often he has spoken to them today.
+- **Secrets.** A line that names Ambrose is never said after day 28 unless it is tagged `grief`. Nobody but Wren,
+  Ambrose, the Queen, Lady Crowe and Anselm himself speaks of the chapel, and those only from day 25, obliquely:
+  the board must go on deceiving Drossen. From day 29 everyone has grief lines of their own.
+- **Hooded**, townsfolk speak about the king and not to him, by how they honestly feel.
+- **Trees** deepen people and never move the plot: an option changes the reply, gives a little warmth once, and
+  sets a `tk_*` flag that later lines and branches may read.
+- The contract with the other layers (`Talk.line / tree / between / verbs / react / remember / heard`) is at the top
+  of `game_talk.js`. To add lines, append to the blocks in the `talk_*.js` files: one line each, `tags| text`.
+
