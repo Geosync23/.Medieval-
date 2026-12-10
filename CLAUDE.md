@@ -183,3 +183,21 @@ as `index.html` together with the `js/` files it loads, keeping the `js/` folder
   has the first chamber inside the tower door and the king has a wardrobe room; family supper table in T2.
   `hd/js/game_beds.js` (`GameBeds`, loaded before `game_staff.js`) publishes beds, `spare`, `wardrobe`, `solar`.
 - The story is now one fixed 31-day plot (`docs/DESIGN.md` sections 2 and 9): dialogue options change manner, not events.
+
+## Update: the advisor, the realm, the wardrobe, talk and the hill town
+
+- `game_advisor.js` (`Advisor`): Ambrose Thistlewood, the King's Chamberlain: companion, guide arrows, the ledger (the menu; other
+  files add pages with `Advisor.add`), the summon bell. He dies on day 28; Wilf keeps the ledger after.
+- `game_realm.js` (`Realm`): the kingdom simulation, shown in the town through `Village.dress(Realm.look())`; 13 works.
+- `wardrobe.js` (`Wardrobe`), `game_life.js` (`Life`): 58 garments, Alys Fenn's morning, the dinner planner, 116 castle interactions.
+- `game_talk.js` (`Talk`) and the `talk_*.js` data files: lines, trees, exchanges between people, 75 personal threads, ambient
+  mutterings. `talk_wire.js` shows ambient lines and adds the ledger page "Who would have a word".
+- Town: `village.js` is the terraced hill town; `town_shops.js`, `town_life.js`, `town_rooms.js` (five interiors, tappable goods).
+- `game_ending.js`: the ending page once the `ending` flag is set (day 31), with continue or new reign.
+- Tools: `advisor-check.js`, `realm-check.js`, `life-check.js`, `talk-check.js`. `adventure-bot.js wrens-fever` needs a 150 s cap.
+- A playtest at phone size was done by a worker (screenshots `previews/playtest-*.png`). Fixed since: battle clock (hit-stop is
+  limited when `BATTLE`), way home from rides, ending, guide and bubbles passing taps through, a 1.6x phone zoom in `king.html`.
+  Still open from it: ledger has 12 to 14 tiles, crowded battle HUD in portrait, tone lines on fever days and after day 28,
+  day 7 court says "short" but can carry follow-ups, realm ledger wording, Maren Dowe and baby Ada have lines but no figure.
+- Published as one artifact (slug `06567cb1-f332-4820-b3e4-dc1deebdb9f5`): `index.html` (copy of king.html), `king.html`,
+  `war.html`, `adventure.html` and every `js/` file those three load.
