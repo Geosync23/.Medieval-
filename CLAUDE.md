@@ -133,21 +133,29 @@ roofs, put doors inside buildings and buried arrival points in furniture.
 
 ## State and backlog
 
-Done and verified by script, not yet played by hand on a phone: castle layout 3.
+Verified by script and by looking at screenshots, **not yet played by hand on a phone**: castle layout 3,
+the king's day, the town, the adventure page.
+
+What joins up today: `king.html` contains the castle and the town (east gate of the bailey, with a choice
+of going alone or escorted). `adventure.html` loads `game.js`, so missions opened at court and lessons in
+the training yard report back through the shared save when the pages are opened from the same place
+(file or one web host). The published artifacts are separate hosts, so there the pages do not share a save.
 
 Known gaps:
 
-- The village inside the outer walls is not built; the east gatehouse is a closed placeholder.
-- The west range's flat roof is walkable but nothing leads up to it.
-- Tower cutaways slice both ranges at the king's floor, leaving large plain surfaces; tower rooms are small.
-- The king cannot sit on the throne; no court/advisor gameplay exists.
-- The court view is the heaviest bake (~5.8M pixels); may be slow on phones.
-- Battle test: no deployment phase, no watch mode, no charge impacts; balance is untested by hand.
-  Greatsword is probably still too strong.
-- Combat and castle are separate pages; nothing joins the phases together yet.
+- Battles are not joined to the story: still England against France, no deployment, morale, watch mode or
+  charge impacts; only one field. Greatsword is probably still too strong (also in missions).
+- Staff follow a presence timetable but do not walk between areas; beds are scenery; no personal threads.
+- The red box, map table and events calendar are first versions or planned: see `docs/DESIGN.md` section 13.
+- Adventure: the king walks on flat ground (cliffs are scenery); only four weapons were bot-tested in
+  missions and two of twelve lessons; `tools/battle-bot.js` wants weapon ids (`whirl`), not names.
+- Town: no purchases; no dressing for market days or for the state of the granary.
+- The west range's flat roof is walkable but nothing leads up to it; tower rooms are small.
+- Outdoor bakes are heavy (court ~5.8M pixels) and re-bake when the light changes; may be slow on phones.
 
 ## Publishing
 
 Earlier sessions published each page as a private Claude artifact for the owner to open on a phone.
 Those links belong to the previous account and do not transfer. To republish a page, upload its HTML
-as `index.html` together with the `js/` files it loads, keeping the `js/` folder.
+as `index.html` together with the `js/` files it loads, keeping the `js/` folder. Remember that
+`const Game` is not a `window` property by itself; `game.js` sets `window.Game` for pages that test for it.
