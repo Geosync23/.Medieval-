@@ -401,7 +401,7 @@ const GameUI = (function () {
     const s = S(), isNew = s.day === 1 && s.min <= Game.DAY0 + 1 && !s.today.court;
     // scenes that wait somewhere are places like any other, for as long as they wait
     for (const q of D.SCENE_AT || []) { if (q.person && q.x === undefined) continue; const pos = () => { const a = Castle.areas[q.area], sp = (a && a.spawn) || [0, 0, 0]; return [q.x === undefined ? sp[0] : q.x, q.y === undefined ? sp[1] : q.y, q.z === undefined ? sp[2] || 0 : q.z]; };
-      SPOTS.push({ id: 'sc:' + q.id, name: (D.SCENES[q.id] || {}).who || q.id, a: q.area, get x() { return pos()[0]; }, get y() { return pos()[1]; }, get z() { return pos()[2]; }, r: 2, label: () => sceneLive(q) ? q.label || ((D.SCENES[q.id] || {}).who || 'A word') : null, go: () => scene(q.id) }); }
+      SPOTS.push({ id: 'sc:' + q.id, name: q.label || (D.SCENES[q.id] || {}).who || q.id, a: q.area, get x() { return pos()[0]; }, get y() { return pos()[1]; }, get z() { return pos()[2]; }, r: 2, label: () => sceneLive(q) ? q.label || ((D.SCENES[q.id] || {}).who || 'A word') : null, go: () => scene(q.id) }); }
     if (isNew || !Castle.areas[(location.hash || '').slice(1)]) { Castle.start = ['N2', null]; let once = true; Castle.on('enter', a => { if (once && a.id === 'N2') { once = false; const K = api().K(), n = api().nearest(22.3, 7.3, 6.4, 2); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } } }); }
     Castle.go(); hud();
     // the title screen (skipped when coming back from a ride or a battle: those links carry a #area)

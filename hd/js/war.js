@@ -115,7 +115,7 @@ const War = {};
       lost: ['The Host is broken', 'What is left of it goes home by the Greywall road, in order, with its banners. Osric does not pursue.'] },
   };
   const BT = BATTLES[N]; War.def = BT; const SCALE = +((/[?&]scale=([\d.]+)/.exec(Q) || [])[1] || 1);   // ?scale=2 doubles every regiment (a test switch)
-  const ARMY = clamp(+CB.army || 1, 0.8, 1.25);           // the realm's muster (Game.combat().army) swells or thins every Host regiment
+  const ARMY = clamp(+CB.army || +(CB.host && CB.host.strength) || 1, 0.85, 1.15); War.hostNote = (CB.host && CB.host.note) || '';           // the realm's muster (Game.combat().army) swells or thins every Host regiment
   const HPX = { 1: 1.5, 2: 1.7, 3: 2.0, 4: 2.2 }[N];      // soldiers are hardier on the bigger fields (see PACE)
   const OWN_NAMES = { sword: ['The King\'s Own', 'Hollin Blades', 'The Red Company', 'The Gate Wardens'], spear: ['Greywall Spears', 'The Harrow Hedge', 'The Barley Pikes', 'The Weir Men'], bow: ['The Long Yews', 'Corwin\'s Marks', 'The Fletchers'] };
 

@@ -53,7 +53,7 @@ const WarUI = {};
     for (let j = 0; j < 3; j++) for (let line = 0; line < 3; line++) { const i = line * 3 + j, R = S[i].R;
       h += R ? '<div class="slot ' + R.kind + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><b>' + KNAME[R.kind] + ' ' + R.n0 + '</b>' + esc(R.name) + (R.cap ? '<em>&#9733; ' + esc(R.cap.p.name) + '</em>' : '') + '</div>'
         : '<div class="slot empty' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">&mdash;</div>'; }
-    h += '</div><p class="hint">Spears in front blunt a charge. Bows shoot over the men before them. Regiments near the king hold longer.</p>';
+    h += '</div>' + (War.hostNote ? '<p class="hint"><b>The Host today:</b> ' + esc(War.hostNote) + '</p>' : '') + '<p class="hint">Spears in front blunt a charge. Bows shoot over the men before them. Regiments near the king hold longer.</p>';
     if (!step) h += '<div class="btns"><button class="go" id="c_next2">Next: the king\'s arms</button></div>';
     else h = '<h2>Day ' + B.day + ' &middot; ' + esc(B.title) + '</h2>';
     if (step) h += '<h3>The king carries</h3><div class="chips">' + W.map(k => '<button data-w="' + k + '" class="' + (k === ch.weapon ? 'on' : '') + '">' + esc(M[k].name) + '</button>').join('') + '</div>';
