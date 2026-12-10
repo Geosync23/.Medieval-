@@ -420,7 +420,7 @@ const GameStaff = (function () {
   function say(m, text, secs) { for (const b of bubbles) if (b.m === m) { b.el.textContent = text; b.t = secs; return; } const el = document.createElement('div'); el.style.cssText = 'position:fixed;z-index:3;transform:translate(-50%,-100%);max-width:200px;background:#fff8e6;color:#2a1c10;border:2px solid #1b1520;box-shadow:0 2px 0 #0b090e;padding:4px 7px;font-size:11px;line-height:1.3;pointer-events:none'; el.textContent = text; document.body.appendChild(el); bubbles.push({ m, el, t: secs }); }
   function clearBubbles() { for (const b of bubbles) b.el.remove(); bubbles.length = 0; }
   function send(R, kind, act) { if (R.err) return; if (!R.m) mk(R); R.err = { kind, act, delay: R.on ? 0 : 2.2, rp: 0, hold: 0 }; if (R.on) { unpose(R); R.mode = 'follow'; R.view = false; } R.m.p.box = kind === 'box'; R.tk = null; }
-  function recall(R) { if (!R.err) return; R.err = null; R.m.p.box = false; R.m.speed = R.speed; R.tk = null; if (R.on) { R.mode = 'walk'; R.m.path = null; } }
+  function recall(R) { if (!R.err) return; R.err = null; R.m.p.box = false; R.m.speed = R.speed; R.tk = null; if (R.on) { R.mode = 'idle'; R.m.path = null; clock = 0; } }   // the next sync sends him back to his timetable
   function errands(dt) {
     const a = api(), K = a.K(), s = S(), h = hourNow(), id = a.cur().id;
     errClock -= dt; if (errClock <= 0) { errClock = 0.5;

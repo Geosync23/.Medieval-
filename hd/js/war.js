@@ -399,7 +399,7 @@ const War = {};
   };
   let GAPC = [];
   // pace: [rank and file against each other, the king's weapons] per battle. The bigger the field, the slower men fall, so that a battle of a thousand lasts minutes and not seconds.
-  const PACE = { 1: [0.27, 1, 1], 2: [0.26, 1.1, 1.1], 3: [0.2, 1.4, 1.3], 4: [0.18, 1.65, 1.05] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
+  const PACE = { 1: [0.27, 1, 1], 2: [0.26, 1.1, 1], 3: [0.2, 1.4, 1.3], 4: [0.18, 1.65, 1.05] };   // second: how much hardier every soldier is than in the sandbox;   // third: the edge the enemy's rank and file have over the Host (the king has to make up the difference)
   War.dmgMul = function (o, f, spec) {
     const K = api.K(); let m = 1;
     if (f === K || f.byK) m *= CB.dmg;
