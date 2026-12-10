@@ -2478,7 +2478,7 @@ const GameStory = (function () {
   REALM.realm_unruly = REALM.realm_lawless; delete REALM.realm_lawless; REALM.realm_sick = REALM.realm_fever; REALM.realm_failing = REALM.realm_poor; REALM.realm_low = REALM.realm_hungry; REALM.realm_glad = REALM.realm_thriving;
   for (const id of ['r_law1', 'r_law2']) C[id].realm = 'realm_unruly';
 
-  for (const id of D.FILL) if (C[id] && !C[id].when) C[id].when = S => quiet(S) && S.day > 3;      // no weather complaints on a battle morning, nor in the calm first days
+  for (const id of D.FILL) if (C[id] && !C[id].when) C[id].when = S => quiet(S) && (S.day > 3 || (D.DAYS[S.day] || []).indexOf(id) >= 0);      // no weather complaints on a battle morning, nor in the calm first days
   // every case gets the fixed-plot treatment and the Chamberlain at the king's shoulder
   for (const id in C) wrap(C[id]);
 
@@ -2499,13 +2499,27 @@ const GameStory = (function () {
     const today = (D.DAYS[d] || []).filter(id => C[id] && !S.seen[id] && (!C[id].when || C[id].when(S)));
     if (d >= 29) S.queue = [];                                              // after the gate the roll is only what the story sets down
     else if (d === 21 || d === 28) for (const q of S.queue) if (q.day <= d) q.day = d + 1;   // the Host is abroad: the roll is on a drumhead, and has the muster and nothing else
-    S.queue = S.queue.filter(q => today.indexOf(q.id) < 0);
-    S.queue.unshift(...today.map(id => ({ day: d, id })));                  // the day's own cases are never crowded out
+    S.queue = S.queue.filter(q => today.indexOf(q.id) < 0 && !(q.own && q.day < d - 1));      // a day's lesser matters are dropped if two courts pass without room for them
     if (d >= 8 && d < 28 && !battleDay) {
       for (const k in TROUBLE) { const id = TROUBLE[k]; if (S.est[k] < 25 && (!S.seen[id] || d - S.seen[id] >= 6) && !S.queue.some(q => q.id === id)) S.queue.push({ day: d, id }); }
     }
     if (d < 29 && d !== 21 && d !== 28) for (const id of (SER[d] || []).concat(SPARE[d] || [])) if (!S.seen[id] && !S.queue.some(q => q.id === id)) S.queue.push({ day: d, id });
     if (d >= 4 && d < 28 && !battleDay) for (const f in REALM) if (S.flags[f]) { const id = REALM[f].find(x => !S.seen[x] && !S.queue.some(q => q.id === x)); if (id) { S.queue.push({ day: d, id }); break; } }
+    /* The order of the roll (the court hears five matters, and a scene may be a sixth):
+     *   the day's own first three; then a serial hearing; then one other matter that is due (an answer from
+     *   abroad, a follow-up); then more of each while there is room; then the day's lesser matters.
+     * A serial already begun is heard before a new one begins, none begins after day 18, and its later hearings are
+     * brought forward so that every story which starts has ended by the eve of Vane's Gate. */
+    if (d < 29) {
+      const isSer = q => C[q.id] && C[q.id].serial, nth = q => +q.id.slice(-1);
+      for (const q of S.queue) if (isSer(q) && nth(q) > 1) q.day = Math.min(q.day, nth(q) === 2 ? 23 : 27);
+      S.queue = S.queue.filter(q => !(isSer(q) && nth(q) === 1 && d > 18));
+      const due = S.queue.filter(q => q.day <= d), wait = S.queue.filter(q => q.day > d);
+      const core = today.filter(id => id.indexOf('scene:') === 0).concat(today.filter(id => id.indexOf('scene:') < 0).slice(0, 3)), low = today.filter(id => core.indexOf(id) < 0).map(id => ({ day: d, id, own: 1 })).concat(due.filter(q => q.own));
+      const ser = due.filter(isSer).sort((a, b) => (nth(a) === 1) - (nth(b) === 1) || a.day - b.day), oth = due.filter(q => !isSer(q) && !q.own);
+      const mid = []; while (ser.length || oth.length) { if (ser.length) mid.push(ser.shift()); if (d >= 24 && ser.length) mid.push(ser.shift()); if (oth.length) mid.push(oth.shift()); }
+      S.queue = core.map(id => ({ day: d, id })).concat(mid, low, wait);
+    } else S.queue = today.map(id => ({ day: d, id }));
     writs(); Game.save();
   }
   Game.on('day', dawn);
