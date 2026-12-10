@@ -13,16 +13,19 @@ const Snd = (function () {
   try { muted = localStorage.getItem('soldierking.mute') === '1'; } catch (e) { }
   const MODES = { dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], mixo: [0, 2, 4, 5, 7, 9, 10], ionian: [0, 2, 4, 5, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10] };
   // per mood: tempo (steps a minute, a step is a quaver), root (midi), mode, voices and how busy they are
+  // The house style: regal and hopeful, storybook rather than grim. Major and mixolydian modes, a horn or flute
+  // carrying the tune with a harmony a third below, a soft sustained chord under it, bells on the bar.
   const MOODS = {
-    title: { bpm: 132, root: 50, mode: 'dorian', lead: 'flute', dens: 0.55, pluck: 0.5, drone: 0.5, drum: 0.25, seed: 11 },
-    castle: { bpm: 126, root: 55, mode: 'mixo', lead: 'pluck', dens: 0.5, pluck: 0.45, drone: 0.3, drum: 0, seed: 23 },
-    court: { bpm: 108, root: 52, mode: 'dorian', lead: 'flute', dens: 0.4, pluck: 0.6, drone: 0.45, drum: 0.2, seed: 31 },
-    town: { bpm: 168, root: 57, mode: 'ionian', lead: 'pluck', dens: 0.75, pluck: 0.6, drone: 0.15, drum: 0.5, seed: 47 },
-    dinner: { bpm: 150, root: 53, mode: 'mixo', lead: 'flute', dens: 0.7, pluck: 0.7, drone: 0.2, drum: 0.45, seed: 53 },
-    night: { bpm: 84, root: 50, mode: 'aeolian', lead: 'flute', dens: 0.28, pluck: 0.25, drone: 0.55, drum: 0, seed: 61 },
-    adventure: { bpm: 176, root: 52, mode: 'dorian', lead: 'pluck', dens: 0.7, pluck: 0.5, drone: 0.4, drum: 0.7, seed: 71 },
-    duel: { bpm: 152, root: 50, mode: 'phrygian', lead: 'pluck', dens: 0.5, pluck: 0.3, drone: 0.6, drum: 0.8, seed: 83 },
-    battle: { bpm: 184, root: 48, mode: 'aeolian', lead: 'horn', dens: 0.45, pluck: 0.2, drone: 0.7, drum: 1, seed: 97 },
+    title: { bpm: 96, root: 50, mode: 'ionian', lead: 'horn', harm: 1, dens: 0.45, pluck: 0.55, drone: 0.35, pad: 0.6, chime: 0.6, drum: 0.3, seed: 11 },
+    castle: { bpm: 112, root: 55, mode: 'mixo', lead: 'flute', harm: 0.5, dens: 0.5, pluck: 0.55, drone: 0.2, pad: 0.4, chime: 0.3, drum: 0, seed: 23 },
+    court: { bpm: 92, root: 53, mode: 'ionian', lead: 'horn', harm: 1, dens: 0.38, pluck: 0.5, drone: 0.3, pad: 0.55, chime: 0.2, drum: 0.25, seed: 31 },
+    town: { bpm: 160, root: 57, mode: 'ionian', lead: 'pluck', harm: 0, dens: 0.75, pluck: 0.6, drone: 0.1, pad: 0.15, chime: 0, drum: 0.5, seed: 47 },
+    dinner: { bpm: 144, root: 53, mode: 'mixo', lead: 'flute', harm: 0.5, dens: 0.7, pluck: 0.7, drone: 0.15, pad: 0.2, chime: 0, drum: 0.45, seed: 53 },
+    night: { bpm: 76, root: 50, mode: 'dorian', lead: 'flute', harm: 0, dens: 0.26, pluck: 0.25, drone: 0.4, pad: 0.6, chime: 0.5, drum: 0, seed: 61 },
+    hope: { bpm: 100, root: 55, mode: 'ionian', lead: 'flute', harm: 1, dens: 0.5, pluck: 0.6, drone: 0.2, pad: 0.6, chime: 0.5, drum: 0.2, seed: 67 },
+    adventure: { bpm: 168, root: 52, mode: 'dorian', lead: 'pluck', harm: 0.5, dens: 0.7, pluck: 0.5, drone: 0.35, pad: 0.25, chime: 0, drum: 0.7, seed: 71 },
+    duel: { bpm: 148, root: 50, mode: 'aeolian', lead: 'pluck', harm: 0, dens: 0.5, pluck: 0.3, drone: 0.55, pad: 0.2, chime: 0, drum: 0.8, seed: 83 },
+    battle: { bpm: 176, root: 48, mode: 'dorian', lead: 'horn', harm: 1, dens: 0.45, pluck: 0.2, drone: 0.6, pad: 0.35, chime: 0, drum: 1, seed: 97 },
   };
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   function rng(seed) { let s = seed * 9301 + 49297; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
@@ -49,7 +52,9 @@ const Snd = (function () {
   /* ---------- voices ---------- */
   const pluck = (f, t, v) => { tone(musicBus, 'triangle', f, t, 0.004, 0.55, 0.3 * v, { lp: 3200, lpTo: 500 }); tone(musicBus, 'sawtooth', f * 2, t, 0.003, 0.12, 0.05 * v, { lp: 4200 }); };
   const flute = (f, t, d, v) => { tone(musicBus, 'sine', f, t, 0.06, d, 0.26 * v, { vib: true }); tone(musicBus, 'triangle', f * 2, t, 0.05, d * 0.7, 0.04 * v); };
-  const hornV = (f, t, d, v) => tone(musicBus, 'sawtooth', f, t, 0.09, d, 0.2 * v, { lp: 700, lpTo: 1400 });
+  const hornV = (f, t, d, v) => { tone(musicBus, 'sawtooth', f, t, 0.09, d, 0.17 * v, { lp: 600, lpTo: 1500 }); tone(musicBus, 'triangle', f, t, 0.07, d, 0.12 * v); };
+  const padV = (notes, t, d, v) => { for (const n of notes) tone(musicBus, 'sine', hz(n), t, d * 0.35, d * 0.75, 0.07 * v); };
+  const chime = (f, t, v) => { tone(musicBus, 'sine', f, t, 0.004, 1.6, 0.1 * v); tone(musicBus, 'sine', f * 2.76, t, 0.004, 0.7, 0.03 * v); };
   const drum = (t, v, hi) => { tone(musicBus, 'sine', hi ? 180 : 110, t, 0.002, hi ? 0.1 : 0.22, 0.6 * v, { to: hi ? 120 : 52 }); noise(musicBus, t, hi ? 0.05 : 0.09, 0.18 * v, { f: hi ? 2600 : 700, q: 0.7 }); };
   const droneV = (f, t, d, v) => { tone(musicBus, 'sawtooth', f, t, 0.5, d, 0.07 * v, { lp: 420 }); tone(musicBus, 'sawtooth', f * 1.498, t, 0.6, d, 0.045 * v, { lp: 380 }); };
   /* ---------- the tune: an A A' B A' form of four 16-step phrases, made once per mood from its seed ---------- */
@@ -65,7 +70,10 @@ const Snd = (function () {
     if (!ac || mood === 'none') return; const m = MOODS[mood], dt = 60 / m.bpm / 2 * 2;      // seconds a step
     while (nextT < ac.currentTime + 0.25) {
       const i = step % 64, bar = Math.floor(step / 8) % 8, t = nextT, d = tune.mel[i];
-      if (d >= 0) { const f = hz(tune.note(d)); if (m.lead === 'flute') { let len = 1; while (i + len < 64 && tune.mel[i + len] < 0 && len < 4) len++; flute(f, t, dt * len * 0.95, 0.9); } else if (m.lead === 'horn') hornV(f / 2, t, dt * 1.6, 1); else pluck(f, t, 1); }
+      const lead = (dg, vol) => { const f = hz(tune.note(dg)); if (m.lead === 'flute') { let len = 1; while (i + len < 64 && tune.mel[i + len] < 0 && len < 4) len++; flute(f, t, dt * len * 0.95, 0.9 * vol); } else if (m.lead === 'horn') hornV(f / 2, t, dt * 1.8, vol); else pluck(f, t, vol); };
+      if (d >= 0) { lead(d, 1); if (m.harm && i % 4 === 0 && (m.harm >= 1 || i % 8 === 0)) lead(d - 2, 0.55); }
+      if (m.pad && step % 16 === 0) { const b0 = tune.bass[bar]; padV([tune.note(b0), tune.note(b0 + 2), tune.note(b0 + 4), tune.note(b0 + 7)], t, dt * 16, m.pad); }
+      if (m.chime && step % 16 === 0 && rngStep() < m.chime) chime(hz(tune.note(tune.bass[bar] + 14 + (bar % 2 ? 4 : 0))), t, 1);
       if (m.pluck && step % 2 === 0 && (step % 8 === 0 || rngStep() < m.pluck)) pluck(hz(tune.note(tune.bass[bar]) - 12 + (step % 8 === 4 ? 7 : 0)), t, 0.55);
       if (m.drone && step % 16 === 0) droneV(hz(m.root - 12), t, dt * 16.5, m.drone);
       if (m.drum) { const b = step % 8; if (b === 0) drum(t, m.drum, false); else if (b === 4 || (m.drum > 0.6 && (b === 3 || b === 6)) || (m.drum >= 1 && b === 7)) drum(t, m.drum * 0.6, true); }

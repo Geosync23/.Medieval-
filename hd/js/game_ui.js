@@ -282,7 +282,7 @@ const GameUI = (function () {
 
   function music() {
     if (!window.Snd || !api().cur()) return; const id = api().cur().id, h = Game.hour();
-    Snd.music(TOWN[id] ? (h >= 21 ? 'night' : 'town') : h >= 21 ? 'night' : id === 'W0' && h >= 17.5 ? 'dinner' : id === 'W1' && !S().today.court && h < 13 ? 'court' : 'castle');
+    Snd.music(TOWN[id] ? (h >= 21 ? 'night' : 'town') : h >= 21 ? 'night' : h < 8 ? 'hope' : id === 'W0' && h >= 17.5 ? 'dinner' : id === 'W1' && !S().today.court && h < 13 ? 'court' : 'castle');
   }
 
   /* ---------------- wiring ---------------- */
@@ -314,9 +314,9 @@ const GameUI = (function () {
   Game.on('level', () => { snd('level'); toast('Edric III', 'level ' + S().level, 'You have grown into the crown a little. A skill point is yours to spend: tap the strip.'); tip('level'); });
   function intro() {
     const pages = [
-      ['Harrowmark', 'Forty years of peace', ['Harrowmark is a small kingdom of wool, barley and bad roads, and it has not gone to war in forty years. It is rather proud of this.', 'You are <b>Edric</b>, the old king\'s second son. There was no place for you in a country at peace, so you soldiered abroad, in other kings\' wars, for twenty years. You were good at it. You did not expect to come home.']],
-      ['Six months ago', 'The boar', ['Then your brother, King Aldwin, annoyed a boar he had been told not to annoy.', 'So you are <b>Edric III</b>. You have a castle, a queen cleverer than you, a son, a daughter and a baby, forty-eight servants, a town under the wall, and a court that watches you sit a throne like a man waiting for a horse.']],
-      ['To the north-east', 'Drossen', ['And you have a neighbour. The kingdom of <b>Drossen</b> counts things: grain, hours, children. It has swallowed two marches in three years and calls it restoring order. This spring its clerks began to measure your border.', 'Harrowmark would like you to do nothing about this. Harrowmark has done nothing about things for forty years and it has always worked.']],
+      ['Harrowmark', 'Forty years of peace', ['There is a kingdom of wool and barley and bad roads, of green hills and old forest, where the bells have rung the hours for forty years and never once rung for war. Its name is <b>Harrowmark</b>, and its people are rather proud of this.', 'You are <b>Edric</b>, the old king\'s second son. There was no place for you in a country at peace, so you soldiered abroad, in other kings\' wars, for twenty years. You were good at it. You did not expect to come home.']],
+      ['Six months ago', 'The boar', ['Then your brother, King Aldwin, annoyed a boar he had been told not to annoy.', 'So you came home, and they crowned you <b>Edric III</b>. You have a castle with banners on it, a queen wiser than you, a son, a daughter and a baby, forty-eight people who keep your house, and a town under the wall that has decided, cautiously, to like you. You mean to deserve it.']],
+      ['To the north-east', 'Drossen', ['And you have a neighbour. The kingdom of <b>Drossen</b> counts things: grain, hours, children. It has swallowed two marches in three years and calls it restoring order. This spring its clerks began to measure your border.', 'Harrowmark hopes that if it is quiet and good, this will pass. It is a kind hope. You have seen what happens to kind hopes, and you would give a great deal to be wrong.']],
       ['Harrow Keep · the first morning', 'The king\'s day', ['Each day you <b>hold court</b>, <b>sign the red box</b>, <b>eat</b> and <b>sleep</b>; and, as the household puts it, for all our sakes, <b>bathe</b>. The rest of the day is yours: your family, your castle, your town, and whatever in the kingdom wants a sword taken to it.', '<i>Nothing here is a lesson apart from the game. The household will show you round today, one thing at a time: follow the line under the clock.</i>']],
     ]; let i = 0;
     const show = () => { const p = pages[i]; card({ kicker: p[0], title: p[1], body: p[2], options: [{ t: i < pages.length - 1 ? 'Go on' : 'Rise', on: () => { if (++i < pages.length) show(); else { tip('strip'); } } }] }); };
