@@ -1,0 +1,536 @@
+'use strict';
+/*
+ * The four story battles (hd/war.html#1..#4).  combat.js runs the king, his twelve weapons and the bodies;
+ * this file scripts everything else through the WAR hooks there:
+ *   War.attach(api)   once, before the bake           War.spawn()        build both armies (deployment)
+ *   War.think(dt)     every step: regiments, morale, the battle's script, the ending
+ *   War.ai(f, dt)     per soldier, before the stock troop AI (true = handled)
+ *   War.clamp(f)      keep a body on the field         War.onDeath(f, by) War.dmgMul(o, f, spec)
+ *   War.hud()         the count line                   War.sprites(DL, t) standards, engines, stones, smoke
+ * The page: opening card -> deployment (three lines, tap two slots to swap; weapon; which knights ride with
+ * the king) -> the horns -> two or three beats -> outcome card with numbers -> Game.battleDone(n, outcome, detail).
+ * Test hooks: War.quick({ weapon, knights, allies }), War.state(), War.order('advance' | 'hold').
+ */
+const War = {};
+(function () {
+  const $ = id => document.getElementById(id), rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = 6.28318;
+  const Q = (location.search || '') + '&', FREE = !window.Game || /[?&]free[&=]/.test(Q);       // free: every weapon, ally toggles, no report
+  const N = clamp(parseInt((location.hash || '').slice(1), 10) || (window.Game && !FREE && Game.battleNo ? Game.battleNo() : 1), 1, 4);
+  const BF = WarFields.make(N), HARROW = WarFields.HARROW, DROSSEN = WarFields.DROSSEN;
+  War.n = N; War.field = BF; War.free = FREE;
+  const CB = (!FREE && Game.combat) ? Game.combat() : { dmg: 1, hp: 1, knights: 1, morale: 1 };
+  const snd = k => { try { if (window.Snd && Snd.sfx) Snd.sfx(k); } catch (e) { } };
+
+  /* ---------- liveries ---------- */
+  const wool = c => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; if (Math.abs(r - g) < 16 && b - g < 26 && b >= g - 4 && g > 0x56 && g < 0xb0) return ((r * 0.98) << 16) | ((g * 0.86) << 8) | ((b * 0.64) | 0); if (c === 0xe8c84a) return 0x8a6a48; if (c === 0xc9a030) return 0x6a4c34; };
+  const iron = c => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; if (Math.abs(r - g) < 16 && b >= g - 4 && b - g < 26 && g > 0x56 && g < 0xe0) return ((r * 0.6) << 16) | ((g * 0.6) << 8) | ((b * 0.66) | 0); };
+  const boards = (x, y, sp, C) => { for (let r = 1; r < 10; r++) sp(x + 4, y - r, 0x4a3626); sp(x + 4, y - 4, 0xc8ced8); sp(x + 3, y - 4, 0x9aa0ac); sp(x + 5, y - 4, 0x6a707c); };
+  const bars = (x, y, sp, C) => { for (const r of [2, 5]) for (let i = 1; i < 8; i++) sp(x + i, y - r, i < 7 ? 0xc8302c : 0x8e2026); };
+  const chev = (x, y, sp, C) => { for (let i = 0; i < 4; i++) { sp(x + 1 + i, y - 2 - i, 0xe8c84a); sp(x + 7 - i, y - 2 - i, 0xc9a030); } };
+  Troops.livery('skarn', { main: 0xb9aa88, light: 0xd2c6a4, dark: 0x8c7e62, hood: 0x6e5e48, cap: 0x7c6a52, base: 0, xbow: false, axe: true, wild: true, bill: true, dev: boards, map: wool });
+  Troops.livery('salt', { main: 0x2f9a8a, light: 0x52c2ac, dark: 0x1f6c66, hood: 0x1f5a5a, cap: 0xe8e0c0, base: 1, xbow: true });
+  Troops.livery('vale', { main: 0xa98c3c, light: 0xc6aa54, dark: 0x7a6228, hood: 0x5a4a2a, cap: 0x8a7a4a, base: 0, xbow: false, bill: true, dev: boards });
+  Troops.livery('dross', { main: 0x2c2832, light: 0x4c4654, dark: 0x18161c, hood: 0x8e2026, cap: 0xc8302c, base: 1, xbow: true, dev: bars, map: { 0xe8c84a: 0xc8302c, 0xc9a030: 0x8e2026 } });
+  Troops.livery('iron', { main: 0x1e1c24, light: 0x3c3844, dark: 0x101014, hood: 0x8e2026, cap: 0xc8302c, base: 1, xbow: true, dev: bars, map: iron });
+  Troops.livery('lord', { main: 0x8e2026, light: 0xc8302c, dark: 0x5a1218, base: 1, xbow: true, dev: chev });
+  Troops.livery('aur', { main: 0x2a56c6, light: 0x4a7ce4, dark: 0x1e3a90, hood: 0x24387c, cap: 0xd8cfb0, base: 1, xbow: false });
+  Troops.livery('hk', { main: 0xf0e8d2, light: 0xffffff, dark: 0xb8ae96, hood: 0xc8302c, cap: 0xc8302c, base: 0, xbow: false, dev: chev });
+  const COLS = { harrow: HARROW, skarn: { main: 0xb9aa88, trim: 0x5a4a3a, alt: 0x8c7e62, finial: 0x8a6a48 }, salt: { main: 0x2f9a8a, trim: 0xf4efe0, alt: 0xe8c84a }, vale: { main: 0xa98c3c, trim: 0x5a4a2a, alt: 0x7a6228 }, dross: DROSSEN, iron: { main: 0x16141a, trim: 0xe8c84a, alt: 0xc8302c }, aur: { main: 0x2a56c6, trim: 0xe8c84a, alt: 0xf4efe0 }, white: { main: 0xe8e4d8, trim: 0xb8b4a8, alt: 0xb8b4a8, finial: 0x9a9488 } };
+
+  /* ---------- soldier types ----------
+   * base: the stock kind combat.js builds (its AI keys on 'bow'); spec replaces the stock numbers.
+   * mor: starting morale; k: how hard each loss hits it; adv: the regiment's marching speed. */
+  const A = (wind, reach, arc, dmg, pd, rec, cd) => ({ wind, reach, arc, dmg, pd, rec, cd });
+  const TY = {
+    hsword: { base: 'sword', cols: 'harrow', dev: 0, mor: 100, k: 1.25, spec: { hp: 60, speed: 2.0, poise: 45, r: 0.3, atk: A(0.45, 1.15, 1.4, 12, 16, 0.5, 1.4) } },
+    hspear: { base: 'spear', cols: 'harrow', dev: 1, mor: 100, k: 1.25, spec: { hp: 55, speed: 1.85, poise: 50, r: 0.3, atk: A(0.55, 1.7, 0.9, 13, 20, 0.6, 1.7) } },
+    hbow: { base: 'bow', cols: 'harrow', dev: 2, mor: 85, k: 1.5, spec: { hp: 36, speed: 2.0, poise: 28, r: 0.3, atk: A(0.45, 1.0, 1.4, 6, 8, 0.5, 1.5) } },
+    caxe: { base: 'sword', liv: 'skarn', cols: 'skarn', dev: 4, mor: 64, k: 1.3, adv: 2.0, loose: 1, spec: { hp: 44, speed: 2.45, poise: 40, r: 0.3, atk: A(0.42, 1.12, 1.5, 13, 16, 0.5, 1.35) } },
+    cspear: { base: 'spear', liv: 'skarn', cols: 'skarn', dev: 4, mor: 60, k: 1.3, adv: 1.9, loose: 1, spec: { hp: 40, speed: 2.3, poise: 40, r: 0.3, atk: A(0.5, 1.6, 0.9, 11, 16, 0.6, 1.6) } },
+    cbow: { base: 'bow', liv: 'skarn', cols: 'skarn', dev: 4, mor: 50, k: 1.4, adv: 1.8, loose: 1, spec: { hp: 30, speed: 2.3, poise: 22, r: 0.3, atk: A(0.45, 1.0, 1.4, 6, 8, 0.5, 1.5) } },
+    spike: { base: 'spear', liv: 'salt', cols: 'salt', dev: 6, mor: 96, k: 1.3, spec: { hp: 58, speed: 1.85, poise: 52, r: 0.3, atk: A(0.55, 1.75, 0.9, 13, 20, 0.6, 1.7) } },
+    ssword: { base: 'sword', liv: 'salt', cols: 'salt', dev: 6, mor: 96, k: 1.3, spec: { hp: 60, speed: 2.0, poise: 46, r: 0.3, atk: A(0.45, 1.15, 1.4, 12, 16, 0.5, 1.4) } },
+    sxbow: { base: 'bow', liv: 'salt', cols: 'salt', dev: 6, mor: 88, k: 1.5, salvo: 5.4, pav: 1, spec: { hp: 48, speed: 1.9, poise: 30, r: 0.3, atk: A(0.45, 1.0, 1.4, 7, 8, 0.5, 1.5) } },
+    eng: { base: 'sword', liv: 'dross', cols: 'dross', dev: 3, mor: 80, k: 1.6, spec: { hp: 50, speed: 1.9, poise: 36, r: 0.3, atk: A(0.5, 1.1, 1.4, 9, 12, 0.5, 1.5) } },
+    vspear: { base: 'spear', liv: 'vale', cols: 'vale', dev: 0, mor: 54, k: 1.45, spec: { hp: 44, speed: 1.8, poise: 34, r: 0.3, atk: A(0.6, 1.65, 0.9, 10, 16, 0.6, 1.8) } },
+    vbow: { base: 'bow', liv: 'vale', cols: 'vale', dev: 0, mor: 50, k: 1.5, spec: { hp: 30, speed: 1.9, poise: 22, r: 0.3, atk: A(0.45, 1.0, 1.4, 5, 8, 0.5, 1.5) } },
+    dsword: { base: 'sword', liv: 'dross', cols: 'dross', dev: 3, mor: 112, k: 1.15, spec: { hp: 64, speed: 1.95, poise: 50, r: 0.3, atk: A(0.45, 1.15, 1.4, 13, 17, 0.5, 1.4) } },
+    dspear: { base: 'spear', liv: 'dross', cols: 'dross', dev: 3, mor: 112, k: 1.15, spec: { hp: 58, speed: 1.85, poise: 54, r: 0.3, atk: A(0.55, 1.75, 0.9, 13, 20, 0.6, 1.7) } },
+    dxbow: { base: 'bow', liv: 'dross', cols: 'dross', dev: 3, mor: 96, k: 1.4, salvo: 5.8, spec: { hp: 40, speed: 1.9, poise: 30, r: 0.3, atk: A(0.45, 1.0, 1.4, 7, 8, 0.5, 1.5) } },
+    guard: { base: 'sword', liv: 'iron', cols: 'iron', dev: 5, mor: 400, k: 0.6, spec: { hp: 115, speed: 1.8, poise: 90, r: 0.32, atk: A(0.5, 1.25, 1.5, 17, 24, 0.5, 1.5) } },
+    aknight: { base: 'sword', liv: 'aur', cols: 'aur', dev: 1, mor: 140, k: 0.9, adv: 1.9, spec: { hp: 92, speed: 2.3, poise: 70, r: 0.3, atk: A(0.4, 1.2, 1.5, 16, 22, 0.5, 1.3) } },
+  };
+  const LORD = { hp: 520, speed: 1.9, poise: 150, r: 0.36, atk: { wind: 0.62, reach: 1.5, arc: 1.8, dmg: 21, pd: 30, rec: 0.6, cd: 1.7 } };
+  const KN = [
+    { id: 'bryn', name: 'Ser Bryn', full: 'Ser Bryn Oakes', sk: 'sword', hp: 190, blk: 0.42, atk: A(0.34, 1.35, 1.5, 15, 20, 0.5, 1.15) },
+    { id: 'isolde', name: 'Ser Isolde', full: 'Ser Isolde Marrin', sk: 'sword', hp: 140, blk: 0.3, speed: 2.9, atk: A(0.24, 1.35, 1.6, 17, 18, 0.35, 0.85) },
+    { id: 'wat', name: 'Ser Wat', full: 'Ser Wat Dunmore', sk: 'spear', hp: 300, blk: 0.62, speed: 2.2, poise: 160, atk: A(0.5, 1.6, 1.3, 18, 34, 0.55, 1.5) },
+    { id: 'corwin', name: 'Ser Corwin', full: 'Ser Corwin Hale', sk: 'bow', hp: 130, blk: 0.25, atk: A(0.4, 1.1, 1.4, 9, 10, 0.5, 1.3) },
+  ];
+  const WNAMES = ['moment', 'hammer', 'horde', 'drum', 'flail', 'hook', 'bow', 'whirl', 'pots', 'lode', 'leap', 'bat'];
+
+  /* ---------- the four battles ---------- */
+  const SW = n => ['sword', n], SP = n => ['spear', n], BW = n => ['bow', n];
+  const BATTLES = {
+    1: { day: 7, title: 'The Clans at the Wall', place: 'Harrow Keep, the east wall', foe: 'The clans', def: true, limit: 240, stance: 'hold',
+      own: { a0: 3.4, gap: 4.6, slotW: 6.4, files: 6, regs: [[SP(27), 2, 0], [SW(27), 2, 1], [SP(27), 2, 2], [BW(21), 1, 0], [SW(27), 1, 1], [BW(21), 1, 2]] },
+      foes: [['caxe', 28, 9, -6.5, 6, { name: 'Brannoc\'s Axes' }], ['caxe', 28, 10, 0, 6, { name: 'The Greywall Kin' }], ['cspear', 26, 9, 6.5, 6, { name: 'Sons of the Pass' }], ['caxe', 26, 14.5, -3.4, 6, { name: 'The Wolf Hearth', goal: 'gate', wait: 56 }], ['cspear', 24, 14.5, 4, 6, { name: 'The Sheep Lords', wait: 30 }], ['cbow', 18, 15.5, 8.2, 6, { name: 'Hill Bows', wait: 6 }]],
+      open: ['Day 7. Dawn under the east wall.', 'The Skarn clans have come down from the Greywall with Drossen silver in their purses and no love for the errand. They mean to rush the wall before Underwall is awake.', 'Hold the line before the gate. They do not want to be here: break their nerve and they will go home.'],
+      quip: ['Ser Bryn', 'They would rather be stealing our sheep. Let us remind them why they do not.'],
+      won: ['The clans break', 'They go back up the hill road faster than they came. Underwall opens its shutters. On the wall the town levy is cheering the Host, and the Host is cheering its king.'],
+      held: ['The wall holds', 'The light fails and the clans draw off, unbeaten and unpaid. They will not come again for Drossen\'s silver.'],
+      lost: ['The gate is forced', 'The Host falls back into the keep and bars the inner ward. The east street of Underwall burns until morning. The clans take what they can carry and go.'] },
+    2: { day: 14, title: 'The Hired Siege', place: 'Harrow Keep, the east wall', foe: 'The companies', def: true, limit: 300, stance: 'hold',
+      own: { a0: 3.4, gap: 4.8, slotW: 7.0, files: 8, regs: [[SP(44), 2, 0], [SW(44), 2, 1], [SP(44), 2, 2], [BW(37), 1, 0], [SW(44), 1, 1], [BW(37), 1, 2]] },
+      foes: [['sxbow', 34, 1.4, -6.4, 9, { name: 'The Tide Company', stance: 'hold' }], ['sxbow', 34, 1.4, 6.4, 9, { name: 'Ilse\'s Marksmen', stance: 'hold' }], ['spike', 44, 8.5, -6.6, 8, { name: 'The Salt Pikes', wait: 46 }], ['ssword', 44, 8.5, 0, 8, { name: 'The Free Blades', wait: 40 }], ['spike', 44, 8.5, 6.6, 8, { name: 'The Harbour Watch', wait: 52 }], ['ssword', 34, 13.5, 0, 8, { name: 'The Paymaster\'s Guard', wait: 95 }], ['eng', 16, 15.6, 0.4, 16, { name: 'Drossen Engineers', stance: 'hold', trig: 5 }]],
+      open: ['Day 14. The east wall, again.', 'Saltmere\'s free companies have been bought, and Drossen\'s engineers have come with them. Three engines stand beyond the meadow and they are patient.', 'Hold the wall line. Sally and burn the engines, or the gate will not last the day.'],
+      quip: ['Ser Corwin', 'Crossbows behind boards. I have never trusted a man who brings his own wall.'],
+      won: ['The siege is broken', 'The companies withdraw in good order and send a clerk to ask for their dead. The engines burn through the night, and Underwall watches from its roofs.'],
+      held: ['The wall stands', 'Night ends it. The gate is splintered and standing. The companies sit down outside to wait; they are paid by the day.'],
+      lost: ['The gate is down', 'The Host holds the inner ward. The companies hold the east wall and half of Underwall, and present their bill to Drossen.'] },
+    3: { day: 21, title: 'Fenwick', place: 'The common before Fenwick', foe: 'Varrow\'s line', def: false, limit: 330, stance: 'advance',
+      own: { a0: 3.2, gap: 4.6, slotW: 7.2, files: 7, regs: [[SW(42), 2, 0], [SP(42), 2, 1], [SW(42), 2, 2], [SP(42), 1, 0], [SW(42), 1, 1], [SP(42), 1, 2], [BW(33), 0, 0], [BW(33), 0, 1], [BW(33), 0, 2]] },
+      foes: [['vspear', 40, 8.6, -7.4, 8, { name: 'Vale Levy of the North Bank', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 0, 8, { name: 'Vale Levy of Mere', stance: 'hold', trig: 6.5 }], ['vspear', 40, 8.6, 7.4, 8, { name: 'Vale Levy of Three Fords', stance: 'hold', trig: 6.5 }], ['vbow', 28, 10.6, 3.6, 14, { name: 'Vale Bowmen', stance: 'hold' }],
+        ['dsword', 40, 15.2, -6, 8, { name: 'The Second Column', stance: 'hold', trig: 5.5 }], ['dspear', 40, 15.2, 0.6, 8, { name: 'The Fourth Column', stance: 'hold', trig: 5.5 }], ['dsword', 40, 15.2, 7, 8, { name: 'The Seventh Column', stance: 'hold', trig: 5.5 }],
+        ['dxbow', 30, 17.6, -3, 15, { name: 'Drossen Crossbows', stance: 'hold' }], ['dxbow', 30, 17.6, 5, 15, { name: 'Drossen Crossbows', stance: 'hold' }], ['guard', 14, 20.6, 0.2, 7, { name: 'The Marshal\'s Guard', stance: 'hold', trig: 6, lord: 'varrow' }]],
+      open: ['Day 21. The common before Fenwick.', 'Marshal Varrow holds the town with Drossen\'s regulars. He has put the Vale March levies in front of his stakes, where they will be killed first. Three years ago they were Harrowmark\'s neighbours.', 'Cross the common and take the gaps in the palisade. Varrow is behind it, and can be reached.'],
+      quip: ['Ser Isolde', 'Their flag is on the Tally House. I should like to be the one who takes it down.'],
+      won: ['Fenwick is free', 'The bells ring for the first time in three weeks. The alderman is found, eventually, in a cellar, holding the town seal.'],
+      held: ['The common is taken; the town is not', 'The Host sleeps on the ash of the common, within sight of the stakes. Fenwick\'s bells do not ring.'],
+      lost: ['The assault fails', 'The Host goes back across the common, carrying what it can. Behind the stakes, Drossen\'s drums beat the hour, exactly.'] },
+    4: { day: 28, title: 'The Black Field', place: 'Before the gates of Drossen', foe: 'Drossen', def: false, limit: 420, stance: 'advance',
+      own: { a0: 3.2, gap: 5.6, slotW: 9.2, files: 10, regs: [[SW(60), 2, 0], [SP(60), 2, 1], [SW(60), 2, 2], [SP(60), 1, 0], [SW(60), 1, 1], [SP(60), 1, 2], [BW(48), 0, 0], [BW(48), 0, 1], [BW(48), 0, 2]] },
+      foes: [['dspear', 60, 9, -9.2, 10, { name: 'The First Column' }], ['dsword', 60, 9, 0, 10, { name: 'The Second Column' }], ['dspear', 60, 9, 9.2, 10, { name: 'The Third Column' }],
+        ['dsword', 60, 14.8, -9.2, 10, { name: 'The Fourth Column', wait: 26 }], ['dspear', 60, 14.8, 0, 10, { name: 'The Fifth Column', wait: 30 }], ['dsword', 60, 14.8, 9.2, 10, { name: 'The Sixth Column', wait: 26 }],
+        ['dxbow', 48, 20.4, -9.2, 12, { name: 'The Seventh Column' }], ['dsword', 56, 20.8, 0, 10, { name: 'The Eighth Column', wait: 70 }], ['dxbow', 48, 20.4, 9.2, 12, { name: 'The Ninth Column' }]],
+      open: ['Day 28. The Black Field, before the gates of Drossen.', 'Osric Vane\'s whole army stands on it in ruled lines, and has not moved since dawn. Harrowmark has come farther than anyone believed it could. The Host knows it, and is looking at its king.', 'Break the line. When Osric comes out, meet him.'],
+      quip: ['Ser Bryn', 'Twenty years I have followed you into worse ideas than this. Not many.'],
+      won: ['The Black Field is won', 'Osric Vane gives up his sword on the road before his own gate. "Then it falls to you," he says. "I did try to be in time." He seems relieved. Behind the king, the Host of Harrowmark is cheering loud enough to be heard on the walls.'],
+      held: ['Night on the Black Field', 'Neither line has broken. The fires of two armies burn a bowshot apart, and heralds ride between them.'],
+      lost: ['The Host is broken', 'What is left of it goes home by the Greywall road. Osric does not pursue.'] },
+  };
+  const BT = BATTLES[N]; War.def = BT;
+  const OWN_NAMES = { sword: ['The King\'s Own', 'Hollin Blades', 'The Red Company', 'The Gate Wardens'], spear: ['Greywall Spears', 'The Harrow Hedge', 'The Barley Pikes', 'The Weir Men'], bow: ['The Long Yews', 'Corwin\'s Marks', 'The Fletchers'] };
+
+  /* ---------- state ---------- */
+  let api = null, ph = 'intro', T0 = 0, tb = 0, outcome = null, endT = 0, kingOut = false, order = BT.stance, ended = false;
+  let slots = [], KR = null, HR = null, knights = [], lords = {}, engines = [], wrecks = [], stones = [], pulses = [], pavs = [], beats = {}, gateHP = 100, gateMax = 100;
+  let choice = { weapon: 'whirl', ride: { bryn: true, isolde: true, wat: false, corwin: false }, allies: { skarn: true, saltmere: true, aurenne: true } };
+  const tally = { own0: 0, foe0: 0, dead: [0, 0], fled: [0, 0], sent: [0, 0] };
+  let chk = 0, hordeT = 0, lastCombo = 0, drumMode = false, fast = 0, varrow = 'escaped', enginesLeft = 0, pendingFoes = 0, waveQ = [], frameN = 0;
+  const flag = k => FREE ? !!choice.allies[k.replace('ally_', '')] : !!(Game.S.flags && Game.S.flags[k]);
+  const say = (a, b, ms, sfxk) => { api.say(a, b || '', ms || 3200); if (sfxk) { api.sfx('wave'); snd(sfxk); } };
+  const fa = () => BF.ax, side = t => t ? -1 : 1;
+
+  /* ---------- building regiments ---------- */
+  function mkUnit(R, base, spec, i) {
+    const u = api.mk(base, 0, 0, R.team, i); u.spec = spec; u.hp = u.max = spec.hp; u.poise = spec.poise; u.r = spec.r; if (R.liv) u.liv = R.liv; if (R.sk) u.sk = R.sk;
+    u.reg = R; u.free = false; u.noT = 0; u.melee = false; u.think = rnd() * 0.4; u.cd = 0.5 + rnd() * 2; u.imp = 0; return u;
+  }
+  function seat(R, snapTo) {                               // formation offsets; snapTo puts the men on their marks at once
+    const sp = R.loose ? 0.95 : 0.78, files = R.files; let i = 0;
+    for (const u of R.units) { if (u.cap || u.lord) { u.ox = u.lord ? -1.2 : 0.95; u.oy = 0; } else { u.ox = -((i / files) | 0) * sp + (R.loose ? (rnd() - 0.5) * 0.5 : 0); u.oy = (i % files - (files - 1) / 2) * sp + (R.loose ? (rnd() - 0.5) * 0.5 : 0); i++; }
+      if (snapTo) { u.x = R.ax + R.fw[0] * u.ox + R.sd[0] * u.oy; u.y = R.ay + R.fw[1] * u.ox + R.sd[1] * u.oy; u.face = Math.atan2(R.fw[1], R.fw[0]); u.kx = u.ky = 0; } }
+  }
+  function mkReg(team, ty, n, a, c, files, o) {
+    o = o || {}; const t = TY[ty], s = side(team), p = BF.P(a, c), fw = [BF.ax[0] * s, BF.ax[1] * s];
+    const R = { team, kind: t.base, ty, units: [], ax: p[0], ay: p[1], fw, sd: [-fw[1], fw[0]], tgt: null, t: rnd() * 0.5, n, cx: p[0], cy: p[1], inRange: false, freeFrac: 0,
+      name: o.name || ty, liv: o.liv || t.liv, cols: COLS[o.cols || t.cols], dev: o.dev === undefined ? t.dev : o.dev, files, loose: !!t.loose, n0: n, mor: (t.mor + (o.mor || 0)) * (team ? 1 : CB.morale), k: t.k, adv: t.adv || 1.45,
+      stance: o.stance || (team ? 'advance' : order), trig: o.trig || 7.5, home: [p[0], p[1]], wait: o.wait || 0, goal: o.goal || null, salvo: t.salvo || 0, salvoT: 2 + rnd() * 3, pav: !!t.pav, planted: false,
+      routed: false, gone: false, dead: 0, dead0: 0, fled: 0, shock: 0, insp: 0, charging: false, chargeId: 0, aura: false, ally: !!o.ally };
+    R.morMax = R.mor;
+    for (let i = 0; i < n; i++) { const u = mkUnit(R, t.base, t.spec, i); R.units.push(u); api.F().push(u); }
+    seat(R, true); api.REG().push(R); tally.sent[team] += n; return R;
+  }
+  function addLord(R, id, name, hp) {
+    const u = mkUnit(R, 'sword', Object.assign({}, LORD, { hp }), 0); u.liv = 'lord'; u.lord = id; u.name = name; u.seed = 2; R.units.push(u); api.F().push(u); R.n0++; R.n++; lords[id] = u; seat(R, true); tally.sent[1]++; return u;
+  }
+  function slotPos(line, j) { const o = BT.own; return [-BF.len + o.a0 + line * o.gap, (j - 1) * o.slotW]; }
+  function placeSlot(s) { if (!s.R) return; const q = slotPos(s.line, s.j), p = BF.P(q[0], q[1]); s.R.ax = p[0]; s.R.ay = p[1]; s.R.home = [p[0], p[1]]; s.R.cx = p[0]; s.R.cy = p[1]; seat(s.R, true); }
+  function companyReg(name) {                              // a loose band that keeps station on the king
+    const K = api.K(), R = { team: 0, kind: 'sword', ty: 'co', units: [], ax: K.x, ay: K.y, fw: [BF.ax[0], BF.ax[1]], sd: [-BF.ax[1], BF.ax[0]], tgt: null, t: 9, n: 0, cx: K.x, cy: K.y, inRange: false, freeFrac: 0, name, company: true, n0: 0, mor: 999, morMax: 999, k: 0, routed: false, dead: 0, dead0: 0, fled: 0, shock: 0, insp: 0, stance: 'hold', home: [K.x, K.y], cols: HARROW, dev: 0 };
+    api.REG().push(R); return R;
+  }
+  function moveTo(u, R) { const o = u.reg; if (o === R) return; if (o) { const i = o.units.indexOf(u); if (i >= 0) o.units.splice(i, 1); } u.reg = R; R.units.push(u); u.free = false; u.tgt = null; }
+  function ringSeats(R, r0) { R.units.forEach((u, i) => { const ring = (i / 8) | 0, a = Math.PI + (i % 8 - 3.5) * 0.42 + ring * 0.2, r = r0 + ring * 0.8; u.ox = Math.cos(a) * r; u.oy = Math.sin(a) * r; }); }
+
+  /* ---------- War.spawn: both armies at their marks, deployment state ---------- */
+  War.spawn = function () {
+    const K = api.K(), KD = api.KINDS; ph = ended ? ph : (ph === 'intro' ? 'intro' : 'deploy');
+    Troops.prep(['skarn', 'salt', 'vale', 'dross', 'iron', 'lord', 'aur', 'hk'].filter(l => l === 'hk' || (N === 1 && l === 'skarn') || (N === 2 && (l === 'salt' || l === 'dross')) || (N === 3 && (l === 'vale' || l === 'dross' || l === 'iron' || l === 'lord')) || N === 4));
+    K.hp = K.max = Math.round(260 * CB.hp); K.x = BF.king[0]; K.y = BF.king[1]; K.face = Math.atan2(BF.ax[1], BF.ax[0]);
+    slots = []; knights = []; lords = {}; engines = []; wrecks = []; stones = []; pulses = []; pavs = []; beats = {}; waveQ = []; outcome = null; kingOut = false; ended = false; tb = 0; gateHP = gateMax = 100; varrow = 'escaped';
+    tally.dead = [0, 0]; tally.fled = [0, 0]; tally.sent = [0, 0];
+    // Harrowmark on its three lines
+    const cnt = { sword: 0, spear: 0, bow: 0 };
+    for (let line = 0; line < 3; line++) for (let j = 0; j < 3; j++) slots.push({ line, j, R: null });
+    for (const r of BT.own.regs) { const kind = r[0][0], s = slots[r[1] * 3 + r[2]], q = slotPos(s.line, s.j); s.R = mkReg(0, 'h' + kind, r[0][1], q[0], q[1], BT.own.files + (kind === 'bow' ? 1 : 0), { name: OWN_NAMES[kind][cnt[kind]++ % OWN_NAMES[kind].length] }); }
+    // the enemy
+    for (const f of BT.foes) { const R = mkReg(1, f[0], f[1], f[2], f[3], f[4], f[5]); if (f[5].lord === 'varrow') addLord(R, 'varrow', 'Marshal Varrow', 520); }
+    // engines (battle 2): bodies the king and the Host can attack, immovable
+    if (BF.spots.engines) for (const e of BF.spots.engines) { const u = api.mk('sword', e[0], e[1], 1, 0); u.spec = { hp: 420, speed: 0, poise: 1e9, r: 0.95, atk: A(9, 0, 0, 0, 0, 9, 99) }; u.hp = u.max = 420; u.poise = 1e9; u.r = 0.95; u.eng = true; u.hx = e[0]; u.hy = e[1]; u.custom = drawEngine; u.cdS = 4 + engines.length * 2.3; u.arm = 0; u.name = 'engine'; engines.push(u); api.F().push(u); }
+    enginesLeft = engines.length;
+    // the household knights
+    KR = companyReg('The King\'s Company'); HR = companyReg('The King\'s Following');
+    KN.forEach((d, i) => { const u = api.mk('knight', K.x, K.y, 0, i); u.spec = Object.assign({}, KD.knight, { hp: Math.round(d.hp * CB.knights), speed: d.speed || 2.6, poise: d.poise || 90, blk: d.blk, atk: Object.assign({}, d.atk, { dmg: d.atk.dmg * CB.knights }) }); u.hp = u.max = u.spec.hp; u.poise = u.spec.poise; u.liv = 'hk'; u.sk = d.sk; u.kn = d.id; u.p.name = d.name; u.seed = i * 5 + 2; u.free = false; u.noT = 0; u.melee = true; u.think = 0; u.imp = 0; u.reg = null; knights.push(u); api.F().push(u); });
+    assignKnights(); api.allies();
+    tally.own0 = tally.sent[0]; tally.foe0 = tally.sent[1];
+    if (window.__warCard) window.__warCard();
+  };
+  function assignKnights() {                               // riders stand with the king; the rest captain the foremost regiments
+    const front = slots.filter(s => s.R).sort((a, b) => b.line - a.line || Math.abs(a.j - 1) - Math.abs(b.j - 1)); let ci = 0;
+    for (const s of slots) if (s.R) { s.R.cap = null; }
+    for (const u of knights) { if (!u.alive) continue; u.cap = false;
+      if (choice.ride[u.kn] || !front.length) moveTo(u, KR); else { const R = front[ci++ % front.length].R; moveTo(u, R); u.cap = true; R.cap = u; } }
+    ringSeats(KR, 1.25); KR.units.forEach(u => { const K = api.K(); u.x = K.x + KR.fw[0] * u.ox + KR.sd[0] * u.oy; u.y = K.y + KR.fw[1] * u.ox + KR.sd[1] * u.oy; u.face = K.face; });
+    for (const s of slots) if (s.R) seat(s.R, true);
+  }
+  War.slots = () => slots; War.choice = choice;
+  War.swap = function (i, j) { const a = slots[i], b = slots[j], t = a.R; a.R = b.R; b.R = t; placeSlot(a); placeSlot(b); assignKnights(); };
+  War.setRide = function (id, on) { choice.ride[id] = on; assignKnights(); };
+  War.weapons = function () { const all = WNAMES.filter(k => api.MODES[k]); if (FREE) return all; const L = Game.S.learned || [], out = all.filter(k => L.indexOf(api.MODES[k].name) >= 0); return out.length ? out : ['whirl']; };
+
+  /* ---------- the horns ---------- */
+  War.begin = function () {
+    if (ph === 'fight' || ended) return; ph = 'fight'; tb = 0; T0 = api.time();
+    api.setMode(api.MODES[choice.weapon] ? choice.weapon : 'whirl'); api.fight(); drumMode = choice.weapon === 'drum'; lastCombo = 0;
+    for (const R of api.REG()) if (R.team === 0 && !R.company) R.stance = order;
+    document.body.classList.add('fighting'); say(BT.title, BT.def ? 'Hold the line' : 'The Host advances', 2600, 'horn'); syncOrder();
+  };
+  War.order = function (o) { order = o || (order === 'hold' ? 'advance' : 'hold'); for (const R of api.REG()) if (R.team === 0 && !R.company && !R.ally) R.stance = order; syncOrder(); if (ph === 'fight') { api.pop(api.K(), order === 'hold' ? 'HOLD THE LINE' : 'ADVANCE!', 'good'); snd('horn'); } };
+  function syncOrder() { const b = $('order'); if (b) { b.textContent = order === 'hold' ? 'Sound the advance' : 'Hold the line'; b.className = order === 'hold' ? 'on' : ''; } }
+
+  /* ---------- morale ---------- */
+  function shockAll(team, v, why) { for (const R of api.REG()) if (R.team === team && !R.routed && !R.company && R.n) R.mor -= v; }
+  function rout(R) {
+    if (R.routed || R.company) return; R.routed = true; R.charging = false; R.tgt = null;
+    for (const u of R.units) if (u.alive) { u.tgt = null; u.free = false; u.orb = rnd(); if (u.kn) { u.cap = false; moveTo(u, KR); ringSeats(KR, 1.25); } }
+    if (R.cap) R.cap = null;
+    for (const Q of api.REG()) if (Q.team === R.team && !Q.routed && Q.n && !Q.company && Math.hypot(Q.cx - R.cx, Q.cy - R.cy) < 13) Q.mor -= R.team ? 6 : 5;
+    const K = api.K(), near = Math.hypot(R.cx - K.x, R.cy - K.y) < 16;
+    if (near && R.units.length) { const u = R.units.find(q => q.alive); if (u) api.pop(u, R.team ? R.name + ' break!' : R.name + ' are running!', R.team ? 'good' : 'hurt'); }
+    snd(R.team ? 'cheer' : 'groan');
+  }
+  function rally(R) { R.routed = false; R.mor = Math.max(R.mor, 38); R.ax = R.cx; R.ay = R.cy; const s = side(R.team); R.fw = [BF.ax[0] * s, BF.ax[1] * s]; R.sd = [-R.fw[1], R.fw[0]]; const u = R.units.find(q => q.alive); if (u) api.pop(u, R.name + ' rally!', 'good'); snd('cheer'); }
+
+  /* ---------- War.think ---------- */
+  War.think = function (dt) {
+    if (!api) return; const K = api.K(), REG = api.REG(); frameN++;
+    KR.ax = HR.ax = K.x; KR.ay = HR.ay = K.y; if (K.alive) { const fx = Math.cos(K.face), fy = Math.sin(K.face); KR.fw = HR.fw = [fx, fy]; KR.sd = HR.sd = [-fy, fx]; }
+    if (ph !== 'fight' || ended) { if (ended) { endT -= dt; } return; }
+    tb += dt;
+    if (kingOut && api.mode().id !== 'watch') api.setMode('watch');
+    // the king's presence, and the drum
+    if (drumMode && K.alive) { const m = api.mode().meter ? Math.round(api.mode().meter() * 8) : 0; if (m > lastCombo) pulse(K.x, K.y, 5 + m * 0.7, 3 + m); lastCombo = m; }
+    for (const p of pulses) p.t += dt; if (pulses.length && pulses[0].t > 0.9) pulses.shift();
+    for (const R of REG) {
+      if (R.company || R.gone) continue;
+      if (!R.n) { R.gone = true; continue; }
+      const dk = Math.hypot(R.cx - K.x, R.cy - K.y); R.aura = R.team === 0 && K.alive && dk < 8.5;
+      // losses bite; the king's eye halves them
+      const d = R.dead - R.dead0; if (d || R.shock) { R.mor -= (d * 100 * R.k / R.n0 + R.shock * 1.6) * (R.aura ? 0.5 : 1) * (R.cap && R.cap.alive ? 0.8 : 1); R.dead0 = R.dead; R.shock = 0; }
+      if (R.insp > 0) R.insp -= dt;
+      if (R.routed) {
+        if (R.aura) R.mor += 9 * dt;
+        if (R.team === 0 && R.mor > 30 && R.n >= R.n0 * 0.25) rally(R);
+        continue;
+      }
+      R.mor = Math.min(R.morMax, R.mor + (R.aura ? 3.2 : R.freeFrac < 0.15 ? 1.2 : 0.25) * dt);
+      if (R.mor <= 0 || (R.n < 4 && R.n0 > 12)) { rout(R); continue; }
+      regThink(R, dt, REG);
+    }
+    for (const e of engines) engineThink(e, dt);
+    stoneThink(dt);
+    script(dt);
+    hordeT -= dt; if (hordeT <= 0) { hordeT = 0.5; hordeThink(); }
+    chk -= dt; if (chk <= 0) { chk = 0.5; check(REG); }
+  };
+  function regThink(R, dt, REG) {
+    if (R.wait > 0) { R.wait -= dt; if (R.stance !== 'hold') { R.hold0 = R.stance; R.stance = 'hold'; R.waiting = true; } }
+    else if (R.waiting) { R.waiting = false; R.stance = R.hold0 || 'advance'; }
+    R.t -= dt;
+    if (R.t <= 0 || !R.tgt || !R.tgt.n || R.tgt.gone) {
+      R.t = 0.6; let b = null, bd = 1e9;
+      for (const Q of REG) if (Q.team !== R.team && Q.n && !Q.gone) { const d = Math.hypot(Q.cx - R.cx, Q.cy - R.cy) + (Q.kind === 'bow' && R.kind !== 'bow' ? 4 : 0) + (Q.routed ? 9 : 0) + (Q.company ? 5 : 0); if (d < bd) { bd = d; b = Q; } }
+      R.tgt = b; R.tgtD = bd;
+    }
+    if (R.salvo) { R.salvoT -= dt; if (R.salvoT <= 0) { R.salvoT = R.salvo; if (R.inRange) for (const u of R.units) if (u.alive && u.cd < 6) u.cd = rnd() * 0.3; } else if (R.salvoT > 0.6) for (let i = (frameN & 7); i < R.units.length; i += 8) { const u = R.units[i]; if (u.cd < 0.5 && u.state === 'idle' && !u.free) u.cd = 0.5; } }
+    const T = R.tgt; if (!T) { R.inRange = false; R.charging = false; return; }
+    let gx = T.cx, gy = T.cy, hasGoal = false;
+    if (R.goal && R.freeFrac < 0.3) { const g = BF.spots[R.goal]; if (g && Math.hypot(T.cx - R.cx, T.cy - R.cy) > 5.5) { gx = g[0]; gy = g[1]; hasGoal = true; } }
+    const dx = gx - R.ax, dy = gy - R.ay, d = Math.hypot(dx, dy) || 1, dT = Math.hypot(T.cx - R.ax, T.cy - R.ay), stopD = hasGoal ? 1.0 : R.kind === 'bow' ? 13 : 1.2;
+    R.inRange = dT < 15.5;
+    let go = R.stance !== 'hold' || (dT < R.trig && !T.routed && Math.hypot(R.ax - R.home[0], R.ay - R.home[1]) < 7.5);
+    if (R.stance === 'hold' && R.kind === 'bow') go = false;
+    if (R.pav && R.inRange && !R.planted && dT < 14) plant(R);
+    if (R.freeFrac > 0.5 && !(R.stance === 'hold' && Math.hypot(R.cx - R.home[0], R.cy - R.home[1]) > 6.5)) { R.ax += (R.cx - R.ax) * dt; R.ay += (R.cy - R.ay) * dt; R.charging = false; }
+    else if (go && d > stopD) {
+      const melee = R.kind !== 'bow', ch = melee && !hasGoal && dT < 7.5; if (ch && !R.charging && !(R.chT > tb)) { R.chargeId++; R.chT = tb + 14; } R.charging = ch;
+      const sp = R.adv * (ch ? 1.32 : 1); R.ax += dx / d * sp * dt; R.ay += dy / d * sp * dt;
+      const a = Math.atan2(dy, dx), ca = Math.atan2(R.fw[1], R.fw[0]); let df = a - ca; while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU; const na = ca + clamp(df, -0.5 * dt, 0.5 * dt); R.fw = [Math.cos(na), Math.sin(na)]; R.sd = [-R.fw[1], R.fw[0]];
+    } else {
+      R.charging = false;
+      if (R.stance === 'hold' && !go) { const hx = R.home[0] - R.ax, hy = R.home[1] - R.ay, hd = Math.hypot(hx, hy); if (hd > 0.3) { R.ax += hx / hd * 1.2 * dt; R.ay += hy / hd * 1.2 * dt; } }
+    }
+  }
+  function plant(R) { R.planted = true; const f = R.fw; for (const u of R.units) if (u.alive && u.ox > -0.5) pavs.push({ x: R.ax + f[0] * 0.5 + R.sd[0] * u.oy, y: R.ay + f[1] * 0.5 + R.sd[1] * u.oy, R }); }
+  function pulse(x, y, r, v) {
+    pulses.push({ x, y, r, t: 0 });
+    for (const R of api.REG()) if (R.team === 0 && !R.company && R.n && Math.hypot(R.cx - x, R.cy - y) < r + 3) { R.mor = Math.min(R.morMax, R.mor + v); R.insp = 2.6; }
+  }
+  function hordeThink() {                                  // Horde: the nearest men of the Host fall in behind the king
+    const K = api.K(), on = api.mode().id === 'horde' && K.alive;
+    if (!on) { if (HR.units.length) { for (const u of HR.units.slice()) if (u.home) { moveTo(u, u.home); u.home = null; } HR.units.length = 0; } return; }
+    const cap = Math.min(44, 12 + api.kills()); HR.units = HR.units.filter(u => u.alive);
+    if (HR.units.length < cap) {
+      let best = null, bd = 36;
+      for (const R of api.REG()) { if (R.team !== 0 || R.company || !R.n || Math.hypot(R.cx - K.x, R.cy - K.y) > 12) continue;
+        for (const u of R.units) if (u.alive && !u.kn && !u.lord) { const d = (u.x - K.x) * (u.x - K.x) + (u.y - K.y) * (u.y - K.y); if (d < bd) { bd = d; best = u; } } }
+      if (best) { const R = best.reg; best.home = R; if (R.routed) R.mor += 2; moveTo(best, HR); best.melee = true; ringSeats(HR, 1.5); if (HR.units.length % 6 === 1) api.pop(best, 'with the king!', 'good'); }
+    }
+    pulse(K.x, K.y, 4.5, 0.8); pulses.pop();
+  }
+
+  /* ---------- engines and their stones (battle 2) ---------- */
+  function engineThink(e, dt) {
+    if (!e.alive) return; e.arm = Math.max(0, e.arm - dt * 0.5); e.cdS -= dt; if (e.cdS > 0) return; e.cdS = 7.5 + rnd() * 2.5;
+    // target: the gate, or a standing regiment of the Host
+    let tx, ty; const own = api.REG().filter(R => R.team === 0 && !R.company && R.n && !R.routed && R.freeFrac < 0.4);
+    if (rnd() < 0.42 || !own.length) { const g = BF.spots.gate; tx = g[0] - 0.9 + rnd() * 0.6; ty = g[1] + (rnd() - 0.5) * 3; }
+    else { const R = own[(rnd() * own.length) | 0]; tx = R.cx + (rnd() - 0.5) * 3.4; ty = R.cy + (rnd() - 0.5) * 3.4; }
+    const d = Math.hypot(tx - e.x, ty - e.y); stones.push({ sx: e.x, sy: e.y, tx, ty, t: 0, T: 1.5 + d * 0.035, h: 5 + d * 0.1 }); e.arm = 1; snd('thump');
+    if (!beats.stone) { beats.stone = 1; say('The engines are loosing', 'Burn them, or the gate will not last', 3000); }
+  }
+  function stoneThink(dt) {
+    for (const s of stones) {
+      s.t += dt; if (s.t < s.T) continue; s.dead = true; api.dust(s.tx, s.ty, 14); const K = api.K(), g = BF.spots.gate;
+      if (Math.hypot(s.tx - K.x, s.ty - K.y) < 9) { api.shake(5); api.sfx('boom'); }
+      if (g && Math.hypot(s.tx - g[0], s.ty - g[1]) < 2.6) { gateHP -= 7; wrecks.push({ x: s.tx, y: s.ty, t: 0, crater: true }); continue; }
+      let n = 0; for (const o of api.F()) { if (!o.alive || o.eng || n > 6) continue; const dd = Math.hypot(o.x - s.tx, o.y - s.ty); if (dd < 1.5) { n++; api.hit(o, { x: s.tx, y: s.ty, team: 1 - o.team }, { dmg: o === K ? 26 : 44, pd: 60, push: 4 }); if (o.reg) o.reg.shock += 0.6; } }
+    }
+    if (stones.length && stones.some(s => s.dead)) stones = stones.filter(s => !s.dead);
+  }
+
+  /* ---------- the script: timed beats, waves, allies ---------- */
+  function addWave(R) { R.stance = 'advance'; }
+  function script(dt) {
+    const K = api.K(), REG = api.REG(), foes = REG.filter(R => R.team === 1 && !R.company), broken = foes.filter(R => R.routed || R.gone || !R.n).length;
+    if (N === 1) {
+      if (!beats.gate && gateHP < 80) { beats.gate = 1; say('The gate is threatened!', 'A warband is at the timbers', 3200, 'alarm'); }
+      if (!beats.run && tb > 58) { beats.run = 1; say('A warband makes for the gate', 'The Wolf Hearth are going round the line', 3200, 'alarm'); }
+      if (!beats.nerve && broken >= 3) { beats.nerve = 1; say('Their nerve is going', 'Three warbands are running for the hills', 3000, 'cheer'); shockAll(1, 10); }
+    } else if (N === 2) {
+      if (!beats.come && tb > 42) { beats.come = 1; say('The companies come on', 'Pikes and blades, in step', 3000, 'horn'); }
+      if (!beats.gate && gateHP < 55) { beats.gate = 1; say('The gate is failing!', 'Burn the engines', 3200, 'alarm'); }
+      const left = engines.filter(e => e.alive).length;
+      if (left < enginesLeft) { enginesLeft = left; if (left) say('An engine burns!', left + (left === 1 ? ' engine is' : ' engines are') + ' still loosing', 2800, 'cheer'); else { say('The engines are burning', 'The companies have seen it. They are paid to take a wall, not to die for a lost siege', 4200, 'cheer'); shockAll(1, 40); } }
+    } else if (N === 3) {
+      const lev = foes.filter(R => R.ty === 'vspear' || R.ty === 'vbow');
+      if (!beats.levy && lev.length && lev.every(R => R.routed || R.gone || !R.n)) { beats.levy = 1; say('The Vale levies throw down their bills', 'They were never Drossen\'s men', 3200, 'cheer'); }
+      if (!beats.through && BF.AC(K.x, K.y)[0] > BF.spots.pal + 2.2 && K.alive) { beats.through = 1; say('Through the stakes!', 'The king is inside the palisade', 2800, 'cheer'); pulse(K.x, K.y, 14, 12); }
+      const v = lords.varrow;
+      if (v && v.alive && !beats.varrow && (v.tgt || (v.reg && v.reg.freeFrac > 0.2) || tb > 150)) { beats.varrow = 1; say('Marshal Varrow takes the field', 'His guard stands before the Tally House. He can be reached', 3600, 'horn'); if (v.reg) v.reg.trig = 14; }
+    } else {
+      if (!beats.a1 && (tb > 62 || broken >= 2)) { beats.a1 = 1; if (flag('ally_skarn')) { const R = mkReg(0, 'caxe', 44, 1.5, BF.wid - 1.2, 8, { name: 'Thane Brannoc\'s Clansmen', ally: true, stance: 'advance', mor: 60 }); edgeIn(R, [0, -1]); say('The clans! Thane Brannoc keeps his word', 'They come in on the flank, howling', 3800, 'horn'); pulse(K.x, K.y, 60, 8); } else beats.alone = (beats.alone || 0) + 1; }
+      if (!beats.a2 && (tb > 96 || broken >= 3)) { beats.a2 = 1; if (flag('ally_saltmere')) { mkReg(0, 'sxbow', 40, -BF.len + 12, -BF.wid + 3, 10, { name: 'Saltmere Marksmen', ally: true, stance: 'advance', mor: 20 }); say('Saltmere\'s crossbows take the field', 'Paid, and on time', 3600, 'horn'); pulse(K.x, K.y, 60, 6); } else beats.alone = (beats.alone || 0) + 1; }
+      if (!beats.osric && (tb > 185 || broken >= 5)) {
+        beats.osric = 1; const ga = BF.spots.gateA || 15, R = mkReg(1, 'guard', 46, ga, -BF.wid + 2.2, 8, { name: 'The Iron Guard', stance: 'advance' }); edgeIn(R, [0, 1]); addLord(R, 'osric', 'King Osric Vane', 640);
+        const R2 = mkReg(1, 'dsword', 50, ga + 8, -BF.wid + 2.6, 10, { name: 'The Gate Column', stance: 'advance' }); edgeIn(R2, [0, 1]);
+        for (const Q of foes) if (!Q.routed && Q.n) Q.mor = Math.min(Q.morMax, Q.mor + 30);
+        say('Osric Vane takes the field', 'The gates of Drossen stand open. Bryn, Isolde, Wat and Corwin close on the king', 4600, 'horn');
+        for (const u of knights) if (u.alive && u.reg !== KR) { if (u.reg && u.reg.cap === u) u.reg.cap = null; u.cap = false; moveTo(u, KR); } ringSeats(KR, 1.25);
+      }
+      if (!beats.a3 && beats.osric && (tb > beats.osricT + 22)) { beats.a3 = 1; if (flag('ally_aurenne')) { const R = mkReg(0, 'aknight', 40, 7, BF.wid - 1.2, 10, { name: 'The Knights of Aurenne', ally: true, stance: 'advance' }); edgeIn(R, [0, -1]); say('Aurenne! The blue and gold', 'Late, and magnificent', 3800, 'horn'); pulse(K.x, K.y, 60, 14); } else if ((beats.alone || 0) >= 2) say('No one is coming', 'The Host fights alone, and knows it, and holds', 3600); }
+      if (beats.osric && !beats.osricT) beats.osricT = tb;
+    }
+  }
+  function edgeIn(R, dir) { const f = [BF.sd[0] * dir[1], BF.sd[1] * dir[1]]; R.fw = f; R.sd = [-f[1], f[0]]; seat(R, true); for (const u of R.units) BF.clamp(u); }
+
+  /* ---------- the ending ---------- */
+  function strength(team) { let n = 0; for (const R of api.REG()) if (R.team === team && !R.company && !R.routed && !R.gone) n += R.n; return n; }
+  function check(REG) {
+    if (ended) return; const K = api.K(), g = BF.spots.gate;
+    if (BT.def && g) { let n = 0; for (const R of REG) if (R.team === 1 && !R.routed && R.n && Math.hypot(R.cx - g[0], R.cy - g[1]) < 9) for (const u of R.units) if (u.alive && Math.hypot(u.x - g[0], u.y - g[1]) < 2.4) n++; if (n) gateHP -= Math.min(6, n * 0.55); }
+    const own = strength(0), foe = strength(1), pending = N === 4 && !beats.osric;
+    if (N === 4 && lords.osric && !lords.osric.alive && !beats.fall) { beats.fall = 1; for (const R of REG) if (R.team === 1 && !R.routed) rout(R); }
+    if (BT.def && gateHP <= 0) return finish('lost', 'gate');
+    if (foe === 0 && !pending) return finish('won');
+    if (own === 0) return finish('lost');
+    if (tb > BT.limit) return finish(BT.def ? 'held' : own >= foe * 0.45 ? 'held' : 'lost', 'time');
+  }
+  function finish(o, why) {
+    if (ended) return; ended = true; outcome = o; endT = 1.6; ph = 'end';
+    const secs = Math.round(tb), detail = { losses: tally.dead[0], fled: tally.fled[0], kills: tally.dead[1], routed: tally.fled[1], kingKills: api.kills(), seconds: secs, kingFell: kingOut, knightsDown: knights.filter(k => !k.alive).map(k => k.kn), why: why || '' };
+    if (N === 3) { if (o === 'won' && varrow === 'escaped' && lords.varrow && lords.varrow.alive) varrow = 'escaped'; detail.varrow = varrow; } if (N === 2) detail.engines = engines.length - enginesLeft; if (N === 4) detail.osric = lords.osric ? (lords.osric.alive ? 'standing' : 'yielded') : 'unseen';
+    War.result = { n: N, outcome: o, detail };
+    say(o === 'won' ? 'Victory' : o === 'held' ? 'The horns sound the recall' : 'The Host is beaten', '', 2400, o === 'won' ? 'cheer' : 'horn');
+    api.finish(); document.body.classList.remove('fighting');
+    if (!FREE) try { Game.battleDone(N, o, detail); } catch (e) { console.error(e); }
+    setTimeout(() => { if (window.__warCard) window.__warCard(); }, 1700);
+  }
+  War.state = () => ({ n: N, phase: ph, outcome, t: Math.round(tb), own: api ? strength(0) : 0, foe: api ? strength(1) : 0, field: api ? api.F().filter(f => f.alive).length : 0, dead: tally.dead.slice(), fled: tally.fled.slice(), sent: tally.sent.slice(), gate: Math.round(gateHP), kingOut, order, beats: Object.keys(beats), engines: enginesLeft });
+  War.texts = () => BT;
+  War.varrow = () => varrow;
+
+  /* ---------- hooks from combat.js ---------- */
+  War.attach = function (a) {
+    api = a; War.api = a;
+    a.MODES.watch = { id: 'watch', name: 'Watch', tokens: 0, title: 'The king has been carried from the field', help: ['Hold to move the view'], down(g) { this.h = [g.wx, g.wy]; }, move(g) { this.h = [g.wx, g.wy]; }, up() { this.h = null; },
+      init() { const K = api.K(); K.state = 'dead'; K.st = 5; K.fade = 1; K.hold = K.dest = null; },
+      kmove(dt) { const K = api.K(); let t = this.h; if (!t) { let sx = 0, sy = 0, n = 0; for (const R of api.REG()) if (R.team === 0 && !R.company && R.n && !R.routed) { sx += R.cx * R.n; sy += R.cy * R.n; n += R.n; } if (n) t = [sx / n, sy / n]; } if (t) { const k = Math.min(1, dt * (this.h ? 2.2 : 0.8)); K.x += (t[0] - K.x) * k; K.y += (t[1] - K.y) * k; } }, meter() { return 0; } };
+    const td = Troops.draw; Troops.draw = function (u, t) { if (u.custom) return u.custom(u, t); return td(u, t); };
+  };
+  War.clamp = function (f) {
+    BF.clamp(f);
+    if (N === 3 && f.alive && !f.eng && f !== api.K()) {    // men pressed against the palisade slide along it to the nearest gap
+      const pa = BF.spots.pal, dx = f.x - BF.org[0], dy = f.y - BF.org[1], a = dx * BF.ax[0] + dy * BF.ax[1];
+      if (a > pa - 1.5 && a < pa + 2.1) {
+        const mv = f.mx * BF.ax[0] + f.my * BF.ax[1]; if ((mv > 0.3 && a < pa + 0.9) || (mv < -0.3 && a > pa - 0.3)) {
+          const c = dx * BF.sd[0] + dy * BF.sd[1]; let best = 0, bd = 1e9; for (const g of GAPC) { const d = Math.abs(g - c); if (d < bd) { bd = d; best = g; } }
+          if (bd > 0.7) { const s = best > c ? 0.045 : -0.045; f.x += BF.sd[0] * s; f.y += BF.sd[1] * s; }
+        }
+      }
+    }
+  };
+  let GAPC = [];
+  War.dmgMul = function (o, f, spec) {
+    const K = api.K(); let m = 1;
+    if (f === K || f.byK) m *= CB.dmg;
+    if (o.eng) { m *= spec.arrow ? 0.08 : (f === K || f.byK) ? (api.mode().id === 'pots' ? 2.4 : 1.25) : 0.75; return m; }
+    const kw = f === K || f.byK || (f.team === 0 && f.kind === undefined && !spec.arrow);   // the king's own weapons (some strike from a bare point)
+    if (kw && f !== K && !f.byK) m *= CB.dmg;
+    if (kw && !o.lord && !o.eng) m *= 0.6;                      // one man, even this one, does not unmake an army in a minute
+    const hero = kw || f.kn || f.lord; if (!hero && o !== K) m *= spec.arrow ? 0.42 : 0.34;   // rank and file wear each other down slowly: the day is decided by nerve
+    const R = o.reg; if (R && R.routed) m *= 1.5;
+    if (f.reg && f.reg.insp > 0) m *= 1.2;
+    if (o.lord && !(f === K || f.byK || f.kn)) m *= 0.45;       // a marshal is not felled by the rank and file
+    if (o === K && kingOut) m = 0;
+    return m;
+  };
+  War.onDeath = function (f, by) {
+    const K = api.K();
+    if (f === K) {                                          // the king is not killed: he is carried from the field
+      kingOut = true; say('The king is down!', 'He is carried from the field. The battle goes on without him', 4200, 'groan'); shockAll(0, 22);
+      for (const u of HR.units.slice()) if (u.home) { moveTo(u, u.home); u.home = null; } HR.units.length = 0;
+      const b = $('ffwd'); if (b) b.style.display = ''; return;
+    }
+    if (f.eng) { wrecks.push({ x: f.hx, y: f.hy, t: 0 }); B.flames.push({ x: f.hx, y: f.hy, z: 0.5, s: 3.4 }); B.flames.push({ x: f.hx + 0.4, y: f.hy - 0.3, z: 1.5, s: 2.4 }); try { E.lights().push({ x: f.hx, y: f.hy, z: 1, r: 7, col: [1, 0.55, 0.22], p: 1.6 }); } catch (e) { } BF.smokes.push([f.hx, f.hy, 1.6, 1]); api.sfx('boom'); api.shake(6); return; }
+    tally.dead[f.team]++;
+    const R = f.reg; if (R) { R.dead++; }
+    if (f.kn) { api.allies(); api.pop(f, f.p.name + ' is down', 'hurt'); if (R && R.cap === f) { R.cap = null; R.mor -= 14; } shockAll(0, 3); }
+    if (f.lord) {
+      if (f.lord === 'varrow') { varrow = (by === K || (by && by.byK)) ? 'taken' : 'killed'; say(varrow === 'taken' ? 'Varrow yields his sword' : 'Marshal Varrow is down', 'Drossen\'s line has lost its head', 3800, 'cheer'); shockAll(1, 45); }
+      else { say('Osric Vane yields', 'The king of Drossen gives up his sword', 4200, 'cheer'); }
+    }
+  };
+  War.ai = function (f, dt) {
+    if (f.eng) { f.x = f.hx; f.y = f.hy; f.kx = f.ky = 0; f.air = 0; return true; }
+    const R = f.reg; if (!R) return true;
+    if (R.routed) {                                         // run: no fighting back
+      if (f.state !== 'idle') return true; const s = f.team ? 1 : -1, sp = f.spec.speed * 1.22, w = (f.orb - 0.5) * 0.7;
+      f.mx = (BF.ax[0] * s + BF.sd[0] * w) * sp; f.my = (BF.ax[1] * s + BF.sd[1] * w) * sp; f.face = Math.atan2(f.my, f.mx); f.tgt = null;
+      const a = (f.x - BF.org[0]) * BF.ax[0] + (f.y - BF.org[1]) * BF.ax[1];
+      if (s * a > BF.len - 0.8) { f.alive = false; f.state = 'dead'; f.st = 99; f.fade = 1; f.mx = f.my = 0; R.fled++; tally.fled[f.team]++; }
+      return true;
+    }
+    if (ph !== 'fight') return false;
+    if (f.free && !f.kn && !f.lord) {                       // men who have lost their man fall back into their ranks; a held line does not run after a beaten enemy
+      if (f.tgt && f.tgt.alive) f.lostT = 0; else if ((f.lostT = (f.lostT || 0) + dt) > 1.1) { f.free = false; f.lostT = 0; }
+      if (R.stance === 'hold' && !R.company && (f.x - R.home[0]) * (f.x - R.home[0]) + (f.y - R.home[1]) * (f.y - R.home[1]) > 90) { f.free = false; f.tgt = null; f.think = 1.4; }
+    }
+    if (R.insp > 0) f.cd -= dt * 0.45;
+    if (R.charging && f.imp !== R.chargeId) {              // the shock of a charge going home
+      const t = f.tgt; if (t && t.alive) { const dx = t.x - f.x, dy = t.y - f.y; if (dx * dx + dy * dy < 2.2) { f.imp = R.chargeId; const TR = t.reg, braced = TR && TR.kind === 'spear' && !TR.charging && !TR.routed && TR.freeFrac < 0.6;
+        if (braced) { api.hit(f, t, { dmg: 5, pd: 14 }); R.shock += 0.4; } else { api.hit(t, f, { dmg: 4, pd: 16, push: 3.4 }); if (TR) TR.shock += 0.5; if (rnd() < 0.3) api.dust(t.x, t.y, 2); } } }
+    }
+    if (f.kn === 'corwin' && f.cd <= 0 && f.state === 'idle' && (!f.tgt || !f.tgt.alive || Math.hypot(f.tgt.x - f.x, f.tgt.y - f.y) > 2.2)) {      // Ser Corwin keeps count
+      let best = null, bd = 13; for (const Q of api.REG()) if (Q.team === 1 && Q.n && !Q.gone) { const d = Math.hypot(Q.cx - f.x, Q.cy - f.y); if (d < bd) { bd = d; best = Q; } }
+      if (best) { const o = best.units[(rnd() * best.units.length) | 0]; if (o && o.alive) { const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < 15) { api.volley({ sx: f.x, sy: f.y, tx: o.x + o.mx * 0.6, ty: o.y + o.my * 0.6, t: 0, T: Math.max(0.35, d / 15), h: d * 0.1, team: 0 }); f.face = Math.atan2(o.y - f.y, o.x - f.x); f.state = 'rec'; f.st = 0.35; f.swingT = 0; f.cd = 1.25; return true; } } }
+      f.cd = 0.4;
+    }
+    return false;
+  };
+  War.hud = function (counts, kills) {
+    if (!api) return; const o = strength(0), f = strength(1), w = $('wave');
+    if (w) w.innerHTML = '<b class="h">Harrowmark ' + o + '</b> &middot; <b class="d">' + BT.foe + ' ' + f + '</b>' + (ph === 'fight' ? ' &middot; ' + fmt(Math.max(0, BT.limit - tb)) : '');
+    const b = $('army'); if (b) b.firstChild.style.width = (o / Math.max(1, o + f) * 100) + '%';
+    const ob = $('obj'); if (ob) { let t = ''; if (BT.def) t = 'Gate <i style="width:' + Math.max(0, gateHP) * 0.6 + 'px"></i>' + (N === 2 ? ' &middot; engines ' + enginesLeft : ''); else if (N === 3) t = lords.varrow && lords.varrow.alive ? 'Varrow holds the Tally House' : 'Varrow is ' + (varrow === 'taken' ? 'taken' : 'down'); else t = lords.osric ? (lords.osric.alive ? 'Osric Vane is on the field' : 'Osric has yielded') : 'Break the line'; ob.innerHTML = t + ' &middot; felled by the king ' + kills; }
+  };
+  const fmt = s => Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2);
+
+  /* ---------- drawing ---------- */
+  function px(x, y, d, c) { E.px(x, y, d, c); }
+  function drawEngine(u, time) {                           // a counterweight engine, drawn with the fighter list so men sort around it
+    const sx = Math.round(E.sx(u.x, u.y)), sy = Math.round(E.sy(u.x, u.y, 0)), d = u.x + u.y + 0.2; u.scrX = sx; u.scrY = sy - 30; u.scrTop = sy - 74;
+    if (!u.alive) return; const S = api.sline, Rr = api.rectS, W1 = 0x7a5a40, W2 = 0x5a4030, W3 = 0x8a6a48;
+    for (let i = -26; i <= 26; i++) for (let j = 0; j < 4; j++) if (((i + j * 2 + 40) % 4)) E.dark(sx + i, sy + 3 + j - (Math.abs(i) >> 3), d - 0.4, 0.7);
+    S(sx - 24, sy + 2, sx + 22, sy - 8, d, W1, W2, 3); S(sx - 20, sy + 8, sx + 26, sy - 2, d + 0.3, W3, W2, 3);                 // sills
+    S(sx - 8, sy - 1, sx + 1, sy - 52, d + 0.1, W1, W2, 3); S(sx + 12, sy - 5, sx + 3, sy - 52, d + 0.1, W3, W2, 3); S(sx - 4, sy + 6, sx + 2, sy - 52, d + 0.4, W3, W2, 2);   // the trestle
+    Rr(sx - 1, sy - 55, 6, 5, d + 0.5, 0x4a4452);
+    const sw = u.arm > 0.75 ? 1.3 - (1 - u.arm) / 0.25 * 2.2 : -0.9 + (0.75 - u.arm) / 0.75 * 2.2;       // the throw, then the long wind back down
+    const a = clamp(sw, -0.9, 1.3), ca = Math.cos(a), sa = Math.sin(a), ax0 = sx + 2 + Math.round(ca * 14), ay0 = sy - 53 + Math.round(sa * 14), ax1 = sx + 2 - Math.round(ca * 40), ay1 = sy - 53 - Math.round(sa * 40);
+    S(ax0, ay0, ax1, ay1, d + 0.6, 0x9a7a50, 0x6a4c30, 3); Rr(ax0 - 5, ay0, 11, 11, d + 0.7, 0x3a3640); Rr(ax0 - 4, ay0 + 1, 3, 9, d + 0.8, 0x5a5660); Rr(ax0 - 5, ay0 + 4, 11, 2, d + 0.8, 0xc8302c);
+    if (a > 0.2) { S(ax1, ay1, ax1 + 4, ay1 + 13, d + 0.6, 0xd8d0c0, 0, 1); Rr(ax1 + 2, ay1 + 12, 5, 5, d + 0.7, 0x8a8478); }
+    const w = 34, x0 = sx - 17; Rr(x0 - 1, sy - 82, w + 2, 5, d + 3, 0x1b1520); Rr(x0, sy - 81, Math.max(0, Math.round(w * u.hp / u.max)), 3, d + 3, 0xe8a03a);
+    if (u.flash > 0.3) for (let i = 0; i < 14; i++) px(sx - 20 + ((i * 37) % 44), sy - 6 - ((i * 53) % 46), d + 1, 0xffffff);
+  }
+  function drawWreck(w, time) {
+    const sx = Math.round(E.sx(w.x, w.y)), sy = Math.round(E.sy(w.x, w.y, 0)), d = w.x + w.y + 0.2, S = api.sline;
+    if (w.crater) return;
+    S(sx - 24, sy + 2, sx + 22, sy - 8, d, 0x2a2624, 0x1e1c1c, 3); S(sx - 20, sy + 8, sx + 26, sy - 2, d + 0.3, 0x3a3230, 0x1e1c1c, 3); S(sx - 8, sy - 1, sx - 3, sy - 30, d + 0.1, 0x2a2624, 0x1e1c1c, 3); S(sx + 12, sy - 5, sx + 20, sy - 22, d + 0.1, 0x3a3230, 0x1e1c1c, 3); S(sx - 16, sy - 4, sx + 14, sy - 12, d + 0.5, 0x2e2a28, 0x1e1c1c, 2);
+    for (let i = 0; i < 6; i++) if (((time * 8 + i * 5) | 0) % 3 === 0) px(sx - 14 + i * 6, sy - 8 - (i * 7) % 12, d + 1, 0xf0a03a);
+  }
+  function smokeCol(m, s, t, vw) {
+    const x0 = E.sx(m[0], m[1]), y0 = E.sy(m[0], m[1], m[2]); if (x0 < vw[0] - 70 || x0 > vw[2] + 70 || y0 < vw[1] - 20 || y0 > vw[3] + 190) return;
+    const col = m[3] ? 0x4a4648 : 0xdcd6d0, col2 = m[3] ? 0x38343a : 0xbeb8b4;
+    for (let i = 0; i < 7; i++) {
+      const u = (t * 0.13 + i / 7 + s * 0.13) % 1, z = m[2] + u * 3.6, x = m[0] + u * u * 1.5 + Math.sin(t * 0.7 + i) * 0.1, y = m[1] - u * u * 0.8;
+      const sx = Math.round(E.sx(x, y)), sy = Math.round(E.sy(x, y, z)), r = (3 + u * 9) * (u > 0.75 ? (1 - u) * 4 : 1), d = x + y + z + 1, dens = 1 - u;
+      for (let dy = -Math.ceil(r); dy <= r; dy++) for (let dx = -Math.ceil(r); dx <= r; dx++) { const dd = dx * dx + dy * dy; if (dd > r * r) continue; if (dd > r * r * 0.45 && (((sx + dx) >> 1) + ((sy + dy) >> 1) & 1) && dens < 0.75) continue; if (dd > r * r * 0.8 && dens < 0.45) continue; E.px(sx + dx, sy + dy, d, (dx + dy) < 0 ? col : col2); }
+    }
+  }
+  const MORC = [0xd8414f, 0xe8a03a, 0xe8c84a, 0x8fc04a, 0x6ab04a];
+  function drawStd(R, time) {
+    const x = R.cx, y = R.cy - 0.4, sx = Math.round(E.sx(x, y)), d = x + y + 3;
+    if (R.routed) { Troops.standard(x, y, COLS.white, time, 0, 0, 1.5); return; }
+    Troops.standard(x, y, R.cols, time, R.dev, 0, R.cap && R.cap.alive ? 2.7 : 2.3);
+    const top = Math.round(E.sy(x, y, R.cap && R.cap.alive ? 2.7 : 2.3)), m = clamp(R.mor / R.morMax, 0, 1), n = Math.max(1, Math.ceil(m * 5)), c = MORC[n - 1];
+    api.rectS(sx - 8, top - 8, 17, 4, d, 0x1b1520); for (let i = 0; i < n; i++) api.rectS(sx - 7 + i * 3, top - 7, 2, 2, d, c);
+    if (R.aura || R.insp > 0) { const b = Math.floor(time * 6) & 1; api.rectS(sx - 2, top - 14 - b, 5, 2, d, 0xffe27a); api.rectS(sx - 2, top - 16 - b, 1, 2, d, 0xffe27a); api.rectS(sx, top - 17 - b, 1, 3, d, 0xffe27a); api.rectS(sx + 2, top - 16 - b, 1, 2, d, 0xffe27a); }
+  }
+  function drawLordMark(u, time, col) {
+    if (!u.alive || u.scrX === undefined) return; const sx = u.scrX, top = u.scrTop, d = u.x + u.y + 3, w = 26, x0 = sx - 13;
+    api.rectS(x0 - 1, top - 8, w + 2, 5, d, 0x1b1520); api.rectS(x0, top - 7, Math.max(0, Math.round(w * u.hp / u.max)), 3, d, col);
+    const b = Math.floor(time * 4) & 1; api.rectS(sx - 3, top - 13 - b, 7, 2, d, 0xe8c84a); for (const i of [-3, 0, 3]) api.rectS(sx + i, top - 16 - b, 1, 3, d, 0xe8c84a);
+  }
+  War.sprites = function (DL, time) {
+    const vw = api.view(), REG = api.REG(), K = api.K(), vis = (x, y, m) => { const sx = E.sx(x, y), sy = E.sy(x, y, 0); return sx > vw[0] - m && sx < vw[2] + m && sy > vw[1] - m && sy < vw[3] + m + 60; };
+    for (const R of REG) if (!R.company && R.n > 0 && !R.gone && vis(R.cx, R.cy, 60)) DL.push({ k: R.cx + R.cy - 0.4, draw() { drawStd(R, time); } });
+    for (const q of BF.stds) if (vis(q.x, q.y, 120 + q.z * 40)) DL.push({ k: q.x + q.y + 50, draw() { Troops.standard(q.x, q.y, q.cols, time, q.dev, q.z, q.pole, q.big); } });
+    for (const w of wrecks) DL.push({ k: w.x + w.y, draw() { drawWreck(w, time); } });
+    for (const p of pavs) if (vis(p.x, p.y, 30)) DL.push({ k: p.x + p.y, draw() { const sx = Math.round(E.sx(p.x, p.y)), sy = Math.round(E.sy(p.x, p.y, 0)), d = p.x + p.y + 0.3; for (let j = 0; j < 14; j++) { const w = j > 11 ? 5 : 7; for (let i = 0; i < w; i++) E.px(sx - (w >> 1) + i, sy - j, d, j === 13 || i === 0 ? 0xf4efe0 : i === w - 1 ? 0x1f6c66 : (j > 4 && j < 8) ? 0xe8e0c0 : 0x2f9a8a); } } });
+    // ground rings: the drum's call
+    for (const p of pulses) DL.push({ k: -1e5, draw() { api.sector(p.x, p.y, 0, 0.6 + p.t / 0.9 * p.r, 7, 0xffe27a, 0.55 * (1 - p.t / 0.9), 0.22); } });
+    if (K.alive && ph === 'fight') DL.push({ k: -1e5 + 1, draw() { const r = 8.5, n = 72; for (let i = 0; i < n; i++) { if ((i + ((time * 3) | 0)) % 3) continue; const a = i / n * TAU, x = K.x + Math.cos(a) * r, y = K.y + Math.sin(a) * r; E.px(Math.round(E.sx(x, y)), Math.round(E.sy(x, y, 0)), x + y + 0.03, 0xe8c84a); } } });
+    DL.push({ k: 1e6, draw() {
+      for (const id in lords) drawLordMark(lords[id], time, 0xc8302c);
+      for (const u of knights) if (u.alive && u.scrX !== undefined) { const d = u.x + u.y + 3; api.rectS(u.scrX - 1, u.scrTop - 6, 3, 3, d, 0xe8c84a); api.rectS(u.scrX, u.scrTop - 3, 1, 2, d, 0xe8c84a); }
+      for (const u of HR.units) if (u.alive && u.scrX !== undefined) api.rectS(u.scrX, u.scrTop - 4, 2, 2, u.x + u.y + 3, 0xffe27a);
+      for (const s of stones) { const u = s.t / s.T, x = s.sx + (s.tx - s.sx) * u, y = s.sy + (s.ty - s.sy) * u, z = 1.4 + 4 * s.h * u * (1 - u) - 1.4 * u, X = Math.round(E.sx(x, y)), Y = Math.round(E.sy(x, y, z)), d = x + y + z + 2; api.rectS(X - 3, Y - 3, 6, 6, d, 0x6e6a64); api.rectS(X - 2, Y - 3, 3, 2, d, 0xa39c8c); api.rectS(X - 3, Y + 1, 6, 2, d, 0x4a4648);
+        const gx = Math.round(E.sx(x, y)), gy = Math.round(E.sy(x, y, 0)); for (let i = -3; i <= 3; i++) { E.dark(gx + i, gy, x + y, 0.6); E.dark(gx + i, gy + 1, x + y, 0.7); }
+        if (u > 0.55) api.sector(s.tx, s.ty, 0, 1.5, 7, 0xff5a3a, 0.25 + 0.4 * (u - 0.55), 0.14); }
+      BF.smokes.forEach((m, i) => smokeCol(m, i, time, vw));
+      if (B.smokes) B.smokes.forEach((m, i) => smokeCol([m[0], m[1], m[2], 0], i + 9, time, vw));
+    } });
+  };
+
+  /* ---------- quick start for the bot ---------- */
+  War.quick = function (o) { o = o || {}; if (o.weapon) choice.weapon = o.weapon; if (o.knights) for (const k of KN) choice.ride[k.id] = o.knights.indexOf(k.id) >= 0; if (o.allies) Object.assign(choice.allies, o.allies); assignKnights(); document.body.classList.remove('carded'); const c = $('card'); if (c) c.className = ''; War.begin(); };
+  War.fast = v => { fast = v; };
+  War.tickFast = function () { if (fast && ph === 'fight' && !ended) for (let i = 0; i < fast; i++) api.sim(1 / 45); };
+  War.ready = () => !!api && !!KR;
+  War.KN = KN; War.toDeploy = () => { if (ph === 'intro') ph = 'deploy'; }; War.phase = () => ph;
+  const _build = BF.build; BF.build = function () { _build(); if (BF.spots.gaps) GAPC = BF.spots.gaps.map(g => BF.AC(g[0], g[1])[1]); };
+  window.War = War;
+})();
+const Battlefield = War.field;

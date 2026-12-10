@@ -1,0 +1,84 @@
+// Plays all thirty days of hd/king.html, several times over, with a seeded random king.
+// Usage: node tools/king-month.js [seeds, default 5] [outdir for screenshots, optional]
+// Each day: needs topped up, court held through the real cards (a random open option every time), the red box
+// signed, the map table used through its real cards, missions and battles reported through Game.missionDone and
+// Game.battleDone (one seed in three leaves the battles unplayed, to exercise the "say how it went" cards),
+// then Game.endDay().  Reports page errors, cases with a missing id or a `later` pointing nowhere, days with
+// an empty roll, cases never reached, and the final meters and ending of every run.
+const ROOT = 'file://' + require('path').resolve(__dirname, '..') + '/';
+const { chromium } = require('playwright');
+(async () => {
+  const seeds = +process.argv[2] || 5, out = process.argv[3], b = await chromium.launch();
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage(); let ne = 0;
+  p.on('pageerror', e => { if (ne++ < 12) console.log('[error]', e.message, (e.stack || '').split('\n')[1]); });
+  const wait = ms => p.waitForTimeout(ms), shots = {};
+  const shot = async n => { if (out && !shots[n]) { shots[n] = 1; await wait(80); await p.screenshot({ path: out + '/month-' + n + '.png' }); } };
+  const card = () => p.evaluate(() => { const c = document.querySelector('#card.on'); if (!c) return null; const q = s => { const e = c.querySelector(s); return e ? e.textContent : ''; };
+    return { kicker: q('.ckick'), title: q('.ctitle'), len: c.querySelector('.cbox').textContent.length, ops: [...c.querySelectorAll('.cop')].map(e => ({ t: e.textContent, off: e.classList.contains('off') })) }; });
+  const press = i => p.evaluate(i => { const bs = [...document.querySelectorAll('#card.on .cop')]; bs[i].click(); }, i);
+  const seenAll = new Set(), problems = new Set(), rows = [];
+
+  // static check of the written content, in the page
+  await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(5000);
+  const stat = await p.evaluate(() => { const D = GameData, bad = [];
+    for (const id in D.C) { const c = D.C[id]; if (c.id !== id) bad.push('case ' + id + ' has id ' + c.id); for (const o of c.options) for (const l of o.later || []) if (!D.C[l.id]) bad.push(id + ': later -> ' + l.id + ' (nowhere)'); }
+    for (const d in D.DAYS) for (const id of D.DAYS[d]) if (!D.C[id]) bad.push('day ' + d + ' lists missing case ' + id);
+    for (const id of D.FILL) if (!D.C[id]) bad.push('FILL lists missing case ' + id);
+    for (let d = 1; d <= 30; d++) if (!(D.DAYS[d] || []).length) bad.push('day ' + d + ' has no cases set down');
+    return { bad, cases: Object.keys(D.C).length, writs: (window.GameStory || GameStory).ALLW.length, gossip: D.GOSSIP.length, written: D.WRITTEN }; });
+  console.log('content: ' + stat.cases + ' cases, ' + stat.writs + ' writs, ' + stat.gossip + ' gossip lines, written to day ' + stat.written); stat.bad.forEach(x => problems.add(x));
+
+  for (let seed = 1; seed <= seeds; seed++) {
+    await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(5000); await p.click('#tgo'); await wait(200);
+    for (let i = 0; i < 12 && await card(); i++) await p.evaluate(() => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[0].click(); });
+    await p.evaluate(() => __cs.enter('W1', null)); await wait(4500);
+    let r = seed * 7919 + 13; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
+    const mode = seed % 3, fav = ['kind', 'stern', 'shrewd', 'fair', 'soldierly'][seed % 5], empty = [], rolls = []; let boxEmpty = 0, mapActs = 0;
+    for (let day = 1; day <= 30; day++) {
+      await p.evaluate(() => { const n = Game.S.needs; n.hunger = n.rest = n.clean = 90; Game.S.min = 6.5 * 60; });
+      const due = await p.evaluate(() => Game.S.day % 7 === 0 && Game.S.day <= 28);
+      // court, through the cards
+      await p.evaluate(() => { const d = [...document.querySelectorAll('.slabel')].find(e => e.textContent === 'Hold court'); if (!d) throw new Error('no Hold court tag'); d.click(); const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 4000) c.update(1 / 30); c.update(1 / 30); });
+      await wait(120); let c = await card(), n = 0, cases = 0;
+      if (!c || c.title !== 'The court is in session') { problems.add('seed ' + seed + ' day ' + day + ': court did not open (' + (c && c.title) + ')'); }
+      while (c && n++ < 60) {
+        if (c.title === 'The court has risen') { await press(0); break; }
+        if (/^Matter/.test(c.kicker)) { cases++; const id = await p.evaluate(t => { for (const id in GameData.C) if (GameData.C[id].who === t) return id; return null; }, c.title); if (id) seenAll.add(id); else problems.add('a card with no case: ' + c.title);
+          if (c.len > 1500) await shot('long-' + id); if (id === 'reckoning') await shot('reckoning-' + seed);
+          const open = c.ops.map((o, i) => i).filter(i => !c.ops[i].off); if (!open.length) { problems.add(id + ': no open option'); break; }
+          const tones = await p.evaluate(id => GameData.C[id].options.map(o => o.tone), id || ''); const f = open.filter(i => tones[i] === fav);
+          await press(f.length && rnd() < 0.5 ? f[0] : pick(open)); }
+        else await press(0);
+        c = await card();
+      }
+      rolls.push(cases); if (!cases) empty.push(day);
+      if (!await p.evaluate(() => Game.S.today.court)) problems.add('seed ' + seed + ' day ' + day + ': court not marked held');
+      // the red box
+      n = 0; c = await card(); let writs = 0; while (c && n++ < 12) { if (/writ/i.test(c.kicker) && c.ops.length === 2) { writs++; await press(rnd() < 0.6 ? 0 : 1); } else await press(0); c = await card(); }
+      if (!writs) boxEmpty++;
+      // missions opened at court
+      await p.evaluate(x => { for (const id of Game.S.open.slice()) Game.missionDone(id, x < 0.7 ? 'success' : 'fail'); }, rnd());
+      // the map table, through its cards
+      await p.evaluate(() => GameUI.ext.mapTable()); c = await card(); if (!c || c.title !== 'The map table') problems.add('seed ' + seed + ' day ' + day + ': no map table');
+      if (day === 1 && seed === 1) await shot('map-day1'); if (day === 12 && seed === 1) await shot('map-day12'); if (day === 23) await shot('map-day23-' + seed);
+      if (rnd() < 0.85) { await press(Math.floor(rnd() * 4)); c = await card(); if (day === 12 && seed === 1) await shot('map-neighbour');
+        const acts = c.ops.map((o, i) => i).filter(i => !c.ops[i].off && i < c.ops.length - 1);
+        if (acts.length) { await press(pick(acts)); c = await card(); const ch = c.ops.map((o, i) => i).filter(i => !c.ops[i].off && i < c.ops.length - 1); if (ch.length) { await press(pick(ch)); mapActs++; if (day === 12 && seed === 1) await shot('map-result'); } }
+      } else if (rnd() < 0.5) { await press(4); if (seed === 1) await shot('map-crowe'); }
+      n = 0; while ((c = await card()) && n++ < 6) await press(c.ops.length - 1);
+      if (await card()) problems.add('seed ' + seed + ' day ' + day + ': a card would not close');
+      // battle
+      if (due && mode) await p.evaluate(o => { if (Game.S.flags.battle_due) Game.battleDone(Game.S.day / 7, o); else throw new Error('battle_due not set on day ' + Game.S.day); }, mode === 2 ? 'won' : pick(['won', 'held', 'lost']));
+      await p.evaluate(() => { Game.S.today.meals = 2; Game.S.min = 21 * 60; Game.endDay(); });
+    }
+    const end = await p.evaluate(() => { const S = Game.S, f = S.flags, e = S.est; return { approval: Game.approval, est: Object.keys(e).map(k => k[0] + Math.round(e[k])).join(' '), tr: Math.round(S.treasury), gr: S.granary, nb: Object.keys(S.nb).map(k => k.slice(0, 3) + Math.round(S.nb[k])).join(' '), lvl: S.level,
+      battles: [1, 2, 3, 4].map(n => f['battle' + n + '_won'] ? 'W' : f['battle' + n + '_held'] ? 'H' : f['battle' + n + '_lost'] ? 'L' : '-').join(''), allies: ['aurenne', 'saltmere', 'skarn'].filter(k => f['ally_' + k]).join('+') || 'none', bryn: f.bryn_fell ? 'fell' : 'lives', reck: !!S.seen.reckoning, manner: Game.manner(), queue: S.queue.length }; });
+    if (!end.reck) problems.add('seed ' + seed + ': the reckoning was never heard');
+    if (empty.length) problems.add('seed ' + seed + ': empty roll on day ' + empty.join(', '));
+    console.log('seed ' + seed + ' (' + fav + ', battles ' + ['at court', 'random', 'all won'][mode] + '): approval ' + end.approval + ' [' + end.est + '] treasury ' + end.tr + ' granary ' + end.gr + ' | ' + end.nb + ' | battles ' + end.battles + ' allies ' + end.allies + ' | Bryn ' + end.bryn + ' | ' + (end.manner || 'no manner') + ' | level ' + end.lvl + ' | rolls ' + rolls.join('') + ' | box empty ' + boxEmpty + ' days | map acts ' + mapActs + ' | left in queue ' + end.queue);
+  }
+  const never = await p.evaluate(seen => Object.keys(GameData.C).filter(id => seen.indexOf(id) < 0), [...seenAll]);
+  console.log('cases reached in at least one run: ' + seenAll.size + ' of ' + stat.cases + (never.length ? '; never reached: ' + never.join(' ') : ''));
+  console.log('problems: ' + (problems.size ? '\n  ' + [...problems].join('\n  ') : 'none')); console.log('page errors: ' + ne);
+  await b.close(); process.exit(ne || problems.size ? 1 : 0);
+})();

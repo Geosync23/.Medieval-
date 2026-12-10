@@ -208,11 +208,11 @@ const WarFields = {};
       for (const e of ENG) { const d = Math.hypot(x - e[0], y - e[1]) - 2.3 - (n - 0.5) * 0.8; if (d < 0) return hh < 0.12 ? meadow(x, y, 0) : mul(T.dirt(x, y), 0.9); }
       const p = plots(PL, x, y); if (p !== -2) return p;
       if (siege) {      // a fortnight of camp and assault: the grass is going
-        const mud = T.fbm(x * 0.45 + 31, y * 0.45 + 7) + Math.exp(-((x - x0 - 5) / 7) ** 2) * 0.22 + Math.exp(-((x - x1 + 6) / 8) ** 2) * 0.2;
+        const mud = T.fbm(x * 0.45 + 31, y * 0.45 + 7) + Math.exp(-Math.pow((x - x0 - 5) / 7, 2)) * 0.22 + Math.exp(-Math.pow((x - x1 + 6) / 8, 2)) * 0.2;
         if (mud > 0.66 && hh < (mud - 0.64) * 3.2) return mul(T.dirt(x, y), 0.9);
         return meadow(x, y, 0.25);
       }
-      const wear = Math.exp(-(((x - (x0 + len)) / 7) ** 2)) * (0.22 + T.fbm(x * 0.5 + 70, y * 0.5 + 3)); if (wear > 0.62 && hh < (wear - 0.62) * 2.4) return mul(T.dirt(x, y), 0.94);
+      const wear = Math.exp(-Math.pow((x - (x0 + len)) / 7, 2)) * (0.22 + T.fbm(x * 0.5 + 70, y * 0.5 + 3)); if (wear > 0.62 && hh < (wear - 0.62) * 2.4) return mul(T.dirt(x, y), 0.94);
       return meadow(x, y, 1.3);
     }
     F.build = function () {
@@ -301,7 +301,7 @@ const WarFields = {};
     const len = 27, wid = 11.5, SC = 62, org = [SC / 2, SC / 2];
     const F = frame({ org, ax: [R2, -R2], sd: [R2, R2], len, wid, view: { d0: -(len * 1.4142 + 5.5), d1: len * 1.4142 + 7.5, s0: SC - wid * 1.4142 - 10.5, s1: SC + wid * 1.4142 + 2.6, z: 7.6 } });
     const PA = 12.5;                                        // the palisade's line (a)
-    const burn = (x, y) => { const q = F.AC(x, y); return (T.fbm(x * 0.3 + 5, y * 0.3) - 0.42) * 2.4 + Math.exp(-(((q[0] - 1) / 13) ** 2)) * 0.9 - (q[0] > PA ? (q[0] - PA) * 0.5 : 0) - (q[0] < -len + 6 ? (-len + 6 - q[0]) * 0.25 : 0); };
+    const burn = (x, y) => { const q = F.AC(x, y); return (T.fbm(x * 0.3 + 5, y * 0.3) - 0.42) * 2.4 + Math.exp(-Math.pow((q[0] - 1) / 13, 2)) * 0.9 - (q[0] > PA ? (q[0] - PA) * 0.5 : 0) - (q[0] < -len + 6 ? (-len + 6 - q[0]) * 0.25 : 0); };
     const laneC = a => -1 + 1.6 * Math.sin(a * 0.12 + 1);   // the road across the common into the town
     function ground(x, y) {
       const tx = Math.floor(x * U), ty = Math.floor(y * U), n = T.fbm(x * 0.6, y * 0.6), hh = h2(tx >> 1, ty >> 1), q = F.AC(x, y), a = q[0], c = q[1];
@@ -401,7 +401,7 @@ const WarFields = {};
       if (c < -wid - 0.2 && c > -wid - 2.4) { const k = ((Math.floor(a * 8) % 8) + 8) % 8, j = ((Math.floor(c * 8) % 6) + 6) % 6; return k === 0 || j === 0 ? 0x3e3c42 : SLATE[(h2(Math.floor(a), Math.floor(c * 1.33)) * 6) | 0]; }
       if (Math.abs(a - GA) < 1.5 && c < 2.5 + n) { const k = ((Math.floor(c * 8) % 8) + 8) % 8, j = ((Math.floor(a * 8) % 6) + 6) % 6; if (Math.abs(a - GA) > 1.35) return 0x36343a; return k === 0 || j === 0 ? 0x3e3c42 : SLATE[(h2(Math.floor(c), Math.floor(a * 1.33)) * 6) | 0]; }
       const da = ((a + 100) % 11) - 5.5; if (Math.abs(da) < 0.16 && a > -len + 9 && hh < 0.9) return Math.abs(da) < 0.07 ? 0x2c2a2e : 0x47443f;
-      const g = T.fbm(x * 0.33 + 11, y * 0.33 + 4), wear = Math.exp(-((a / 12) ** 2)) * 0.2;
+      const g = T.fbm(x * 0.33 + 11, y * 0.33 + 4), wear = Math.exp(-Math.pow(a / 12, 2)) * 0.2;
       if (a < -len + 7 + n * 3) return g > 0.5 ? meadow(x, y, 0.5) : mul(meadow(x, y, 0), 0.9);                 // the last green, where the Host camped
       if (g + wear > 0.66) { return mul(ASH[Math.min(4, 1 + ((hh * 2.4 + n * 2) | 0))], 1.05); }
       if (g < 0.36 && hh < 0.5) return mul(DRY[(hh * 5) % 3 | 0], 0.6);

@@ -96,8 +96,193 @@ const Adventure = (function () {
       success: 'The Workings are quiet. The charcoal burners have gone back to work and have named a kiln after Your Majesty, which is the highest honour they have.',
       failure: 'The king was carried out. The charcoal burners have moved their camp a mile further off and would rather not discuss it.',
       enc: [{ at: 'gallery', aggro: 5.2, goal: true, units: [['wolf', 5]] }, { at: 'hall', aggro: 6.0, goal: true, units: [['alpha', 1, { boss: 'The Den Mother' }], ['wolf', 5]] }] },
+    /* ---- week one: the kingdom's own troubles ---- */
+    { id: 'orchard-boar', title: 'Windfalls', zone: 'orchard', day: 1, days: 4, from: 'Goodwife Annet of Appleby',
+      brief: 'A sounder of wild pigs has moved into the orchard at Appleby and is eating the harvest as it falls. Goodwife Annet has tried shouting, a broom and the dog. The dog is now living at her sister\'s.',
+      objective: { type: 'clear', text: 'Drive the pigs out of the orchard, the old sow included.' }, reward: { approval: 4, gold: 10, renown: 2, xp: 20 },
+      success: 'The orchard is Appleby\'s again. There will be cider in the autumn, and the first barrel is promised to the keep.', failure: 'The king was carried home through the orchard gate. The pigs watched him go.',
+      enc: [{ at: 'trees', aggro: 5.5, goal: true, units: [['hog', 3]] }, { at: 'yard', aggro: 5, goal: true, units: [['hog', 2], ['boar', 1, { boss: 'The Old Sow', hpx: 0.7 }]] }] },
+    { id: 'matter-of-honour', title: 'A Matter of Honour, Apparently', zone: 'ring', day: 2, days: 4, solo: true, from: 'Ser Lambert Vane, of the eastern marches',
+      brief: 'Ser Lambert Vane holds that a king who fights his own battles should be willing to prove it on the tourney green, with blunted steel and half of Underwall watching. He is not wrong, which is the irritating part.',
+      objective: { type: 'duel', text: 'Meet Ser Lambert in the ring. First to yield.' }, reward: { approval: 4, gold: 0, renown: 5, xp: 24 },
+      success: 'Ser Lambert yielded with good grace and bought the king a cup of wine. Underwall went home happy, having seen its king win and a knight fall over.', failure: 'The king yielded, and shook Ser Lambert\'s hand, and was cheered for it rather more than he expected.', gentle: true,
+      enc: [{ at: 'east', aggro: 9, goal: true, units: [['champion', 1, { boss: 'Ser Lambert Vane', look: { top: 0x2e6a4a, hat: 3, hatc: 0x9a9ea8 }, hpx: 0.9 }]], bark: 'Your Majesty. Shall we?' }] },
+    { id: 'fold-wolves', title: 'Wolves in the Fold', zone: 'moor', sky: 'dusk', day: 4, days: 4, from: 'Old Hob, shepherd of Harrow Moor',
+      brief: 'Wolves have been coming down at dusk to the old watchtower where Hob pens his ewes. He asks for two men and a dog. He is getting a king, which he has been told is better.',
+      objective: { type: 'clear', text: 'Kill or scatter the wolves on the moor before the light goes.' }, reward: { approval: 4, gold: 12, renown: 3, xp: 24 },
+      success: 'Hob has counted the ewes four times and arrived at the right number twice, which he says is a good night.', failure: 'The king was carried down off the moor. Hob has moved the flock into his own kitchen.',
+      enc: [{ at: 'west', aggro: 4.6, goal: true, units: [['wolf', 2]] }, { at: 'tower', aggro: 6, goal: true, units: [['wolf', 4]] }] },
+    { id: 'ford-toll', title: 'The Men at the Ford', zone: 'ford', day: 5, days: 4, fac: 'skarn', from: 'Wat Millward, miller',
+      brief: 'Skarn clansmen have come down out of the hills, in undyed wool and no great hurry, and settled themselves at Miller\'s Ford. They take a sack in every five and call it a custom. The miller would like his mill back.',
+      objective: { type: 'clear', text: 'Clear the Skarn clansmen from the ford and the mill.' }, reward: { approval: 5, gold: 25, renown: 4, xp: 28 },
+      success: 'The ford is open and the wheel is turning. The Skarn have gone back up the hill, taking their dead and, the miller notes, one sack.', failure: 'The king was carried back across the ford. The custom is now two sacks in five.',
+      enc: [{ at: 'bank', aggro: 5, goal: true, units: [['axe', 2], ['archer', 1]], bark: 'Hill-law here, lowlander!' }, { at: 'east', aggro: 6, goal: true, units: [['axe', 3], ['archer', 1], ['brute', 1, { boss: 'Torvald Half-Hand' }]], bark: 'A crown! Fetch me the crown!' }] },
+    { id: 'wool-cart', title: 'Twelve Bales to Underwall', zone: 'hollow', day: 6, days: 4, from: 'The Weavers\' Guild of Underwall',
+      brief: 'The season\'s first wool must come through Hart\'s Hollow, where carts have a way of arriving lighter than they set out. The guild asks for an escort. The carter asks that the escort not be the talkative kind.',
+      objective: { type: 'escort', text: 'Walk the wool cart through the Hollow to the far road. Stay close; it stops when it is frightened.', to: 'east', who: 'cart', name: 'The wool cart' }, reward: { approval: 5, gold: 35, renown: 3, xp: 30 },
+      success: 'Twelve bales in, twelve bales out. The looms of Underwall are busy, and the carter was heard to say the king was "all right, for company".', failure: 'The cart is firewood and the wool is somebody else\'s. The guild is being very polite about it.', gentle: true,
+      enc: [{ at: 'glade', aggro: 4.6, units: [['bandit', 3], ['archer', 1]], bark: 'Stand and deliver the sheep bits!' }], ambushAt: [{ wp: 3, at: 'ne', units: [['bandit', 2], ['archer', 1]], bark: 'Now! Before they reach the road!' }, { wp: 4, at: 'east', units: [['bandit', 3], ['brute', 1]] }] },
+    { id: 'thanes-hunt', title: 'The Thane\'s Hunt', zone: 'hollow', sky: 'dawn', day: 8, days: 4, from: 'Thane Osric of the Greenwood march',
+      brief: 'Thane Osric rides to hounds at first light and has invited the king, as custom requires. There is a great stag in Hart\'s Hollow that has made fools of three hunts. The thane would take it kindly if it made a fool of a fourth, but not of his guest.',
+      objective: { type: 'hunt', text: 'Bring down the great stag before it leaves the Hollow. It runs, then it tires.', secs: 110 }, reward: { approval: 4, gold: 15, renown: 4, xp: 28 },
+      success: 'The thane has the antlers over his hearth and tells the story as though he had been closer than he was. He is the king\'s man for life.', failure: 'The stag was last seen going over the ridge with its dignity intact. The thane was gracious, and will mention it every year.', gentle: true,
+      enc: [{ at: 'far', aggro: 9, awake: true, goal: true, units: [['stag', 1, { boss: 'The great stag' }]] }] },
+    /* ---- week two: the League's men are seen ---- */
+    { id: 'tally-at-thornby', title: 'The Tally Comes to Thornby', zone: 'hamlet', day: 9, days: 4, fac: 'drossen', from: 'A boy from Thornby, who ran all night',
+      brief: 'Men in grey came to Thornby with a clerk and a ledger. They counted the households, and then they counted the children, and they have three of them by the well, to be taken east as "wards of the League". Thornby is in Harrowmark. The clerk has been told this and has written it down.',
+      objective: { type: 'rescue', text: 'Take the children back from the Tally patrol and see them to the west road.', at: 'well', n: 3, child: true, who: 'A child of Thornby', short: 'the children', where: 'by the well', home: 'the west road' }, reward: { approval: 9, gold: 0, renown: 6, xp: 36 },
+      success: 'Three children slept in their own beds. The clerk\'s ledger was left in the road with its pages blowing about, and nobody in Thornby picked it up.', failure: 'The king was carried home. The grey men went east before dawn, and three households in Thornby are keeping a candle in the window.',
+      enc: [{ at: 'west', aggro: 5, units: [['bandit', 2], ['archer', 1]], bark: 'Halt. This village is under tally.' }, { at: 'green', aggro: 5.6, units: [['shield', 2], ['bandit', 2], ['clerk', 1, { boss: 'Clerk of the Tally' }]], bark: 'Note the time. Armed interference.' }],
+      ambush: [{ at: 'east', units: [['bandit', 3], ['archer', 1]], bark: 'The wards! Recover the wards!' }] },
+    { id: 'saltmere-ford', title: 'Sea-Green at the Ford', zone: 'ford', sky: 'rain', day: 10, days: 4, fac: 'salt', from: 'Ser Corwin Hale, who counted them',
+      brief: 'A company of Saltmere crossbows has taken the ford in the rain. Mercenaries: somebody is paying them, and it is not us. Ser Corwin observes that a crossbow takes a long count to span, and that it would be as well to arrive between counts.',
+      objective: { type: 'clear', text: 'Break the Saltmere company holding the ford.' }, reward: { approval: 5, gold: 40, renown: 5, xp: 36 },
+      success: 'The Saltmere captain\'s purse was full of coin struck in Drossen. The treasury has kept the coin and the council has kept the purse, as evidence.', failure: 'The king was carried home wet. The mercenaries have sent a bill for the bolts.',
+      enc: [{ at: 'bank', aggro: 5.5, goal: true, units: [['bandit', 2], ['xbow', 2]], bark: 'Span! Span, damn you!' }, { at: 'east', aggro: 6.5, goal: true, units: [['shield', 2], ['xbow', 3], ['brute', 1, { boss: 'Captain Merrow' }]], bark: 'Earn your pay, lads!' }] },
+    { id: 'night-watch', title: 'The Broken Watch', zone: 'moor', sky: 'night', day: 11, days: 4, with: ['bryn'], startAt: 'camp', fac: 'skarn', from: 'Ser Bryn Oakes, who would rather it were not the king',
+      brief: 'The Skarn mean to cross Harrow Moor in the dark and be among the farms by morning. Two men at the old watchtower with a fire lit could hold them until the garrison comes up at dawn. Ser Bryn has chosen himself. The king has chosen the other one.',
+      objective: { type: 'hold', text: 'Keep the fire and hold the Broken Watch with Ser Bryn until dawn.', at: 'camp', secs: 80, lit: 'fire', from: ['west', 'east', 'north', 'south'], msg: ['The watch-fire is seen', 'Hold until dawn'], hud: 'Hold the Watch until dawn' }, reward: { approval: 6, gold: 15, renown: 7, xp: 40 },
+      success: 'Dawn came up over the moor on two tired men and a great deal of trampled heather. Ser Bryn has been heard to say it was "done properly", and will not be drawn further.', failure: 'The king was carried off the moor at first light by the garrison, who arrived, as garrisons do, shortly afterwards.',
+      waves: [[['axe', 3]], [['axe', 3], ['archer', 1]], [['axe', 4], ['archer', 1]], [['axe', 3], ['archer', 2], ['brute', 1]], [['axe', 5], ['brute', 1]]] },
+    { id: 'quarry-brands', title: 'The Branding Iron', zone: 'quarry', day: 13, days: 4, fac: 'drossen', from: 'A stonecutter\'s wife, at the postern gate',
+      brief: 'The League\'s men have set up in Greywall Quarry. Folk who ran from the Tally are penned there, and there is a brazier lit, and an iron in it with the League\'s mark. It is done to runaways so that they may be "returned to good order". The iron is heating now.',
+      objective: { type: 'rescue', text: 'Reach the pen before the iron is used, and bring the runaways out of the quarry.', at: 'brand', cage: 'pen', n: 3, who: 'A runaway', short: 'the runaways', where: 'in the pen', home: 'the quarry gate' }, reward: { approval: 8, gold: 5, renown: 7, xp: 42 },
+      success: 'Three people walked out of the quarry unmarked. The iron is at the bottom of the quarry pool, and the king put it there himself.', failure: 'The king was carried home. In the quarry the brazier burned on into the evening.',
+      enc: [{ at: 'gate', aggro: 5, units: [['bandit', 2], ['xbow', 1]], bark: 'No further. League business.' }, { at: 'brand', aggro: 6, units: [['shield', 2], ['bandit', 2], ['brute', 1, { boss: 'The Marker' }]], bark: 'Hold them down. Finish the count.' }],
+      ambush: [{ at: 'crane', units: [['bandit', 3], ['xbow', 1]], bark: 'Runaways! Close the gate!' }] },
+    { id: 'skarn-bargain', title: 'Hill-Law', zone: 'moor', day: 14, days: 4, solo: true, fac: 'skarn', from: 'Hrolf Ironside, chief of the Skarn, by a very small messenger',
+      brief: 'Hrolf Ironside offers hill-law: chief against chief at the Broken Watch, and the loser\'s people go home. His messenger is nine years old and carried the challenge on a stick. The king has accepted, and has sent the messenger back with a honey cake.',
+      objective: { type: 'duel', text: 'Fight Hrolf Ironside at the Broken Watch, alone. He will yield when he is beaten.' }, reward: { approval: 6, gold: 20, renown: 8, xp: 44 },
+      success: 'Hrolf yielded, laughed, and took his people back up into the hills as he had sworn. He has sent word that the honey cake was noted.', failure: 'The king yielded under hill-law, and the Skarn have the moor until spring. Hrolf sent him home on his own shield, carefully.', gentle: true,
+      enc: [{ at: 'camp', aggro: 8, goal: true, units: [['champion', 1, { boss: 'Hrolf Ironside', scale: 1.25, hpx: 1.05 }]], bark: 'Come, little king. Hill-law.' }] },
+    { id: 'thornby-burning', title: 'Thornby Burning', zone: 'hamlet', sky: 'dusk', day: 15, days: 4, startAt: 'green', fac: 'drossen', from: 'The beacon at Thornby',
+      brief: 'The grey men have come back to Thornby with torches. A village that hides its children from the Tally is struck from the ledger, and what is struck from the ledger is burned. There are four houses and not many minutes.',
+      objective: { type: 'defend', text: 'Cut down the torch-bearers before they fire the houses. Stand by a burning house to beat the flames out. Lose two and Thornby is gone.', houses: ['h1', 'h2', 'h3', 'h4'], lose: 2, from: ['east', 'west', 'south'], place: 'Thornby' }, reward: { approval: 10, gold: 10, renown: 7, xp: 46 },
+      success: 'Thornby stands. There is soot on every wall and the well is half empty, and the whole village came out to the road to watch the king ride home.', failure: 'Thornby burned. The people are on the road to Underwall with what they could carry, and the king has opened the keep\'s lower hall to them.', gentle: true,
+      waves: [{ units: [['bandit', 2, { torch: true }], ['bandit', 1]], bark: 'Strike it from the ledger.' }, { units: [['bandit', 3, { torch: true }], ['archer', 1]] }, { units: [['bandit', 3, { torch: true }], ['shield', 2]] }, { units: [['bandit', 3, { torch: true }], ['shield', 1], ['brute', 1, { boss: 'Sergeant of the Tally' }]], bark: 'Every roof. Those are the orders.' }] },
+    /* ---- week three ---- */
+    { id: 'princes-first-ride', title: 'The Prince\'s First Ride', zone: 'orchard', day: 16, days: 5, prince: 1, from: 'Prince Tam, at breakfast, at length',
+      brief: 'Prince Tam is eleven and has a pony, a wooden sword and a list of reasons. The orchard road to Appleby is as safe as anywhere in Harrowmark: a ride, some apples, home by supper. Ser Wat has been asked along and has polished the big shield.',
+      objective: { type: 'clear', text: 'Ride out to Appleby with Prince Tam. Deal with anything that turns up. The prince must not fall.' }, reward: { approval: 6, gold: 5, renown: 3, xp: 34 },
+      success: 'The prince rode home through Underwall with his wooden sword across his saddle and a notch in it that he will show to anyone. He was asleep before the soup. Spirits in the keep are high.', failure: 'Prince Tam was carried home, unhurt and absolutely furious. He has been promised another ride. He has made the king say it twice.', gentle: true,
+      enc: [{ at: 'trees', aggro: 5, goal: true, units: [['hog', 2]] }, { at: 'yard', aggro: 5.4, goal: true, units: [['bandit', 3, { hpx: 0.75 }]], bark: 'Apples and purses! ...is that a pony?' }] },
+    { id: 'fen-column', title: 'The Fen Road', zone: 'fen', day: 17, days: 4, fac: 'drossen', from: 'The warden of the eastern fens',
+      brief: 'Families from the border villages are coming west along the fen causeway with what they can carry. The League counts them as its own and has sent a patrol to turn them round. The causeway is narrow and the mist is thick, and they walk slowly.',
+      objective: { type: 'escort', text: 'Bring the families along the causeway to the far end. They stop when they are afraid.', to: 'east', who: 'folk', name: 'The families' }, reward: { approval: 9, gold: 0, renown: 6, xp: 48 },
+      success: 'Forty-one people came out of the fen into Harrowmark. The warden counted them twice, out loud, because he liked the sound of it.', failure: 'The column broke and scattered into the fen. The warden\'s boats are out looking, and will be all night.', gentle: true,
+      enc: [{ at: 'isle', aggro: 4.6, units: [['bandit', 3], ['xbow', 1]], bark: 'Turn them about. They are counted.' }], ambushAt: [{ wp: 4, at: 'north', units: [['shield', 2], ['bandit', 2]], bark: 'In the League\'s name, halt!' }, { wp: 5, at: 'east', units: [['bandit', 3], ['xbow', 2]] }] },
+    { id: 'bear-at-mill', title: 'The Miller\'s New Tenant', zone: 'ford', sky: 'dawn', day: 18, days: 4, from: 'Wat Millward, miller, from up a tree',
+      brief: 'A bear has come down for the grain and has moved into the mill. The miller reports that it has eaten a week\'s flour, sat on the cat, and is now asleep against the door. He adds that it is a very large bear and that he is not exaggerating this time.',
+      objective: { type: 'leader', text: 'Kill the bear at Miller\'s Ford. It rears before it charges.' }, reward: { approval: 5, gold: 20, renown: 6, xp: 44 },
+      success: 'The mill is grinding again. The cat has been found, flattened in spirit only. The bearskin is in the great hall, where the prince has claimed it.', failure: 'The king was carried home. The bear has finished the flour and started on the oats.',
+      enc: [{ at: 'bank', aggro: 4.6, units: [['wolf', 3]] }, { at: 'east', aggro: 6, goal: true, units: [['bear', 1, { boss: 'The bear of Miller\'s Ford' }]] }] },
+    { id: 'granary', title: 'The Granary at Appleby', zone: 'orchard', sky: 'night', day: 19, days: 4, startAt: 'yard', fac: 'drossen', from: 'Goodwife Annet, by lantern',
+      brief: 'The harvest of the whole vale is in the barn at Appleby. The League has decided that grain it cannot count shall not be eaten, and its torchmen are in the orchard now. If the barn burns, the vale goes hungry by midwinter.',
+      objective: { type: 'defend', text: 'Keep the torches from the barn and the farmhouse. Stand by a fire to beat it out. Lose either and the harvest is gone.', houses: ['h1', 'h2'], lose: 1, from: ['west', 'rows', 'south'], place: 'Appleby', burn: 20 }, reward: { approval: 9, gold: 20, renown: 6, xp: 50 },
+      success: 'The barn stands, and the vale will eat this winter. Goodwife Annet has put the king\'s name on the first loaf, in dough, and it has come out looking like a small dog.', failure: 'The harvest burned. The council has opened the keep\'s own stores, and it will be a thin winter in Harrow Keep, by the king\'s order.', gentle: true,
+      waves: [{ units: [['bandit', 2, { torch: true }], ['bandit', 2]], bark: 'Uncounted grain. Burn it.' }, { units: [['bandit', 3, { torch: true }], ['xbow', 1]] }, { units: [['bandit', 2, { torch: true }], ['shield', 2], ['xbow', 1]] }, { units: [['bandit', 4, { torch: true }], ['shield', 2], ['brute', 1]], bark: 'All of you! The barn!' }] },
+    { id: 'league-champion', title: 'The Champion of the League', zone: 'ring', sky: 'dusk', day: 20, days: 4, solo: true, fac: 'drossen', from: 'A herald in grey, under a flag of truce',
+      brief: 'Drossen proposes that the border be settled "in the orderly manner": its champion against Harrowmark\'s, on the tourney green, before witnesses. Its champion is Captain Varn Holt, who has never smiled. Harrowmark\'s champion, the herald is informed, is the king.',
+      objective: { type: 'duel', text: 'Fight Captain Varn Holt on the green. He does not yield early.' }, reward: { approval: 8, gold: 30, renown: 10, xp: 54 },
+      success: 'Captain Holt yielded, saluted, and left without a word. The grey herald wrote something down. Underwall, which had been very quiet, was not quiet afterwards.', failure: 'The king yielded. The herald wrote it down. Drossen has taken three border farms "as agreed", and the king has gone to see each family himself.', gentle: true,
+      enc: [{ at: 'east', aggro: 9, goal: true, units: [['champion', 1, { boss: 'Captain Varn Holt', hpx: 1.2, shield: true }]], bark: 'Begin.' }] },
+    { id: 'hollow-ambush', title: 'An Invitation to the Hollow', zone: 'hollow', sky: 'dusk', day: 21, days: 4, startAt: 'glade', fac: 'salt', from: 'A letter, unsigned, in a good hand',
+      brief: 'A letter asks the king to come to Hart\'s Hollow at dusk, to hear something to his advantage. Ser Corwin says it is a trap. Ser Bryn says it is obviously a trap. Ser Isolde says it is a trap and asks when they leave.',
+      objective: { type: 'ambush', text: 'It is a trap. Break it.', from: ['west', 'east', 'north', 'south', 'ne'] }, reward: { approval: 5, gold: 45, renown: 7, xp: 52 },
+      success: 'The Saltmere men who were to collect the bounty have been collected instead. The letter is on the council table. Somebody at court writes a good hand.', failure: 'The king was carried home from the Hollow. Whoever wrote the letter will be writing another.',
+      waves: [{ units: [['bandit', 3], ['xbow', 2]], bark: 'There he is. Ten crowns a man!' }, { units: [['shield', 2], ['xbow', 2]], from: 'east' }, { units: [['bandit', 4], ['xbow', 1]], from: 'north' }, { units: [['shield', 2], ['bandit', 2], ['brute', 1, { boss: 'Captain Sable' }]], from: 'west', bark: 'Do I have to do everything myself?' }] },
+    { id: 'snow-on-greywall', title: 'Snow on Greywall', zone: 'pass', sky: 'snow', day: 22, days: 4, fac: 'drossen', from: 'The drovers of the Rest',
+      brief: 'First snow, and with it a party in grey: a surveyor of the League with chains and stakes, measuring Greywall Pass for a road, and a guard to see he is not disturbed. Roads are built for armies. The drovers have been pulling the stakes out at night; that will not serve for long.',
+      objective: { type: 'leader', text: 'Climb the pass and stop the League\'s surveyor and his captain.' }, reward: { approval: 6, gold: 30, renown: 7, xp: 54 },
+      success: 'The chains and the stakes are in the tarn. The drovers have the surveyor\'s map over their bar, upside down, as a decoration.', failure: 'The king was carried down through the snow. By the thaw there will be a line of grey stakes all the way to the plateau.',
+      enc: [{ at: 'fold', aggro: 5, units: [['bandit', 2], ['xbow', 2]], bark: 'This pass is under survey!' }, { at: 'plateau', aggro: 6, goal: true, units: [['shield', 3], ['xbow', 2], ['brute', 1, { boss: 'Captain of the Survey' }], ['clerk', 1]], bark: 'Protect the instruments!' }] },
+    { id: 'the-prince-and-the-boar', title: 'The Prince and the Boar', zone: 'hollow', day: 23, days: 5, prince: 2, lastBlow: true, from: 'Prince Tam, who has been practising',
+      brief: 'There is a boar in Hart\'s Hollow that has put two foresters up trees. Prince Tam has a real sword now, a short one, and has been at the pells with Ser Wat every morning for a week. He asks to come. He does not ask at length. That is how the king knows he is ready.',
+      objective: { type: 'leader', text: 'Hunt the boar of the Hollow with the prince. Wear it down, then stand back and let him finish it. He must not fall.' }, reward: { approval: 7, gold: 10, renown: 6, xp: 50 }, bonus: { approval: 3, renown: 3, xp: 20 },
+      success: 'The boar is dead and the prince is whole.', successBonus: 'The prince struck the last blow himself, with both hands and his eyes open. He did not cheer. He cleaned the blade the way Ser Wat showed him, and then he cheered. The whole keep is drinking his health.',
+      successPlain: 'The king finished it. Prince Tam says that is fair, and that he will have the next one, and has gone to tell Ser Wat every detail twice.', failure: 'Prince Tam was carried home with a bruise the shape of a boar and a great deal to say about it. He will be at the pells again tomorrow.', gentle: true,
+      enc: [{ at: 'glade', aggro: 4.8, units: [['hog', 3]] }, { at: 'far', aggro: 5.6, goal: true, units: [['boar', 1, { boss: 'The boar of the Hollow' }], ['hog', 1]] }] },
+    /* ---- week four: the grey line comes closer ---- */
+    { id: 'tally-ledger', title: 'The Ledger', zone: 'quarry', sky: 'night', day: 24, days: 4, fac: 'drossen', from: 'Osbert Pell, collector of taxes, of all people',
+      brief: 'The Tally keeps a ledger: every child it has taken, and where each was sent. It is in the clerk\'s strongbox in the quarry camp. Pell, who knows what a ledger is worth, has asked for it in a voice nobody at court had heard him use before.',
+      objective: { type: 'fetch', text: 'Take the Tally\'s ledger from the clerk\'s chest by the pen and carry it out of the quarry.', at: 'pen', what: 'the ledger', short: 'ledger', where: 'the clerk\'s chest' }, reward: { approval: 8, gold: 10, renown: 7, xp: 54 },
+      success: 'The ledger is in the keep. Two hundred and six names, each with a place beside it. Pell has not slept; he is copying it out, so that there will be two.', failure: 'The king was carried home, and the ledger went east under guard. Pell has started a ledger of his own, from memory and from mothers.',
+      enc: [{ at: 'gate', aggro: 5, units: [['shield', 2], ['xbow', 1]], bark: 'Who goes? Stand in the light!' }, { at: 'brand', aggro: 6, units: [['shield', 2], ['bandit', 2], ['xbow', 2], ['clerk', 1, { boss: 'Senior Clerk of the Tally' }]], bark: 'The strongbox! Guard the strongbox!' }],
+      ambush: [{ at: 'floor', units: [['bandit', 3], ['xbow', 1]], bark: 'He has the ledger!' }, { at: 'gate', units: [['shield', 2], ['brute', 1]] }] },
+    { id: 'wards-road', title: 'The Wards\' Road', zone: 'fen', sky: 'dawn', day: 25, days: 4, fac: 'drossen', from: 'The ledger',
+      brief: 'The ledger says a party of wards goes east by the fen causeway at dawn: four children, on foot, roped together "for their safety". After the causeway comes the border, and after the border the ledger has only numbers.',
+      objective: { type: 'rescue', text: 'Stop the Tally on the causeway, cut the children loose and bring them back west.', at: 'isle', n: 4, child: true, who: 'A ward of the League', short: 'the children', where: 'on the island', home: 'the western end' }, reward: { approval: 10, gold: 0, renown: 8, xp: 56 },
+      success: 'Four children walked back into Harrowmark holding the rope themselves, because the smallest would not let go of it. Their names have been crossed out of the ledger, by the king, in ink.', failure: 'The king was carried back along the causeway. Four numbers in the ledger have no names beside them now.',
+      enc: [{ at: 'mid1', aggro: 4.6, units: [['shield', 2], ['xbow', 1]], bark: 'The causeway is closed.' }, { at: 'isle', aggro: 5.2, units: [['shield', 2], ['bandit', 2], ['xbow', 2], ['brute', 1, { boss: 'Warder of the Column' }]], bark: 'Keep the wards moving!' }],
+      ambush: [{ at: 'mid2', units: [['bandit', 3], ['xbow', 2]], bark: 'After them! They are counted!' }] },
+    { id: 'back-to-back', title: 'Back to Back', zone: 'hollow', sky: 'night', day: 26, days: 4, with: ['isolde'], startAt: 'glade', fac: 'drossen', from: 'Ser Isolde Marrin, slightly out of breath',
+      brief: 'Ser Isolde followed a League patrol into Hart\'s Hollow, which was brave, and was noticed, which was Isolde. She has lit a fire so the garrison can find her. So can everyone else. The king can reach her before they do; the garrison cannot.',
+      objective: { type: 'hold', text: 'Stand with Ser Isolde by the fire until the garrison finds you.', at: 'glade', secs: 85, lit: 'fire', from: ['west', 'east', 'north', 'south', 'ne'], msg: ['They have seen the fire', 'Hold until the garrison comes'], hud: 'Hold the Hollow' }, reward: { approval: 6, gold: 20, renown: 8, xp: 56 },
+      success: 'The garrison found two people, one fire and a remarkable number of grey cloaks. Ser Isolde has promised to be more careful, and looked as if she meant it for nearly a minute.', failure: 'The king was carried home, by Ser Isolde, who has not said a word since and is the first on the drill ground every morning.',
+      waves: [[['bandit', 3], ['xbow', 1]], [['shield', 2], ['bandit', 2]], [['bandit', 3], ['xbow', 2]], [['shield', 3], ['xbow', 1], ['brute', 1]], [['bandit', 4], ['shield', 2], ['xbow', 2]]] },
+    { id: 'seized-grain', title: 'What the Workings Hold', zone: 'mine', day: 27, days: 4, fac: 'drossen', from: 'Gilda Marsh, charcoal burner',
+      brief: 'The League has been storing something in the Old Workings, under guard, by the cartload. Gilda Marsh went and looked, because nobody tells a charcoal burner where she may walk. It is grain: seized from the border farms, stacked to the roof of the barrow hall, while the farms go short.',
+      objective: { type: 'clear', text: 'Clear the League\'s guard from the gallery and the barrow hall.' }, reward: { approval: 8, gold: 50, renown: 7, xp: 56 },
+      success: 'The grain is going home, a cartload at a time, with the charcoal burners driving. Gilda Marsh has kept one grey cloak, which she says is very good for carrying charcoal.', failure: 'The king was carried out of the Workings. The carts are still going in, and none are coming out.',
+      enc: [{ at: 'gallery', aggro: 5.4, goal: true, units: [['shield', 2], ['bandit', 2], ['xbow', 2]], bark: 'Seal the gallery!' }, { at: 'hall', aggro: 6, goal: true, units: [['shield', 3], ['xbow', 2], ['bandit', 2], ['brute', 1, { boss: 'Quartermaster Dunn' }]], bark: 'Not one sack leaves!' }] },
+    { id: 'thornby-stands', title: 'Thornby Stands', zone: 'hamlet', sky: 'rain', day: 28, days: 4, startAt: 'green', fac: 'drossen', from: 'The people of Thornby, who are not leaving',
+      brief: 'The League is coming to Thornby a third time, in strength, to make an example. Thornby has sent word that it has sharpened its hayforks and would be glad of the king, if he is passing. It is raining, which will help with the roofs and nothing else.',
+      objective: { type: 'defend', text: 'Hold Thornby. Stop the torches, beat out the fires. Lose two houses and the village is gone.', houses: ['h1', 'h2', 'h3', 'h4'], lose: 2, from: ['east', 'west', 'south'], place: 'Thornby', burn: 22 }, reward: { approval: 12, gold: 20, renown: 9, xp: 60 },
+      success: 'Thornby stands, a third time. The League\'s captain left his banner in the mud of the green, and the children of Thornby have hung it on the well, upside down.', failure: 'Thornby is gone. Its people marched to Underwall in the rain, in good order, with their hayforks, and asked where they were to enlist.', gentle: true,
+      waves: [{ units: [['bandit', 3, { torch: true }], ['shield', 2]], bark: 'By order of the League: every roof.' }, { units: [['bandit', 3, { torch: true }], ['xbow', 2]] }, { units: [['bandit', 4, { torch: true }], ['shield', 2], ['xbow', 1]] }, { units: [['bandit', 3, { torch: true }], ['shield', 3], ['xbow', 2], ['brute', 1, { boss: 'Captain of the Example' }]], bark: 'Make the example!' }] },
+    { id: 'royal-hart', title: 'The Hart in the Snow', zone: 'moor', sky: 'snow', day: 29, days: 3, from: 'The cooks of Harrow Keep',
+      brief: 'Tomorrow the king rides to the border and the keep means to send him off fed. The cooks want venison and there is an old twelve-point hart on Harrow Moor. It is a clear cold morning, the snow is fresh, and for an hour nobody needs anything from the king except his aim.',
+      objective: { type: 'hunt', text: 'Bring down the old hart on the moor before it is over the hill.', secs: 100 }, reward: { approval: 4, gold: 10, renown: 4, xp: 40 },
+      success: 'There was venison, and too much of it, and the whole keep ate in the great hall together. Nobody mentioned Drossen until the pudding.', failure: 'The hart went over the hill. The cooks have done something heroic with mutton, and the king walked back across the snow slowly, on purpose.', gentle: true,
+      enc: [{ at: 'east', aggro: 9, awake: true, goal: true, units: [['stag', 1, { boss: 'The old hart', hpx: 1.3 }]] }] },
+    { id: 'holt-at-the-ford', title: 'The Line at the Ford', zone: 'ford', sky: 'dusk', day: 30, days: 3, fac: 'drossen', from: 'The council, standing',
+      brief: 'The League\'s vanguard is at Miller\'s Ford: grey shields in a line across the water and Commander Ansel Grieve behind them, who signs the Tally\'s orders. If the line holds till morning the army crosses. It is the king\'s ford, and the king\'s river, and he would like them back.',
+      objective: { type: 'leader', text: 'Break the shield line at the ford and bring down Commander Grieve.' }, reward: { approval: 10, gold: 60, renown: 12, xp: 60 },
+      success: 'The ford is Harrowmark\'s. Commander Grieve\'s orders were found in his saddlebag, signed and counter-signed, and will be read aloud in every village the Tally visited.', failure: 'The king was carried back from the ford. The grey line held. Tomorrow it will have to be broken with an army instead.',
+      enc: [{ at: 'bank', aggro: 5.5, units: [['shield', 3], ['xbow', 2]], bark: 'Line! Hold the line!' }, { at: 'east', aggro: 6.5, goal: true, units: [['shield', 3], ['xbow', 3], ['bandit', 2], ['champion', 1, { boss: 'Commander Ansel Grieve', hpx: 1.0, shield: true }]], bark: 'So this is the Soldier King. Note his height.' }] },
   ];
-  const OBJ = { clear: 'Clear them out', leader: 'Kill the leader', fetch: 'Fetch and return', rescue: 'Rescue', hold: 'Hold out' };
+  const OBJ = { clear: 'Clear them out', leader: 'Kill the leader', fetch: 'Fetch and return', rescue: 'Rescue', hold: 'Hold out', duel: 'Single combat', defend: 'Defend', escort: 'Escort', ambush: 'Break the ambush', hunt: 'The hunt' };
+  // the old seven, placed in the thirty days
+  { const D = { 'bandit-camp': [1, 5, 24], 'millers-daughter': [3, 4, 26], 'shrine-boar': [5, 4, 30], 'grey-pack': [7, 4, 32], 'tax-chest': [10, 4, 38], 'cold-beacon': [12, 4, 42], 'deep-wolves': [15, 4, 44] };
+    for (const m of missions) { const d = D[m.id]; if (d) { m.day = d[0]; m.days = d[1]; m.reward.xp = d[2]; } if (m.id === 'cold-beacon') { m.fac = 'drossen'; m.objective.from = ['bridge', 'far']; m.objective.lit = 'beaconTop'; } }
+    missions.sort((a, b) => a.day - b.day); }
+
+  /* ================= who else is out there ================= */
+  // Prince Tam, eleven, heir of Harrowmark: rides a pony, carries a wooden sword (later a short real one), must not fall
+  const PRINCE = { name: 'Prince Tam', role: 'The heir', plume: 0xe8c84a, seek: 3.6, prince: true,
+    spec: { hp: 70, speed: 2.9, poise: 40, r: 0.32, ai: 1, beast: 'pony', bar: 18, blk: 0.45, atk: { wind: 0.4, reach: 1.15, arc: 1.4, dmg: 4, pd: 8, rec: 0.5, cd: 1.5 } },
+    spec2: { hp: 100, speed: 3.0, poise: 55, r: 0.32, ai: 1, beast: 'pony', bar: 18, blk: 0.55, atk: { wind: 0.34, reach: 1.2, arc: 1.4, dmg: 9, pd: 12, rec: 0.45, cd: 1.3 } },
+    lines: { start: ['I am not frightened. I am just holding the reins tightly.', 'Ser Wat says keep my guard up. I am keeping it VERY up.'], aggro: ['Harrowmark! HARROWMARK! Was that loud enough?', 'I see them, Father! I saw them first!'], kill: ['I got one! I GOT one! Did you see?'],
+      hurt: ['Father, behind you!'], down: ['I am NOT hurt. Put me DOWN.'], win: ['Can I tell Ser Wat? I am going to tell Ser Wat.'], blow: ['For Harrowmark! ...I did it. Father, I did it.'], ready: ['I can do it. Father, let me.'] } };
+  const ABOUT_TAM = { wat: ['Elbow in, my prince. As we practised. Good.', 'I am standing between the prince and everything, sire. It is going well.'], bryn: ['He holds it like his grandfather did. Do not tell him I said so.', 'Eyes on the prince, sire. I have mine on both of you.'], isolde: ['He is going to be better than me. I give it six years.'], corwin: ['The pony has more sense than the rest of us. I have said so to the pony.'] };
+  const KN = id => id === 'tam' ? PRINCE : KNIGHTS[id];
+  const ESC = { cart: { hp: 240, speed: 1.15, poise: 900, r: 0.55, ai: 1, beast: 'cart', bar: 30, blk: 0.001 }, folk: { hp: 200, speed: 1.0, poise: 900, r: 0.55, ai: 1, beast: 'folk', bar: 30, blk: 0.001 } };
+  // extra foes, each built on a fighter combat.js already knows how to draw and drive
+  const BAT = { wind: 0.5, reach: 1.15, arc: 1.5, dmg: 11, pd: 16, rec: 0.55, cd: 1.5 };
+  const EXTRA = {
+    shield: { base: 'bandit', spec: { hp: 64, speed: 1.9, poise: 70, r: 0.34, shield: true, atk: BAT } },
+    axe: { base: 'bandit', spec: { hp: 60, speed: 2.25, poise: 48, r: 0.34, atk: { wind: 0.46, reach: 1.15, arc: 1.6, dmg: 13, pd: 20, rec: 0.55, cd: 1.45 } } },
+    xbow: { base: 'archer', spec: { hp: 40, speed: 1.9, poise: 34, r: 0.32, shot: { aim: 1.2, cd: 3.6, dmg: 16 } } },
+    clerk: { base: 'bandit', spec: { hp: 30, speed: 1.7, poise: 20, r: 0.3, clerk: true, atk: { wind: 0.6, reach: 1.0, arc: 1.2, dmg: 4, pd: 6, rec: 0.6, cd: 2.2 } } },
+    champion: { base: 'bandit', spec: { hp: 230, speed: 2.45, poise: 110, r: 0.36, ai: 1, duel: true, atk: { wind: 0.4, reach: 1.4, arc: 1.6, dmg: 14, pd: 22, rec: 0.45, cd: 1.15 }, charge: { dmg: 19, pd: 34, rec: 0.8 }, run: 3.4 } },
+    bear: { base: 'brute', spec: { hp: 290, speed: 1.9, poise: 220, r: 0.55, scale: 1.45, beast: 'bear', ai: 1, bar: 30, atk: { wind: 0.6, reach: 1.5, arc: 2.2, dmg: 21, pd: 40, rec: 0.75, cd: 2.1, heavy: true }, charge: { dmg: 25, pd: 50, rec: 1.3, heavy: true }, run: 4.0 } },
+    stag: { base: 'bandit', spec: { hp: 85, speed: 5.0, poise: 40, r: 0.38, scale: 1.2, beast: 'stag', ai: 1, bar: 18 } },
+  };
+  const FAC = {
+    drossen: (p, k) => { p.top = k === 'archer' ? 0x5a5e68 : k === 'brute' ? 0x4a4c56 : 0x6c707a; p.bot = 0x44464e; p.hat = k === 'brute' ? 0 : 3; p.hatc = 0x9a9ea8 & ~1; p.hair = 0x3a3a40; },
+    tally: (p) => { p.top = 0x2e2e36; p.bot = 0x2e2e36; p.hat = 0; p.hair = 0x8a8a90; },
+    skarn: (p, k) => { p.top = k === 'brute' ? 0xa89e88 : 0xc8bfa8; p.bot = 0x7a6a54; p.hat = 0; p.hair = [0xa8502a, 0xc9783a, 0x6a3a20][(rnd() * 3) | 0]; },
+    salt: (p, k) => { p.top = k === 'brute' ? 0x2e7a6e : 0x3a9a8a; p.bot = 0x2e4a4e; p.hat = 2; p.hatc = 0x2e6a62 & ~1; },
+  };
+  const SKY = {
+    dawn: { L: [-0.78, 0.42, 0.46], amb: [0.5, 0.45, 0.56], sun: [1.0, 0.74, 0.52], bg: [64, 46, 58] },
+    dusk: { L: [-0.2, 0.86, 0.46], amb: [0.42, 0.38, 0.54], sun: [1.0, 0.6, 0.36], bg: [52, 34, 48] },
+    night: { L: [-0.5, 0.6, 0.62], amb: [0.2, 0.25, 0.42], sun: [0.3, 0.37, 0.58], fill: [0.05, 0.06, 0.1], night: true, lamp: 0.95, bg: [8, 10, 22] },
+    rain: { amb: [0.42, 0.46, 0.52], sun: [0.5, 0.52, 0.56], bg: [38, 42, 50] },
+    snow: { amb: [0.56, 0.6, 0.72], sun: [0.86, 0.84, 0.82], bg: [70, 76, 92] },
+    mist: {},
+  };
+  function skyZone(base, sky) { if (!sky || sky === base.sky && !SKY[sky].amb) return base; return Object.assign(Object.create(base), { light: Object.assign({}, base.light, SKY[sky]), sky, dark: base.dark || sky === 'night' }); }
 
   /* ================= training: Ser Bryn's lessons ================= */
   const LESSONS = {
@@ -115,20 +300,25 @@ const Adventure = (function () {
     bat: { need: 4, how: '<b>Swipe at one</b> to knock it into the air, then <b>swipe again</b> to bat it away. It hurts whatever it hits.', say: 'Up, then away. Aim them at each other. Not at the stables.' },
   };
 
-  const A = { zones: AdvZones, missions, knights: KNIGHTS, weapons: WEAPONS.map(w => WNAMES[w]), unlocked: WEAPONS.map(w => WNAMES[w]), learned: [], results: {}, paused: true, zone: null };
+  const A = { zones: AdvZones, missions, knights: KNIGHTS, prince: PRINCE, weapons: WEAPONS.map(w => WNAMES[w]), unlocked: WEAPONS.map(w => WNAMES[w]), learned: [], results: {}, paused: true, zone: null };
   try { const s = JSON.parse(localStorage.getItem('harrowmark.learned') || '[]'); if (Array.isArray(s)) A.learned = s.filter(n => A.weapons.includes(n)); } catch (e) { }
-  let api = null, KINDS = null, M = null, S = null, party = [], weapon = 'moment', training = false, lesson = null, says = [], torch = null, tick = 0;
+  let api = null, KINDS = null, M = null, S = null, party = [], weapon = 'moment', training = false, lesson = null, says = [], torch = null, tick = 0, CM = { dmg: 1, hp: 1, knights: 1, morale: 1 };
 
   function game() { try { return window.Game || (window.parent && window.parent !== window && window.parent.Game) || null; } catch (e) { return null; } }
   function notify(fn) { const args = [].slice.call(arguments, 1), G = game(); try { if (G && typeof G[fn] === 'function') G[fn].apply(G, args); } catch (e) { console.warn('Game.' + fn, e); } try { if (window.parent && window.parent !== window) window.parent.postMessage({ source: 'adventure', type: fn, args }, '*'); } catch (e) { } }
+  // optional sound engine (window.Snd), if the page has one
+  let sndT = 0; function snd(k) { try { if (window.Snd && typeof Snd.sfx === 'function') Snd.sfx(k); } catch (e) { } }
+  function music(k) { try { if (window.Snd && typeof Snd.music === 'function') Snd.music(k); } catch (e) { } }
+  // missions on offer on a day of the campaign (1..30)
+  A.available = day => missions.filter(m => day >= m.day && day < m.day + m.days);
 
   /* ================= hooks called by combat.js ================= */
   A.attach = function (a) {
     api = a; KINDS = a.KINDS;
-    KINDS.wolf = { hp: 34, speed: 3.5, poise: 24, r: 0.3, beast: 'wolf', ai: 1, bar: 16, atk: { wind: 0.3, reach: 0.95, arc: 1.5, dmg: 8, pd: 10, rec: 0.45, cd: 2.3, lunge: 1.5 } };
-    KINDS.alpha = { hp: 125, speed: 3.3, poise: 75, r: 0.4, scale: 1.4, beast: 'wolf', ai: 1, bar: 24, atk: { wind: 0.36, reach: 1.15, arc: 1.6, dmg: 15, pd: 26, rec: 0.5, cd: 1.9, lunge: 1.9 } };
-    KINDS.boar = { hp: 170, speed: 2.1, poise: 160, r: 0.5, scale: 1.3, beast: 'boar', ai: 1, bar: 26, atk: { wind: 0.42, reach: 1.15, arc: 1.6, dmg: 13, pd: 22, rec: 0.6, cd: 1.7 }, charge: { dmg: 24, pd: 46, rec: 0.9, heavy: true }, run: 6.5 };
-    KINDS.hog = { hp: 62, speed: 2.4, poise: 60, r: 0.38, scale: 0.85, beast: 'boar', ai: 1, bar: 18, atk: { wind: 0.4, reach: 1.0, arc: 1.6, dmg: 8, pd: 14, rec: 0.55, cd: 1.6 }, charge: { dmg: 13, pd: 26, rec: 0.8 }, run: 4.5 };
+    KINDS.wolf = { hp: 25, speed: 3.5, poise: 24, r: 0.3, beast: 'wolf', ai: 1, bar: 16, atk: { wind: 0.32, reach: 0.95, arc: 1.5, dmg: 7, pd: 10, rec: 0.5, cd: 2.6, lunge: 1.5 } };
+    KINDS.alpha = { hp: 120, speed: 3.3, poise: 75, r: 0.4, scale: 1.4, beast: 'wolf', ai: 1, bar: 24, atk: { wind: 0.38, reach: 1.15, arc: 1.6, dmg: 14, pd: 26, rec: 0.55, cd: 2.1, lunge: 1.9 } };
+    KINDS.boar = { hp: 170, speed: 2.1, poise: 160, r: 0.5, scale: 1.3, beast: 'boar', ai: 1, bar: 26, atk: { wind: 0.45, reach: 1.15, arc: 1.6, dmg: 13, pd: 22, rec: 0.6, cd: 1.8 }, charge: { dmg: 22, pd: 46, rec: 1.3, heavy: true }, run: 6.5 };
+    KINDS.hog = { hp: 58, speed: 2.4, poise: 60, r: 0.38, scale: 0.85, beast: 'boar', ai: 1, bar: 18, atk: { wind: 0.42, reach: 1.0, arc: 1.6, dmg: 8, pd: 14, rec: 0.55, cd: 1.8 }, charge: { dmg: 12, pd: 26, rec: 1.1 }, run: 4.5 };
     KINDS.dummy = { hp: 30, speed: 0, poise: 30, r: 0.34, beast: 'dummy', ai: 1, bar: 16 };
     $('restart').onclick = () => { if (!A.paused && (M || lesson)) api.reset(); };
     $('leave').onclick = () => { if (training && lesson) { lesson = null; A.paused = true; yardCard(); } else { location.hash = ''; showList(); } };
@@ -138,6 +328,25 @@ const Adventure = (function () {
   A.locate = (x, y) => A.zone.locate(x, y);
   A.afterBake = function () { torch = null; if (A.zone.dark) { torch = { x: 0, y: 0, z: 1.1, r: 5.2, col: [1.0, 0.66, 0.34], p: 1.25 }; E.lights().push(torch); } };
   A.cam = K => (A.paused && S && S.vista) ? S.vista : K;
+  // every blow passes through here: the king's and knights' strength from the campaign, shields, flinching beasts
+  A.dmgMult = function (o, f, spec) {
+    const K = api.K(); if (training) return o === K ? 0 : 1; if (!M || !S) return 1; let m = 1; const mine = f === K || f.byK || (f.team === 0 && f.kind === undefined);
+    if (mine) { m *= CM.dmg; if (performance.now() - sndT > 60) { sndT = performance.now(); snd('hit'); } } else if (f.kind === 'knight') m *= CM.knights; else if (f.team === 1) m *= 1 + (S.tier - 1) * 0.5;
+    if (o === K) snd('hurt');
+    if (o.shield && o.state !== 'stag' && !spec.heavy && !spec.launch && (spec.pd || 0) < 38) { let a = Math.abs(o.face - Math.atan2(f.y - o.y, f.x - o.x)) % TAU; if (a > Math.PI) a = TAU - a; if (a < 1.15) { m *= 0.3; api.sparks(o.x, o.y, 0.9, 0xd8dce4, 3); if (mine && rnd() < 0.3) api.pop(o, 'shield', 'info'); } }
+    // thrown into the scenery: on a trail everything is a wall, so a slam counts for less than in the open sandbox, least of all on the big and the trained
+    const slam = f.byK && f.id === undefined && o.slamT === 0.3 && Math.abs(f.x - o.x - o.kx) < 1e-6;
+    // the big and the trained are not cut down by a flurry: after one clean blow the next ones inside a breath only glance
+    if (mine && !slam && (o.boss || o.spec.duel || o.spec.scale > 1.2)) { const now = S.t, w = o.spec.duel ? 0.9 : 0.75; if (now - (o.cleanAt || -9) < w) m *= o.spec.duel ? 0.22 : 0.42; else o.cleanAt = now; if (o.state === 'stag') m *= 0.75; }
+    // beasts do not stand up to what is thrown or shot at them
+    if (!slam && f.byK && f.id === undefined && o.spec.beast && o.spec.beast !== 'dummy' && o.spec.beast !== 'stag') m *= 1.35;
+    if (slam) { const now = S.t; m *= (o.boss || o.spec.scale || o.spec.duel ? 0.3 : 0.5) * (now - (o.slamAt || -9) < 1.5 ? 0.3 : 1); o.slamAt = now; }
+    if (o.spec.beast === 'stag') { o.wind = Math.max(o.wind || 0, 2.2); o.rest = 0; }
+    if (o.spec.beast === 'wolf') o.back = Math.max(o.back || 0, 1.3);
+    if (o.spec.duel) o.hurtN = (o.hurtN || 0) + 1; if (o.torch) o.ign = 0;
+    if (o.spent && o.state === 'stag') m *= f.kid === 'tam' ? 9 : mine ? 0.2 : 0.3;
+    return m;
+  };
 
   function free(x, y, r) {        // nudge a point out of obstacles and into the walkable chain
     for (let k = 0; k < 5; k++) {
@@ -147,57 +356,78 @@ const Adventure = (function () {
     return [x, y];
   }
   function unit(kind, x, y, o) {
-    o = o || {}; const p0 = free(x, y, 0.4); let f;
-    if (kind === 'boar' || kind === 'hog') { f = api.mk('brute', p0[0], p0[1], 1); f.spec = KINDS[kind]; f.p.scale = 1; } else f = api.mk(kind, p0[0], p0[1], 1);
-    const s = f.spec; f.hp = f.max = Math.round(s.hp * (o.hpx || 1)); f.poise = s.poise; f.r = s.r; if (s.beast && s.scale) f.p.scale = s.scale * 0.8;
-    if (o.drossen) { f.p.top = kind === 'archer' ? 0x7a1e22 : 0x26262e; f.p.bot = 0x1e1e26; f.p.hatc = (kind === 'archer' ? 0x26262e : 0x8e2228) & ~1; f.p.hat = kind === 'brute' ? 0 : 3; if (kind === 'brute') f.p.top = 0x5a1a1e; }
-    if (o.boss) { f.boss = o.boss; f.hp = f.max = Math.round(f.max * (kind === 'brute' ? 1.25 : 1)); }
+    o = o || {}; const p0 = free(x, y, 0.4), ex = EXTRA[kind], base = ex ? ex.base : kind === 'boar' || kind === 'hog' ? 'brute' : kind, f = api.mk(base, p0[0], p0[1], 1);
+    if (ex) f.spec = ex.spec; else if (base !== kind) f.spec = KINDS[kind]; f.ukind = kind;
+    const s = f.spec, tier = S ? S.tier : 1; f.hp = f.max = Math.round(s.hp * (o.hpx || 1) * (s.beast === 'dummy' || s.beast === 'wolf' && !s.scale ? 1 : tier)); f.poise = s.poise; f.r = s.r;
+    if (s.beast) f.p.scale = (s.scale || 1) * (o.scale || 1) * (kind === 'bear' || kind === 'stag' ? 1 : 0.8); else if (o.scale) f.p.scale = (f.p.scale || 1) * o.scale;
+    if (s.shield || o.shield) f.shield = true;
+    const fac = kind === 'clerk' ? 'tally' : o.drossen ? 'drossen' : o.fac; if (fac && FAC[fac] && !s.beast) { FAC[fac](f.p, base); f.fac = fac; }
+    if (o.look) Object.assign(f.p, o.look);
+    if (o.boss) { f.boss = o.boss; f.hp = f.max = Math.round(f.max * (base === 'brute' && !s.beast ? 1.25 : 1)); }
+    if (o.torch) { f.torchman = true; f.spec = Object.assign({}, s, { ai: 1 }); }
     f.home = [p0[0], p0[1]]; f.roam = s.beast === 'wolf' ? 1.7 : s.beast ? 1.1 : 0.45; f.wt = rnd() * 3; f.face = rnd() * TAU;
     return api.add(f);
   }
   function group(e, awake) {
-    const c = A.zone.spots[e.at], g = { at: c, aggro: e.aggro || 5, goal: !!e.goal, bark: e.bark, list: [], awake: !!awake }; let i = 0, n = 0; for (const u of e.units) n += u[1];
-    for (const u of e.units) for (let k = 0; k < u[1]; k++, i++) { const a = i / n * TAU + 0.7 + (awake ? rnd() : 0), r = awake ? 0.6 + rnd() * 1.2 : Math.min(g.aggro - 2.2, 1.5 + (i % 3) * 0.75); const f = unit(u[0], c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, u[2]); f.sleep = !awake; f.grp = g; if (awake) f.cd = 0.5 + rnd(); g.list.push(f); }
+    const c = A.zone.spots[e.at] || A.zone.spots.green || A.zone.exit, g = { at: c, aggro: e.aggro || 5, goal: !!e.goal, bark: e.bark, list: [], awake: !!awake }; let i = 0, n = 0; for (const u of e.units) n += u[1];
+    for (const u of e.units) for (let k = 0; k < u[1]; k++, i++) { const a = i / n * TAU + 0.7 + (awake ? rnd() : 0), r = awake ? 0.6 + rnd() * 1.2 : Math.min(g.aggro - 2.2, 1.5 + (i % 3) * 0.75); const f = unit(u[0], c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, Object.assign({ fac: e.fac || M.fac }, u[2] || {})); f.sleep = !awake; f.grp = g; if (awake) f.cd = 0.5 + rnd(); g.list.push(f); }
     S.groups.push(g); return g;
   }
+  function partyFor() { if (!M) return []; const base = M.solo ? [] : M.with ? M.with.slice() : party.filter(k => KNIGHTS[k]).slice(0, M.prince ? 2 : 3); return M.prince ? base.concat('tam') : base; }
   A.spawn = function () {
     says.forEach(s => s.el.remove()); says = [];
-    const K = api.K(), Z = A.zone; S = { t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [] };
+    const K = api.K(), Z = A.zone, G = game(); CM = { dmg: 1, hp: 1, knights: 1, morale: 1 }; try { if (G && typeof G.combat === 'function') Object.assign(CM, G.combat() || {}); } catch (e) { }
+    S = { t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [], tier: 1, wave: 0, waveT: 3, houses: [], caps: [], lostN: 0 };
     if (training) { S.vista = null; K.hp = K.max = 100; if (lesson) { lesson.broken = 0; lesson.passed = false; for (let i = 0; i < 6; i++) dummy(i); } return; }
     if (!M) { S.vista = { x: Z.spots.camp ? Z.spots.camp[0] : K.x, y: Z.spots.camp ? Z.spots.camp[1] : K.y }; return; }
-    K.hp = K.max = 130;
-    const end = M.enc[M.enc.length - 1], v = Z.spots[end.at]; S.vista = { x: v[0], y: v[1] };
-    for (const e of M.enc) group(e, false);
-    const ot = M.objective;
-    if (ot.type === 'rescue') { const c = Z.spots.cage; S.captive = { x: c[0], y: c[1], free: false, p: Object.assign(api.look('x'), { role: 'villager', fem: true, top: 0x4a7a8a, hair: 0x8a5a2c, hat: 0, name: ot.who, sit: true }) }; }
-    if (ot.type === 'fetch') { const c = Z.spots[ot.at]; S.item = { x: c[0], y: c[1], z: 0.78, held: false }; }
+    S.tier = 1 + (Math.max(1, M.day || 1) - 1) * 0.02; K.hp = K.max = Math.round(130 * CM.hp);
+    if (M.startAt) { const p = free(Z.spots[M.startAt][0] + 0.9, Z.spots[M.startAt][1] + 0.9, 0.4); K.x = p[0]; K.y = p[1]; }
+    const ot = M.objective, enc = M.enc || [], vs = enc.length ? Z.spots[enc[enc.length - 1].at] : Z.spots[ot.at] || Z.spots.green || [K.x, K.y]; S.vista = { x: vs[0], y: vs[1] };
+    for (const e of enc) group(e, !!e.awake);
+    if (ot.type === 'rescue') { const c = Z.spots[ot.cage || (Z.spots.cage ? 'cage' : ot.at)], n = ot.n || 1; for (let i = 0; i < n; i++) S.caps.push({ x: c[0] + (n > 1 ? Math.cos(i * 2.1) * 0.45 : 0), y: c[1] + (n > 1 ? Math.sin(i * 2.1) * 0.45 : 0), free: false,
+      p: Object.assign(api.look('x'), { role: 'villager', fem: i % 2 === 0, child: !!ot.child && i !== 3, top: [0x4a7a8a, 0x8a6a3a, 0x6a8a4a, 0x8a4a5a][i % 4], hair: [0x8a5a2c, 0x3a2a20, 0xc9a04a][i % 3], hat: 0, name: ot.who, sit: true }) }); }
+    if (ot.type === 'fetch') { const c = Z.spots[ot.at]; S.item = { x: c[0], y: c[1], z: Z.id === 'mine' ? 0.78 : 0.1, held: false }; }
+    if (ot.type === 'defend') for (const h of ot.houses) { const p = Z.spots[h]; S.houses.push({ x: p[0], y: p[1], burn: 0, lit: false, lost: false, fl: null, ign: 0 }); }
+    if (ot.type === 'escort') { const p0 = free(K.x - 1.5, K.y + 0.4, 0.55), c = api.mk('knight', p0[0], p0[1], 0, 0); c.spec = ESC[ot.who || 'cart']; c.hp = c.max = c.spec.hp; c.poise = c.spec.poise; c.r = c.spec.r; c.escort = true; c.p.name = ot.name || 'The cart'; c.p.scale = 1; c.wp = 1; c.face = Z.start[2] || 0; S.cart = api.add(c); }
+    if (ot.type === 'hunt') S.left = ot.secs || 100;
+    if (ot.type === 'hold' && M.startAt) S.waveT = 4;
     // the party
-    party.forEach((id, i) => { const kn = KNIGHTS[id], a = (Z.start[2] || 0) + Math.PI + (i - (party.length - 1) / 2) * 0.8, p0 = free(K.x + Math.cos(a) * 1.3, K.y + Math.sin(a) * 1.3, 0.35), k = api.mk('knight', p0[0], p0[1], 0, i);
-      k.spec = kn.spec; k.hp = k.max = kn.spec.hp; k.poise = kn.spec.poise; k.r = kn.spec.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; k.face = Z.start[2] || 0; api.add(k); });
-    hud();
+    const pl = partyFor();
+    pl.forEach((id, i) => { const kn = KN(id), sp = id === 'tam' && M.prince > 1 ? kn.spec2 : kn.spec, a = (Z.start[2] || 0) + Math.PI + (i - (pl.length - 1) / 2) * 0.8, p0 = free(K.x + Math.cos(a) * 1.3, K.y + Math.sin(a) * 1.3, 0.35), k = api.mk('knight', p0[0], p0[1], 0, i);
+      k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; } k.face = Z.start[2] || 0; api.add(k); });
+    { const at = { hollow: [7.5, 50.2], moor: [-8.5, 49.5], greenwood: [-22, 51.5], orchard: [-12, 55.2] }[Z.id]; if (at && ot.type !== 'hunt' && !/night/.test(Z.sky || '') && !M.startAt) { const w = AdvZones.W2(at[0], at[1]); S.hart = { x: w[0], y: w[1], face: 2.2, white: true, state: 'idle', swingT: 9, flash: 0, spec: EXTRA.stag.spec, p: { scale: 1.1 } }; } }
+    S.n = pl.length; hud();
   };
   function dummy(i) {
-    const sp = A.zone.spots, far = lesson && lesson.id === 'bow', a = rnd() * TAU, r = (far ? 3.6 : 1.8) + rnd() * (sp.R - (far ? 4.4 : 2.8)), K = api.K(); let x = sp.centre[0] + Math.cos(a) * r, y = sp.centre[1] + Math.sin(a) * r;
+    const sp = A.zone.spots, far = lesson && (lesson.id === 'bow' || lesson.id === 'pots'), a = rnd() * TAU, r = (far ? 3.6 : 1.8) + rnd() * (sp.R - (far ? 4.4 : 2.8)), K = api.K(); let x = sp.centre[0] + Math.cos(a) * r, y = sp.centre[1] + Math.sin(a) * r;
     if (Math.hypot(x - K.x, y - K.y) < 2.2) { x = sp.centre[0] - (K.x - sp.centre[0]) * 0.7; y = sp.centre[1] - (K.y - sp.centre[1]) * 0.7; }
-    const f = unit('dummy', x, y); f.sleep = false; f.look = (i || 0) % 3; api.dust(f.x, f.y, 6); return f;
+    const f = unit('dummy', x, y); f.sleep = false; if (lesson && lesson.id === 'bow') f.hp = f.max = 20; f.look = (i || 0) % 3; api.dust(f.x, f.y, 6); return f;
   }
   A.onDeath = function (f, by) {
     const K = api.K();
-    if (f === K) { if (training) { setTimeout(() => { if (training) api.reset(); }, 900); return; } finish('failure'); return; }
-    if (f.kind === 'knight') { S.down.push(f.kid); speak(f, pick(f.kn.lines.down), 3.5, true); api.pop(f, f.kn.name + ' is down', 'hurt'); return; }
-    if (f.team !== 1) return;
+    if (f === K) { if (training) { setTimeout(() => { if (training) api.reset(); }, 900); return; } finish('failure', 'fell'); return; }
+    if (f.escort) { finish('failure', 'lost'); return; }
+    if (f.kind === 'knight') { S.down.push(f.kid); speak(f, pick(f.kn.lines.down), 3.5, true); api.pop(f, f.kn.name + ' is down', 'hurt'); if (f.kid === 'tam') finish('failure', 'prince'); return; }
+    if (f.team !== 1) return; snd('kill');
     if (training) { if (lesson && !lesson.passed) { lesson.broken++; if (lesson.broken >= lesson.need) learned(); hud(); } return; }
-    if (f.boss) api.say(f.boss + ' is down', '', 1800);
-    if (by && by.kind === 'knight' && rnd() < 0.5) banter(by, 'kill');
-    const g = f.grp; if (g && g.awake && !g.cleared && g.list.every(o => !o.alive)) { g.cleared = true; K.hp = Math.min(K.max, K.hp + 18); for (const k of api.F()) if (k.kind === 'knight' && k.alive) k.hp = Math.min(k.max, k.hp + 20); api.allies(); api.pop(K, 'a moment to breathe', 'good'); }
+    if (f.boss) { api.say(f.boss + ' is down', '', 1800); if (M.lastBlow && by && by.kid === 'tam') { S.flags.last = true; speak(by, pick(PRINCE.lines.blow), 4, true); } }
+    if (by && by.kind === 'knight' && by.kn && rnd() < 0.5) banter(by, 'kill');
+    const g = f.grp; if (g && g.awake && !g.cleared && g.list.every(o => !o.alive)) { g.cleared = true; K.hp = Math.min(K.max, K.hp + 18); for (const k of api.F()) if (k.kind === 'knight' && k.alive && !k.escort) k.hp = Math.min(k.max, k.hp + 20); api.allies(); api.pop(K, 'a moment to breathe', 'good'); }
     hud();
   };
 
   /* ---------- per-frame mission logic ---------- */
+  function wave() {
+    const W = M.waves[S.wave++], ot = M.objective, def = Array.isArray(W) ? { units: W } : W, from = def.from || (ot.from ? ot.from[(S.wave - 1) % ot.from.length] : 'east');
+    const g = group({ at: from, units: def.units, goal: true }, true); if (def.bark && g.list[0]) speak(g.list[0], def.bark, 2.8, true, 'foe'); else if (S.wave === 1 && ot.type === 'hold') speak(g.list[0], ot.lit === 'fire' ? 'There! By the fire!' : 'Put that fire out!', 2.6, true, 'foe');
+    api.sfx('wave'); snd('horn'); S.waveT = def.gap || (ot.type === 'hold' ? 13 : 26); hud();
+  }
+  function ignite(h) { h.lit = true; h.burn = Math.max(h.burn, 0.12); h.fl = { x: h.x - 1.5, y: h.y - 1.5, z: 1.5, s: 1.2 }; B.flames.push(h.fl); h.lt = { x: h.x - 0.8, y: h.y - 0.8, z: 2, r: 6, col: [1.0, 0.55, 0.22], p: 1.3 }; E.lights().push(h.lt); api.sfx('boom'); snd('fire'); api.say('Fire!', 'Stand by it to beat it out', 1800); }
+  function douse(h) { h.lit = false; h.burn = 0; const i = B.flames.indexOf(h.fl); if (i >= 0) B.flames.splice(i, 1); const j = E.lights().indexOf(h.lt); if (j >= 0) E.lights().splice(j, 1); h.fl = null; api.pop(api.K(), 'the fire is out', 'good'); snd('success'); }
   A.update = function (dt) {
     if (!S || S.done) return; S.t += dt; const K = api.K(), F = api.F(), Z = A.zone;
     if (torch) { torch.x = K.x; torch.y = K.y; }
-    if (training) { if (lesson) { let n = 0; for (const f of F) if (f.team === 1 && f.alive) n++; S.respawn = (S.respawn || 0) - dt; if (n < 5 && S.respawn <= 0) { dummy(tick++); S.respawn = 0.7; } } return; }
+    if (training) { K.hp = K.max; if (lesson) { let n = 0; for (const f of F) if (f.team === 1 && f.alive) n++; S.respawn = (S.respawn || 0) - dt; if (n < 5 && S.respawn <= 0) { dummy(tick++); S.respawn = 0.7; } } return; }
     if (!M) return;
     // groups wake when the party comes close or one of them is touched
     for (const g of S.groups) {
@@ -206,73 +436,113 @@ const Adventure = (function () {
       for (const o of g.list) if (o.alive && (o.hp < o.max || Math.hypot(o.x - o.home[0], o.y - o.home[1]) > 2.4)) wake = true;
       if (!wake) continue; g.awake = true; let first = null;
       for (const o of g.list) if (o.alive) { o.sleep = false; o.cd = 0.4 + rnd() * 1.2; first = first || o; }
-      if (first) { if (first.spec.beast) { api.sfx('hurt'); api.pop(first, first.spec.beast === 'wolf' ? 'snarl' : 'SQUEAL', 'hurt'); } else { api.sfx('wave'); if (g.bark) speak(first, g.bark, 2.6, true, 'foe'); } }
+      if (first) { if (first.spec.beast) { api.sfx('hurt'); api.pop(first, first.spec.beast === 'wolf' ? 'snarl' : first.spec.beast === 'bear' ? 'ROAR' : 'SQUEAL', 'hurt'); } else { api.sfx('wave'); if (g.bark) speak(first, g.bark, 2.6, true, 'foe'); } }
       const b = g.list.find(o => o.boss && o.alive); if (b) api.say(b.boss, '', 1700);
-      const kn = F.filter(f => f.kind === 'knight' && f.alive); if (kn.length) banter(pick(kn), 'aggro');
+      const kn = F.filter(f => f.kind === 'knight' && f.alive && f.kn); if (kn.length) banter(pick(kn), 'aggro');
     }
     // banter
-    S.banter -= dt;
-    if (!S.flags.start && S.t > 0.8) { S.flags.start = true; const kn = F.filter(f => f.kind === 'knight' && f.alive); if (kn.length) { banter(kn[0], 'start', true); if (kn.length > 1) setTimeout(() => { if (S && !S.done && kn[1].alive) banter(kn[1], 'start', true); }, 2600); } }
-    if (K.hp < K.max * 0.4 && !S.flags.hurt) { S.flags.hurt = true; const kn = F.filter(f => f.kind === 'knight' && f.alive); if (kn.length) banter(pick(kn), 'hurt', true); }
+    S.banter -= dt; const kns = F.filter(f => f.kind === 'knight' && f.alive && f.kn);
+    if (!S.flags.start && S.t > 0.8) { S.flags.start = true; if (kns.length) { banter(kns[0], 'start', true); if (kns.length > 1) { const S0 = S; setTimeout(() => { if (S === S0 && !S.done && kns[1].alive) banter(kns[1], 'start', true); }, 2600); } } }
+    if (S.prince && !S.flags.tam && S.t > 9) { S.flags.tam = true; const w = kns.find(k => ABOUT_TAM[k.kid]); if (w) speak(w, pick(ABOUT_TAM[w.kid]), 4, true); }
+    if (K.hp < K.max * 0.4 && !S.flags.hurt) { S.flags.hurt = true; if (kns.length) banter(pick(kns), 'hurt', true); }
     // objectives
-    const ot = M.objective, near = (p, r) => Math.hypot(K.x - p[0], K.y - p[1]) < r, foes = F.filter(f => f.team === 1 && f.alive);
+    const ot = M.objective, near = (p, r) => Math.hypot(K.x - p[0], K.y - p[1]) < r, foes = F.filter(f => f.team === 1 && f.alive), up = foes.filter(f => !f.sleep).length, boss = foes.find(f => f.boss);
     if (ot.type === 'clear') { if (S.groups.filter(g => g.goal).every(g => g.list.every(o => !o.alive))) finish('success'); }
-    else if (ot.type === 'leader') { const b = S.groups.some(g => g.list.some(o => o.boss && o.alive)); if (!b) finish('success'); }
+    else if (ot.type === 'leader') {
+      if (!boss) finish('success');
+      else if (M.lastBlow && S.prince && !S.flags.setup && boss.hp < boss.max * 0.22) { S.flags.setup = true; boss.spent = true; boss.tele = 0; api.stagger(boss, 7); api.say('It is down', 'Stand back: let the prince finish it', 3000); speak(S.prince, pick(PRINCE.lines.ready), 3.5, true); }
+      else if (boss.spent && boss.state !== 'stag' && !S.flags.up) { S.flags.up = true; boss.spent = false; api.pop(boss, 'it is up again', 'hurt'); }
+    }
+    else if (ot.type === 'duel') { if (!boss) finish('success'); else if (boss.hp <= boss.max * 0.15) { boss.sleep = true; boss.state = 'idle'; api.pop(boss, 'I yield!', 'good'); finish('success'); } else if (K.hp <= K.max * 0.12 && M.gentle) { K.hp = Math.max(1, K.hp); finish('failure', 'yield'); } }
+    else if (ot.type === 'hunt') { S.left -= dt; if (!boss) finish('success'); else if (S.left <= 0) finish('failure', 'gone'); }
     else if (ot.type === 'rescue') {
-      const c = S.captive;
-      if (!c.free) { if (near(Z.spots[ot.at], 1.25)) { c.free = true; c.p.sit = false; const d = Z.spots[ot.at]; c.x = d[0]; c.y = d[1]; S.phase = 'return'; api.sfx('parry'); api.say('Elspeth is out', 'Take her back to the trailhead', 2600); speak(c, pick(['About time. I had the lock half done.', 'You\'re the king? You\'re shorter than on the coins.']), 3.4, true); ambush(); hud(); } }
-      else { const dx = K.x - c.x, dy = K.y - c.y, d = Math.hypot(dx, dy); c.p.moving = d > 1.3; if (d > 1.3) { const sp = Math.min(3.0, (d - 1.0) * 3); c.x += dx / d * sp * dt; c.y += dy / d * sp * dt; c.p.phase = (c.p.phase || 0) + dt * sp * 2.7; c.p.fx = dx / d; c.p.fy = dy / d; const p = free(c.x, c.y, 0.3); c.x += (p[0] - c.x) * 0.5; c.y += (p[1] - c.y) * 0.5; }
-        if (near(Z.exit, 1.6) && Math.hypot(c.x - Z.exit[0], c.y - Z.exit[1]) < 3.2) finish('success'); }
+      const c0 = S.caps[0];
+      if (!c0.free) { const g = Z.spots[ot.at], held = foes.some(f => !f.sleep && Math.hypot(f.x - g[0], f.y - g[1]) < 3.4); if (near(g, 1.5) && held && !(S.warnT > 0)) { S.warnT = 4; api.pop(K, 'drive the guards off first', 'info'); } S.warnT = (S.warnT || 0) - dt; if (near(g, 1.5) && !held) { const d = Z.spots[ot.at]; S.caps.forEach((c, i) => { c.free = true; c.p.sit = false; if (S.caps.length === 1) { c.x = d[0]; c.y = d[1]; } }); S.phase = 'return'; api.sfx('parry'); snd('success'); api.say(ot.n > 1 ? 'They are free' : 'Elspeth is out', 'Take ' + (ot.n > 1 ? 'them' : 'her') + ' back to ' + (ot.home || 'the trailhead'), 2600);
+        speak(c0, ot.child ? pick(['Are you the king? You came.', 'I want to go home.']) : ot.n > 1 ? pick(['Bless you. Which way? Quickly.', 'We thought nobody was coming.']) : pick(['About time. I had the lock half done.', 'You\'re the king? You\'re shorter than on the coins.']), 3.4, true); ambush(); hud(); } }
+      else { let ok = true; S.caps.forEach((c, i) => { const L = i ? S.caps[i - 1] : K, dx = L.x - c.x, dy = L.y - c.y, d = Math.hypot(dx, dy), gap = i ? 0.75 : 1.2; c.p.moving = d > gap + 0.1; if (d > gap + 0.1) { const sp = Math.min(3.2, (d - gap + 0.3) * 3); const x0 = c.x, y0 = c.y, sd = c.side > 0 ? (i % 2 ? 1 : -1) : 0; c.x += (dx / d - dy / d * sd * 1.4) * sp * dt; c.y += (dy / d + dx / d * sd * 1.4) * sp * dt; c.p.phase = (c.p.phase || 0) + dt * sp * 2.7; c.p.fx = dx / d; c.p.fy = dy / d; const p = free(c.x, c.y, 0.3); c.x += (p[0] - c.x) * 0.5; c.y += (p[1] - c.y) * 0.5; c.side = (c.side || 0) - dt; if (Math.hypot(c.x - x0, c.y - y0) < sp * dt * 0.3 && c.side <= 0) { c.stuck = (c.stuck || 0) + dt; if (c.stuck > 0.5) { c.stuck = 0; c.side = 0.9; } } else if (c.side <= 0) c.stuck = 0; if (d > 6) { c.far = (c.far || 0) + dt; if (c.far > 4) { const q = free(L.x - dx / d * 1.2, L.y - dy / d * 1.2, 0.3); c.x = q[0]; c.y = q[1]; c.far = 0; } } else c.far = 0; } if (Math.hypot(c.x - Z.exit[0], c.y - Z.exit[1]) > 3.6) ok = false; });
+        if (near(Z.exit, 1.6) && ok) finish('success'); }
     }
     else if (ot.type === 'fetch') {
       const it = S.item;
-      if (!it.held) { if (near([it.x, it.y], 1.95)) { it.held = true; S.phase = 'return'; api.sfx('parry'); api.say('You have ' + ot.what, 'Now get it out of here', 2600); ambush(); hud(); } }
+      if (!it.held) { const held = foes.some(f => !f.sleep && Math.hypot(f.x - it.x, f.y - it.y) < 2.6); if (near([it.x, it.y], 1.95) && held && !(S.warnT > 0)) { S.warnT = 4; api.pop(K, 'not with them standing over it', 'info'); } S.warnT = (S.warnT || 0) - dt; if (near([it.x, it.y], 1.95) && !held) { it.held = true; S.phase = 'return'; api.sfx('parry'); snd('success'); api.say('You have ' + ot.what, 'Now get it out of here', 2600); ambush(); hud(); } }
       else if (near(Z.exit, 1.6)) finish('success');
     }
     else if (ot.type === 'hold') {
-      if (S.phase === 'go') { if (near(Z.spots[ot.at], 1.5) && !foes.some(f => !f.sleep && Math.hypot(f.x - K.x, f.y - K.y) < 3)) { S.phase = 'hold'; S.left = ot.secs; S.wave = 0; S.waveT = 3; const b = Z.spots.beaconTop; B.flames.push({ x: b[0], y: b[1], z: b[2], s: 3.0 }); E.lights().push({ x: b[0], y: b[1], z: b[2] + 0.5, r: 9, col: [1.0, 0.6, 0.25], p: 1.4 }); api.sfx('boom'); api.shake(5); api.say('The beacon is lit', 'Hold until the garrison answers', 2800); hud(); } }
-      else { S.left -= dt; S.waveT -= dt;
-        if (S.waveT <= 0 && S.wave < M.waves.length && S.left > 8) { const w = M.waves[S.wave++], at = S.wave % 2 ? 'bridge' : 'far', g = group({ at, units: w.map(u => [u[0], u[1], { drossen: true }]) }, true); S.waveT = 13; if (S.wave === 1) speak(g.list[0], 'Put that fire out!', 2.6, true, 'foe'); api.sfx('wave'); }
-        if (S.left <= 0) finish('success'); }
+      if (S.phase === 'go') { if (near(Z.spots[ot.at], M.startAt ? 3 : 1.5) && (M.startAt || !foes.some(f => !f.sleep && Math.hypot(f.x - K.x, f.y - K.y) < 3))) { S.phase = 'hold'; S.left = ot.secs; S.wave = 0; S.waveT = 3;
+        if (ot.lit === 'beaconTop') { const b = Z.spots.beaconTop; B.flames.push({ x: b[0], y: b[1], z: b[2], s: 3.0 }); E.lights().push({ x: b[0], y: b[1], z: b[2] + 0.5, r: 9, col: [1.0, 0.6, 0.25], p: 1.4 }); api.sfx('boom'); api.shake(5); }
+        const mg = ot.msg || ['The beacon is lit', 'Hold until the garrison answers']; api.say(mg[0], mg[1], 2800); hud(); } }
+      else { S.left -= dt; S.waveT -= dt; if (S.waveT <= 0 && S.wave < M.waves.length && S.left > 8) wave(); if (S.left <= 0) finish('success'); }
+    }
+    else if (ot.type === 'defend' || ot.type === 'ambush') {
+      S.waveT -= dt;
+      if (S.wave < M.waves.length) { if (up === 0 && S.wave > 0) S.waveT = Math.min(S.waveT, 2.5); if (S.waveT <= 0) wave(); }
+      else if (foes.length === 0) { if (S.houses.some(h => h.lit && !h.lost)) { if (!S.flags.mop) { S.flags.mop = true; api.say('They are beaten', 'Now the fires', 2200); } } else return finish('success'); }
+      for (const h of S.houses) { if (h.lost || !h.lit) continue; const beat = near([h.x, h.y], 2.4) && !foes.some(f => !f.sleep && Math.hypot(f.x - K.x, f.y - K.y) < 1.8);
+        h.burn += beat ? -dt / 2.4 : dt / (ot.burn || 17) * (Z.sky === 'rain' ? 0.75 : 1); h.beat = beat; if (h.fl) h.fl.s = 1.0 + h.burn * 2.6;
+        if (h.burn <= 0) douse(h); else if (h.burn >= 1) { h.lost = true; S.lostN++; h.fl.s = 3.4; api.shake(4); if (S.lostN >= ot.lose) return finish('failure', 'lost'); api.say('A house is lost', 'One more and ' + ot.place + ' is gone', 2600); hud(); } }
+    }
+    else if (ot.type === 'escort') {
+      const c = S.cart, e = Z.spots[ot.to]; if (Math.hypot(c.x - e[0], c.y - e[1]) < 1.9) return finish('success');
+      (M.ambushAt || []).forEach((a, i) => { if (!S.flags['amb' + i] && c.wp > a.wp) { S.flags['amb' + i] = true; const g = group(a, true); if (a.bark && g.list[0]) speak(g.list[0], a.bark, 2.8, true, 'foe'); api.sfx('wave'); snd('horn'); } });
     }
     S.hudT -= dt; if (S.hudT <= 0) hud();
   };
-  function ambush() { if (!M.ambush || S.flags.ambush) return; S.flags.ambush = true; for (const e of M.ambush) { const g = group(e, true); if (e.bark && g.list[0]) speak(g.list[0], e.bark, 2.8, true, 'foe'); } }
+  function ambush() { if (!M.ambush || S.flags.ambush) return; S.flags.ambush = true; for (const e of M.ambush) { const g = group(e, true); if (e.bark && g.list[0]) speak(g.list[0], e.bark, 2.8, true, 'foe'); } snd('horn'); }
+  // where the player should be heading: { at: [x, y, z] marker, go: [x, y] }
+  A.hint = function () {
+    if (!M || !S || S.done) return null; const Z = A.zone, ot = M.objective, sp = n => Z.spots[n], F = api.F(), boss = F.find(f => f.boss && f.alive && f.team === 1 && !f.sleep);
+    if (S.phase === 'return') return { at: [Z.exit[0], Z.exit[1], 1.9], go: Z.exit };
+    if (ot.type === 'rescue') { const c = S.caps[0]; return { at: [c.x, c.y, 2.1], go: sp(ot.at) }; }
+    if (ot.type === 'fetch') return { at: [S.item.x, S.item.y, 1.9], go: [S.item.x, S.item.y] };
+    if (ot.type === 'hold') { const b = ot.lit === 'beaconTop' ? sp('beaconTop') : null; return S.phase === 'go' ? { at: b ? [b[0], b[1], 4.9] : [sp(ot.at)[0], sp(ot.at)[1], 2], go: sp(ot.at) } : { at: null, go: sp(ot.at), loose: true }; }
+    if (ot.type === 'defend') { const h = S.houses.find(h => h.lit && !h.lost); return h ? { at: [h.x, h.y, 2.4], go: [h.x, h.y], fire: true } : null; }
+    if (ot.type === 'escort') { const c = S.cart; return c.halt === 'far' ? { at: [c.x, c.y, 2.2], go: [c.x, c.y] } : { at: null, go: [c.x + Math.cos(c.face) * 1.6, c.y + Math.sin(c.face) * 1.6], loose: true }; }
+    if (boss && (ot.type === 'hunt' || ot.type === 'duel')) return { at: null, go: [boss.x, boss.y] };
+    return null;
+  };
   function hud() {
     if (!S) return; S.hudT = 0.3; const el = $('wave'), F = api.F(); let t = '';
     if (training) t = lesson ? (lesson.passed ? WNAMES[lesson.id] + ' — learned' : WNAMES[lesson.id] + ' — straw men broken ' + lesson.broken + ' / ' + lesson.need) : '';
-    else if (M) { const ot = M.objective, left = F.filter(f => f.team === 1 && f.alive && f.grp && f.grp.goal).length;
+    else if (M) { const ot = M.objective, left = F.filter(f => f.team === 1 && f.alive && f.grp && f.grp.goal).length, b = F.find(f => f.boss && f.alive), sec = Math.max(0, Math.ceil(S.left || 0)) + 's';
       if (ot.type === 'clear') t = 'Clear them out · ' + left + ' left';
-      else if (ot.type === 'leader') { const b = F.find(f => f.boss && f.alive); t = b ? 'Kill ' + b.boss : ''; }
-      else if (ot.type === 'rescue') t = S.phase === 'return' ? 'Bring Elspeth back to the trailhead' : 'Reach the cage in the camp';
-      else if (ot.type === 'fetch') t = S.phase === 'return' ? 'Carry the ' + ot.short + ' out to daylight' : 'Take the ' + ot.short + ' from the tomb';
-      else if (ot.type === 'hold') t = S.phase === 'hold' ? 'Hold the beacon · ' + Math.max(0, Math.ceil(S.left)) + 's' : 'Light the old beacon'; }
+      else if (ot.type === 'leader') t = b ? (b.spent ? 'Let Prince Tam finish it' : (b.spec.clerk ? 'Stop ' : 'Kill ') + b.boss) : '';
+      else if (ot.type === 'duel') t = b ? 'Single combat · ' + b.boss : '';
+      else if (ot.type === 'hunt') t = 'The hunt · ' + sec;
+      else if (ot.type === 'rescue') t = S.phase === 'return' ? 'Bring ' + (ot.short || 'Elspeth') + ' back to ' + (ot.home || 'the trailhead') : 'Reach ' + (ot.short || 'the cage') + ' ' + (ot.where || 'in the camp');
+      else if (ot.type === 'fetch') t = S.phase === 'return' ? 'Carry the ' + ot.short + ' out' : 'Take the ' + ot.short + ' from ' + (ot.where || 'the tomb');
+      else if (ot.type === 'hold') t = S.phase === 'hold' ? (ot.hud || 'Hold the beacon') + ' · ' + sec : ot.lit === 'beaconTop' ? 'Light the old beacon' : 'Reach the fire';
+      else if (ot.type === 'defend') t = ot.place + ' · ' + (S.houses.length - S.lostN) + ' of ' + S.houses.length + ' standing' + (S.houses.some(h => h.lit && !h.lost) ? ' · FIRE' : '') + ' · wave ' + Math.max(1, S.wave) + '/' + M.waves.length;
+      else if (ot.type === 'ambush') t = 'Break the ambush · wave ' + Math.max(1, S.wave) + '/' + M.waves.length + ' · ' + F.filter(f => f.team === 1 && f.alive).length + ' left';
+      else if (ot.type === 'escort') { const c = S.cart; t = c.halt === 'far' ? (ot.name || 'The cart') + ' is waiting for you' : c.halt ? (ot.name || 'The cart') + ' has stopped: clear the road' : 'Escort ' + (ot.name || 'the cart').toLowerCase(); } }
     if (el.textContent !== t) el.textContent = t;
   }
-  function finish(outcome) {
-    if (!S || S.done) return; S.done = outcome; api.finish(); const K = api.K(), alone = party.length === 0, win = outcome === 'success';
-    const base = win ? M.reward : (M.penalty || { approval: -3, gold: 0, renown: -1 });
-    const reward = { approval: base.approval, gold: base.gold, renown: win && alone ? Math.ceil(base.renown * 1.5) : base.renown };
-    const detail = { id: M.id, outcome, reward, party: party.slice(), alone, weapon: WNAMES[weapon], knightsDown: S.down.slice(), kills: api.state().kills, seconds: Math.round(S.t) };
+  function finish(outcome, why) {
+    if (!S || S.done) return; S.done = outcome; api.finish(); const K = api.K(), alone = S.n === 0, win = outcome === 'success', bonus = win && M.bonus && S.flags.last;
+    const gentle = !win && (why !== 'fell' || M.objective.type === 'duel'), xp = (M.reward.xp || 20);
+    const base = win ? M.reward : (M.penalty || (gentle ? { approval: -1, gold: 0, renown: 0 } : { approval: -3, gold: 0, renown: -1 }));
+    const reward = { approval: base.approval + (bonus ? M.bonus.approval : 0), gold: base.gold, renown: (win && alone && !M.solo ? Math.ceil(base.renown * 1.5) : base.renown) + (bonus ? M.bonus.renown : 0), xp: win ? xp + (bonus ? M.bonus.xp : 0) : Math.round(xp * 0.25) };
+    const detail = { id: M.id, outcome, why: win ? (bonus ? 'last-blow' : 'won') : why || 'fell', reward, party: partyFor(), alone, weapon: WNAMES[weapon], knightsDown: S.down.slice(), kills: api.state().kills, seconds: Math.round(S.t), prince: !!M.prince, princeLastBlow: !!bonus, day: M.day };
     A.results[M.id] = detail;
-    if (win) { api.sfx('wave'); api.say('Done', '', 1500); const kn = api.F().filter(f => f.kind === 'knight' && f.alive); if (kn.length) banter(pick(kn), 'win', true); } else api.say('The king has fallen', 'He is carried home', 2400);
+    if (win) { api.sfx('wave'); snd('success'); api.say(M.objective.type === 'duel' ? 'He yields' : 'Done', '', 1500); const kn = api.F().filter(f => f.kind === 'knight' && f.alive && f.kn); if (kn.length) banter(pick(kn), 'win', true); }
+    else { snd('failure'); const t = { fell: ['The king has fallen', 'He is carried home'], prince: ['The prince is down', 'He is carried home, furious'], lost: [M.objective.type === 'escort' ? 'They are lost' : M.objective.place + ' is burning', ''], gone: ['It is gone', 'Over the ridge and away'], yield: ['The king yields', ''] }[detail.why] || ['It is over', '']; api.say(t[0], t[1], 2400); }
     notify('missionDone', M.id, outcome, detail);
     setTimeout(() => { if (S && S.done) resultCard(detail); }, win ? 2000 : 2600);
   }
   function learned() {
     lesson.passed = true; const name = WNAMES[lesson.id]; if (!A.learned.includes(name)) A.learned.push(name);
     try { localStorage.setItem('harrowmark.learned', JSON.stringify(A.learned)); } catch (e) { }
-    api.sfx('wave'); api.say(name, 'learned', 2000); speak(S.bryn, pick(['Acceptable.', 'That will do, sire.', 'Good. Do it like that when it matters.']), 3, true); notify('weaponLearned', name);
+    api.sfx('wave'); snd('success'); api.say(name, 'learned', 2000); speak(S.bryn, pick(['Acceptable.', 'That will do, sire.', 'Good. Do it like that when it matters.']), 3, true); notify('weaponLearned', name);
     const id = lesson.id; setTimeout(() => { if (lesson && lesson.id === id && lesson.passed) { A.paused = true; yardCard(name); } }, 2200);
   }
 
   /* ---------- AI for everything combat.js does not know ---------- */
   A.ai = function (f, dt) {
     f.mx = f.my = 0;
+    if (f.escort) return cartAI(f, dt);
     if (f.kind === 'knight') return companion(f, dt);
     if (f.sleep) { if (f.state !== 'idle') return; f.wt -= dt; if (f.wt <= 0) { f.wt = 2 + rnd() * 4; const a = rnd() * TAU, r = rnd() * f.roam; f.wx = f.home[0] + Math.cos(a) * r; f.wy = f.home[1] + Math.sin(a) * r; }
       if (f.wx !== undefined) { const dx = f.wx - f.x, dy = f.wy - f.y, d = Math.hypot(dx, dy); if (d > 0.15) { const sp = Math.min(f.spec.beast ? 1.2 : 0.8, d * 2); f.mx = dx / d * sp; f.my = dy / d * sp; f.face = Math.atan2(dy, dx); } } return; }
-    const b = f.spec.beast; if (b === 'wolf') wolf(f, dt); else if (b === 'boar') boar(f, dt);
+    const b = f.spec.beast; if (b === 'dummy') return; if (b === 'wolf') wolf(f, dt); else if (b === 'boar' || b === 'bear') boar(f, dt); else if (b === 'stag') stag(f, dt); else if (f.spec.duel) duelist(f, dt); else if (f.torchman) torchman(f, dt); else if (f.kind === 'archer') api.aiArcher(f, dt); else api.aiMelee(f, f.eng);
   };
   function wolf(e, dt) {
     const t = e.tgt; if (!t || !t.alive || e.state !== 'idle') return;
@@ -289,18 +559,48 @@ const Adventure = (function () {
   function boar(e, dt) {
     const t = e.tgt; if (!t || !t.alive) { e.tele = 0; return; } if (e.state !== 'idle') { e.tele = 0; return; }
     const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx), s = e.spec, sp = s.speed;
-    if (e.tele > 0) { e.tele -= dt; if (e.tele > 0.22) e.face = ang; if (e.tele <= 0) { api.roll(e, e.face, s.run, s.run / 8.5, 0, Object.assign({}, s.charge)); e.cd2 = 3.4 + rnd(); } return; }
+    if (e.tele > 0) { e.tele -= dt; if (e.tele > 0.25) e.face = ang; if (e.tele <= 0) { api.roll(e, e.face, s.run, s.run / 8.5, 0, Object.assign({}, s.charge)); e.cd2 = 3.6 + rnd(); } return; }
     e.cd2 = (e.cd2 || 1.2) - dt; e.face = ang;
-    if (e.cd2 <= 0 && d > 2.2 && d < s.run + 1) { e.tele = 0.8; api.sfx('drum'); return; }
+    if (e.cd2 <= 0 && d > 2.2 && d < s.run + 1) { e.tele = 0.95; api.sfx('drum'); return; }
     if (d > s.atk.reach * 0.8 + t.r) { e.mx = dx / d * sp; e.my = dy / d * sp; } else if (e.cd <= 0) { api.attack(e, ang, s.atk); e.cd = s.atk.cd * (0.85 + rnd() * 0.3); }
+  }
+  function duelist(e, dt) {      // a trained fighter: presses, lunges on a tell, gives ground after taking three
+    const t = e.tgt; if (!t || !t.alive) return; if (e.state !== 'idle') { e.tele = 0; return; }
+    const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx), s = e.spec;
+    if (e.tele > 0) { e.tele -= dt; if (e.tele > 0.2) e.face = ang; if (e.tele <= 0) { api.roll(e, e.face, s.run, s.run / 9, 0, Object.assign({}, s.charge)); e.cd2 = 4 + rnd() * 2; } return; }
+    e.cd2 = (e.cd2 === undefined ? 3 : e.cd2) - dt;
+    if (e.hurtN >= 3) { e.hurtN = 0; api.roll(e, ang + Math.PI + (rnd() - 0.5) * 1.4, 2.2, 0.28, 0.2); return; }
+    if (e.cd2 <= 0 && d > 1.9 && d < s.run + 0.8) { e.tele = 0.62; api.sfx('drum'); return; }
+    api.aiMelee(e, true);
+  }
+  function stag(e, dt) {        // runs from whoever is nearest, to whichever end of the place is furthest from them; tires, rests, runs again
+    if (e.state !== 'idle') return; let dn = 1e9, nx = null; for (const f of api.F()) if (f.team === 0 && f.alive) { const d = Math.hypot(f.x - e.x, f.y - e.y); if (d < dn) { dn = d; nx = f; } }
+    if (e.wind === undefined) e.wind = 4.5; if (!nx || dn > 7) { e.wind = Math.min(4.5, e.wind + dt * 0.8); return; }
+    e.th2 = (e.th2 || 0) - dt;
+    if (e.th2 <= 0 || !e.to) { e.th2 = 0.7; let best = -1e9; for (const P of A.zone.paths) for (const n of P) { const dk = Math.hypot(n[0] - nx.x, n[1] - nx.y), de = Math.hypot(n[0] - e.x, n[1] - e.y) || 1, dot = ((n[0] - e.x) * (nx.x - e.x) + (n[1] - e.y) * (nx.y - e.y)) / (de * dn), sc = dk - de * 0.3 - (dot > 0.4 && de > 1 ? 7 : 0); if (sc > best) { best = sc; e.to = n; } } }
+    const tired = e.wind <= 0; if (tired) { e.rest = (e.rest || 0) + dt; if (e.rest > 2.6) { e.wind = 4.5; e.rest = 0; } else if (e.rest < dt * 1.5) api.pop(e, 'winded', 'info'); } else e.wind -= dt;
+    const sp = tired ? 1.3 : e.spec.speed; let dx = e.to[0] - e.x, dy = e.to[1] - e.y, d = Math.hypot(dx, dy); if (d < 0.6) { dx = e.x - nx.x; dy = e.y - nx.y; d = dn || 1; }
+    e.jump = (e.jump || 0) - dt; if (!tired && dn < 2.1 && e.jump <= 0) { e.jump = 2.4; const side = rnd() < 0.5 ? 1 : -1, ax = (e.x - nx.x) / dn, ay = (e.y - nx.y) / dn, q = free(e.x + (ax * 0.5 - ay * side) * 3.4, e.y + (ay * 0.5 + ax * side) * 3.4, 0.4); api.roll(e, Math.atan2(q[1] - e.y, q[0] - e.x), Math.max(1.2, Math.hypot(q[0] - e.x, q[1] - e.y)), 0.3, 0.32); api.pop(e, 'it bounds away', 'info'); e.wind -= 0.5; return; }
+    e.mx = dx / d * sp; e.my = dy / d * sp; e.face = Math.atan2(dy, dx);
+  }
+  function torchman(e, dt) {     // goes straight for a house and puts a brand to it unless somebody stops him
+    let h = e.torch; if (!h || h.lost || h.lit) { let bd = 1e9; h = null; for (const x of S.houses) if (!x.lit && !x.lost) { const d = Math.hypot(x.x - e.x, x.y - e.y) + (x.claim || 0) * 3; if (d < bd) { bd = d; h = x; } } e.torch = h; if (h) h.claim = (h.claim || 0) + 1; }
+    if (!h) { e.torchman = false; return api.aiMelee(e, e.eng); } if (e.state !== 'idle') { e.ign = 0; return; }
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (d > 1.1) { e.mx = dx / d * e.spec.speed; e.my = dy / d * e.spec.speed; e.face = Math.atan2(dy, dx); e.ign = 0; } else { e.face = -2.35; e.ign = (e.ign || 0) + dt; h.ign = e.ign / 2.6; if (e.ign > 2.6) { ignite(h); h.ign = 0; e.torch = null; e.ign = 0; } }
+  }
+  function cartAI(c, dt) {
+    const K = api.K(), R = A.zone.paths[0], t = R[Math.min(c.wp, R.length - 1)]; if (c.state !== 'idle') return;
+    const threat = api.F().some(f => f.team === 1 && f.alive && !f.sleep && Math.hypot(f.x - c.x, f.y - c.y) < 3.4), far = Math.hypot(K.x - c.x, K.y - c.y) > 4.8; c.halt = threat ? 'threat' : far ? 'far' : null; if (c.halt) return;
+    const dx = t[0] - c.x, dy = t[1] - c.y, d = Math.hypot(dx, dy) || 1; if (d < 0.5) { if (c.wp < R.length - 1) c.wp++; return; } c.mx = dx / d * c.spec.speed; c.my = dy / d * c.spec.speed; c.face = Math.atan2(dy, dx);
   }
   function companion(k, dt) {
     const K = api.K(), F = api.F(), kn = k.kn; if (k.state === 'aim' && (!k.tgt || !k.tgt.alive)) k.state = 'idle'; if (k.state !== 'idle' && k.state !== 'aim') return;
     let t = null, bd = kn.seek;
-    for (const o of F) if (o.team === 1 && o.alive) { const dk = Math.hypot(o.x - k.x, o.y - k.y); if (o.sleep && dk > 2.5) continue; const d = Math.hypot(o.x - K.x, o.y - K.y) + dk * 0.4; if (d < bd) { bd = d; t = o; } }
+    for (const o of F) if (o.team === 1 && o.alive) { const dk = Math.hypot(o.x - k.x, o.y - k.y); if (o.sleep && dk > 2.5) continue; if (o.spent && kn.prince) { t = o; break; } const d = Math.hypot(o.x - K.x, o.y - K.y) + dk * 0.4; if (d < bd) { bd = d; t = o; } }
     if (t) { k.tgt = t; if (kn.bow && Math.hypot(t.x - k.x, t.y - k.y) > 2.0) api.aiArcher(k, dt); else if (k.state === 'idle') api.aiMelee(k, true); return; }
     if (k.state !== 'idle') return;
-    const a = K.face + Math.PI + (k.slot - (party.length - 1) / 2) * 0.85, sx = K.x + Math.cos(a) * 1.45, sy = K.y + Math.sin(a) * 1.45, dx = sx - k.x, dy = sy - k.y, d = Math.hypot(dx, dy);
+    const n = S.n || 1, a = K.face + Math.PI + (k.slot - (n - 1) / 2) * 0.85, sx = K.x + Math.cos(a) * 1.45, sy = K.y + Math.sin(a) * 1.45, dx = sx - k.x, dy = sy - k.y, d = Math.hypot(dx, dy);
     if (d > 0.35) { const sp = Math.min(d > 4 ? 3.4 : k.spec.speed, d * 3); k.mx = dx / d * sp; k.my = dy / d * sp; k.face = Math.atan2(dy, dx); } else k.face = K.face;
   }
 
@@ -315,7 +615,7 @@ const Adventure = (function () {
 
   /* ================= drawing ================= */
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  function glow(x, y, R, t) {       // the torch the king's squire carries underground: brighten the baked pixels round him
+  function glow(x, y, R, t) {       // the torch the king's squire carries in the dark: brighten the baked pixels round him
     const cx = Math.round(E.sx(x, y)), cy = Math.round(E.sy(x, y, 0.5)), fr = E.frame, dep = E.dep, W = E.W, H = E.H, rr = R * (0.95 + 0.05 * Math.sin(t * 11) + 0.03 * Math.sin(t * 23)), ry = rr * 0.72;
     for (let iy = Math.max(0, cy - (ry | 0)); iy < Math.min(H, cy + ry); iy++) for (let ix = Math.max(0, cx - (rr | 0)); ix < Math.min(W, cx + rr); ix++) {
       const dx = (ix - cx) / rr, dy = (iy - cy) / ry, d2 = dx * dx + dy * dy; if (d2 >= 1) continue; const i = iy * W + ix; if (dep[i] < -1e8) continue;
@@ -326,17 +626,20 @@ const Adventure = (function () {
   }
   A.drawUnder = function (t) {
     if (!S) return; const K = api.K(), Z = A.zone;
-    if (torch && K.alive) glow(K.x, K.y, 150, t);
-    const ring = (p, c) => api.sector(p[0], p[1], 0, 0.9 + 0.12 * Math.sin(t * 4), 7, c, 0.55, 0.12);
-    if (M && !S.done) { const ot = M.objective;
-      if (S.phase === 'return') ring(Z.exit, 0xffe27a);
-      else if (ot.type === 'rescue' || ot.type === 'hold') ring(Z.spots[ot.at], 0xffe27a);
-      else if (ot.type === 'fetch') ring([S.item.x + 0.4, S.item.y + 1.6], 0xffe27a); }
-    for (const f of api.F()) if (f.alive && f.tele > 0) { const L = f.spec.run; api.gline(f.x, f.y, f.x + Math.cos(f.face) * L, f.y + Math.sin(f.face) * L, f.tele < 0.22 ? 0xff3a2a : 0xffb08a, true); api.sector(f.x, f.y, f.face, 1.3, 1.2, 0xff3a2a, 0.25 + 0.4 * (1 - f.tele / 0.8)); }
+    if (torch && K.alive) glow(K.x, K.y, Z.id === 'mine' ? 150 : 120, t);
+    const ring = (p, c, r) => api.sector(p[0], p[1], 0, (r || 0.9) + 0.12 * Math.sin(t * 4), 7, c, 0.55, 0.12);
+    if (M && !S.done) { const ot = M.objective, h = A.hint();
+      if (h && h.go && !h.loose && ot.type !== 'hunt' && ot.type !== 'duel') ring(ot.type === 'fetch' ? [S.item.x + 0.4, S.item.y + 1.6] : h.go, h.fire ? 0xff8a3a : 0xffe27a, h.fire ? 1.6 : 0);
+      for (const hs of S.houses) if (hs.ign > 0 && !hs.lit) api.sector(hs.x, hs.y, 0, 1.2, 7 * Math.min(1, hs.ign), 0xff5a2a, 0.5, 0.2);
+      if (ot.type === 'hold' && S.phase === 'hold') ring(Z.spots[ot.at], 0x9ab8e0, 2.6); }
+    for (const f of api.F()) if (f.alive && f.tele > 0) { const L = f.spec.run; api.gline(f.x, f.y, f.x + Math.cos(f.face) * L, f.y + Math.sin(f.face) * L, f.tele < 0.22 ? 0xff3a2a : 0xffb08a, true); api.sector(f.x, f.y, f.face, 1.3, 1.2, 0xff3a2a, 0.25 + 0.4 * (1 - f.tele / 0.95)); }
   };
   A.sprites = function (t) {
     const out = []; if (!S) return out;
-    if (S.captive) { const c = S.captive; out.push({ k: c.x + c.y, draw() { c.p.x = c.x; c.p.y = c.y; if (!c.free) { c.p.fx = 0.7; c.p.fy = 0.7; } Sim.drawPerson(c.p, t); } }); }
+    for (const c of S.caps) out.push({ k: c.x + c.y, draw() { c.p.x = c.x; c.p.y = c.y; if (!c.free) { c.p.fx = 0.7; c.p.fy = 0.7; } Sim.drawPerson(c.p, t); } });
+    if (S.hart) { const w = S.hart, K = api.K(); if (!w.gone && (Math.hypot(K.x - w.x, K.y - w.y) < 8.5 || S.groups.some(g => g.awake && g.list.length))) { w.gone = true; w.face = Math.atan2(-1, -1) + (w.dir || 0); }
+      if (w.gone) { w.x += Math.cos(w.face) * 5.5 / 60; w.y += Math.sin(w.face) * 5.5 / 60; w.fade = Math.min(1, (w.fade || 0) + 1 / 70); w.p.moving = true; w.p.phase = (w.p.phase || 0) + 0.25; } else if (Math.sin(t * 0.7) > 0.9) w.face = 0.4; else w.face = 2.2;
+      if ((w.fade || 0) < 1) out.push({ k: w.x + w.y, draw() { A.drawBeast(w, t); } }); else S.hart = null; }
     if (S.item && !S.item.held) { const it = S.item; out.push({ k: it.x + it.y + 0.6, draw() { seal(it.x, it.y, it.z, t); } }); }
     if (training) { const b = A.zone.spots.bryn; if (!S.bryn) S.bryn = { x: b[0], y: b[1], p: Object.assign(api.look('knight', 0), { name: 'Ser Bryn Oakes', x: b[0], y: b[1], fx: 0.7, fy: 0.7 }), kn: KNIGHTS.bryn }; const o = S.bryn, K = api.K(), dx = K.x - o.x, dy = K.y - o.y, d = Math.hypot(dx, dy) || 1; o.p.fx = dx / d; o.p.fy = dy / d;
       out.push({ k: o.x + o.y, draw() { Sim.drawPerson(o.p, t); plume(o.p, KNIGHTS.bryn.plume, o.x + o.y); } }); }
@@ -348,16 +651,35 @@ const Adventure = (function () {
     R(sx - 6, sy - 7, 12, 7, d, 0x8a5a2c); R(sx - 6, sy - 9, 12, 3, d, 0xb07a34); R(sx - 6, sy - 7, 12, 1, d, 0xe8c84a); R(sx - 1, sy - 6, 2, 3, d, 0xe8c84a); R(sx - 6, sy - 9, 1, 9, d, 0x5a3a1c); R(sx + 5, sy - 9, 1, 9, d, 0x5a3a1c);
     const g = Math.floor(t * 6) % 9; if (g < 3) { R(sx - 4 + g * 3, sy - 12 - g, 1, 5, d + 1, 0xfff2a8); R(sx - 6 + g * 3, sy - 10 - g, 5, 1, d + 1, 0xfff2a8); }
   }
+  let mistG = null;
+  function weather(sky, t) {      // rain, snow and fen mist: drawn over everything, round the king
+    const K = api.K(), cx = Math.round(E.sx(K.x, K.y)), cy = Math.round(E.sy(K.x, K.y, 1)), W = 1500, H = 1000, x0 = cx - W / 2, y0 = cy - H / 2, px = E.px;
+    if (sky === 'rain') for (let i = 0; i < 300; i++) { const sp = 700 + (i % 5) * 90, x = x0 + ((h2(i, 1) * W - t * 140) % W + W) % W, y = y0 + (h2(i, 2) * H + t * sp) % H; for (let j = 0; j < 7; j++) px(Math.round(x - j * 0.3), Math.round(y - j), 1e6, j < 2 ? 0xd0dce8 : 0x8fa2b8); }
+    else if (sky === 'snow') for (let i = 0; i < 240; i++) { const sp = 40 + (i % 4) * 16, x = Math.round(x0 + ((h2(i, 3) * W + Math.sin(t * 0.8 + i) * 18 - t * 12) % W + W) % W), y = Math.round(y0 + (h2(i, 4) * H + t * sp) % H); px(x, y, 1e6, 0xffffff); if (i % 3 === 0) { px(x + 1, y, 1e6, 0xe8eef6); px(x, y + 1, 1e6, 0xe8eef6); } }
+    else if (sky === 'mist') {      // slow drifting wisps: a coarse noise field, dithered, never over the sky
+      const G = 24, gw = 52, gh = 36, mx0 = cx - gw * G / 2, my0 = cy - gh * G / 2; if (!mistG) mistG = new Float32Array((gw + 1) * (gh + 1));
+      for (let gy = 0; gy <= gh; gy++) for (let gx = 0; gx <= gw; gx++) { const X = mx0 + gx * G, Y = my0 + gy * G, n = T.vn(X * 0.0045 + t * 0.035, Y * 0.011) * 0.75 + T.vn(X * 0.012 - t * 0.05, Y * 0.03 + 7) * 0.35 - 0.56; mistG[gy * (gw + 1) + gx] = n > 0 ? Math.min(0.4, n * 2.4) : 0; }
+      const dep = E.dep, EW = E.W, EH = E.H;
+      for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const q = gy * (gw + 1) + gx, a = mistG[q], b = mistG[q + 1], c = mistG[q + gw + 1], d = mistG[q + gw + 2]; if (a + b + c + d <= 0) continue;
+        for (let v = 0; v < G; v++) { const Y = my0 + gy * G + v; if (Y < 0 || Y >= EH) continue; const fv = v / G, l = a + (c - a) * fv, r = b + (d - b) * fv; for (let u = 0; u < G; u++) { const X = mx0 + gx * G + u; if (X < 0 || X >= EW) continue; if ((l + (r - l) * u / G) * 16 > BAYER[(Y & 3) * 4 + (X & 3)] + 0.5 && dep[Y * EW + X] > -1e8) px(X, Y, 1e6, ((X + Y) & 7) ? 0xb8c6c2 : 0xd0dad6); } } }
+    }
+  }
   A.drawOver = function (t) {
-    if (!S) return; const F = api.F(), K = api.K();
-    for (const f of F) if (f.kind === 'knight' && f.alive && f.kn) plume(f.p, f.kn.plume, f.x + f.y);
-    if (S.item && S.item.held && K.alive) { const p = K.p; api.rectS(p.scrX - 3, p.scrTop - 9, 7, 5, K.x + K.y + 3, 0xb07a34); api.rectS(p.scrX - 3, p.scrTop - 8, 7, 1, K.x + K.y + 3, 0xe8c84a); }
+    if (!S) return; const F = api.F(), K = api.K(), R = api.rectS;
+    for (const f of F) { if (!f.alive) continue; const p = f.p, d = f.x + f.y + 2;
+      if (f.kind === 'knight' && f.kn) plume(p, f.kn.plume, f.x + f.y);
+      else if (f.shield) { const s = (Math.cos(f.face) - Math.sin(f.face)) < 0 ? -9 : 4; R(p.scrX + s, p.scrTop + 15, 6, 9, d, f.fac === 'salt' ? 0x2e7a6e : 0x8a8e98); R(p.scrX + s, p.scrTop + 15, 6, 1, d, 0xc8ccd4); R(p.scrX + s + 2, p.scrTop + 18, 2, 2, d, 0x3a3c44); }
+      if (f.torchman) { const fl = Math.floor(t * 12 + f.id) & 1; R(p.scrX + 6, p.scrTop + 4, 1, 9, d, 0x4a3626); R(p.scrX + 5, p.scrTop + 1 - fl, 3, 4, d, 0xff9a2e); R(p.scrX + 6, p.scrTop - fl, 1, 2, d, 0xfff2a8); }
+      if (f.spec.clerk) { R(p.scrX - 6, p.scrTop + 18, 4, 5, d, 0xe8e2d0); R(p.scrX - 6, p.scrTop + 18, 4, 1, d, 0x7a1e22); } }
+    if (S.item && S.item.held && K.alive) { const p = K.p; R(p.scrX - 3, p.scrTop - 9, 7, 5, K.x + K.y + 3, 0xb07a34); R(p.scrX - 3, p.scrTop - 8, 7, 1, K.x + K.y + 3, 0xe8c84a); }
     // a bobbing marker over the thing to go to
-    if (M && !S.done) { const ot = M.objective, Z = A.zone; let m = null;
-      if (S.phase === 'return') m = [Z.exit[0], Z.exit[1], 1.9]; else if (ot.type === 'rescue') m = [Z.spots.cage[0], Z.spots.cage[1], 2.1]; else if (ot.type === 'fetch') m = [S.item.x, S.item.y, 1.9]; else if (ot.type === 'hold' && S.phase === 'go') m = [Z.spots.beaconTop[0], Z.spots.beaconTop[1], 4.9];
-      if (m) { const sx = Math.round(E.sx(m[0], m[1])), sy = Math.round(E.sy(m[0], m[1], m[2])) - (Math.floor(t * 3) & 1) * 2; for (let i = 0; i < 6; i++) for (let j = -(5 - i); j <= 5 - i; j++) E.px(sx + j, sy + i, 1e6, i === 0 || Math.abs(j) === 5 - i ? 0x3a2a10 : 0xffe27a); } }
-    const dt = 1 / 60;
-    for (const s of says) { s.t -= dt; const w = s.who, p = api.scr(w.x, w.y, 2.2 * ((w.p && w.p.scale) || 1)); { const hw = s.el.offsetWidth / 2 + 6; s.el.style.left = Math.max(hw, Math.min(innerWidth - hw, p[0])) + 'px'; s.el.style.top = Math.max(s.el.offsetHeight + 130, p[1]) + 'px'; } if (s.t <= 0 || (w.alive === false && s.t < 2)) { s.el.remove(); s.dead = true; } else if (s.t < 0.4) s.el.style.opacity = s.t / 0.4; }
+    const h = A.hint(); if (h && h.at) { const m = h.at, sx = Math.round(E.sx(m[0], m[1])), sy = Math.round(E.sy(m[0], m[1], m[2])) - (Math.floor(t * 3) & 1) * 2; for (let i = 0; i < 6; i++) for (let j = -(5 - i); j <= 5 - i; j++) E.px(sx + j, sy + i, 1e6, i === 0 || Math.abs(j) === 5 - i ? 0x3a2a10 : h.fire ? 0xff8a3a : 0xffe27a); }
+    if (A.zone.sky && SKY[A.zone.sky]) weather(A.zone.sky, t);
+    const put = [], dt = 1 / 60, mg = $('msg'), mr = mg.classList.contains('on') ? mg.getBoundingClientRect() : null;
+    for (const s of says) { s.t -= dt; const w = s.who, p = api.scr(w.x, w.y, 2.2 * ((w.p && w.p.scale) || 1)), hw = s.el.offsetWidth / 2 + 6, hh = s.el.offsetHeight; let x = Math.max(hw, Math.min(innerWidth - hw, p[0])), y = Math.max(hh + 130, p[1]);
+      if (mr && y > mr.top - 6 && y - hh < mr.bottom + 6 && x + hw > mr.left && x - hw < mr.right) y = mr.bottom + hh + 12;       // never across the announcement
+      for (const q of put) if (Math.abs(q[0] - x) < q[2] + hw && y > q[1] - q[3] - 4 && y - hh < q[1] + 4) y = q[1] - q[3] - 8; put.push([x, y, hw, hh]);
+      s.el.style.left = x + 'px'; s.el.style.top = y + 'px'; if (s.t <= 0 || (w.alive === false && s.t < 2)) { s.el.remove(); s.dead = true; } else if (s.t < 0.4) s.el.style.opacity = s.t / 0.4; }
     says = says.filter(s => !s.dead);
   };
 
@@ -380,27 +702,41 @@ const Adventure = (function () {
   }
   A.drawBeast = function (f, t) {
     G.fill(-1); const b = f.spec.beast, ph = Math.floor(f.p.phase || 0) & 3, mv = f.p.moving, wind = f.state === 'wind', lun = (f.state === 'rec' && f.swingT < 0.25) || f.state === 'roll', stag = f.state === 'stag';
-    if (b === 'wolf') {
-      const al = f.kind === 'alpha', C1 = al ? 0x55565e : 0x80828a, C2 = al ? 0x3c3d46 : 0x5e6068, C3 = al ? 0xc8c8cc : 0xa8a9ae, by = wind ? 4 : 6, s1 = mv ? [0, 2, 0, -2][ph] : 0, s2 = -s1, ext = lun ? 3 : 0;
+    if (b === 'wolf' || b === 'stag' || b === 'pony') {
+      const al = f.kind === 'alpha', dog = b === 'wolf', hart = b === 'stag', C1 = f.white ? 0xf0ece0 : hart ? 0xa87a4e : !dog ? 0x8a5a36 : al ? 0x55565e : 0x80828a, C2 = f.white ? 0xc8c4b8 : hart ? 0x7a5636 : !dog ? 0x5a3a24 : al ? 0x3c3d46 : 0x5e6068, C3 = hart ? 0xdcc8a8 : !dog ? 0xb08a5a : al ? 0xc8c8cc : 0xa8a9ae, by = hart ? 11 : !dog ? 9 : wind ? 4 : 6, s1 = mv ? [0, 2, 0, -2][ph] : 0, s2 = -s1, ext = lun ? 3 : 0;
       // legs: far pair darker
       rect(11 + s2 - ext, 0, 12 + s2 - ext, by, C2); rect(25 + s1 + ext, 0, 26 + s1 + ext, by, C2);
       rect(9 + s1 - ext, 0, 10 + s1 - ext, by + 1, C1); rect(23 + s2 + ext, 0, 24 + s2 + ext, by + 1, C1); sp(9 + s1 - ext, 0, 0x2e2e34); sp(23 + s2 + ext, 0, 0x2e2e34);
       rect(8, by, 27, by + 6, C1); rect(8, by + 5, 27, by + 6, C2); rect(10, by, 24, by + 1, C3); rect(22, by + 1, 28, by + 7, C1); rect(22, by + 6, 27, by + 7, C2);       // body, back, belly, shoulders
       const tz = stag ? -2 : wind ? 2 : 0; rect(4, by + 4 + tz, 8, by + 5 + tz, C1); rect(1, by + 2 + tz, 5, by + 4 + tz, C2); sp(1, by + 2 + tz, C3);                 // tail
-      const hy = by + (wind ? 2 : lun ? 4 : 5) - (stag ? 2 : 0); rect(27, hy, 33, hy + 5, C1); rect(33, hy, 37, hy + 2, C1); rect(33, hy + 2, 35, hy + 3, C1); rect(36, hy + 1, 37, hy + 2, 0x24242a);   // head, muzzle, nose
+      const hy = by + (dog ? (wind ? 2 : lun ? 4 : 5) : 9) - (stag ? 2 : 0); if (!dog) rect(25, by + 5, 29, hy + 1, C1); rect(27, hy, 33, hy + 5, C1); rect(33, hy, 37, hy + 2, C1); rect(33, hy + 2, 35, hy + 3, C1); rect(36, hy + 1, 37, hy + 2, 0x24242a);   // head, muzzle, nose
       rect(28, hy + 6, 29, hy + 8, C2); rect(31, hy + 6, 32, hy + 8, C1); sp(32, hy + 3, 0xf4d85a); sp(33, hy + 3, 0x24242a);                                           // ears, eye
       if (al) { rect(24, hy - 1, 28, hy + 1, C3); rect(25, hy + 2, 27, hy + 3, C3); }
-      if (wind || lun) { rect(33, hy - 1, 36, hy - 1, 0xf4efe0); rect(33, hy - 2, 35, hy - 2, 0x7a1e22); }
-      blit(f, (f.spec.scale || 1) * 1.25, 19, by + 14);
-    } else if (b === 'boar') {
-      const C1 = 0x5e4534, C2 = 0x3e2c22, C3 = 0x7a5c44, s1 = mv || f.state === 'roll' ? [0, 2, 0, -2][Math.floor((f.p.phase || 0) + t * (f.state === 'roll' ? 14 : 0)) & 3] : 0, paw = f.tele > 0 && (Math.floor(t * 9) & 1), by = 5;
+      if (dog && (wind || lun)) { rect(33, hy - 1, 36, hy - 1, 0xf4efe0); rect(33, hy - 2, 35, hy - 2, 0x7a1e22); }
+      if (hart) { const AN = 0xe8dcc0; rect(28, hy + 8, 28, hy + 15, AN); rect(31, hy + 8, 31, hy + 16, AN); rect(25, hy + 12, 28, hy + 12, AN); rect(25, hy + 12, 25, hy + 15, AN); rect(31, hy + 12, 35, hy + 12, AN); rect(35, hy + 12, 35, hy + 16, AN); rect(31, hy + 15, 33, hy + 15, AN); sp(23, hy + 15, AN); sp(28, hy + 16, AN); rect(5, by + 5, 7, by + 7, 0xf4efe0); }
+      if (b === 'pony') { const real = M && M.prince > 1, up = wind ? 4 : f.swingT < 0.25 ? -3 : 0; rect(27, hy + 4, 30, hy + 7, C2); rect(11, by + 6, 21, by + 7, 0xa8322e);                           // mane, saddle cloth
+        rect(14, by + 8, 19, by + 15, 0x3a4f9a); rect(14, by + 11, 19, by + 11, 0xe8c84a); rect(13, by + 4, 15, by + 8, 0x4a3a2e); rect(15, by + 16, 19, by + 20, 0xf0c8a0); rect(14, by + 19, 19, by + 21, 0x5a3a24); sp(18, by + 18, 0x24242a);   // the prince
+        rect(20, by + 12, 22, by + 13, 0xf0c8a0); rect(23, by + 11 + up, 23, by + 19 + up, real ? 0xd8dce4 : 0xb08a5a); rect(22, by + 12 + up, 24, by + 12 + up, real ? 0xe8c84a : 0x7a5636); }
+      blit(f, dog ? (f.spec.scale || 1) * 1.25 : hart ? (f.p.scale || 1) * 1.25 : 1.15, 19, by + (b === 'pony' ? 23 : hart ? 31 : 14));
+    } else if (b === 'cart') {
+      const ph2 = Math.floor((f.p.phase || 0) * 2) & 1; for (const wx of [11, 27]) for (let y = 0; y <= 8; y++) for (let x = wx - 4; x <= wx + 4; x++) { const d = Math.hypot(x - wx, y - 4); if (d < 4.5) sp(x, y, d > 3.2 ? 0x3a2a1e : ((x + y + ph2) & 1) && d > 1.2 ? 0x7a5a40 : 0x5a4030); }
+      rect(5, 7, 33, 10, 0x7a5636); rect(5, 11, 33, 11, 0x5a4030); rect(5, 7, 5, 13, 0x5a4030); rect(33, 7, 33, 13, 0x5a4030); rect(7, 12, 30, 18, 0xe8e2d0); for (let x = 12; x < 30; x += 6) rect(x, 12, x, 18, 0xb8b0a0); rect(7, 15, 30, 15, 0xc8c0b0);     // bed and bales
+      rect(34, 8, 39, 8, 0x5a4030); rect(37, 2, 44, 9, 0x8a6a4a); rect(37, 8, 44, 9, 0x6a4c36); rect(43, 8, 45, 11, 0x8a6a4a); sp(45, 10, 0x24242a); rect(38, 0, 39, 2, 0x5a4030); rect(42, 0, 43, 2, 0x5a4030); sp(44, 12, 0xe8dcc0);                    // the ox
+      rect(30, 12, 33, 18, 0x4a6a3a); rect(30, 19, 33, 22, 0xf0c8a0); rect(29, 23, 34, 23, 0x6a4c36); rect(30, 24, 33, 24, 0x6a4c36);
+      blit(f, 1.4, 22, 25);
+    } else if (b === 'folk') {
+      const bob = mv ? [0, 1, 0, 1][ph] : 0, COLS = [0x8a6a3a, 0x4a6a8a, 0x8a4a5a];
+      [8, 20, 32].forEach((x, i) => { const sm = i === 1 ? 3 : 0, h = 13 - sm + ((bob + i) & 1); rect(x, 0, x + 1, 4, 0x3a3a4a); rect(x + 3, 0, x + 4, 4, 0x3a3a4a); rect(x - 1, 5, x + 5, h, COLS[i]); rect(x, h + 1, x + 4, h + 5, 0xf0c8a0); rect(x, h + 5, x + 4, h + 6, i === 0 ? 0xc8bfa8 : 0x5a3a24); if (i !== 1) { rect(x - 4, 8, x - 2, 13, 0xb89a6a); } });
+      blit(f, 1.25, 22, 22);
+    } else if (b === 'boar' || b === 'bear') {
+      const br = b === 'bear', C1 = br ? 0x5a4028 : 0x5e4534, C2 = br ? 0x3a2a18 : 0x3e2c22, C3 = br ? 0x7a5a3c : 0x7a5c44, s1 = mv || f.state === 'roll' ? [0, 2, 0, -2][Math.floor((f.p.phase || 0) + t * (f.state === 'roll' ? 14 : 0)) & 3] : 0, paw = f.tele > 0 && (Math.floor(t * 9) & 1), by = 5;
       rect(10 - s1, 0, 12 - s1, by, C2); rect(25 + s1, 0, 27 + s1, by, C2); rect(7 + s1, 0, 9 + s1, by, C1); rect(22 - s1 + (paw ? 2 : 0), paw ? 1 : 0, 24 - s1 + (paw ? 2 : 0), by, C1);
       rect(6, by, 28, by + 10, C1); rect(8, by + 10, 26, by + 12, C1); rect(6, by, 28, by + 1, C2); rect(7, by + 11, 27, by + 13, C2); for (let x = 9; x < 27; x += 2) sp(x, by + 14, C2);      // barrel body, bristled back
       rect(9, by + 3, 24, by + 6, C3);
       const hy = by + (f.tele > 0 || f.state === 'roll' ? 0 : 2); rect(27, hy, 34, hy + 8, C1); rect(34, hy, 38, hy + 4, C3); rect(38, hy + 1, 39, hy + 3, 0x2a2024); rect(28, hy + 8, 30, hy + 10, C2);    // head, snout, ear
-      sp(33, hy + 6, 0xd8414f); sp(34, hy + 6, 0x24242a); rect(35, hy + 4, 36, hy + 6, 0xf4efe0); sp(37, hy + 6, 0xf4efe0); sp(37, hy + 7, 0xf4efe0);                                            // eye, tusk
+      sp(33, hy + 6, br ? 0x24242a : 0xd8414f); sp(34, hy + 6, 0x24242a); if (br) { rect(31, hy + 8, 33, hy + 10, C2); rect(6, by + 10, 28, by + 15, C1); rect(10, by + 15, 24, by + 16, C2); } else { rect(35, hy + 4, 36, hy + 6, 0xf4efe0); sp(37, hy + 6, 0xf4efe0); sp(37, hy + 7, 0xf4efe0); }                                            // eye, tusk
       rect(3, by + 6, 5, by + 7, C2); sp(2, by + 8, C2);
-      blit(f, (f.spec.scale || 1) * 1.15, 20, by + 16);
+      blit(f, (br ? (f.p.scale || 1) : (f.spec.scale || 1)) * 1.15, 20, by + (br ? 19 : 16));
     } else {
       const w = stag || f.flash > 0.3 ? (Math.floor(t * 30) & 1 ? 1 : -1) : 0, ST = 0xd8b85c, ST2 = 0xb8963c, k = f.look || 0;
       rect(21, 0, 23, 22, 0x6a4c36); rect(17, 0, 27, 1, 0x5a4030); rect(22, 0, 23, 22, 0x4a3626);                               // post and foot
@@ -418,11 +754,13 @@ const Adventure = (function () {
   function show(html, wide) { const c = card(); c.innerHTML = '<div class="panel' + (wide ? ' wide' : '') + '">' + html + '</div>'; c.classList.add('on'); c.scrollTop = 0; document.body.classList.add('carded'); }
   function hide() { card().classList.remove('on'); document.body.classList.remove('carded'); }
   function on(sel, fn) { card().querySelectorAll(sel).forEach(el => { el.onclick = e => { e.preventDefault(); fn(el.dataset.v, el); }; }); }
-  const rew = r => '<span class="rw">' + (r.approval > 0 ? '+' : '') + r.approval + ' approval</span><span class="rw">' + (r.gold > 0 ? '+' : '') + r.gold + ' gold</span><span class="rw">' + (r.renown > 0 ? '+' : '') + r.renown + ' renown</span>';
+  const sg = v => (v > 0 ? '+' : '') + v, rew = r => '<span class="rw">' + sg(r.approval) + ' approval</span><span class="rw">' + sg(r.gold) + ' gold</span><span class="rw">' + sg(r.renown) + ' renown</span>' + (r.xp ? '<span class="rw">' + sg(r.xp) + ' xp</span>' : '');
+  const SKYN = { dawn: 'at first light', dusk: 'at dusk', night: 'by night', rain: 'in the rain', snow: 'in the snow', mist: 'in the mist' }, place = m => AdvZones[m.zone].name + (m.sky ? ', ' + SKYN[m.sky] : '');
 
   function showList() {
     M = null; lesson = null; training = false; A.paused = true; document.title = 'Harrowmark — Matters for the King';
-    const rows = missions.map(m => { const r = A.results[m.id], z = AdvZones[m.zone]; return '<a class="row" data-v="' + m.id + '" href="#' + m.id + '"><b>' + esc(m.title) + '</b>' + (r ? '<i class="' + r.outcome + '">' + (r.outcome === 'success' ? 'done' : 'failed') + '</i>' : '') + '<small>' + esc(z.name) + ' · ' + OBJ[m.objective.type] + ' · brought by ' + esc(m.from) + '</small></a>'; }).join('');
+    const G = game(), day = G && G.S && G.S.day || 0;
+    const rows = missions.map(m => { const r = A.results[m.id], open = day && day >= m.day && day < m.day + m.days; return '<a class="row' + (open ? ' open' : '') + '" data-v="' + m.id + '" href="#' + m.id + '"><b>' + esc(m.title) + '</b>' + (r ? '<i class="' + r.outcome + '">' + (r.outcome === 'success' ? 'done' : 'failed') + '</i>' : open ? '<i>today</i>' : '') + '<small>Day ' + m.day + ' · ' + esc(place(m)) + ' · ' + OBJ[m.objective.type] + ' · ' + esc(m.from) + '</small></a>'; }).join('');
     show('<h1>Matters Requiring the King\'s Personal Attention</h1><p class="sub">Kingdom of Harrowmark · as recorded at court in Harrow Keep. Edric III, the Soldier King, prefers to deal with trouble himself. The council has stopped arguing.</p>' + rows +
       '<a class="row yard" data-v="training" href="#training"><b>The drill ground</b><small>Harrow Keep · Ser Bryn Oakes teaches the weapons · ' + A.learned.length + ' of 12 learned</small></a>', true);
     on('.row', v => { location.hash = v; });
@@ -432,21 +770,21 @@ const Adventure = (function () {
     if (id === 'training') return openYard();
     const m = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); if (!m) return showList();
     M = m; training = false; lesson = null; A.paused = true; party = party.filter(k => KNIGHTS[k]); document.title = m.title + ' — Harrowmark'; $('title').textContent = m.title;
-    hide(); load(AdvZones[m.zone], () => briefCard());
+    hide(); load(skyZone(AdvZones[m.zone], m.sky), () => briefCard());
   };
   function load(zone, done) { A.zone = zone; S = null; A.paused = true; api.load(usable(weapon) ? weapon : usable()[0], done); }
   function usable(w) { const list = WEAPONS.filter(id => !A.unlocked || A.unlocked.includes(WNAMES[id])); return w ? list.includes(w) : (list.length ? list : ['moment']); }
   function briefCard() {
-    const m = M; show('<h2>' + esc(m.title) + '</h2><p class="sub">Brought before the court by ' + esc(m.from) + '</p><p>' + esc(m.brief) + '</p><p class="obj"><b>' + OBJ[m.objective.type] + '.</b> ' + esc(m.objective.text) + '</p><p class="where">' + esc(A.zone.name) + ' &nbsp; ' + rew(m.reward) + '</p>' +
-      '<div class="btns"><button data-v="back">Other matters</button><button class="go" data-v="go">Choose companions</button></div>');
-    on('button', v => { if (v === 'back') { location.hash = ''; showList(); } else partyCard(); });
+    const m = M, fixed = m.solo || m.with; show('<h2>' + esc(m.title) + '</h2><p class="sub">Brought before the court by ' + esc(m.from) + '</p><p>' + esc(m.brief) + '</p><p class="obj"><b>' + OBJ[m.objective.type] + '.</b> ' + esc(m.objective.text) + '</p>' + (fixed ? '<p class="sub">' + esc(m.solo ? 'The king goes into this one alone.' : KNIGHTS[m.with[0]].name + ' is already there. Nobody else is coming.') + '</p>' : m.prince ? '<p class="sub">Prince Tam rides with the king. Up to two knights may come as well.</p>' : '') + '<p class="where">' + esc(place(m)) + ' &nbsp; ' + rew(m.reward) + '</p>' +
+      '<div class="btns"><button data-v="back">Other matters</button><button class="go" data-v="go">' + (fixed ? 'Choose a weapon' : 'Choose companions') + '</button></div>');
+    snd('card'); on('button', v => { if (v === 'back') { location.hash = ''; showList(); } else if (fixed) weaponCard(); else partyCard(); });
   }
   function partyCard() {
-    const draw = () => { const alone = party.length === 0, rn = alone ? Math.ceil(M.reward.renown * 1.5) : M.reward.renown;
-      show('<h2>Who rides with the king?</h2><p class="sub">Take up to three of the household knights, or none. A king who goes alone is talked about: <b>half as much renown again</b>.</p>' +
+    const max = M.prince ? 2 : 3; party = party.slice(0, max); const draw = () => { const alone = party.length === 0 && !M.prince, rn = alone ? Math.ceil(M.reward.renown * 1.5) : M.reward.renown;
+      show('<h2>Who rides with the king?</h2><p class="sub">' + (M.prince ? 'Prince Tam is coming; that is settled. Take up to two knights to keep an eye on him, or none.' : 'Take up to three of the household knights, or none. A king who goes alone is talked about: <b>half as much renown again</b>.') + '</p>' +
         KORDER.map(id => { const k = KNIGHTS[id], sel = party.includes(id); return '<a class="row knight' + (sel ? ' sel' : '') + '" data-v="' + id + '" href="#"><b><span class="plume" style="background:#' + k.plume.toString(16).padStart(6, '0') + '"></span>' + esc(k.name) + '</b><i>' + (sel ? 'riding' : '') + '</i><small>' + esc(k.role) + '. ' + esc(k.blurb) + '</small></a>'; }).join('') +
-        '<p class="where">' + (alone ? 'The king rides alone.' : party.length + ' of 3 chosen.') + ' &nbsp; <span class="rw">+' + rn + ' renown</span></p><div class="btns"><button data-v="back">Back</button><button class="go" data-v="go">Choose a weapon</button></div>');
-      on('.knight', v => { const i = party.indexOf(v); if (i >= 0) party.splice(i, 1); else if (party.length < 3) party.push(v); draw(); });
+        '<p class="where">' + (alone ? 'The king rides alone.' : party.length + ' of ' + max + ' chosen.') + ' &nbsp; <span class="rw">+' + rn + ' renown</span></p><div class="btns"><button data-v="back">Back</button><button class="go" data-v="go">Choose a weapon</button></div>');
+      on('.knight', v => { const i = party.indexOf(v); if (i >= 0) party.splice(i, 1); else if (party.length < max) party.push(v); draw(); });
       on('button', v => { if (v === 'back') briefCard(); else weaponCard(); }); };
     draw();
   }
@@ -456,14 +794,15 @@ const Adventure = (function () {
       show('<h2>What does he carry?</h2><div class="wgrid">' + list.map(id => '<button class="w' + (id === weapon ? ' on' : '') + '" data-v="' + id + '">' + WNAMES[id] + '</button>').join('') + '</div>' +
         '<p class="obj"><b>' + md.title + '</b></p><ul>' + md.help.slice(0, 3).map(h => '<li>' + h + '</li>').join('') + '</ul>' + (list.length < 12 ? '<p class="sub">Other weapons must be learned on the drill ground first.</p>' : '') +
         '<div class="btns"><button data-v="back">Back</button><button class="go" data-v="go">Ride out</button></div>');
-      on('button.w', v => { weapon = v; draw(); }); on('.btns button', v => { if (v === 'back') partyCard(); else begin(); }); };
+      on('button.w', v => { weapon = v; draw(); }); on('.btns button', v => { if (v === 'back') { if (M.solo || M.with) briefCard(); else partyCard(); } else begin(); }); };
     draw();
   }
-  function begin() { hide(); api.setMode(weapon); $('help').classList.add('min'); A.paused = false; api.say(M.title, M.objective.text, 3200); }
+  function begin() { hide(); api.setMode(weapon); $('help').classList.add('min'); A.paused = false; api.say(M.title, M.objective.text, 3600); snd('horn'); music(M.objective.type === 'duel' ? 'duel' : /night/.test(A.zone.sky || '') ? 'night' : 'adventure'); }
   function resultCard(d) {
     const m = M, win = d.outcome === 'success', G = game();
-    const kn = party.length ? party.map(id => KNIGHTS[id].name + (d.knightsDown.includes(id) ? ' (carried home, grumbling)' : '')).join(', ') : 'The king rode alone.';
-    show('<h2 class="' + d.outcome + '">' + (win ? 'It is done' : 'The king is carried home') + '</h2><p class="sub">' + esc(m.title) + ' · ' + esc(A.zone.name) + '</p><p>' + esc(win ? m.success : m.failure) + '</p><p class="where">' + rew(d.reward) + '</p><p class="sub">' + esc(kn) + ' · ' + d.weapon + ' · ' + d.kills + ' felled</p>' +
+    const kn = d.party.length ? d.party.map(id => KN(id).name + (d.knightsDown.includes(id) ? ' (carried home, grumbling)' : '')).join(', ') : 'The king rode alone.';
+    const text = win ? m.success + (m.successBonus ? ' ' + (d.princeLastBlow ? m.successBonus : m.successPlain) : '') : m.failure, head = win ? 'It is done' : d.why === 'fell' && !(m.gentle && m.objective.type === 'duel') ? 'The king is carried home' : d.why === 'prince' ? 'The prince is carried home' : 'It did not come off';
+    snd('card'); show('<h2 class="' + d.outcome + '">' + head + '</h2><p class="sub">' + esc(m.title) + ' · ' + esc(place(m)) + '</p><p>' + esc(text) + '</p><p class="where">' + rew(d.reward) + '</p><p class="sub">' + esc(kn) + ' · ' + d.weapon + ' · ' + d.kills + ' felled</p>' +
       '<div class="btns"><button data-v="again">Ride again</button><button data-v="list">Other matters</button>' + (G && typeof G.leaveAdventure === 'function' ? '<button class="go" data-v="keep">Back to the keep</button>' : '') + '</div>');
     A.paused = true;
     on('button', v => { if (v === 'again') { api.reset(); A.paused = true; briefCard(); } else if (v === 'keep') notify('leaveAdventure', d); else { location.hash = ''; showList(); } });
@@ -487,10 +826,10 @@ const Adventure = (function () {
   A.quick = function (id, opt) {       // skip the cards: Adventure.quick('bandit-camp', { party: ['bryn'], weapon: 'whirl' })
     opt = opt || {}; party = (opt.party || []).filter(k => KNIGHTS[k]); if (opt.weapon) { const w = String(opt.weapon).toLowerCase(), k = WNAMES[opt.weapon] ? opt.weapon : Object.keys(WNAMES).find(k => WNAMES[k].toLowerCase() === w || k.startsWith(w) || WNAMES[k].toLowerCase().startsWith(w)); if (k) weapon = k; else console.warn('Adventure.quick: unknown weapon ' + opt.weapon); }
     return new Promise(res => { if (id === 'training') { M = null; training = true; lesson = null; hide(); load(AdvZones.yard, () => { startLesson(weapon); res(); }); return; }
-      M = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); training = false; lesson = null; hide(); load(AdvZones[M.zone], () => { begin(); res(); }); });
+      M = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); training = false; lesson = null; hide(); load(skyZone(AdvZones[M.zone], M.sky), () => { begin(); res(); }); });
   };
-  A.preview = function (zone) { M = null; training = false; lesson = null; hide(); A.paused = true; return new Promise(res => load(AdvZones[zone], res)); };
-  A.state = () => ({ mission: M && M.id, zone: A.zone && A.zone.id, phase: S && S.phase, done: S && S.done, paused: A.paused, lesson: lesson && Object.assign({}, lesson), party: party.slice(), weapon, groups: S ? S.groups.map(g => ({ awake: g.awake, alive: g.list.filter(o => o.alive).length })) : [] });
+  A.preview = function (zone, sky) { M = null; training = false; lesson = null; hide(); A.paused = true; return new Promise(res => load(skyZone(AdvZones[zone], sky), res)); };
+  A.state = () => ({ mission: M && M.id, zone: A.zone && A.zone.id, phase: S && S.phase, done: S && S.done, paused: A.paused, lesson: lesson && Object.assign({}, lesson), party: partyFor(), weapon, left: S && S.left, houses: S ? S.houses.map(h => h.lost ? 'lost' : h.lit ? 'lit' : 'ok') : [], hp: api && api.K() ? api.K().hp : 0, groups: S ? S.groups.map(g => ({ awake: g.awake, alive: g.list.filter(o => o.alive).length })) : [] });
   A.party = () => party; A.setParty = p => { party = p.filter(k => KNIGHTS[k]).slice(0, 3); };
   return A;
 })();

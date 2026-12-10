@@ -89,6 +89,8 @@
       P('noble', 'The Steward', ['work', 'read'], 18, 8, { fem: false }); P('villager', 'Housekeeper', ['work', 'sit'], 26, 9.6, { fem: true, apron: true, top: 0x3a3a4a });
       for (let i = 0; i < 2; i++) P('villager', 'Laundress', ['work', 'cook'], 32 + i, 12.6, { fem: true, apron: true }); P('villager', 'Weaver', ['work'], 36, 12.4, { fem: true });
       for (let i = 0; i < 4; i++) P('villager', ['Footman', 'Maid', 'Groom', 'Kitchen boy'][i], ['eat', 'sit', 'play', 'drink', 'sleep'], 19 + i * 2, 9.6, { fem: i === 1 });
+      // beds for the household roster (game_staff.js): the steward's cot, two pallets at the end of the dormitory, three in the stores for the gardeners
+      F('cot', 16.85, 4.65, { c: 0x3a3a4a }); F('pallet', 29.3, 6.75); F('pallet', 30.1, 6.75); for (let i = 0; i < 3; i++) F('pallet', 36.6 + i * 0.8, 5.9);
     } };
   Rooms.N1 = { name: 'North Range: Council & Library', blurb: 'Above the staff: the council chamber, and the library with its scriptorium.',
     wallX: [onX('N', 6.2, GL), onX('N', 12.8, GL)], wallY: [onY('N', 16.8), onY('N', 25)],
@@ -107,6 +109,8 @@
       F('chandelier', 31.8, 10.6, { h: 2.5, drop: 0.5, r: 0.6, gold: true }); F('chandelier', 36.4, 10.6, { h: 2.5, drop: 0.5, r: 0.6, gold: true }); F('candelabra', 27, 11, { n: 3 });
       P('monk', 'The Chancellor', ['sit', 'work'], 22, 12, { dz: 0.2 }); for (let i = 0; i < 3; i++) P('noble', ['Lord Treasurer', 'Lord Marshal', 'Lady Justice'][i], ['sit', 'work', 'read'], 17 + i * 0.8, 8 + i, { fem: i === 2 });
       P('guard', 'Council guard', null, 17.4, 8.4, { fixed: [0.5, 1] }); P('monk', 'Librarian', ['read', 'work'], 30, 10.6); P('noble', 'Scholar', ['read'], 35, 9.6, { fem: true }); for (let i = 0; i < 3; i++) P('villager', 'Scribe', ['work'], 28.4 + i * 2.6, 11.4, { fem: i === 1, hat: 0, top: 0x4a4a5a });
+      // beds (game_staff.js): the chancellor and the keeper of the seal lodge in the corners of the council chamber, the treasurer and the librarian in the scriptorium
+      F('cot', 25.6, 4.7, { c: 0x5a2a3a }); F('cot', 16.6, 4.7, { c: 0x2a2a3a }); F('cot', 37.95, 12.9, { c: 0x2a4a3a }); F('cot', 38.8, 12.9, { c: 0x7a5638 });
     } };
   Rooms.N2 = { name: 'North Range: Royal Apartments', blurb: 'The top floor: an antechamber, the king\'s and queen\'s chambers, the nursery and the privy gallery.',
     wallX: [onX('N', 6.2, GL), onX('N', 12.8, GL)], wallY: [onY('N', 16.9), onY('N', 26), onY('N', 33.9, { w: 14 })],
@@ -127,6 +131,8 @@
       F('plant', 19, 14, { kind: 'tree' }); F('plant', 39, 14, { kind: 'fern', pot: 0x4a6a8a }); F('vase', 30.8, 14, { stand: true, seed: 3 }); F('chandelier', 24, 12.6, { h: 2.5, drop: 0.5, r: 0.5, n: 6, gold: true }); F('chandelier', 34.6, 12.6, { h: 2.5, drop: 0.5, r: 0.5, n: 6, gold: true });
       P('guard', 'Chamber guard', null, 17.6, 8.3, { fixed: [0.4, 1] }); P('guard', 'Chamber guard', null, 17.6, 10.8, { fixed: [0.4, 1] }); P('noble', 'The Queen\'s lady', ['sit', 'read', 'work', 'play'], 29, 8.6, { fem: true }); P('noble', 'The Prince', ['play', 'sit'], 36, 9, { fem: false, top: 0x8a2a3a });
       P('villager', 'Royal nurse', ['work', 'play'], 35.4, 6.4, { fem: true, apron: true }); P('villager', 'Chambermaid', ['work', 'sleep'], 23, 9.4, { fem: true, apron: true }); P('villager', 'Valet', ['work', 'read'], 24, 12.6, { fem: false, top: 0x3a3a4a, hat: 0 }); P('noble', 'Courtier', ['sit'], 30, 12.6);
+      // beds (game_staff.js): the body servant's cot by the king's door, the governess's in the nursery
+      F('cot', 17.7, 4.7, { c: 0x4a6a8a, s: 0.9 }); F('cot', 38.75, 7.5, { c: 0x7a6a8a, s: 0.85 });
     } };
 
   /* =====================================================================
@@ -148,6 +154,8 @@
       // stores at the foot of the stair
       F('shelves', 6.3, 30.55, { w: 1.3, seed: 3, h: 1.0 }); F('shelves', 11, 30.55, { w: 1.5, seed: 5 }); F('stack', 12.9, 31.2, { kind: 'sacks', s: 0.9 }); F('stack', 12.9, 35.8, { kind: 'crates' }); F('well', 10.6, 34.2, { r: 0.5, c: 0x8a9088 }); F('hangRack', 7.6, 36.6, { len: 2.4, h: 1.5, seed: 3 }); F('brazier', 7, 32.6); F('torch', 4.5, 36.5, { face: 'x', h: 1.8 });
       P('guard', 'Gaoler', ['guard', 'sit'], 9, 21); P('guard', 'Turnkey', ['guard', 'sit'], 8, 19.6); P('villager', 'Cellarer', ['drink', 'work'], 9, 27, { apron: true, fem: false }); P('villager', 'Scullion', ['work', 'drink'], 9, 33, { apron: true });
+      // beds (game_staff.js): the cellarer among his casks, the gaoler at her post
+      F('cot', 7.3, 24.25, { c: 0x6a4a34 }); F('cot', 13.7, 22.3, { c: 0x4a4a5a });
     } };
   Rooms.W0 = { name: 'Great Hall', blurb: 'The dining hall of the keep, with the kitchens at its south end. The stair in the kitchen goes down to the undercroft.',
     wallX: [onX('W', 16.9, GL), onX('W', 29.6, GL), onX('W', 36.6, { y: 60, w: 12, h: 30 })], wallY: [onY('W', 6.6, { y: 50, h: 40 }), onY('W', 12.6, { y: 50, h: 40 })],
@@ -169,6 +177,8 @@
       for (let i = 0; i < 2; i++) F('cask', 12.4 + i * 1.05, 36.2, { face: '-y', s: 0.85 }); F('waterBarrel', 7.4, 36.8); F('stack', 5.9, 35.9, { kind: 'sacks', s: 0.8 }); F('chandelier', 9.6, 33, { h: 2.4, drop: 0.5, r: 0.5, n: 6 });
       P('guard', 'Hall guard', null, 13.6, 24.9, { fixed: [-1, 0.3] }); P('noble', 'The Steward', ['eat', 'drink'], 10.8, 25); for (let i = 0; i < 4; i++) P('noble', null, ['eat'], 10.8, 17 + i * 2, { fem: i % 2 === 0 });
       P('villager', 'Harper', ['play'], 11.6, 27.9, { top: 0x6a3a7a, hat: 2 }); for (let i = 0; i < 3; i++) P('villager', ['Head cook', 'Cook', 'Baker'][i], ['cook'], 8 + i * 1.5, 32, { apron: true, hat: i ? 0 : 3 }); P('villager', 'Butler', ['drink', 'cook'], 11.6, 35.4, { top: 0x3a3a4a }); for (let i = 0; i < 2; i++) P('villager', 'Server', ['eat', 'drink'], 9.4, 26 + i, { apron: true });
+      // bed (game_staff.js): the head cook sleeps by her hearth
+      F('cot', 13.75, 30.7, { c: 0x8a5a3a });
     } };
 
   /* =====================================================================
@@ -192,6 +202,8 @@
       F('runner', 61.6, 23, { face: 'x', len: 13, w: 1.1, c: 0x6a3a34 }); F('bench', 55, 24.5, { len: 2.4, face: '-y', back: true }); F('roundTable', 57.6, 23.4, { r: 0.45, stools: 3, kind: 'drink', food: true }); F('brazier', 62.4, 24.5); F('waterBarrel', 75, 24.5); F('archeryButt', 74.9, 22.6, { face: '-x', range: 7 }); F('bench', 64, 24.5, { len: 2.4, face: '-y', back: true }); F('candelabra', 70, 24.6, { iron: true });
       P('guard', 'The Captain', ['work', 'read'], 73.4, 21); P('villager', 'Armourer', ['work'], 63, 21.6, { apron: true, fem: false }); for (let i = 0; i < 3; i++) P('guard', 'Guard in training', ['train'], 67 + i * 1.5, 22.6); for (let i = 0; i < 3; i++) P('guard', 'Off-duty guard', ['drink', 'sleep', 'sit'], 56 + i, 22.6);
       P('guard', 'Door guard', null, 58.8, 24.4, { fixed: [0.3, 1] });
+      // beds (game_staff.js): three more bunks, so that every man of the garrison has his own
+      F('bunk', 54.75, y0 + 0.15, { c: 0x3a4a6a }); F('bunk', 54.65, 19.1, { face: 'x', c: 0x6a3a34 }); F('bunk', 54.65, 21.1, { face: 'x' });
     } };
 
   /* =====================================================================
@@ -214,6 +226,8 @@
       F('font', 13.6, 60.4); F('candelabra', 14.9, 61.5, { iron: true }); F('stoneBench', 14.9, 58.2, { face: '-x', len: 1.6 });
       P('monk', 'The Chaplain', ['pray', 'work', 'read'], 11, 49, { dz: 0.2 }); for (let i = 0; i < 2; i++) P('monk', null, ['pray', 'read'], 10.6 + i * 0.8, 50.4); P('villager', 'Sexton', ['work', 'pray'], 14.3, 48.4, { fem: false, top: 0x4a4a52 });
       for (let i = 0; i < 5; i++) P(i % 3 === 0 ? 'noble' : 'villager', i % 3 === 0 ? null : 'Worshipper', ['pray'], 11, 52 + i * 1.6);
+      // bed (game_staff.js): the chaplain's cot in the vestry
+      F('cot', 14.8, 47.4, { c: 0x7a5638 });
     } };
 
   /* =====================================================================
@@ -239,5 +253,7 @@
       F('rug', 33.2, 48.2, { w: 3, d: 2.9, pat: 'diamond', c: 0x2f6a44, c2: 0xe8c890, c3: 0x1a3020 }); F('chandelier', 32.4, 49.6, { h: 2.6, drop: 0.5, r: 0.7 }); F('cask', 28.7, 45.3, { s: 0.75 }); F('candelabra', 36, 53.5);
       for (let i = 0; i < 2; i++) P('villager', 'Bath attendant', ['bathe', 'drink'], 25 + i, 51.6, { apron: true }); P('noble', null, ['bathe', 'sit'], 27, 52.4, { fem: true });
       for (let i = 0; i < 3; i++) P('noble', null, ['play', 'sit', 'drink'], 31 + i, 51, { fem: i === 1 }); P('villager', 'Minstrel', ['play'], 34.4, 52.4, { top: 0x8a2a6a, hat: 2 }); P('guard', 'Off-duty guard', ['play', 'drink', 'sit'], 30, 50.4);
+      // bed (game_staff.js): the bath keeper's pallet behind the screen
+      F('pallet', 27.65, 51.3);
     } };
 })();

@@ -641,6 +641,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
 
     // the East Gate: a wall across the end of the street, two drum towers, the bridge over the Harrow beyond
     Kit.curtain('y', 204, I[1], I[3], 3.4, 1.2, { seed: 91, gate: HGATE, feats: [F.arch((I[3] - 22) / (I[3] - I[1]), 44, 84, false), F.slit(0.2, 60), F.slit(0.42, 60), F.slit(0.8, 60), F.slit(0.93, 60)] });
+    a.floors.push([203.9, HGATE[0] + 0.05, 205.5, HGATE[1] - 0.05, 0]);                      // the way under the gate arch (the wall-walk above it is nobody's business)
     Kit.tower(204.6, 19.2, 1.45, 5.0, { seed: 31, n: 12, roof: T.ROOF_SLATE, flag: 0xb8323a, levels: [70, 150] }); Kit.tower(204.6, 24.8, 1.45, 5.0, { seed: 33, n: 12, roof: T.ROOF_SLATE, flag: 0xb8323a, levels: [70, 150] });
     use('banner', 205.22, 12.0, 0, { h: 3.0, face: 'x', c: 0xb8323a, len: 1.8 }); use('banner', 205.22, 34.0, 0, { h: 3.0, face: 'x', c: 0xb8323a, len: 1.8 });
     for (const g of [[204.6, 12, 3.4], [204.6, 36, 3.4]]) Kit.person({ role: 'guard', name: 'Gate guard', at: g, fixed: [1, 0.2] });

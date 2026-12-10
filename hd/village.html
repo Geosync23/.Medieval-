@@ -67,7 +67,7 @@ Site.define(); Village.define(); Castle.start = ['market', 'gate']; Castle.go();
   setInterval(() => { const h = T.hour(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60), a = T.approval(), l = T.live();
     $('clock').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + ' · day ' + T.day(); if (!drag) hr.value = h; ap.value = a;
     $('av').textContent = Math.round(a) + ' (' + TIER[a >= 80 ? 4 : a >= 60 ? 3 : a >= 40 ? 2 : a >= 20 ? 1 : 0] + ')';
-    $('census').textContent = T.list.length + ' citizens · square ' + l.market + ' · Row ' + l.smithrow + ' · lane ' + l.mill + ' · indoors ' + l.indoors + ' · away ' + l.away; }, 400);
+    $('census').textContent = T.list.length + ' citizens · square ' + l.market + ' · Row ' + l.smithrow + ' · lane ' + l.mill + ' · High St ' + l.highst + ' · quay ' + l.quay + ' · church ' + l.church + ' · green ' + l.green + ' · indoors ' + l.indoors + ' · away ' + l.away; }, 400);
 })();
 </script>
 </body>

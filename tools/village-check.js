@@ -1,10 +1,10 @@
 // Checks the town of Underwall (hd/village.html):
 //   node tools/village-check.js [outDir] [quick]
 // - page errors
-// - every portal of the bailey and the three town areas has a partner that leads back, and is reachable on foot
+// - every portal of the bailey and the seven town areas has a partner that leads back, and is reachable on foot
 // - the king really walks bailey -> gate -> Market Square -> gate -> bailey
 // - every door, stall and standing spot the citizens use is on walkable ground and reachable
-// - where the 150 citizens are at a few hours (plan and live simulation must agree)
+// - where the 200-odd citizens are at a few hours (plan and live simulation must agree)
 // - what people say at each approval tier, alone and escorted
 // - screenshots: an overview of each area with its people, and the page as played
 const ROOT = 'file://' + require('path').resolve(__dirname, '..') + '/';
@@ -20,7 +20,7 @@ const out = process.argv[2] || '.', quick = process.argv[3] === 'quick';
   await p.evaluate(() => { Townfolk.clockPaused = true; Townfolk.autoTod = false; Townfolk.setHour(10); });
 
   /* ---- links ---- */
-  const ids = ['bailey', 'market', 'smithrow', 'mill'], all = {};
+  const TOWN = ['market', 'smithrow', 'mill', 'highst', 'quay', 'church', 'green'], ids = ['bailey'].concat(TOWN), all = {};
   for (const id of ids) {
     await enter(id);
     all[id] = await p.evaluate(() => { const c = __cs, a = c.cur(), o = { px: E.W * E.H, portals: [], bad: [] };
@@ -43,7 +43,7 @@ const out = process.argv[2] || '.', quick = process.argv[3] === 'quick';
   console.log('gate: bailey', g1, '| market', g2); if (g1.indexOf('market @') < 0 || g2.indexOf('bailey @') < 0) { console.log('GATE BROKEN'); bad++; }
 
   /* ---- every place people stand is walkable and reachable ---- */
-  for (const id of ['market', 'smithrow', 'mill']) {
+  for (const id of TOWN) {
     await enter(id);
     const r = await p.evaluate((id) => { const c = __cs, a = c.cur(), s0 = a.spawn, st = Castle.api.nearest(s0[0], s0[1], 0, 3), list = [], badL = [];
       for (const k in Village.B) { const b = Village.B[k]; if (b.area === id) list.push([k + ' door', b.door[0], b.door[1]]); }
@@ -58,20 +58,20 @@ const out = process.argv[2] || '.', quick = process.argv[3] === 'quick';
     const names = new Set(T.list.map(c => c.name)); return { n: T.list.length, unique: names.size, homes: Object.keys(homes).length, over: Object.keys(homes).filter(h => Village.B[h].cap && homes[h] > Village.B[h].cap), kids: T.list.filter(c => c.age === 'child').length, elders: T.list.filter(c => c.age === 'elder').length, trades: Object.keys(jobs).length, sample: T.list.filter((c, i) => i % 17 === 0).map(c => c.name + ', ' + c.title) }; });
   console.log('citizens', pop.n, '| unique names', pop.unique, '| households', pop.homes, '| children', pop.kids, 'elders', pop.elders, '| trades', pop.trades, pop.over.length ? '| OVER CAPACITY: ' + pop.over : '');
   console.log('  e.g.', pop.sample.join('; '));
-  if (pop.n < 120 || pop.n > 160) { console.log('POPULATION OUT OF RANGE'); bad++; }
-  console.log('hour   plan: square  row  lane  indoors away   | live: square row lane indoors away  sprites (viewing the square)');
+  if (pop.n < 190 || pop.n > 225) { console.log('POPULATION OUT OF RANGE'); bad++; }
+  console.log('hour   plan: square  row lane high quay chur green indoors away | live: square row lane high quay chur green indoors away  sprites (viewing the square)');
   await enter('market');
   for (const h of (quick ? [9, 19] : [3, 6.5, 9, 12.5, 15, 17.5, 19.5, 21.5, 23.5])) {
     await p.evaluate(h => { Townfolk.setHour(h); }, h); await run(3);
     const r = await p.evaluate((h) => { const T = Townfolk, pl = T.census(h), lv = T.live(); let wrong = 0, stuck = 0; for (const c of T.list) { const d = T.resolve(c, h); if (!c.route.length && (c.at.area !== d.area || !!c.at.in !== !!d.in)) wrong++; if (c.m && Castle.api.zAt(c.m.x, c.m.y) !== Castle.api.zAt(c.m.x, c.m.y)) stuck++; } return { pl, lv, wrong, stuck, onScreen: Castle.api.staff().filter(m => m.cit).length }; }, h);
-    const f = o => [o.market, o.smithrow, o.mill, o.indoors, o.away].map(v => String(v).padStart(5)).join('');
+    const f = o => [o.market, o.smithrow, o.mill, o.highst, o.quay, o.church, o.green, o.indoors, o.away].map(v => String(v).padStart(5)).join('');
     console.log(String(h).padStart(5), '      ', f(r.pl), '  |      ', f(r.lv), String(r.onScreen).padStart(6), r.wrong ? ' MISPLACED ' + r.wrong : '', r.stuck ? ' IN WALLS ' + r.stuck : ''); bad += r.wrong + r.stuck;
     if (r.onScreen !== r.lv.market) { console.log('  sprites do not match the people in the square'); bad++; }
   }
   // let a morning run for real: people must get from home to work, across areas, without ending up inside things
   await p.evaluate(() => { Townfolk.setHour(6); }); await run(2);
   const moved = await p.evaluate(() => { const T = Townfolk; T.clockPaused = false; let t = 0; while (T.hour() < 9.2 && t++ < 40000) __cs.update(0.05); T.clockPaused = true; let late = 0, stuck = 0; for (const c of T.list) { if (c.route.length) late++; if (c.m && Castle.api.zAt(c.m.x, c.m.y) !== Castle.api.zAt(c.m.x, c.m.y)) stuck++; } return { late, stuck, live: T.live(), hour: T.hour().toFixed(2) }; });
-  console.log('simulated 06:00 ->', moved.hour, ': still travelling', moved.late, '| in walls', moved.stuck, '| square', moved.live.market, 'row', moved.live.smithrow, 'lane', moved.live.mill); bad += moved.stuck;
+  console.log('simulated 06:00 ->', moved.hour, ': still travelling', moved.late, '| in walls', moved.stuck, '| square', moved.live.market, 'row', moved.live.smithrow, 'lane', moved.live.mill, 'high st', moved.live.highst, 'quay', moved.live.quay, 'church', moved.live.church, 'green', moved.live.green); bad += moved.stuck;
 
   /* ---- talk ---- */
   const talk = await p.evaluate(() => { const T = Townfolk, o = []; T.setHour(10); const pickC = job => T.list.find(c => c.job === job);
@@ -89,7 +89,7 @@ const out = process.argv[2] || '.', quick = process.argv[3] === 'quick';
       const cv = document.createElement('canvas'); cv.id = 'ovw'; cv.width = E.W; cv.height = E.H; const x = cv.getContext('2d'), im = x.createImageData(E.W, E.H); new Uint32Array(im.data.buffer).set(fr); x.putImageData(im, 0, 0); cv.style.cssText = 'position:fixed;left:0;top:0;z-index:99;width:100vw;height:100vh;object-fit:contain;background:#14111a'; document.body.appendChild(cv); });
     await p.waitForTimeout(200); await p.screenshot({ path: out + '/' + file }); await p.evaluate(() => document.getElementById('ovw').remove()); };
   await overview('market', 10, 'village-market.png');
-  if (!quick) { await overview('smithrow', 15, 'village-smithrow.png'); await overview('mill', 9.5, 'village-mill.png'); }
+  if (!quick) { await overview('smithrow', 15, 'village-smithrow.png'); await overview('mill', 9.5, 'village-mill.png'); await overview('highst', 10.5, 'village-highst.png'); await overview('quay', 9.5, 'village-quay.png'); await overview('church', 8.4, 'village-church.png'); await overview('green', 11, 'village-green.png'); }
   // as played: the king talks to a stallholder, two knights behind him
   await p.evaluate(() => { Townfolk.setHour(10); Townfolk.setEscort(2); }); await enter('market', 'gate'); await run(3);
   await p.evaluate(() => { const c = __cs, K = c.K(); K.x = 107.6; K.y = 26.2; });

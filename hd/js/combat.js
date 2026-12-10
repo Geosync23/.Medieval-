@@ -56,6 +56,7 @@
   const LIGHT = { L: [-0.45, 0.75, 0.8], sun: [0.98, 0.86, 0.54], amb: [0.42, 0.48, 0.56], fill: [0.14, 0.13, 0.11], night: false, lamp: 0.25, bg: [20, 17, 26] };
   const BATTLE = !!window.BATTLE;      // battle.html: armies on the battlefield instead of bandit waves
   const ADV = !!window.ADVENTURE;      // adventure.html: a mission zone from adventure.js instead of the clearing
+  const WAR = BATTLE && window.War ? window.War : null;      // war.html: the story battles; war.js scripts the armies through these hooks
   function loc(x, y) { const q = Adventure.locate(x, y); C.x = q[0]; C.y = q[1]; C.R = q[2]; }     // the zone is a chain of circles; C becomes the one nearest (x, y)
   function bake() {
     if (ADV) {
@@ -169,6 +170,7 @@
   function die(f, by) {
     f.alive = false; f.state = 'dead'; f.st = 0; f.mx = f.my = 0; const loud = !BATTLE || f === K || by === K || (by && by.byK); if (loud) sfx('die'); dust(f.x, f.y, BATTLE ? 3 : 8);
     if (ADV) { if (f.team === 1) kills++; else if (f.kind === 'knight') allies(); if (f === K) { over = true; slow = 1; } Adventure.onDeath(f, by); return; }
+    if (WAR) { if (f.team === 1 && loud) kills++; WAR.onDeath(f, by); return; }
     if (BATTLE) { if (f.team === 1 && loud) kills++; if (f === K) { over = true; slow = 1; say('The king has fallen', 'Tap to fight again'); } return; }
     if (f.team === 1) { kills++; $('wave').textContent = 'Wave ' + wave + '   ·   felled ' + kills; } else if (f.kind === 'knight') { pop(f, f.p.name + ' has fallen', 'hurt'); allies(); }
     if (f === K) { over = true; slow = 1; say('The king has fallen', 'Tap to try again'); }
@@ -186,7 +188,7 @@
       return false;
     }
     if (o.kind === 'knight' && !spec.heavy && adiff(o.face, from) < 1.2 && rnd() < (o.spec.blk || 0.35)) { sparks(o.x, o.y, 0.9, 0xd8dce4, 5); sfx('block'); return false; }
-    let dmg = spec.dmg * (mult || 1), pd = spec.pd || 10, fin = false;
+    let dmg = spec.dmg * (mult || 1), pd = spec.pd || 10, fin = false; if (WAR) dmg *= WAR.dmgMul(o, f, spec); if (ADV) dmg *= Adventure.dmgMult(o, f, spec);
     if (o.state === 'stag') { dmg *= mode.finisher || 1.6; fin = true; }
     if (mode.id === 'duel') { if (o === K) { pd *= K.stance > 0 ? 1.4 : K.stance < 0 ? 0.5 : 1; dmg *= K.stance < 0 ? 0.6 : 1; } else if (f === K && K.stance > 0) pd *= 1.7; }
     if (o === K && mode.id === 'moment') dmg *= 1 - 0.5 * mode.meter();     // a fast king is a glancing target
@@ -694,7 +696,7 @@
     REG.push(R);
   }
   function spawnArmies() {
-    REG = []; vol = []; phase = 'deploy'; uid = 2; const f = Battlefield.field, mid = (f.s0 + f.s1) / 2, N = armyN;
+    REG = []; vol = []; phase = 'deploy'; uid = 2; if (WAR) { WAR.spawn(); updateCounts(); return; } const f = Battlefield.field, mid = (f.s0 + f.s1) / 2, N = armyN;
     for (const team of [0, 1]) {
       const sg = team ? 1 : -1, Nt = team ? Math.round(N * 1.1) : N, nb = Math.round(Nt * 0.3 / 2), nm = Math.round((Nt - nb * 2) / 4), order = team && rnd() < 0.5 ? ['spear', 'sword', 'sword', 'spear'] : ['sword', 'spear', 'spear', 'sword'], deep = team && rnd() < 0.4;
       order.forEach((k, i) => addReg(team, k, nm, sg * (13 + (deep && (i === 1 || i === 2) ? 5 : 0)), mid + (i - 1.5) * 5.9, 5));
@@ -702,8 +704,8 @@
     }
     updateCounts();
   }
-  function updateCounts() { counts = [0, 0]; for (const f of F) if (f.alive && f !== K) counts[f.team]++; $('wave').textContent = 'England ' + counts[0] + '   ·   France ' + counts[1] + '   ·   felled by the king ' + kills; const b = $('army'); if (b) b.firstChild.style.width = (counts[0] / Math.max(1, counts[0] + counts[1]) * 100) + '%'; }
-  function clampField(f) { const b = Battlefield.field, d = clamp(f.x - f.y, b.d0, b.d1), s = clamp(f.x + f.y, b.s0, b.s1); f.x = (s + d) / 2; f.y = (s - d) / 2; }
+  function updateCounts() { counts = [0, 0]; for (const f of F) if (f.alive && f !== K) counts[f.team]++; if (WAR) { WAR.hud(counts, kills); return; } $('wave').textContent = 'England ' + counts[0] + '   ·   France ' + counts[1] + '   ·   felled by the king ' + kills; const b = $('army'); if (b) b.firstChild.style.width = (counts[0] / Math.max(1, counts[0] + counts[1]) * 100) + '%'; }
+  function clampField(f) { if (WAR) { WAR.clamp(f); return; } const b = Battlefield.field, d = clamp(f.x - f.y, b.d0, b.d1), s = clamp(f.x + f.y, b.s0, b.s1); f.x = (s + d) / 2; f.y = (s - d) / 2; }
   function nearestFoe(f, R) {
     let best = null, bd = R * R; const cx = (f.x / GC) | 0, cy = (f.y / GC) | 0, n = Math.ceil(R / GC);
     for (let gx = cx - n; gx <= cx + n; gx++) for (let gy = cy - n; gy <= cy + n; gy++) { const l = GRID.get(gx * 4096 + gy); if (!l) continue; for (const o of l) { if (o.team === f.team) continue; if (o === K && kSwarm >= 7 && f.tgt !== K) continue; const dx = o.x - f.x, dy = o.y - f.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = o; } } }
@@ -714,7 +716,8 @@
     GRID.clear(); kSwarm = 0;
     for (const f of F) { if (!f.alive) continue; const k = gkey(f.x, f.y); let l = GRID.get(k); if (!l) GRID.set(k, l = []); l.push(f); if (f.tgt === K && f.team === 1) kSwarm++; }
     for (const R of REG) { let n = 0, sx = 0, sy = 0, fr = 0; for (const u of R.units) if (u.alive) { n++; sx += u.x; sy += u.y; if (u.free) fr++; } R.n = n; if (n) { R.cx = sx / n; R.cy = sy / n; } R.freeFrac = n ? fr / n : 1; }
-    cntT -= dt; if (cntT <= 0) { cntT = 0.3; updateCounts(); if (phase === 'fight' && !over) { if (!counts[1]) { over = true; say('England has the field', 'Tap to fight again'); sfx('wave'); } else if (!counts[0]) { over = true; say('France has the field', 'Tap to fight again'); } } }
+    cntT -= dt; if (cntT <= 0) { cntT = 0.3; updateCounts(); if (phase === 'fight' && !over && !WAR) { if (!counts[1]) { over = true; say('England has the field', 'Tap to fight again'); sfx('wave'); } else if (!counts[0]) { over = true; say('France has the field', 'Tap to fight again'); } } }
+    if (WAR) { WAR.think(dt); return; }
     if (phase !== 'fight') return;
     for (const R of REG) {
       if (!R.n) continue; R.t -= dt;
@@ -726,7 +729,7 @@
     }
   }
   function aiTroop(f, dt) {
-    f.mx = f.my = 0; const R = f.reg, A = f.spec.atk;
+    f.mx = f.my = 0; if (WAR && WAR.ai(f, dt)) return; const R = f.reg, A = f.spec.atk;
     if (f.air > 0 && mode.id !== 'bat') { f.air = 0; f.p.z = 0; }
     if (f.state === 'aim') { if (f.st <= 0) { const T = f.aimAt, dx = T[0] - f.x, dy = T[1] - f.y, d = Math.hypot(dx, dy); vol.push({ sx: f.x, sy: f.y, tx: T[0], ty: T[1], t: 0, T: Math.max(0.5, d / 11), h: d * 0.2, team: f.team }); f.state = 'rec'; f.st = 0.4; f.atk = null; f.swingT = 9; f.cd = (f.team ? 4.6 : 3.4) * (0.8 + rnd() * 0.4); } return; }
     if (f.state !== 'idle' || phase !== 'fight') return;
@@ -936,7 +939,7 @@
     if (mode.draw && !over) mode.draw();
     const DL = F.map(f => ({ k: BATTLE && !f.alive && f !== K ? -1e6 + f.x + f.y : f.x + f.y, f })); if (mode.sprites && !over) for (const e of mode.sprites()) DL.push(e);
     if (ADV) for (const e of Adventure.sprites(time)) DL.push(e);
-    if (BATTLE) { for (const R of REG) if (R.n > 0) DL.push({ k: R.cx + R.cy - 0.4, draw() { Troops.banner(R.cx, R.cy - 0.4, R.team, time, R.kind === 'sword' ? 0 : R.kind === 'spear' ? 1 : 2); } });
+    if (BATTLE) { if (WAR) WAR.sprites(DL, time); else for (const R of REG) if (R.n > 0) DL.push({ k: R.cx + R.cy - 0.4, draw() { Troops.banner(R.cx, R.cy - 0.4, R.team, time, R.kind === 'sword' ? 0 : R.kind === 'spear' ? 1 : 2); } });
       for (const q of Battlefield.flags || []) DL.push({ k: q.x + q.y, draw() { Troops.banner(q.x, q.y, q.team, time, q.kind || 0, q.z, q.pole); } });
       const vw = cv.width / zoom, vh = cv.height / zoom; Troops.setClip(camX - vw / 2 - 40, camY - vh / 2 - 60, camX + vw / 2 + 40, camY + vh / 2 + 60); drawVolleys(); }
     DL.sort((a, b) => a.k - b.k); for (const e of DL) { if (e.f) drawFighter(e.f); else e.draw(); }
@@ -975,7 +978,7 @@
     ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 2) { const a = [...ptr.values()]; pinch0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1; zoom0 = zoom; if (G) { K.hold = null; K.aim = null; endBlock(); G = null; } return; }
     if (ADV && (over || Adventure.paused)) return;
-    if (over) { reset(); return; }
+    if (over) { if (!WAR) reset(); return; }
     G = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now() }; gest(e, G);
     const kx = ((E.sx(K.x, K.y) - camX) * zoom + cv.width / 2) / dpr, ky = ((E.sy(K.x, K.y, 0.7) - camY) * zoom + cv.height / 2) / dpr;
     G.onKing = Math.hypot(e.clientX - kx, e.clientY - ky) < Math.max(34, 24 * zoom / dpr);
@@ -997,7 +1000,7 @@
     for (const w of ADV ? [] : BATTLE ? [true] : [true, false]) { const row = document.createElement('div'); row.className = 'grp'; const l = document.createElement('span'); l.className = 'lbl'; l.textContent = w ? 'WEAPONS' : 'OTHER TESTS'; row.appendChild(l);
       for (const k in MODES) { if (!!MODES[k].w !== w) continue; const b = document.createElement('button'); b.textContent = MODES[k].name; b.className = (k === id ? 'on ' : '') + (MODES[k].isNew ? 'new' : ''); b.onclick = () => setMode(k); row.appendChild(b); } el.appendChild(row); }
     $('help').className = ''; $('help').innerHTML = '<b>' + mode.title + '</b> <i>(tap to hide)</i><ul>' + mode.help.map(h => '<li>' + h + '</li>').join('') + '</ul>';
-    if (!ADV) try { location.hash = id; } catch (e) { }
+    if (!ADV && !WAR) try { location.hash = id; } catch (e) { }
     $('hud').style.top = ($('top').offsetHeight + 2) + 'px';
     if (BATTLE && K && !over) { K.noWeapon = false; K.hold = K.dest = K.aim = null; K.hop = 0; if (K.state !== 'stag') K.state = 'idle'; if (mode.init) mode.init(); return; }
     reset();
@@ -1027,7 +1030,8 @@
   }
   $('busy').classList.add('on');
   setTimeout(() => {
-    bake(); camX = E.sx(C.x, C.y); camY = E.sy(C.x, C.y, 1); if (BATTLE) battleUI();
+    if (WAR) WAR.attach({ mk, KINDS, MODES, obst, pop, say, sfx, sparks, dust, attack, stagger, hit, die, allies, rectS, sline, gline, sector, blend, setMode, sim, draw, F: () => F, K: () => K, REG: () => REG, mode: () => mode, kills: () => kills, time: () => time, volley: v => vol.push(v), fight: () => { phase = 'fight'; }, finish: () => { over = true; slow = 1; }, shake: v => { shake = Math.max(shake, v); }, zoom: v => { if (v) zoom = v; return zoom; }, view: () => { const vw = cv.width / zoom, vh = cv.height / zoom; return [camX - vw / 2, camY - vh / 2, camX + vw / 2, camY + vh / 2]; }, snap: () => { camX = E.sx(K.x, K.y); camY = E.sy(K.x, K.y, 1); } });
+    bake(); camX = E.sx(C.x, C.y); camY = E.sy(C.x, C.y, 1); if (BATTLE && !WAR) battleUI();
     const h = (location.hash || '').slice(1); setMode(MODES[h] ? h : 'moment');
     $('busy').classList.remove('on'); requestAnimationFrame(tick);
     window.__ct = { reset: () => reset(), REG: () => REG, fight: () => { phase = 'fight'; }, phase: () => phase, counts: () => counts, BD: () => BD, ST: () => ST, kscreen: () => [((E.sx(K.x, K.y) - camX) * zoom + cv.width / 2) / dpr, ((E.sy(K.x, K.y, 0.7) - camY) * zoom + cv.height / 2) / dpr], F: () => F, K: () => K, sim, draw, setMode, MODES, kingSwing, state: () => ({ wave, kills, over, n: F.length }) };

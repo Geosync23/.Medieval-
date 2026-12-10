@@ -49,7 +49,7 @@ const Troops = {};
   function axe(hx, hy, tx, ty) {                         // hill axe: ash haft, bearded iron head near the tip
     const L = Math.hypot(tx - hx, ty - hy) || 1, ux = (tx - hx) / L, uy = (ty - hy) / L, ex = hx + ux * (L - 1), ey = hy + uy * (L - 1);
     line(hx - ux * 1.5, hy - uy * 1.5, ex, ey, WOOD, WOODD);
-    for (let k = 0; k < 5; k++) for (let j = 1; j <= (k < 1 ? 2 : k < 4 ? 4 : 3); j++) sp(rnd(ex - ux * k - uy * j * (ux >= 0 ? 1 : -1)), rnd(ey - uy * k + ux * j * (ux >= 0 ? 1 : -1)), j >= 3 ? STEELL : k === 0 ? STEELD : STEEL);
+    for (let k = 0; k < 5; k++) for (let j = 1; j <= (k < 1 ? 2 : k < 4 ? 4 : 3); j++) sp(rnd(ex - ux * k - uy * j * (ux >= 0 ? 1 : -1)), rnd(ey - uy * k + ux * j * (ux >= 0 ? 1 : -1)), j >= 3 ? STEELL : k === 0 ? STEELD : 0xb4bac6);
   }
   function sword(hx, hy, tx, ty) {
     if (LV && LV.def.axe) return axe(hx, hy, tx, ty);
@@ -340,7 +340,7 @@ const Troops = {};
    * Troops.livery(name, { main, light, dark, hood, cap, base, xbow, axe, wild, bill, dev, map })
    *   base: which original team's cut to use (0 lions and longbows, 1 lilies and crossbows); xbow overrides the bows
    *   axe: swordsmen carry axes; wild: no helmets; bill: spears without pennons; dev(x, y, sp, C): shield device
-   *   map: { fromColour: toColour } applied to every painted pixel (retint steel, gold trim, ...)
+   *   map: { fromColour: toColour } or colour => colour, applied to every painted pixel (retint steel, gold trim, ...)
    * A unit with u.liv = name is drawn in that livery; u.sk overrides the sprite kind ('sword' | 'spear' | 'bow'). */
   const LIVS = {};
   Troops.livery = function (name, def) { LIVS[name] = { def, C: { main: def.main, light: def.light, dark: def.dark, hood: def.hood || def.dark, cap: def.cap || def.light }, base: def.base ? 1 : 0, spr: null }; };
@@ -348,7 +348,7 @@ const Troops = {};
   function buildLiv(L) {
     if (!SPR) Troops.init();
     LV = L; const arr = new Array(3 * NV * 2 * NF), team = L.base, map = L.def.map;
-    const enc = top => { if (map) for (let i = 0; i < G.length; i++) { const c = G[i]; if (c >= 0) { const m = map[c & 0xffffff]; if (m !== undefined) G[i] = m | (c & NOL); } } return encode(top); };
+    const fn = typeof map === 'function', enc = top => { if (map) for (let i = 0; i < G.length; i++) { const c = G[i]; if (c >= 0) { const m = fn ? map(c & 0xffffff) : map[c & 0xffffff]; if (m !== undefined) G[i] = m | (c & NOL); } } return encode(top); };
     for (let kind = 0; kind < 3; kind++) for (let v = 0; v < NV; v++) for (let back = 0; back < 2; back++) for (let f = 0; f < NF; f++) {
       let top;
       if (f < F.D0) { paint(kind, team, v, back, f, false); top = headTop + 1; }

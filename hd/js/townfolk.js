@@ -1,12 +1,12 @@
 'use strict';
 /*
- * The people of Underwall: about 150 named citizens with a home, a trade and a daily routine, and what
+ * The people of Underwall: about 200 named citizens with a home, a trade and a daily routine, and what
  * they say to the king.  Needs village.js (the plan of the town) and the Castle runtime.
  *
  * The population is generated once, from a fixed seed, so it is the same on every load.
  *   Townfolk.list            every citizen: { id, idx, name, first, last, fem, age, job, title, home, bias, ... }
  *   Townfolk.where(c)        { area, in (indoors / out of sight), place, act } right now
- *   Townfolk.census(h, day)  where everybody is supposed to be at that hour: { market, smithrow, mill, indoors, away }
+ *   Townfolk.census(h, day)  where everybody is supposed to be at that hour: { <one count per town area>, indoors, away }
  *   Townfolk.tier(c)         0 hostile .. 4 adoring, from the kingdom's approval and the citizen's own leaning
  *   Townfolk.line(c)         the next thing this citizen says to the king
  *   Townfolk.on('talk', fn)  fn(citizen, text) whenever the king speaks to someone
@@ -97,14 +97,75 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   };
   // people the court storylines know by name (docs/DESIGN.md): same person, same house
   const CANON = { 'millhouse/miller': ['Hob', 'Tanner'], 's2/widow': ['Agnes', 'Thorne'] };
+  /* ---- the newer districts (High Street, the quay, All Hallows, the Fair Green).  These households are
+   * generated after the first ones, from their own name lists and their own seed, so nobody who was
+   * already living in Underwall changes name. ---- */
+  const MALE2 = 'Adam Alan Ambrose Baldwin Benet Clement Daw Drogo Eustace Gervase Giles Hamon Henry Jordan Laurence Luke Mark Matthew Noll Osmund Pagan Peter Rafe Rolf Sampson Saer Silas Thomas Turstin Warin Wymark Zachary Diccon Gib Fabian Humphrey'.split(' ');
+  const FEMALE2 = 'Agatha Albreda Amabel Basilia Christina Dionisia Emeline Eve Goda Isabel Joyce Linota Magota Muriel Orabel Parnell Philippa Sanchia Tiffany Wilmot Scholastica Rose Joyeuse Idonea'.split(' ');
+  const SURN2 = 'Alder Bellwether Cobb Costard Drake Earnshaw Flood Gosling Hackett Inkpen Jolliffe Kemp Lovelock Mudd Nettle Oldcastle Pickles Quarrel Rushby Sparrow Tallow Upjohn Vane Wagstaff Yeo Bickerstaff Clutterbuck Drinkwater Fishlock Gotobed Peascod Shakeshaft Catchpole Dabchick'.split(' ');
+  // routine 'sched': { am, mid, pm, late } are [spot group | '@building', what they are doing, wander seconds, spot index];
+  // or { list: [[hour, ...the same]] }.  always: works on the rest day too.  bed: hour to go home (0 = the list says).
+  Object.assign(JOB, {
+    guildmaster: ["Master of the Merchants' Guild", 'sched', { am: ['@guildhall', 'At the guild accounts'], mid: ['hall_front', 'Receiving petitioners at the Guildhall door'], pm: ['h_patrol', 'Inspecting weights and measures', 60], late: ['@guildhall', 'At the guild accounts'] }, { fem: false, hat: 3, top: 0x6a2a3a }],
+    apothecary: ['Apothecary', 'sched', { am: ['@apoth', 'Grinding simples'], mid: ['apoth_front', 'Minding the shop front'], pm: ['apoth_front', 'Minding the shop front'] }, { hat: 0, top: 0x3a5a4a }, 'apoth'],
+    draper: ['Draper', 'sched', { am: ['draper_front', 'Showing cloth at the door'] }, { fem: false, hat: 3, top: 0x2a4a7a }, 'draper'],
+    landlord: ['Landlord of the Packhorse', 'sched', { always: true, bed: 22.6, list: [[6.4, '@packhorse', 'Counting the takings'], [8.5, 'pack_serve', 'Seeing to the travellers', 25], [10, '@packhorse', 'In the cellar'], [11.5, 'pack_serve', 'Seeing to the dinner trade', 25], [14, '@packhorse', 'Behind the bar'], [17.6, 'pack_serve', 'Seeing to the evening trade', 25], [19.6, '@packhorse', 'Behind the bar']] }, { fem: false, apron: true, hat: 0 }, 'packhorse'],
+    cook: ['Cook at the Packhorse', 'sched', { am: ['@packhorse', 'In the kitchen of the Packhorse'], mid: ['pack_serve', 'Serving at the Packhorse', 22], pm: ['@packhorse', 'In the kitchen of the Packhorse'], late: ['pack_serve', 'Serving at the Packhorse', 22], end: 19.4, sober: true }, { fem: true, apron: true, hat: 0 }, 'packhorse'],
+    ostler: ['Ostler at the Packhorse', 'sched', { am: ['ostler', 'Seeing to the horses'] }, { fem: false, apron: true, hat: 2 }],
+    saddler: ['Saddler', 'sched', { am: ['saddle', 'At work on a saddle'] }, { fem: false, apron: true }, 'saddle'],
+    goldsmith: ['Goldsmith', 'sched', { am: ['@goldsmith', 'At the bench'], mid: ['gold_front', 'Minding the counter'], pm: ['gold_front', 'Minding the counter'] }, { fem: false, apron: true, hat: 0, top: 0x3a3a4a }, 'gold'],
+    slaughterman: ['Butcher of the shambles', 'sched', { am: ['shambles_front', 'At the block'] }, { fem: false, apron: true, top: 0x8a3a34 }, 'meat'],
+    pedlar: ['Pedlar', 'sched', { always: true, am: ['booth_keep', 'Minding his booth on the green', 0, 1], mid: ['h_browse', 'Hawking ribbons on the High Street', 60], pm: ['booth_keep', 'Minding his booth on the green', 0, 1] }, { fem: false, hat: 3, top: 0xa85a3a }, 'cheap'],
+    cheapjack: ['Cheapjack', 'sched', { always: true, am: ['booth_keep', 'Selling things that fell off a cart', 0, 3] }, { fem: false, hat: 2, top: 0x4f7a48 }, 'cheap'],
+    candlemaker: ['Candle-maker', 'sched', { am: ['candle', 'Dipping candles'] }, { apron: true, hat: 0 }, 'candle'],
+    gatekeeper: ['Keeper of the East Gate', 'sched', { always: true, list: [[5.8, 'eastgate', 'Keeping the East Gate'], [12, '@home', 'At dinner'], [12.8, 'eastgate', 'Keeping the East Gate']], end: 19, sober: true }, { fem: false, role: 'guard' }],
+    tanner: ['Tanner', 'sched', { am: ['tanpits', 'Working the tan pits'] }, { fem: false, apron: true, top: 0x5a4a36 }, 'leather'],
+    tanhand: ["Tanner's man", 'sched', { am: ['tanpits', 'Stirring the pits'], pm: ['hides', 'Scraping hides'] }, { fem: false, apron: true }, 'leather'],
+    currier: ['Currier', 'sched', { am: ['hides', 'Currying leather'] }, { fem: false, apron: true, hat: 0 }, 'leather'],
+    wharfinger: ['Wharfinger', 'sched', { am: ['crane', 'Tallying cargo on the quay'], mid: ['ware_front', 'Counting woolsacks'], pm: ['@warehouse', 'At the warehouse books'], late: ['q_patrol', 'Walking the quay', 40] }, { fem: false, hat: 3, top: 0x3a3a4a }],
+    ropemaker: ['Ropemaker', 'sched', { am: ['ropewalk', 'Walking the rope', 40] }, { fem: false, apron: true }, 'rope'],
+    netmaker: ['Net-maker', 'sched', { am: ['nets', 'Mending nets'] }, { fem: true, apron: true, hat: 0 }],
+    eelwife: ['Alewife of the Eel Pot', 'sched', { always: true, bed: 22.4, list: [[6.6, '@eelpot', 'Skinning eels'], [9, 'eel_serve', 'Serving at the Eel Pot'], [11, '@eelpot', 'Skinning more eels'], [12, 'eel_serve', 'Serving at the Eel Pot'], [15, '@eelpot', 'Watering the ale'], [17.4, 'eel_serve', 'Serving at the Eel Pot'], [20.4, '@eelpot', 'Behind the bar']] }, { fem: true, apron: true, hat: 0 }, 'eelpot'],
+    fisher2: ['Fisherman', 'sched', { start: 5.4, am: ['jetty', 'Fishing off the jetty'], mid: ['q_green', 'Selling the catch on the quay', 0, 4], pm: ['jetty', 'Fishing off the jetty'], late: ['nets', 'Mending nets', 0, 2], end: 17.6 }, { fem: false, hat: 2 }, 'fish'],
+    boatman: ['Bargeman', 'sched', { am: ['jetty', 'Loading the barge'], mid: ['crane', 'Working the crane', 0, 1], pm: ['jetty', 'Loading the barge'] }, { fem: false, hat: 0 }],
+    smoker: ['Fish-smoker', 'sched', { am: ['smoke', 'Tending the smokehouse'], mid: ['q_wash', 'Gutting fish at the water', 0, 1], pm: ['smoke', 'Tending the smokehouse'] }, { apron: true, hat: 1 }, 'smoke'],
+    rector: ["Rector of All Hallows'", 'sched', { always: true, bed: 20.2, list: [[5.8, '@church', 'Saying matins'], [8.1, 'church_step', 'Teaching the children their letters'], [10.4, 'c_green', 'Walking the churchyard', 70], [11.6, 'vic_front', 'Reading his office at the rectory door'], [12.4, '@home', 'At dinner'], [14.4, 'backlane', 'Visiting the poor', 90], [17.2, '@church', 'Saying vespers'], [18.7, 'church_out', 'Talking after vespers', 0, 0]] }, { fem: false, role: 'monk' }],
+    warden: ['Warden of the almshouse', 'sched', { am: ['alms_front', 'Seeing to the bedesmen', 0, 4], mid: ['@almshouse', 'At the almshouse accounts'], pm: ['alms_front', 'Seeing to the bedesmen', 0, 4], sober: true }, { hat: 0, top: 0x3a3a4a }],
+    bedesman: ['Bedesman', 'sched', { always: true, bed: 19, list: [[7, '@church', "Praying for the founder's soul"], [9.2, 'alms_front', 'Sitting on the almshouse bench'], [12, '@home', 'At dinner'], [14, 'alms_front', 'Sitting on the almshouse bench'], [17.2, '@church', 'At vespers']] }, { hat: 0, top: 0x3a3a4a }],
+    gravedigger: ['Gravedigger', 'sched', { am: ['graves', 'Digging', 50], pm: ['graves', 'Tidying the graves', 50] }, { fem: false, hat: 1, top: 0x7a7a6a }],
+    ragpicker: ['Rag-picker', 'sched', { am: ['midden', 'Picking over the midden'], mid: ['h_browse', 'Selling rags on the High Street', 60], pm: ['backlane', 'Sorting rags', 0, 3] }, { hat: 1, top: 0x5a4a36 }],
+    daylabourer: ['Day-labourer', 'sched', { start: 6.2, am: ['g_fields', 'Hired by the day at Longacre', 110], lunch: ['g_bench', 'Eating under a hedge'], pm: ['g_fields', 'Hired by the day at Longacre', 110], end: 17.6 }, { fem: false, hat: 2 }],
+    washer2: ['Washerwoman', 'sched', { am: ['c_well', 'Washing at the well', 0, 0], pm: ['backlane', 'Hanging out the washing', 0, 0], sober: true }, { fem: true, apron: true, hat: 0 }],
+    gongfarmer: ['Gong-farmer', 'sched', { always: true, night: true, bed: 0, list: [[0, 'midden', 'Emptying the cesspits by night'], [2.5, 'backlane', 'Emptying the cesspits by night', 40], [5.4, '@home', 'Asleep, to general relief'], [14.5, 'pack_out', 'Breakfast, at a table to himself', 0, 5], [16.5, '@home', 'At home'], [21.5, 'backlane', 'Emptying the cesspits by night', 40]] }, { fem: false, hat: 0, top: 0x4a3a2e }],
+    charcoal: ['Charcoal-burner', 'away', 'out_east', { fem: false, hat: 0, top: 0x3a3a3a }],
+    beggar2: ['Beggar', 'sched', { always: true, bed: 21.2, list: [[6.8, 'c_gate', 'Begging at the churchyard gate'], [10.8, 'church_out', "Begging at the church door", 0, 10], [13.6, 'h_well', 'Begging by the conduit', 0, 1], [17, 'pack_out', 'Hoping for a cup', 0, 4]] }, { hat: 0, top: 0x5a4a36 }],
+    windmiller: ['Windmiller', 'sched', { am: ['windmill', 'Dressing the stones'] }, { fem: false, apron: true, hat: 0, top: 0xe8e0cc }, 'mill'],
+    yeoman: ['Yeoman of Longacre', 'sched', { am: ['farmyard1', 'Seeing to the yard'], mid: ['g_fields', 'Walking his acres', 110], pm: ['farmyard1', 'Seeing to the yard'] }, { fem: false, hat: 2, top: 0x4f7a48 }],
+    ploughman: ['Ploughman', 'sched', { start: 6.2, am: ['g_fields', 'Working the strips', 110], lunch: ['g_bench', 'Eating under a hedge'], pm: ['g_fields', 'Working the strips', 110], end: 17.6 }, { fem: false, hat: 2 }],
+    yeoman2: ['Yeoman of Brook End', 'sched', { am: ['farmyard2', 'Seeing to the beasts'], mid: ['pens', 'Looking over the horses', 0, 1], pm: ['farmyard2', 'Seeing to the beasts'] }, { fem: false, hat: 2, top: 0x8a6a3a }],
+    dairymaid: ['Dairymaid', 'sched', { start: 5.6, am: ['farmyard2', 'Milking', 0, 1], mid: ['booth_keep', 'Selling butter at the fair booths', 0, 0], pm: ['booth_keep', 'Selling butter at the fair booths', 0, 0], late: ['farmyard2', 'Milking, again', 0, 1], sober: true }, { fem: true, apron: true, hat: 0 }, 'dairy'],
+    shepherd2: ['Shepherd of the common flock', 'sched', { am: ['fold', 'Minding the fold'], pm: ['pens', 'Counting sheep, professionally', 0, 0] }, { fem: false, hat: 2 }],
+    hayward: ['Hayward', 'sched', { am: ['g_patrol', 'Walking the hedges', 60], pm: ['g_fields', 'Chasing cattle out of the corn', 110] }, { fem: false, hat: 3, top: 0x4f7a48 }],
+    fieldhand: ['Field hand', 'sched', { start: 6.2, am: ['g_fields', 'Working the strips', 110], lunch: ['g_bench', 'Eating under a hedge'], pm: ['g_fields', 'Working the strips', 110], end: 17.6 }, { hat: 2 }],
+    player: ['Strolling player', 'sched', { always: true, bed: 21.6, list: [[9.6, 'h_green', 'Juggling by the conduit', 0, 3], [10.8, 'stage', 'Performing on the fair stage'], [12.6, 'pack_out', 'Dining on credit', 0, 3], [14, 'stage', 'Performing on the fair stage'], [16.6, 'h_green', 'Juggling by the conduit', 0, 3], [18.2, 'pack_out', 'Performing for his supper', 0, 3]] }, { fem: false, hat: 3, top: 0xb5532a }],
+    watch3: ['Watchman of the East Ward', 'sched', { always: true, list: [[5.9, 'h_patrol', 'On patrol', 22], [8.6, 'c_patrol', 'On patrol', 22], [11.2, 'g_patrol', 'On patrol', 22], [13.4, 'h_patrol', 'On patrol', 22], [15.6, 'c_patrol', 'On patrol', 22], [18, 'eastgate', 'Reporting at the East Gate', 0, 1]], end: 19, sober: true }, { fem: false, role: 'guard' }],
+    gingerbread: ['Gingerbread-wife', 'sched', { always: true, am: ['booth_keep', 'Selling gingerbread at the fair booths', 0, 2] }, { fem: true, apron: true, hat: 0, top: 0xb8863a }, 'ginger'],
+  });
+  const HOUSES2 = {
+    guildhall: 'guildmaster', apoth: 'apothecary k', draper: 'draper goodwife k', packhorse: 'landlord cook ostler player', saddler: 'saddler goodwife', goldsmith: 'goldsmith', shambles: 'slaughterman k',
+    hc1: 'pedlar cheapjack', hc2: 'candlemaker e', lodge: 'gatekeeper gatekeeper watch3',
+    tannery: 'tanner goodwife tanhand', currier: 'currier', q1: 'wharfinger goodwife', ropewalk: 'ropemaker', q2: 'netmaker k', eelpot: 'eelwife', q3: 'fisher2 goodwife k', q4: 'boatman', q5: 'smoker',
+    vicarage: 'rector', almshouse: 'warden bedesman bedesman bedesman', sexhut: 'gravedigger', b1: 'ragpicker k', b2: 'daylabourer washer2', b3: 'gongfarmer', b4: 'charcoal goodwife', b5: 'beggar2',
+    windmill: 'windmiller', farm1: 'yeoman goodwife ploughman', farm2: 'yeoman2 goodwife dairymaid', g1: 'shepherd2 k', g2: 'hayward goodwife', g3: 'gingerbread fieldhand',
+  };
   const TOPS = [0x9a3a34, 0x3f5f8a, 0x4f7a48, 0x8a6a3a, 0x6a4a7a, 0xb8863a, 0x4a7a7a, 0xa85a3a, 0x7a7a6a, 0xc9b48a];
   const SKIN = [0xf0c8a0, 0xe6b88a, 0xd9a273, 0xb9805a, 0xf0c8a0, 0xe6b88a], HAIR = [0x3a2a20, 0x5a3a24, 0x8a5a2c, 0xc9a04a, 0x2a2428, 0xb5532a], BOT = [0x4a3a2e, 0x3a3a4a, 0x5a4a36, 0x2e2e36];
-  const AREA_NAME = { market: 'Market Square', smithrow: "Smith's Row", mill: 'Mill Lane' };
+  const AREA_NAME = { market: 'Market Square', smithrow: "Smith's Row", mill: 'Mill Lane', highst: 'High Street', quay: 'the Quay', church: 'All Hallows', green: 'the Fair Green' };
 
   function generate() {
-    const R = rng(1066), shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-    const mN = shuffle(MALE), fN = shuffle(FEMALE), sN = shuffle(SURN), slot = {}; let mi = 0, fi = 0, si = 0, idx = 0;
-    for (const hid in HOUSES) {
+    let R = rng(1066); const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    let mN = shuffle(MALE), fN = shuffle(FEMALE), sN = shuffle(SURN), mi = 0, fi = 0, si = 0, idx = 0; const slot = {};
+    const settle = HOUSES => { for (const hid in HOUSES) {
       const home = VB[hid], cn = Object.keys(CANON).find(k => k.indexOf(hid + '/') === 0), last = hid === 'granary' ? '' : cn ? CANON[cn][1] : sN[si++ % sN.length], jobs = HOUSES[hid].split(' '); let adults = 0;
       for (const jk of jobs) {
         const J = JOB[jk], L = J[3], age = jk === 'k' ? 'child' : jk === 'e' ? 'elder' : 'adult';
@@ -115,34 +176,50 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
           bias: Math.round((R() - 0.5) * 26), off: (R() - 0.5) * 0.8, speed: age === 'child' ? 1.75 : age === 'elder' ? 0.8 : 1.05 + R() * 0.4, look: L, top: L.top || TOPS[(R() * TOPS.length) | 0], talk: 0, wi: 0, cool: 0 };
         c.skin = SKIN[(R() * SKIN.length) | 0]; c.hair = age === 'elder' ? 0x9a9a9a : HAIR[(R() * HAIR.length) | 0]; c.bot = BOT[(R() * 4) | 0]; c.hatc = TOPS[(R() * TOPS.length) | 0]; c.hat = L.hat !== undefined ? L.hat : R() < 0.35 ? 1 + ((R() * 3) | 0) : 0;
         if (age === 'adult') adults++;
-        if (jk === 'priest') { c.name = 'Father ' + first; c.last = ''; } else if (jk === 'beggar') c.name = 'Old ' + first; else if (age === 'child') c.name = (fem ? 'Little ' : 'Young ') + first + ' ' + last; else if (age === 'elder') c.name = (fem ? 'Old Mother ' : 'Old ') + first + ' ' + last; else c.name = first + ' ' + last;
+        if (jk === 'priest' || jk === 'rector') { c.name = 'Father ' + first; c.last = ''; } else if (jk === 'beggar') c.name = 'Old ' + first; else if (age === 'child') c.name = (fem ? 'Little ' : 'Young ') + first + ' ' + last; else if (age === 'elder') c.name = (fem ? 'Old Mother ' : 'Old ') + first + ' ' + last; else c.name = first + ' ' + last;
         if (age === 'elder') c.title = fem ? 'Grandmother' : 'Grandfather'; if (age === 'child') c.title = fem ? 'Girl' : 'Boy';
-        if (c.fem && jk === 'weaver') c.title = 'Weaver'; if (c.fem && jk === 'farmhand') c.title = 'Field hand'; if (c.fem && jk === 'fishmonger') c.title = 'Fishwife';
-        const key = c.routine + '/' + (Array.isArray(c.arg) ? c.arg[1] : c.arg); c.slot = slot[key] = (slot[key] === undefined ? 0 : slot[key] + 1);
+        if (c.fem && jk === 'weaver') c.title = 'Weaver'; if (c.fem && jk === 'farmhand') c.title = 'Field hand'; if (c.fem && jk === 'fishmonger') c.title = 'Fishwife'; if (c.fem && jk === 'bedesman') c.title = 'Bedeswoman'; if (jk === 'bedesman') { c.hair = 0x9a9a9a; c.speed = 0.8; c.last = sN[si++ % sN.length]; c.name = first + ' ' + c.last; }
+        const key = c.routine + '/' + (c.routine === 'sched' ? (c.arg.am ? c.arg.am[0] : jk) : Array.isArray(c.arg) ? c.arg[1] : c.arg); c.slot = slot[key] = (slot[key] === undefined ? 0 : slot[key] + 1);
         TF.list.push(c); TF.byId[c.id] = c;
       }
-    }
+    } };
+    settle(HOUSES);
+    R = rng(1485); mN = shuffle(MALE2); fN = shuffle(FEMALE2); sN = shuffle(SURN2); mi = fi = si = 0;
+    settle(HOUSES2);
   }
 
   /* =====================================================================================
    * The day: for each citizen a list of { t: hour, in: place | at: spot group, idx, w: wander seconds, seq, act }
    * ===================================================================================== */
   const PLAY = { market: 'm_play', smithrow: 's_play', mill: 'l_play' }, GREEN = { market: 'm_cross', smithrow: 's_green', mill: 'orchard' }, WELL = { market: 'm_well', smithrow: 's_well', mill: 'stream' }, GARDEN = { market: 'm_garden', smithrow: 's_garden', mill: 'l_garden' }, SEAT = { market: 'm_bench', smithrow: 's_green', mill: 'orchard' };
+  Object.assign(PLAY, { highst: 'h_play', quay: 'q_play', church: 'c_play', green: 'g_play' }); Object.assign(GREEN, { highst: 'h_green', quay: 'q_green', church: 'c_green', green: 'g_green' }); Object.assign(WELL, { highst: 'h_well', quay: 'q_well', church: 'c_well', green: 'g_well' });
+  Object.assign(GARDEN, { highst: 'h_garden', quay: 'q_garden', church: 'c_garden', green: 'g_garden' }); Object.assign(SEAT, { highst: 'h_bench', quay: 'q_bench', church: 'c_bench', green: 'g_bench' });
+  // the nearest alehouse and the nearest altar: [building, spot group outside, what people call it]
+  const REGRET = ['tavern', 'tavern_out', "the Boar's Regret", 'the Regret'], PACK = ['packhorse', 'pack_out', 'the Packhorse', 'the Packhorse'], OSRIC = ['shrine', 'shrine_out', "St Osric's"], HALLOWS = ['church', 'church_out', "All Hallows'"];
+  const TAV = { market: REGRET, smithrow: REGRET, mill: REGRET, highst: PACK, church: PACK, green: PACK, quay: ['eelpot', 'eel_out', 'the Eel Pot', 'the Eel Pot'] }, CHU = { market: OSRIC, smithrow: OSRIC, mill: OSRIC, quay: OSRIC, highst: HALLOWS, church: HALLOWS, green: HALLOWS };
+  const FAR = { highst: 1, quay: 1, church: 1, green: 1 }, NB = { highst: 'green', church: 'highst', green: 'highst', quay: 'mill' };
+  const SHOP = { highst: ['h_browse', 'Shopping on the High Street'], church: ['h_browse', 'Shopping on the High Street'], green: ['booths', 'Shopping at the fair booths'], quay: ['q_green', 'Buying fish off the boats'] };
   function plan(c, day) {
-    const P = [], o = c.off, h = k => hash(c.idx * 3 + k, day * 7 + k), rest = day % 7 === 0, home = c.home, A = c.area;
+    const P = [], o = c.off, h = k => hash(c.idx * 3 + k, day * 7 + k), rest = day % 7 === 0, home = c.home, A = c.area, far = !!FAR[A], tv = TAV[A], ch = CHU[A];
     const inn = (t, place, act) => P.push({ t, in: place, act }), at = (t, group, act, w, idx, seq) => P.push({ t, at: group, act, w: w || 0, idx, seq: !!seq });
     const bed = t => inn(t, home, t >= 20.5 || t < 5 ? 'Asleep' : 'At home');
     const evening = (t, sober) => {                     // what a grown-up does with the end of the day
       const r = h(1), pT = sober ? 0.14 : 0.42;
-      if (r < pT) { if (h(2) < 0.36) at(t + 0.5, 'tavern_out', 'Drinking outside the Boar\'s Regret'); else inn(t + 0.5, 'tavern', 'Drinking in the Boar\'s Regret'); bed(20.6 + h(3) * 1.3); }
-      else if (r < pT + (sober ? 0.3 : 0.12)) { inn(t + 0.2, 'shrine', "At vespers in St Osric's"); at(18.7, 'shrine_out', 'Talking after vespers', 0); bed(19.2 + h(3)); }
+      if (r < pT) { if (h(2) < 0.36) at(t + 0.5, tv[1], 'Drinking outside ' + tv[2]); else inn(t + 0.5, tv[0], 'Drinking in ' + tv[2]); bed(20.6 + h(3) * 1.3); }
+      else if (r < pT + (sober ? 0.3 : 0.12)) { inn(t + 0.2, ch[0], 'At vespers in ' + ch[2]); at(18.7, ch[1], 'Talking after vespers', 0); bed(19.2 + h(3)); }
       else if (r < pT + 0.5) { inn(t, home, 'At supper'); at(18.4 + h(4) * 0.4, h(5) < 0.5 ? GREEN[A] : GARDEN[A], 'Taking the evening air', 70); bed(19.6 + h(3)); }
       else bed(t);
     };
-    const lunch = t => { const r = h(6); if (r < 0.45) inn(t, home, 'At dinner'); else if (r < 0.7) at(t, 'm_browse', 'Buying a pie', 0, 15 + (c.idx % 3)); else if (r < 0.85) at(t, 'tavern_out', 'A quick cup at the Regret'); else at(t, SEAT[A], 'Eating in the open air'); };
+    const lunch = t => { const r = h(6); if (far) { if (r < 0.5) inn(t, home, 'At dinner'); else if (r < 0.7) at(t, tv[1], 'A quick cup at ' + tv[3]); else at(t, SEAT[A], 'Eating in the open air'); return; } if (r < 0.45) inn(t, home, 'At dinner'); else if (r < 0.7) at(t, 'm_browse', 'Buying a pie', 0, 15 + (c.idx % 3)); else if (r < 0.85) at(t, 'tavern_out', 'A quick cup at the Regret'); else at(t, SEAT[A], 'Eating in the open air'); };
     bed(0);
     const R = c.routine;
-    if (rest && ['watch', 'nightwatch', 'serve', 'priest', 'beggar', 'minstrel', 'child', 'toll'].indexOf(R) < 0 && c.job !== 'innkeeper' && c.job !== 'alewife') {
+    if (rest && ['watch', 'nightwatch', 'serve', 'priest', 'beggar', 'minstrel', 'child', 'toll'].indexOf(R) < 0 && c.job !== 'innkeeper' && c.job !== 'alewife' && !(c.arg && c.arg.always)) {
+      if (far) {                                        // the newer districts keep the day at their own church, and then at the fair
+        at(8.5 + o * 0.5, ch[1], 'Gathering for the rest-day mass'); inn(9, ch[0], 'At mass'); at(10.2, [ch[1], GREEN[A], WELL[A], ch[1], PLAY[A], SEAT[A]][(h(18) * 6) | 0], 'Gossiping after mass', 50); inn(11 + h(7) * 0.5, home, 'At dinner');
+        const r = h(8), fair = A !== 'quay'; at(13.6 + o, r < 0.55 ? (fair ? (r < 0.3 ? 'g_green' : r < 0.42 ? 'stage_see' : r < 0.5 && !c.fem && c.age === 'adult' ? 'butts' : 'booths') : 'q_green') : r < 0.7 ? GREEN[A] : r < 0.85 ? tv[1] : GARDEN[A], r < 0.55 ? (fair ? 'At the fair on the green' : 'Idling on the quay') : 'Enjoying the day of rest', 80);
+        if (c.age === 'adult') evening(17.4 + o, c.fem); else bed(18 + o);
+        return P;
+      }
       // St Osric's day: no market, everyone to the shrine, then idleness
       at(8.5 + o * 0.5, 'shrine_out', 'Gathering for the rest-day mass'); inn(9, 'shrine', 'At mass'); at(10.2, ['shrine_out', 'm_cross', 'm_well', 'shrine_out', 'm_play', 'm_bench'][(h(18) * 6) | 0], 'Gossiping after mass', 50); inn(11 + h(7) * 0.5, home, 'At dinner');
       const r = h(8); at(13.6 + o, r < 0.3 ? 'm_cross' : r < 0.5 ? 's_green' : r < 0.65 ? 'orchard' : r < 0.8 ? 'tavern_out' : r < 0.9 ? 'stream' : GARDEN[A], 'Enjoying the day of rest', 80);
@@ -158,11 +235,11 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
       case 'porter': { const g = c.arg[c.slot % c.arg.length], g2 = c.arg[(c.slot + 1) % c.arg.length]; at(6.8 + o, g, 'Fetching and carrying', 60); lunch(12 + o * 0.3); at(13, g2, 'Fetching and carrying', 60); evening(17 + o); break; }
       case 'field': at(6.2 + o, 'fields', 'Working the wheat strips', 110); at(12, h(9) < 0.5 ? 'stream' : 'l_play', 'Resting by the brook', 0); at(13, 'fields', 'Working the wheat strips', 110); evening(17.6 + o); break;
       case 'wash': at(7.8 + o, 'stream', 'Washing linen in the brook', 0, c.slot); inn(11.8, home, 'At dinner'); at(13.2 + o, h(9) < 0.6 ? 'stream' : WELL[A], 'Washing and gossiping', 0, c.slot + 1); bed(16.4 + o); evening(17.4, true); break;
-      case 'home': at(6.9 + o, WELL[A], 'Fetching water', 0); bed(7.5 + o); at(8.6 + h(10) * 1.6, 'm_browse', 'Shopping at the market', 45); bed(10.4 + h(11) * 0.8);
+      case 'home': at(6.9 + o, WELL[A], 'Fetching water', 0); bed(7.5 + o); at(8.6 + h(10) * 1.6, far ? SHOP[A][0] : 'm_browse', far ? SHOP[A][1] : 'Shopping at the market', 45); bed(10.4 + h(11) * 0.8);
         at(14.2 + o, h(12) < 0.4 ? WELL[A] : h(12) < 0.75 ? GREEN[A] : GARDEN[A], h(12) < 0.75 ? 'Exchanging news' : 'Tending the garden', 90); bed(16 + o); evening(17.5 + o, true); break;
-      case 'child': if (!rest && c.idx % 5 < 3) { at(8.2 + o * 0.4, 'shrine_out', 'At lessons with the priest', 0); at(10.4, PLAY[h(13) < 0.5 ? A : 'market'], 'Playing', 9); } else if (!rest) { at(8.4 + o, GARDEN[A], 'Doing chores, slowly', 60); at(10, PLAY[A], 'Playing', 9); } else { at(8.6, 'shrine_out', 'Fidgeting before mass'); inn(9, 'shrine', 'Fidgeting through mass'); at(10.2, PLAY[A], 'Playing', 9); }
-        bed(12.2 + o * 0.3); at(13.2 + o * 0.3, PLAY[h(14) < 0.6 ? A : h(14) < 0.85 ? 'market' : 'smithrow'], 'Playing', 9); bed(17.6 + o); break;
-      case 'elder': at(9 + o, SEAT[A], 'Sitting in the sun', 0, c.slot); bed(12 + o * 0.3); at(14 + o, h(15) < 0.5 ? SEAT[A] : 'shrine_out', 'Watching the world', 0, c.slot + 1); if (h(16) < 0.4) at(17, 'tavern_out', 'Holding forth at the Regret'); bed(19 + o); break;
+      case 'child': if (!rest && c.idx % 5 < 3 && A !== 'quay') { at(8.2 + o * 0.4, ch[1], far ? 'At lessons with the rector' : 'At lessons with the priest', 0); at(10.4, PLAY[far || h(13) < 0.5 ? A : 'market'], 'Playing', 9); } else if (!rest) { at(8.4 + o, GARDEN[A], 'Doing chores, slowly', 60); at(10, PLAY[A], 'Playing', 9); } else { at(8.6, ch[1], 'Fidgeting before mass'); inn(9, ch[0], 'Fidgeting through mass'); at(10.2, PLAY[A], 'Playing', 9); }
+        bed(12.2 + o * 0.3); at(13.2 + o * 0.3, PLAY[h(14) < 0.6 ? A : far ? NB[A] : h(14) < 0.85 ? 'market' : 'smithrow'], 'Playing', 9); bed(17.6 + o); break;
+      case 'elder': at(9 + o, SEAT[A], 'Sitting in the sun', 0, c.slot); bed(12 + o * 0.3); at(14 + o, h(15) < 0.5 ? SEAT[A] : ch[1], 'Watching the world', 0, c.slot + 1); if (h(16) < 0.4) at(17, tv[1], 'Holding forth at ' + tv[3]); bed(19 + o); break;
       case 'priest': inn(5.8, 'shrine', 'Saying matins'); at(8.1, 'shrine_step', 'Teaching the children their letters'); at(10.5, 'm_cross', 'Visiting the market', 70); inn(12, 'shrine', 'At prayer'); at(14.6, h(17) < 0.5 ? 's_green' : 'l_patrol', 'Visiting the parish', 90); inn(17.4, 'shrine', 'Saying vespers'); at(18.7, 'shrine_out', 'Seeing people home', 0, 0); bed(19.6); break;
       case 'sexton': at(6.4, 'shrine_out', 'Sweeping the shrine steps', 40); inn(9, 'shrine', 'Trimming the candles'); at(10.6, 'shrine_out', 'Tidying the graves', 0, 5); bed(12.2); at(13.4, 'shrine_out', 'Tidying the graves', 0, 6); inn(17.2, 'shrine', 'Ringing for vespers'); evening(18.8); break;
       case 'watch': { const seq = c.arg ? ['s_patrol', 'm_patrol', 'l_patrol', 'm_patrol'] : ['m_patrol', 'l_patrol', 'm_patrol', 's_patrol']; [5.8, 9.4, 12.6, 15.4].forEach((t, i) => at(t + o * 0.3, seq[i], 'On patrol', 22, undefined, true)); at(18, 'm_gate', 'Reporting at the gate', 0, c.arg); evening(19, true); break; }
@@ -179,6 +256,10 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
       case 'bee': at(7.6 + o, 'hives', 'Minding the hives'); bed(12); at(14, 'hives', 'Minding the hives'); evening(17, true); break;
       case 'fisher': at(5.4, 'bridge', 'Fishing off the bridge', 0, 0); at(9.2, 'stall:fish', 'Bringing the catch to market', 0, 1); at(10.4, 'bridge', 'Fishing off the bridge', 0, 1); bed(13); at(15, 'bridge', 'Fishing off the bridge', 0, 0); evening(17.8); break;
       case 'rat': at(6.4, 'barn', 'After the rats in the tithe barn', 50); at(9.6, 'm_play', 'Looking for rats, and for work', 60); lunch(12.2); at(13.4, 's_play', 'Looking for rats', 70); evening(17); break;
+      case 'sched': { const a2 = c.arg, st = (t, q, nw) => { if (!q) return; if (q[0][0] === '@') inn(t, q[0] === '@home' ? home : q[0].slice(1), q[1]); else { at(t, q[0], q[1], q[2] || 0, q[3] !== undefined ? q[3] : q[2] ? undefined : c.slot); if (!nw) P[P.length - 1].work = true; } };
+        if (a2.list) { if (a2.night) P.length = 0; for (const q of a2.list) st(q[0], q.slice(1)); }
+        else { st((a2.start || 6.9) + o, a2.am); if (a2.mid) st(10.2 + o * 0.3, a2.mid); if (a2.lunch) st(12.1, a2.lunch, true); else lunch(12.1 + o * 0.3); st(13 + o * 0.3, a2.pm || a2.am); if (a2.late) st(15.4 + o * 0.3, a2.late); }
+        if (a2.bed !== undefined) { if (a2.bed) bed(a2.bed); } else evening((a2.end || 17.3) + o, a2.sober); break; }
       case 'away': inn(6 + o, c.arg, 'Away at work: ' + VB[c.arg].name); evening(17.2 + o); break;
       default: bed(0);
     }
@@ -197,7 +278,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     return { area: g.area, x, y, in: false, fx: p[2], fy: p[3], group: s.at };
   }
   TF.census = function (hour, day) {
-    const out = { market: 0, smithrow: 0, mill: 0, indoors: 0, away: 0 }; day = day || TF.day();
+    const out = { indoors: 0, away: 0 }; for (const k of Village.AREAS) out[k] = 0; day = day || TF.day();
     for (const c of TF.list) { const s = segAt(c, hour, day), d = resolve(c, s, day); if (d.in) { if (VB[d.place].kind === 'out') out.away++; else out.indoors++; } else out[d.area]++; }
     return out;
   };
@@ -207,9 +288,15 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
    * ===================================================================================== */
   let api = null, curId = null, lastHour = null, lastDay = null, segClock = 0, keep = null;
   const link = (a, b) => { for (const l of Village.LINKS) { if (l.a === a && l.b === b) return { px: l.pa, to: l.ab }; if (l.b === a && l.a === b) return { px: l.pb, to: l.aa }; } return null; };
+  const wayCache = {};
+  function wayTo(a, b) {                          // the areas to pass through, by the roads between them
+    const k = a + '>' + b; if (wayCache[k]) return wayCache[k]; const prev = {}, q = [a]; prev[a] = a;
+    while (q.length) { const u = q.shift(); if (u === b) break; for (const l of Village.LINKS) { const v = l.a === u ? l.b : l.b === u ? l.a : null; if (v && !prev[v]) { prev[v] = u; q.push(v); } } }
+    const out = []; if (prev[b]) for (let u = b; u !== a; u = prev[u]) out.unshift(u); return (wayCache[k] = out);
+  }
   function setDest(c, d) {
     const legs = []; let a = c.at.area;
-    if (a !== d.area) { const via = a === 'market' || d.area === 'market' ? [d.area] : ['market', d.area]; for (const nx of via) { const l = link(a, nx); if (!l) break; legs.push({ area: a, x: l.px[0], y: l.px[1], hop: { area: nx, x: l.to[0], y: l.to[1] } }); a = nx; } }
+    if (a !== d.area) { const via = wayTo(a, d.area); for (const nx of via) { const l = link(a, nx); if (!l) break; legs.push({ area: a, x: l.px[0], y: l.px[1], hop: { area: nx, x: l.to[0], y: l.to[1] } }); a = nx; } }
     legs.push({ area: d.area, x: d.x, y: d.y, fin: d }); c.route = legs; c.walking = false; c.dest = d; if (c.m) c.m.path = null;
   }
   function mat(c) {
@@ -254,7 +341,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   }
   TF.where = c => ({ area: c.at.area, in: !!c.at.in, place: c.at.in ? c.at.place : null, act: c.route.length ? (c.dest && c.dest.in ? 'Going ' + (c.dest.place === c.home ? 'home' : 'to ' + VB[c.dest.place].name) : 'On the way') : c.seg ? c.seg.act : '' });
   TF.at = id => TF.list.filter(c => c.at.area === id && !c.at.in);
-  TF.live = () => { const o = { market: 0, smithrow: 0, mill: 0, indoors: 0, away: 0, sprites: 0 }; for (const c of TF.list) { if (c.at.in) { if (c.at.place && VB[c.at.place].kind === 'out') o.away++; else o.indoors++; } else o[c.at.area]++; if (c.m) o.sprites++; } return o; };
+  TF.live = () => { const o = { indoors: 0, away: 0, sprites: 0 }; for (const k of Village.AREAS) o[k] = 0; for (const c of TF.list) { if (c.at.in) { if (c.at.place && VB[c.at.place].kind === 'out') o.away++; else o.indoors++; } else o[c.at.area]++; if (c.m) o.sprites++; } return o; };
 
   function tick(dt) {
     if (!api) { api = Castle.api; if (!api) return; }
@@ -453,6 +540,50 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
       goodwife: ["Six mouths to feed and a husband who 'looks in' at the Regret, sire. You have an army; I have that.", "I keep the house, the hens and the accounts, Majesty. He thinks he's in charge. It's kinder.", "The price of salt, sire. I say no more. The price of salt."],
       henwife: ["Hens, sire. They lay when they please and die when they please. I'm only the witness."],
       beggar: ["Spare a penny, Majesty? It's got your face on it; you'll hardly miss the one.", "I fought for the old king, sire. And this is his pension. I say it without bitterness; I can't afford bitterness."],
+      guildmaster: ["The guild regulates weights, measures and one another, sire. Mostly one another.", "We have petitioned Your Majesty about the bridge toll on eleven occasions. I mention it so that this may count as the twelfth."],
+      apothecary: ["Treacle, hartshorn, and a powder for melancholy, sire. The powder is mostly chalk. The melancholy does not seem to mind.", "I can cure most things, Majesty, provided they were going to get better."],
+      draper: ["Flanders scarlet, sire, eleven shillings the ell. Nobody in Underwall has ever bought it. It is there to make the rest look reasonable.", "Cloth is honest, Majesty. It is the measuring that needs watching."],
+      landlord: ["The Packhorse takes travellers, sire. The Regret takes whoever cannot walk as far as here.", "Clean straw monthly, Majesty, whether it needs it or not."],
+      cook: ["Pottage, sire. Yesterday it was also pottage. It is the same pottage; I only add to it."],
+      ostler: ["I can tell a man by his horse, sire. Yours is better than most men."],
+      saddler: ["A good saddle outlasts the horse, sire, and two riders. I try not to say so in front of the riders."],
+      goldsmith: ["Mostly I mend spoons, Majesty. There is one gold cup in Underwall and it comes back to be straightened every Michaelmas.", "I'd show you my best work, sire, but it's on your finger."],
+      slaughterman: ["The shambles is where the market's meat comes from, sire. People prefer not to know that, so they put us down here."],
+      pedlar: ["Ribbons, pins, needles, a saint's tooth. The tooth is dear, sire. There were only ever forty of them.", "I walk from here to the coast and back each year, Majesty. The roads are better. The feet are not."],
+      cheapjack: ["Everything on this board is a bargain, sire. I don't say for whom.", "If it breaks, Majesty, bring it back. I shall be somewhere else, but bring it back."],
+      candlemaker: ["Tallow, sire. You stop noticing the smell after the first nine years."],
+      gatekeeper: ["East Gate opens at dawn and shuts at dusk, sire. After dusk you knock, and I consider it.", "Nothing through today but wool, a friar, and a pig that had no business."],
+      tanner: ["Bark, lime and a year's patience, sire. And the other ingredient, which we collect from the alehouses and do not discuss.", "They put us downstream of everybody, Majesty. I'd take offence, but they are right."],
+      tanhand: ["I stir the pits, sire. I've no sense of smell left. I count that a wage."],
+      currier: ["The tanner makes it leather, sire. I make it leather anybody would want."],
+      wharfinger: ["Wool out, salt and iron in, and a penny to the quay on each. It is all written down, sire. That is what worries people.", "The Harrow carries more than the road and complains less, Majesty."],
+      ropemaker: ["I walk backwards for a living, sire. Eleven miles a day. I have seen a great deal of where I've been."],
+      netmaker: ["A net is mostly holes, sire. The skill is in where you put them."],
+      eelwife: ["Ale and eels, sire. If you want something else, the Packhorse is up the hill and thinks well of itself.", "The Eel Pot has never once been closed, Majesty. Flooded, yes. Closed, no."],
+      fisher2: ["Pike, bream and eels, sire. The pike are yours by law. They seldom come up when I'm looking."],
+      boatman: ["Two days down to the sea, four days back, sire. The river has opinions about which way things ought to go."],
+      smoker: ["Smoked eel keeps a twelvemonth, sire. Nobody has ever waited to find out if it improves."],
+      rector: ["All Hallows' has stood since before the Keep, sire. We have never mentioned it to the Keep.", "I bury the poor for nothing and the rich for a great deal, Majesty. It evens out, in this world at least."],
+      warden: ["Six places in the almshouse, sire, by the founder's will, for the aged and deserving. We do what we can about the deserving."],
+      bedesman: ["I pray daily for the soul of the founder, sire. He must have been a terrible man; they are very firm about it.", "A bed, a gown and a loaf, Majesty. I had less when I was working."],
+      gravedigger: ["Six feet, sire, same for everybody. It's the one thing in Underwall that is.", "Trade is steady, Majesty. I don't say that hopefully."],
+      ragpicker: ["One man's rubbish, sire. Generally it's another man's rubbish too, but now and then."],
+      daylabourer: ["I'm hired by the day, sire. Some days nobody hires. Those are long days, but restful."],
+      washer2: ["I know what every house in Underwall wears next its skin, sire. I am very widely respected."],
+      gongfarmer: ["Somebody has to, sire. I've looked into who, and it's me.", "I work nights, Majesty. It was the town's idea."],
+      charcoal: ["A fortnight in the woods watching a heap smoke, sire. I come home and they ask what's new."],
+      beggar2: ["Alms, sire? I ask only on principle. I've begged from three kings and I keep a tally."],
+      windmiller: ["The brook mill grinds when there's water, sire. I grind when there's wind. Between us Underwall eats most weeks.", "Hob Tanner says a windmill is a fad, Majesty. He has said so for twenty years."],
+      yeoman: ["Sixty acres at Longacre, sire, held of the crown since my grandfather. The rent has not changed. I'd take it kindly if nobody looked into why."],
+      ploughman: ["Eight oxen and one furrow, sire. They know the work better than I do; I'm there to turn them round."],
+      yeoman2: ["Brook End floods one year in three, sire. The other two it only thinks about it."],
+      dairymaid: ["Up before the cows, sire, and they resent it as much as I do."],
+      shepherd2: ["The flock belongs to forty households, sire, and every one of them can tell its own sheep. They are all wrong, but I let it be."],
+      hayward: ["I mind the hedges and impound what strays, sire. Cattle, pigs, the reeve's nephew once."],
+      fieldhand: ["Sowing, weeding, reaping, sire. Then it's winter and we mend what the year broke."],
+      player: ["I have played kings, sire. Never to one. I shall be giving a great deal of thought to my posture.", "Tumbling, juggling and the Fall of Man, Majesty, twice daily. The Fall of Man is the short one."],
+      watch3: ["East Ward's quiet, sire. It's the lanes behind the church want watching, and they know when I'm coming."],
+      gingerbread: ["Gingerbread, sire, gilded for the fair. The gilt is saffron. The saffron is marigold."],
       k: ['Are you really the king? Where is your crown?', 'My da says you killed a hundred men. Was it a hundred? Did you count?', 'Can I hold your sword? ... What about only touching it?', "You don't look like the penny.", "When I'm grown I'm going to be king. Or a pieman. I've not decided.", 'Do you have to go to bed when you are told? ... Who tells you?'],
       e: ["I've buried three kings, sire. Not personally. But I was there, and glad of the day off.", 'In my day the king was taller. Everything was.', "I remember your grandfather, sire. Dreadful man. Lovely horses.", "Speak up, Majesty. One ear's gone, and the other was never much interested."],
     },
@@ -501,6 +632,19 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     shoes: ['Made to the foot', [['Shoes', '5d'], ['Boots', '10d'], ['Resoling', '2d']]],
     pots: ['Thrown, fired and mostly round', [['Jug', '1d'], ['Crock', '2d'], ['Pipkin', '1d']]],
     mill: ["The miller's toll", [['Grinding, the bushel', '1 part in 16'], ['Flour, the sack', '14d'], ['Bran, for pigs', '2d']]],
+    apoth: ['Simples, compounds and hope', [['Treacle, the pot', '4d'], ['Powder for melancholy', '2d'], ['Oil of roses', '3d'], ['Leeches, the half-dozen', '1d']]],
+    draper: ['Cloth by the ell, measured in your sight', [['Russet, the ell', '4d'], ['Harrow blue, the ell', '7d'], ['Linen, the ell', '5d'], ['Flanders scarlet, the ell', '11s']]],
+    packhorse: ['The Packhorse: beds for travellers', [['Ale, quart', '1d'], ['Wine of Gascony, the pint', '3d'], ['Supper', '2d'], ['Bed, own', '4d'], ['Stabling and hay', '2d']]],
+    saddle: ['Leather for horse and rider', [['Saddle, riding', '5s'], ['Bridle', '14d'], ['Girth', '6d'], ['Belt', '3d']]],
+    gold: ['Fine work, and spoons', [['Silver spoon', '2s'], ['Ring, plain', '4s'], ['Spoon, straightened', '2d'], ['Seal, cut to order', '6s']]],
+    candle: ['Light, of a kind', [['Tallow dips, the pound', '2d'], ['Rushlights, the dozen', '½d'], ['Wax taper', '3d']]],
+    leather: ["A year in the pit", [['Sole leather, the hide', '3s'], ['Calfskin', '14d'], ['Sheepskin', '5d'], ['Offcuts, the sack', '1d']]],
+    rope: ['Hemp, laid by the fathom', [['Cart rope, the fathom', '½d'], ['Well rope', '8d'], ['Halter', '1d'], ['Bell rope', '10d']]],
+    eelpot: ['The Eel Pot', [['Small ale, quart', '½d'], ['Stewed eels', '1d'], ['Eel pie', '2d'], ['Floor by the fire', '½d']]],
+    smoke: ['Out of the Harrow, into the smoke', [['Smoked eel, the stick', '4d'], ['Smoked bream', '2d'], ['Kippered pike', '5d']]],
+    cheap: ['Bargains, while they last', [['Ribbon, the yard', '½d'], ['Pins, the paper', '1d'], ['Looking-glass, small', '4d'], ["Saint's tooth", '2s']]],
+    dairy: ['Brook End butter', [['Butter, the pound', '2d'], ['Cream, the pint', '1d'], ['Buttermilk', '¼d']]],
+    ginger: ['Fairings', [['Gingerbread, gilt', '1d'], ['Gingerbread, plain', '½d'], ['Honey cake', '1d'], ['Spiced ale, the cup', '½d']]],
     barber: ['One chair, many services', [['Shave', '½d'], ['Tooth, pulled', '1d'], ['Bleeding', '2d'], ['Bleeding, stopped', '3d']]],
   };
   const pick = (arr, c, salt) => arr[(Math.floor(hash(c.idx, salt) * arr.length) + c.talk) % arr.length];
@@ -552,7 +696,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= 1 / 60; if (b.t <= 0 || st.indexOf(b.m) < 0) { b.el.remove(); bubbles.splice(i, 1); continue; } const p = api.toScreen(b.m.x, b.m.y, b.m.z + (b.m.p.child ? 1.0 : 1.35)); b.el.style.left = p[0] + 'px'; b.el.style.top = p[1] + 'px'; b.el.style.opacity = b.t < 0.3 ? 0 : 1; }
     if (cardFor && st.indexOf(cardFor) < 0) hideCard();
   }
-  TF.atWork = c => { const s = c.seg; if (!s || c.route.length) return false; if (s.at) return s.at.indexOf('stall:') === 0 && c.routine === 'stall' || ['forge', 'woodyard', 'cooper', 'weave', 'dye', 'cobbler', 'potter', 'millyard', 'barber', 'tavern_serve', 'bakery_front'].indexOf(s.at) >= 0; return false; };
+  TF.atWork = c => { const s = c.seg; if (!s || c.route.length) return false; if (s.at) return !!s.work || s.at.indexOf('stall:') === 0 && c.routine === 'stall' || ['forge', 'woodyard', 'cooper', 'weave', 'dye', 'cobbler', 'potter', 'millyard', 'barber', 'tavern_serve', 'bakery_front'].indexOf(s.at) >= 0; return false; };
   function tapped(m) {
     const a = api && api.cur(); if (!a) return false; const K = api.K();
     const face = () => { const dx = K.x - m.x, dy = K.y - m.y, d = Math.hypot(dx, dy) || 1; if (!m.path) { m.p.fx = dx / d; m.p.fy = dy / d; } };

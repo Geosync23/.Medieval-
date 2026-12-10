@@ -374,7 +374,7 @@ const GameData = (function () {
       flags: [['wards_promised', 'You gave that weaver your word before the whole court. Good. I\'d have thought less of you, and I\'ve no room left to.'], ['deserters_hanged', 'I cut the boy down from the ladder. I\'d do it again. You may put that on the roll.'], ['finch_resigned', 'The old man still comes to the hall every morning. Stands where he always stood. I\'ve told the guard to let him.']] },
     isolde: { name: 'Ser Isolde Marrin', role: 'Youngest of the four, and the best with a lance. Born in Fenwick, in the Fen March, before it was Drossen\'s.', leans: 3,
       week: {
-        1: ['I was nine when we left Fenwick. My mother would not go. I used to think she was being brave.', 'Race you to the tree line, sire. No? Then I shall race Ser Corwin, who will cheat.'],
+        1: ['I was nine when we left Fenwick. My mother went back to keep the house. I used to think she was only being stubborn.', 'Race you to the tree line, sire. No? Then I shall race Ser Corwin, who will cheat.'],
         2: ['They are throwing stones the size of cows at my king\'s house. I should like to go out and discuss it with them.', 'Ser Bryn says I am reckless. I say he has simply forgotten what his knees were for.'],
         3: ['That is the Fenwick road. I know every stone of it. I know which house is ours.', 'If Varrow is under that banner, sire, I ask one thing. Do not send me anywhere else.'],
         4: ['My mother is at Harrow Keep, in the good chair, telling the cook her business. I did that. We did that.', 'I shall be the best of us one day. Ser Bryn said so. He said "if you live", and I have decided to.'],

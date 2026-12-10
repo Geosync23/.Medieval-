@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   console.log('box done', await p.evaluate(() => Game.S.today.box)); await wait(300); await shot('6-throne-room');
   await go('W0', 'Midday meal'); console.log('meal', await title()); await shot('7-hall'); await press(0);
   await go('RC0', 'Bathe'); console.log('bath', await title()); await press(0);
-  await go('N1', 'The map table'); console.log('map', await title()); await shot('8-map'); await press(0);
+  await go('N1', 'The map table'); console.log('map', await title()); await shot('8-map'); await press(99);   // the last option leaves the table
   await p.evaluate(() => { Game.S.min = 20.6 * 60; }); await wait(6000);
   await go('N2', 'To bed'); console.log('bed', await title(), 'tod', await p.evaluate(() => Castle.api.tod())); await shot('9-night'); await press(0); console.log(await title()); await shot('10-summary'); await press(0); console.log(await title()); await press(0);
   await wait(6000); await p.evaluate(() => document.getElementById('hud').click()); await shot('11-sheet');
