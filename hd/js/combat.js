@@ -55,7 +55,16 @@
   }
   const LIGHT = { L: [-0.45, 0.75, 0.8], sun: [0.98, 0.86, 0.54], amb: [0.42, 0.48, 0.56], fill: [0.14, 0.13, 0.11], night: false, lamp: 0.25, bg: [20, 17, 26] };
   const BATTLE = !!window.BATTLE;      // battle.html: armies on the battlefield instead of bandit waves
+  const ADV = !!window.ADVENTURE;      // adventure.html: a mission zone from adventure.js instead of the clearing
+  function loc(x, y) { const q = Adventure.locate(x, y); C.x = q[0]; C.y = q[1]; C.R = q[2]; }     // the zone is a chain of circles; C becomes the one nearest (x, y)
   function bake() {
+    if (ADV) {
+      const Z = Adventure.zone, v = Z.view, zm = v.zmin || 0; E.init(Math.ceil((v.d1 - v.d0) * HW), Math.ceil((v.s1 - v.s0) * HH + (v.z - zm) * E.ZS) + 8, Math.round(-v.d0 * HW), Math.round(-v.s0 * HH + v.z * E.ZS) + 4);
+      B.reset(); obst.length = 0; Z.build(obst);
+      const Lt = E.light, Lg = Object.assign({}, LIGHT, Z.light || {}); Lt.L = E.norm(Lg.L); Lt.sun = Lg.sun; Lt.amb = Lg.amb; Lt.fill = Lg.fill; Lt.night = !!Lg.night; Lt.lampScale = Lg.lamp; Lt.bg = Lg.bg;
+      E.bake(Z.bounds); if (Adventure.afterBake) Adventure.afterBake();
+      off.width = E.W; off.height = E.H; img = octx.createImageData(E.W, E.H); frame = new Uint32Array(img.data.buffer); return;
+    }
     if (BATTLE) {
       const v = Battlefield.view; E.init(Math.ceil((v.d1 - v.d0) * HW), Math.ceil((v.s1 - v.s0) * HH + v.z * E.ZS) + 8, Math.round(-v.d0 * HW), Math.round(-v.s0 * HH + v.z * E.ZS) + 4);
       B.reset(); Battlefield.build(); obst.length = 0; for (const o of Battlefield.obst) obst.push(o);
@@ -128,7 +137,9 @@
     F = []; shots = []; fx = []; decals = []; wave = 0; waveT = 1.2; over = false; kills = 0; slow = 1; hitStop = 0; $('pops').innerHTML = '';
     K = mk('king', C.x + 1.5, C.y + 2.5, 0); K.sta = 100; K.staD = 0; K.combo = 0; K.comboT = 9; K.dest = null; K.hold = null; K.buf = null; K.lock = null; K.focus = null; K.planted = 0; K.stance = 0;
     if (BATTLE) { K.x = Battlefield.king[0]; K.y = Battlefield.king[1]; K.face = -0.785; K.hp = K.max = 260; }
+    if (ADV) { const s = Adventure.zone.start; K.x = s[0]; K.y = s[1]; K.face = s[2] || 0; }
     F.push(K); K.noWeapon = false; if (mode.init) mode.init();
+    if (ADV) { $('bal').style.display = 'none'; $('wave').textContent = ''; $('msg').classList.remove('on'); Adventure.spawn(); allies(); return; }
     if (BATTLE) { spawnArmies(); $('bal').style.display = 'none'; $('msg').classList.remove('on'); say('Deploy', 'Pick a weapon, then press FIGHT', 2600); return; }
     if (mode.knights) for (let i = 0; i < 3; i++) { const a = -2.3 + (i - 1) * 0.9, k = mk('knight', K.x + Math.cos(a) * 1.5, K.y + Math.sin(a) * 1.5, 0, i); k.slot = i; F.push(k); }
     $('bal').style.display = mode.id === 'duel' ? 'block' : 'none'; $('wave').textContent = ''; allies();
@@ -157,6 +168,7 @@
   function stagger(f, t) { if (!f.alive) return; f.state = 'stag'; f.st = t; f.mx = f.my = 0; f.poise = 0; }
   function die(f, by) {
     f.alive = false; f.state = 'dead'; f.st = 0; f.mx = f.my = 0; const loud = !BATTLE || f === K || by === K || (by && by.byK); if (loud) sfx('die'); dust(f.x, f.y, BATTLE ? 3 : 8);
+    if (ADV) { if (f.team === 1) kills++; else if (f.kind === 'knight') allies(); if (f === K) { over = true; slow = 1; } Adventure.onDeath(f, by); return; }
     if (BATTLE) { if (f.team === 1 && loud) kills++; if (f === K) { over = true; slow = 1; say('The king has fallen', 'Tap to fight again'); } return; }
     if (f.team === 1) { kills++; $('wave').textContent = 'Wave ' + wave + '   ·   felled ' + kills; } else if (f.kind === 'knight') { pop(f, f.p.name + ' has fallen', 'hurt'); allies(); }
     if (f === K) { over = true; slow = 1; say('The king has fallen', 'Tap to try again'); }
@@ -173,7 +185,7 @@
       if (o.sta <= 0) { o.sta = 0; stagger(o, 1.1); pop(o, 'GUARD BROKEN', 'hurt'); } else pop(o, 'block', 'info');
       return false;
     }
-    if (o.kind === 'knight' && !spec.heavy && adiff(o.face, from) < 1.2 && rnd() < 0.35) { sparks(o.x, o.y, 0.9, 0xd8dce4, 5); sfx('block'); return false; }
+    if (o.kind === 'knight' && !spec.heavy && adiff(o.face, from) < 1.2 && rnd() < (o.spec.blk || 0.35)) { sparks(o.x, o.y, 0.9, 0xd8dce4, 5); sfx('block'); return false; }
     let dmg = spec.dmg * (mult || 1), pd = spec.pd || 10, fin = false;
     if (o.state === 'stag') { dmg *= mode.finisher || 1.6; fin = true; }
     if (mode.id === 'duel') { if (o === K) { pd *= K.stance > 0 ? 1.4 : K.stance < 0 ? 0.5 : 1; dmg *= K.stance < 0 ? 0.6 : 1; } else if (f === K && K.stance > 0) pd *= 1.7; }
@@ -343,7 +355,7 @@
         else if (K.hold) { const dx = K.hold[0] - K.x, dy = K.hold[1] - K.y, d = Math.hypot(dx, dy) || 1; if (d > 0.3) { const ax = dx / d, ay = dy / d; if (sp > 0.5 && (v[0] * ax + v[1] * ay) / sp < 0.3) { const k = Math.pow(0.08, dt); v[0] *= k; v[1] *= k; } v[0] += ax * 10 * dt; v[1] += ay * 10 * dt; } }
         else { const k = Math.pow(0.12, dt); v[0] *= k; v[1] *= k; }
         sp = Math.hypot(v[0], v[1]); if (sp > MAX) { v[0] *= MAX / sp; v[1] *= MAX / sp; }
-        const rx = K.x - C.x, ry = K.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R - 0.05) { const out = (v[0] * rx + v[1] * ry) / rd; if (out > 0) { v[0] -= out * rx / rd; v[1] -= out * ry / rd; } }
+        if (ADV) loc(K.x, K.y); const rx = K.x - C.x, ry = K.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R - 0.05) { const out = (v[0] * rx + v[1] * ry) / rd; if (out > 0) { v[0] -= out * rx / rd; v[1] -= out * ry / rd; } }
         K.mx = v[0]; K.my = v[1]; if (sp > 0.4 && K.state === 'idle') K.face = Math.atan2(v[1], v[0]);
       },
       update(dt) {
@@ -380,7 +392,7 @@
         h.x += h.vx * dt; h.y += h.vy * dt; if (h.land) return;
         if (!h.ret) {
           for (const o of obst) { const dx = h.x - o.x, dy = h.y - o.y, d = Math.hypot(dx, dy) || 1; if (d < o.r + 0.18) { const dot = (h.vx * dx + h.vy * dy) / d; if (dot < 0) { h.vx -= 2 * dot * dx / d; h.vy -= 2 * dot * dy / d; h.seen = new Set(); sparks(h.x, h.y, 0.6, 0xd8dce4, 5); sfx('block'); } } }
-          const rx = h.x - C.x, ry = h.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R + 0.4) { const dot = (h.vx * rx + h.vy * ry) / rd; if (dot > 0) { h.vx -= 2 * dot * rx / rd; h.vy -= 2 * dot * ry / rd; h.seen = new Set(); sfx('block'); } }
+          if (ADV) loc(h.x, h.y); const rx = h.x - C.x, ry = h.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R + 0.4) { const dot = (h.vx * rx + h.vy * ry) / rd; if (dot > 0) { h.vx -= 2 * dot * rx / rd; h.vy -= 2 * dot * ry / rd; h.seen = new Set(); sfx('block'); } }
         }
         for (const o of F) if (o.team === 1 && o.alive && !h.seen.has(o) && Math.hypot(o.x - h.x, o.y - h.y) < o.r + 0.38) { h.seen.add(o); hit(o, { x: h.x - h.vx * 0.1, y: h.y - h.vy * 0.1, team: 0, byK: true }, { dmg: h.ret ? 20 : 16, pd: 30 }); if (!h.ret) { h.vx *= 0.8; h.vy *= 0.8; } }
       },
@@ -473,7 +485,7 @@
         for (const b of PR) {
           const k = Math.pow(0.3, dt), sp = Math.hypot(b.vx, b.vy); b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= k; b.vy *= k; b.rot += sp * dt * 6;
           for (const ob of obst) { const dx = b.x - ob.x, dy = b.y - ob.y, d = Math.hypot(dx, dy) || 1; if (d < b.r + ob.r) { b.x = ob.x + dx / d * (b.r + ob.r); b.y = ob.y + dy / d * (b.r + ob.r); const dot = (b.vx * dx + b.vy * dy) / d; if (dot < 0) { b.vx -= 1.7 * dot * dx / d; b.vy -= 1.7 * dot * dy / d; if (sp > 3) sfx('block'); } } }
-          const rx = b.x - C.x, ry = b.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R + 0.6) { b.x = C.x + rx / rd * (C.R + 0.6); b.y = C.y + ry / rd * (C.R + 0.6); const dot = (b.vx * rx + b.vy * ry) / rd; if (dot > 0) { b.vx -= 1.7 * dot * rx / rd; b.vy -= 1.7 * dot * ry / rd; } }
+          if (ADV) loc(b.x, b.y); const rx = b.x - C.x, ry = b.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R + 0.6) { b.x = C.x + rx / rd * (C.R + 0.6); b.y = C.y + ry / rd * (C.R + 0.6); const dot = (b.vx * rx + b.vy * ry) / rd; if (dot > 0) { b.vx -= 1.7 * dot * rx / rd; b.vy -= 1.7 * dot * ry / rd; } }
           for (const o of F) { if (!o.alive) continue; const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy) || 1; if (d > b.r + o.r) continue;
             if (o.team === 1 && sp > 2.5 && (b.hitAt.get(o) || -9) < time - 0.5) { b.hitAt.set(o, time); const m = o.kind === 'brute' ? 2.4 : 1; if (hit(o, { x: b.x - b.vx, y: b.y - b.vy, team: 0, byK: true }, { dmg: sp * 3.4, pd: 45 })) pop(o, 'BARREL', 'good'); o.kx += b.vx * 0.7 / m; o.ky += b.vy * 0.7 / m; b.vx *= 0.6; b.vy *= 0.6; }
             else { b.x = o.x + dx / d * (b.r + o.r); b.y = o.y + dy / d * (b.r + o.r); if (sp < 2.5) { b.vx += dx / d * 6 * dt; b.vy += dy / d * 6 * dt; } } }
@@ -496,7 +508,7 @@
         if (h.ph === 'fly') {
           h.x += h.vx * dt; h.y += h.vy * dt;
           for (const o of F) if (o.team === 1 && o.alive && Math.hypot(o.x - h.x, o.y - h.y) < o.r + 0.28) { hit(o, { x: K.x, y: K.y, team: 0, byK: true }, { dmg: 5, pd: 15 }); if (!o.alive) { h.out = false; return; } h.tgt = o; sfx('block'); if (o.kind === 'brute') { h.ph = 'king'; h.ax = o.x; h.ay = o.y; } else { h.ph = 'enemy'; stagger(o, 1.0); } break; }
-          if (h.ph === 'fly') { let stuck = Math.hypot(h.x - C.x, h.y - C.y) > C.R + 0.7; for (const ob of obst) if (Math.hypot(h.x - ob.x, h.y - ob.y) < ob.r + 0.12) stuck = true; if (stuck) { h.ph = 'king'; h.ax = h.x; h.ay = h.y; sparks(h.x, h.y, 0.6, 0xd8dce4, 6); sfx('block'); } else if (h.t > 0.4) h.out = false; }
+          if (h.ph === 'fly') { if (ADV) loc(h.x, h.y); let stuck = Math.hypot(h.x - C.x, h.y - C.y) > C.R + 0.7; for (const ob of obst) if (Math.hypot(h.x - ob.x, h.y - ob.y) < ob.r + 0.12) stuck = true; if (stuck) { h.ph = 'king'; h.ax = h.x; h.ay = h.y; sparks(h.x, h.y, 0.6, 0xd8dce4, 6); sfx('block'); } else if (h.t > 0.4) h.out = false; }
           if (h.ph === 'king') { const dx = h.ax - K.x, dy = h.ay - K.y, d = Math.hypot(dx, dy); K.dest = null; K.hold = null; if (K.state === 'idle' || K.state === 'rec') { K.state = 'idle'; roll(K, Math.atan2(dy, dx), Math.max(0.3, d - 0.85), Math.max(0.12, d / 15), d / 15 + 0.12, { dmg: 14, pd: 30, rec: 0.15 }); h.ph = 'ride'; } else h.out = false; }
         } else if (h.ph === 'enemy') {
           const o = h.tgt; if (!o.alive) { h.out = false; return; } const dx = K.x - o.x, dy = K.y - o.y, d = Math.hypot(dx, dy) || 1; h.x = o.x; h.y = o.y;
@@ -523,7 +535,7 @@
           a.t += dt; a.x += a.vx * dt; a.y += a.vy * dt; const sp = Math.hypot(a.vx, a.vy); let stop = a.t > 1.1;
           for (const o of F) if (o.team === 1 && o.alive && !a.seen.has(o) && Math.hypot(o.x - a.x, o.y - a.y) < o.r + 0.2) { a.seen.add(o); const dealt = hit(o, { x: a.x - a.vx, y: a.y - a.vy, team: 0, byK: true }, { dmg: 9 + 19 * a.pw, pd: 10 + 25 * a.pw }); o.kx += a.vx * 0.2 / mass(o); o.ky += a.vy * 0.2 / mass(o); if (--a.pierce <= 0) { stop = true; if (a.pw > 0.7 && o.alive) { stagger(o, 1.6); pop(o, 'PINNED', 'good'); } } else if (dealt) pop(o, 'pierced', 'info'); break; }
           for (const ob of obst) { const dx = a.x - ob.x, dy = a.y - ob.y, d = Math.hypot(dx, dy) || 1; if (d < ob.r + 0.1) { const dn = (a.vx * dx + a.vy * dy) / d; if (!a.bounced && dn / sp > -0.6) { a.vx -= 2 * dn * dx / d; a.vy -= 2 * dn * dy / d; a.bounced = true; a.seen = new Set(); a.x = ob.x + dx / d * (ob.r + 0.12); a.y = ob.y + dy / d * (ob.r + 0.12); sfx('block'); sparks(a.x, a.y, 0.8, 0xd8dce4, 4); } else stop = true; } }
-          if (Math.hypot(a.x - C.x, a.y - C.y) > C.R) stop = true;
+          if (ADV) loc(a.x, a.y); if (Math.hypot(a.x - C.x, a.y - C.y) > C.R) stop = true;
           if (stop) { a.dead = true; const rd = Math.hypot(a.x - C.x, a.y - C.y), k = rd > C.R - 0.3 ? (C.R - 0.3) / rd : 1; BW.ground.push({ x: C.x + (a.x - C.x) * k, y: C.y + (a.y - C.y) * k, a: Math.atan2(a.vy, a.vx) }); }
         }
         BW.fly = BW.fly.filter(a => !a.dead);
@@ -554,7 +566,7 @@
         if (K.hold) { const dx = K.hold[0] - K.x, dy = K.hold[1] - K.y, d = Math.hypot(dx, dy) || 1; if (d > 0.3) { v[0] += dx / d * 7 * dt; v[1] += dy / d * 7 * dt; } }
         const k = Math.pow(0.55, dt); v[0] *= k; v[1] *= k; const m = Math.hypot(v[0], v[1]); if (m > 5.5) { v[0] *= 5.5 / m; v[1] *= 5.5 / m; }
         for (const ob of obst) { const dx = K.x - ob.x, dy = K.y - ob.y, d = Math.hypot(dx, dy) || 1; if (d < ob.r + K.r + 0.06) { const dn = (v[0] * dx + v[1] * dy) / d; if (dn < -0.8) { v[0] -= 1.9 * dn * dx / d; v[1] -= 1.9 * dn * dy / d; this.shock(); } } }
-        const rx = K.x - C.x, ry = K.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R - 0.05) { const dn = (v[0] * rx + v[1] * ry) / rd; if (dn > 0.8) { v[0] -= 1.9 * dn * rx / rd; v[1] -= 1.9 * dn * ry / rd; this.shock(); } else if (dn > 0) { v[0] -= dn * rx / rd; v[1] -= dn * ry / rd; } }
+        if (ADV) loc(K.x, K.y); const rx = K.x - C.x, ry = K.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R - 0.05) { const dn = (v[0] * rx + v[1] * ry) / rd; if (dn > 0.8) { v[0] -= 1.9 * dn * rx / rd; v[1] -= 1.9 * dn * ry / rd; this.shock(); } else if (dn > 0) { v[0] -= dn * rx / rd; v[1] -= dn * ry / rd; } }
         K.mx = v[0]; K.my = v[1];
       },
       update(dt) {
@@ -587,7 +599,7 @@
       },
       update(dt) {
         for (const p of PT.list) {
-          if (!p.land) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 18 * dt; if (p.z <= 0) { p.z = 0; p.land = true; p.vx = p.vy = 0; dust(p.x, p.y, 4); const rd = Math.hypot(p.x - C.x, p.y - C.y); if (rd > C.R + 1) { p.x = C.x + (p.x - C.x) / rd * (C.R + 1); p.y = C.y + (p.y - C.y) / rd * (C.R + 1); } } }
+          if (!p.land) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 18 * dt; if (p.z <= 0) { p.z = 0; p.land = true; p.vx = p.vy = 0; dust(p.x, p.y, 4); if (ADV) loc(p.x, p.y); const rd = Math.hypot(p.x - C.x, p.y - C.y); if (rd > C.R + 1) { p.x = C.x + (p.x - C.x) / rd * (C.R + 1); p.y = C.y + (p.y - C.y) / rd * (C.R + 1); } } }
           else { p.fuse -= dt; for (const ob of obst) if (ob.fire && Math.hypot(ob.x - p.x, ob.y - p.y) < 1.1) p.fuse = Math.min(p.fuse, 0.05); if (p.fuse <= 0 && !p.dead) this.boom(p); }
         }
         PT.list = PT.list.filter(p => !p.dead); for (const q of PT.scorch) q.t -= dt; PT.scorch = PT.scorch.filter(q => q.t > 0);
@@ -622,7 +634,7 @@
       down(g) { if (g.onKing && K.state === 'idle' && K.sta > 10) { LP.aim = { x: K.x, y: K.y, ok: false }; K.dest = null; K.hold = null; } },
       move(g) {
         if (!g.onKing) { holdMove(g); return; } if (!LP.aim) return;
-        const dx = g.wx - K.x, dy = g.wy - K.y, d = Math.hypot(dx, dy) || 1, L = Math.min(d, 6.5); let tx = K.x + dx / d * L, ty = K.y + dy / d * L; const rd = Math.hypot(tx - C.x, ty - C.y); if (rd > C.R - 0.2) { tx = C.x + (tx - C.x) / rd * (C.R - 0.2); ty = C.y + (ty - C.y) / rd * (C.R - 0.2); }
+        const dx = g.wx - K.x, dy = g.wy - K.y, d = Math.hypot(dx, dy) || 1, L = Math.min(d, 6.5); let tx = K.x + dx / d * L, ty = K.y + dy / d * L; if (ADV) loc(tx, ty); const rd = Math.hypot(tx - C.x, ty - C.y); if (rd > C.R - 0.2) { tx = C.x + (tx - C.x) / rd * (C.R - 0.2); ty = C.y + (ty - C.y) / rd * (C.R - 0.2); }
         LP.aim = { x: tx, y: ty, ok: L > 0.9 };
       },
       up(g) {
@@ -666,7 +678,7 @@
       let done = false;
       for (const ob of obst) { const dx = o.x - ob.x, dy = o.y - ob.y, d = Math.hypot(dx, dy) || 1; if (d < o.r + ob.r + 0.1 && o.kx * dx + o.ky * dy < 0) { slam(o, s, ob.fire ? 'BURNED' : 'SLAM', ob.fire ? 14 : 0); const dot = (o.kx * dx + o.ky * dy) / d; o.kx = (o.kx - 1.6 * dot * dx / d) * 0.45; o.ky = (o.ky - 1.6 * dot * dy / d) * 0.45; done = true; break; } }
       if (done) continue;
-      const rx = o.x - C.x, ry = o.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R + 1.2 && o.kx * rx + o.ky * ry > 0) { slam(o, s, 'INTO THE TREES'); o.kx *= -0.3; o.ky *= -0.3; continue; }
+      if (ADV) loc(o.x, o.y); const rx = o.x - C.x, ry = o.y - C.y, rd = Math.hypot(rx, ry); if (rd > C.R + (ADV ? 0.25 : 1.2) && o.kx * rx + o.ky * ry > 0) { slam(o, s, ADV ? Adventure.zone.wall || 'INTO THE ROCKS' : 'INTO THE TREES'); o.kx *= -0.3; o.ky *= -0.3; continue; }
       for (const b of F) if (b !== o && b.team === 1 && b.alive && Math.hypot(b.x - o.x, b.y - o.y) < o.r + b.r + 0.12 && o.kx * (b.x - o.x) + o.ky * (b.y - o.y) > 0) { const m = b.kind === 'brute' ? 2.4 : 1; slam(b, s * 0.7, 'KNOCK-ON'); slam(o, s * 0.4); b.kx += o.kx * 0.65 / m; b.ky += o.ky * 0.65 / m; b.slamT = 0.25; o.kx *= 0.35; o.ky *= 0.35; break; }
     }
   }
@@ -779,8 +791,9 @@
   }
   function sim(dt) {
     time += dt; if (msgT < 1e8) { msgT -= dt; if (msgT <= 0) $('msg').classList.remove('on'); }
-    const live = BATTLE ? [] : F.filter(f => f.alive && f.team === 1);
+    const live = BATTLE ? [] : F.filter(f => f.alive && f.team === 1 && !f.sleep);
     if (BATTLE) battleThink(dt);
+    else if (ADV) { if (!over) Adventure.update(dt); }
     else if (!over && live.length === 0) { waveT -= dt; if (waveT <= 0) { if (wave > 0) { K.hp = Math.min(K.max, K.hp + 25); for (const k of F) if (k.kind === 'knight' && k.alive) k.hp = Math.min(k.max, k.hp + 30); allies(); } spawnWave(); waveT = 2.2; } }
     // who is allowed to press the attack
     const melee = live.filter(e => e.kind !== 'archer');
@@ -797,7 +810,7 @@
     for (const f of F) {
       if (f.state === 'dead') { f.st += dt; f.flash = Math.max(0, f.flash - dt * 6); if (BATTLE && f !== K) { f.fade = clamp((f.st - 7) / 2, 0, 1); f.p.z = 0; } else { f.fade = Math.min(1, f.st / 0.9); f.p.z = -f.st * 0.25; } continue; }
       f.cd -= dt; f.flash = Math.max(0, f.flash - dt * 6); f.swingT += dt; if (f.ifr > 0) f.ifr -= dt;
-      if (f !== K) { f.poise = Math.min(f.spec.poise, f.poise + dt * 6); if (over) { f.mx = f.my = 0; } else if (BATTLE) aiTroop(f, dt); else if (f.kind === 'knight') aiKnight(f); else if (f.kind === 'archer') aiArcher(f, dt); else aiMelee(f, f.eng); }
+      if (f !== K) { f.poise = Math.min(f.spec.poise, f.poise + dt * 6); if (over) { f.mx = f.my = 0; } else if (BATTLE) aiTroop(f, dt); else if (ADV && (f.sleep || f.spec.ai)) Adventure.ai(f, dt); else if (f.kind === 'knight') aiKnight(f); else if (f.kind === 'archer') aiArcher(f, dt); else aiMelee(f, f.eng); }
       if (f.state !== 'idle' && f.state !== 'block') {
         f.st -= dt;
         if (f.state === 'wind') { const l = f.atk.lunge || 0; if (l) { f.kx = 0; f.ky = 0; f.x += Math.cos(f.face) * l / f.atk.wind * dt; f.y += Math.sin(f.face) * l / f.atk.wind * dt; } if (f.st <= 0) resolve(f); }
@@ -814,7 +827,8 @@
       const kb = Math.pow(mode.slide && f !== K ? mode.slide : 0.0008, dt); f.x += (f.mx + f.kx) * dt; f.y += (f.my + f.ky) * dt; f.kx *= kb; f.ky *= kb;
       for (const o of obst) { const dx = f.x - o.x, dy = f.y - o.y, d = Math.hypot(dx, dy), m = o.r + f.r; if (d < m && d > 1e-4) { f.x = o.x + dx / d * m; f.y = o.y + dy / d * m; } }
       if (BATTLE) clampField(f);
-      const lim = f.team === 0 ? C.R : C.R + 1.6, cd = Math.hypot(f.x - C.x, f.y - C.y); if (cd > lim) { f.x = C.x + (f.x - C.x) / cd * lim; f.y = C.y + (f.y - C.y) / cd * lim; }
+      if (ADV) loc(f.x, f.y);
+      const lim = f.team === 0 ? C.R : C.R + (ADV ? 0.3 : 1.6), cd = Math.hypot(f.x - C.x, f.y - C.y); if (cd > lim) { f.x = C.x + (f.x - C.x) / cd * lim; f.y = C.y + (f.y - C.y) / cd * lim; }
       const sp = Math.hypot(f.mx, f.my); f.p.moving = sp > 0.25 && f.state === 'idle'; if (f.p.moving) f.p.phase += dt * sp * 2.7;
     }
     if (BATTLE) gridSeparate(); else for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
@@ -864,6 +878,12 @@
       return;
     }
     const p = f.p; p.x = f.x; p.y = f.y; p.fx = Math.cos(f.face); p.fy = Math.sin(f.face); p.flash = f.flash; p.fade = f.fade;
+    if (ADV && f.spec.beast) {      // animals and straw dummies have their own sprites
+      Adventure.drawBeast(f, time); if (!f.alive) return; const sx = p.scrX, top = p.scrTop, d = f.x + f.y + 1.2, w = f.spec.bar || 18, x0 = sx - (w >> 1);
+      rectS(x0 - 1, top - 5, w + 2, 4, d + 1, 0x1b1520); rectS(x0, top - 4, Math.max(0, Math.round(w * f.hp / f.max)), 2, d + 1, 0xe2584c);
+      if (f.state === 'stag') for (let i = 0; i < 3; i++) { const a = time * 6 + i * 2.09; rectS(sx + Math.round(Math.cos(a) * 8), top - 2 + Math.round(Math.sin(a) * 3), 2, 2, d + 1, 0xffe27a); }
+      return;
+    }
     if (f.state === 'stag') p.flash = Math.max(p.flash, 0.25 + 0.2 * Math.sin(time * 20));
     Sim.drawPerson(p, time);
     if (!f.alive) return;
@@ -880,7 +900,7 @@
       else if (f.kind === 'brute' || f.kind === 'king') { sline(hx, hy, ex, ey, d, 0x7a5636, 0x5a3e28, 3); rectS(Math.round(ex) - 2, Math.round(ey) - 2, 5, 5, d, 0x4a3424); rectS(Math.round(ex) - 1, Math.round(ey) - 1, 2, 2, d, 0x9aa0ac); }
       else { sline(hx, hy, ex, ey, d, 0x8a6a46, 0x6a4c30, 2); rectS(Math.round(hx + sg * Math.cos(a) * (L - 3)) - 1, Math.round(hy - Math.sin(a) * (L - 3)) - 2, 4, 4, d, 0xa8aeb8); }
     }
-    if (f.kind === 'archer' || (f === K && mode.id === 'bow')) {
+    if (f.kind === 'archer' || f.bowman || (f === K && mode.id === 'bow')) {
       const bx = sx + sg * 7, by = sy - 15, drawn = f.state === 'aim' || (f === K && BW.aim);
       for (let i = -6; i <= 6; i++) E.px(bx + sg * Math.round(2 - i * i / 14), by + i, d, 0x7a5636);
       sline(bx + sg * -1, by - 6, bx - sg * (drawn ? 4 : 1), by, d, 0xd8d0c0, 0, 1); sline(bx - sg * (drawn ? 4 : 1), by, bx + sg * -1, by + 6, d, 0xd8d0c0, 0, 1);
@@ -896,10 +916,11 @@
     if (f === K.focus && mode.id === 'guard') for (let i = 0; i < 3; i++) for (let j = -(2 - i); j <= 2 - i; j++) E.px(sx + j, top - 12 + i - (Math.floor(time * 4) & 1), d + 1, 0xffe27a);
   }
   function draw() {
-    if (BATTLE) { const vh = cv.height / zoom, r0 = clamp(Math.floor(camY - vh / 2 - 90), 0, E.H), r1 = clamp(Math.ceil(camY + vh / 2 + 90), 0, E.H); E.frame = frame; frame.set(E.base.subarray(r0 * E.W, r1 * E.W), r0 * E.W); }
+    if (BATTLE || ADV) { const vh = cv.height / zoom, r0 = clamp(Math.floor(camY - vh / 2 - 90), 0, E.H), r1 = clamp(Math.ceil(camY + vh / 2 + 90), 0, E.H); E.frame = frame; frame.set(E.base.subarray(r0 * E.W, r1 * E.W), r0 * E.W); }
     else E.begin(frame);
     // ground marks
     for (const d of decals) { const x1 = d.x - Math.cos(d.a) * 0.3, y1 = d.y - Math.sin(d.a) * 0.3, ax = Math.round(E.sx(d.x, d.y)), ay = Math.round(E.sy(d.x, d.y, 0)); sline(ax, ay, Math.round(E.sx(x1, y1)), Math.round(E.sy(x1, y1, 0.35)), d.x + d.y + 0.2, 0x8a6a46, 0, 1); }
+    if (ADV) Adventure.drawUnder(time);
     for (const f of F) {
       if (!f.alive) continue;
       if (BATTLE && (f.tgt !== K || Math.hypot(f.x - K.x, f.y - K.y) > 3)) continue;
@@ -914,6 +935,7 @@
     }
     if (mode.draw && !over) mode.draw();
     const DL = F.map(f => ({ k: BATTLE && !f.alive && f !== K ? -1e6 + f.x + f.y : f.x + f.y, f })); if (mode.sprites && !over) for (const e of mode.sprites()) DL.push(e);
+    if (ADV) for (const e of Adventure.sprites(time)) DL.push(e);
     if (BATTLE) { for (const R of REG) if (R.n > 0) DL.push({ k: R.cx + R.cy - 0.4, draw() { Troops.banner(R.cx, R.cy - 0.4, R.team, time, R.kind === 'sword' ? 0 : R.kind === 'spear' ? 1 : 2); } });
       for (const q of Battlefield.flags || []) DL.push({ k: q.x + q.y, draw() { Troops.banner(q.x, q.y, q.team, time, q.kind || 0, q.z, q.pole); } });
       const vw = cv.width / zoom, vh = cv.height / zoom; Troops.setClip(camX - vw / 2 - 40, camY - vh / 2 - 60, camX + vw / 2 + 40, camY + vh / 2 + 60); drawVolleys(); }
@@ -926,9 +948,10 @@
       else if (e.k === 'pop') { const lx = E.sx(e.x, e.y), ly = E.sy(e.x, e.y, e.z + e.t * 1.2); e.el.style.left = ((lx - camX) * zoom + cv.width / 2) / dpr + 'px'; e.el.style.top = ((ly - camY) * zoom + cv.height / 2) / dpr + 'px'; e.el.style.opacity = e.t > e.life * 0.6 ? 1 - (e.t - e.life * 0.6) / (e.life * 0.4) : 1; }
     }
     if (Sim.fx) for (const f of Sim.fx) f(time);
+    if (ADV) Adventure.drawOver(time);
     // camera: centred on the clearing, leaning toward the king
-    const cw = BATTLE ? 0 : 0.65, tx = E.sx(C.x, C.y) * cw + E.sx(K.x, K.y) * (1 - cw), ty = E.sy(C.x, C.y, 1) * cw + E.sy(K.x, K.y, 1) * (1 - cw); camX += (tx - camX) * 0.08; camY += (ty - camY) * 0.08;
-    if (BATTLE) { const hw = cv.width / zoom / 2, hh = cv.height / zoom / 2; camX = clamp(camX, Math.min(hw, E.W / 2), Math.max(E.W - hw, E.W / 2)); camY = clamp(camY, Math.min(hh, E.H / 2), Math.max(E.H - hh, E.H / 2)); }
+    const cw = BATTLE || ADV ? 0 : 0.65, kt = ADV ? Adventure.cam(K) : K, tx = E.sx(C.x, C.y) * cw + E.sx(kt.x, kt.y) * (1 - cw), ty = E.sy(C.x, C.y, 1) * cw + E.sy(kt.x, kt.y, 1) * (1 - cw); camX += (tx - camX) * 0.08; camY += (ty - camY) * 0.08;
+    if (BATTLE || ADV) { const hw = cv.width / zoom / 2, hh = cv.height / zoom / 2; camX = clamp(camX, Math.min(hw, E.W / 2), Math.max(E.W - hw, E.W / 2)); camY = clamp(camY, Math.min(hh, E.H / 2), Math.max(E.H - hh, E.H / 2)); }
     const shx = shake > 0.2 ? (rnd() - 0.5) * shake : 0, shy = shake > 0.2 ? (rnd() - 0.5) * shake : 0; shake *= 0.86;
     const vw = cv.width / zoom, vh = cv.height / zoom, x0 = camX + shx - vw / 2, y0 = camY + shy - vh / 2;
     const dx0 = Math.max(0, Math.floor(x0)), dy0 = Math.max(0, Math.floor(y0)), dw = Math.min(E.W, Math.ceil(x0 + vw) + 1) - dx0, dh = Math.min(E.H, Math.ceil(y0 + vh) + 1) - dy0;
@@ -951,6 +974,7 @@
     try { cv.setPointerCapture(e.pointerId); } catch (er) { }
     ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 2) { const a = [...ptr.values()]; pinch0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1; zoom0 = zoom; if (G) { K.hold = null; K.aim = null; endBlock(); G = null; } return; }
+    if (ADV && (over || Adventure.paused)) return;
     if (over) { reset(); return; }
     G = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now() }; gest(e, G);
     const kx = ((E.sx(K.x, K.y) - camX) * zoom + cv.width / 2) / dpr, ky = ((E.sy(K.x, K.y, 0.7) - camY) * zoom + cv.height / 2) / dpr;
@@ -970,10 +994,10 @@
   /* ================= shell ================= */
   function setMode(id) {
     mode = MODES[id]; const el = $('modes'); el.innerHTML = '';
-    for (const w of BATTLE ? [true] : [true, false]) { const row = document.createElement('div'); row.className = 'grp'; const l = document.createElement('span'); l.className = 'lbl'; l.textContent = w ? 'WEAPONS' : 'OTHER TESTS'; row.appendChild(l);
+    for (const w of ADV ? [] : BATTLE ? [true] : [true, false]) { const row = document.createElement('div'); row.className = 'grp'; const l = document.createElement('span'); l.className = 'lbl'; l.textContent = w ? 'WEAPONS' : 'OTHER TESTS'; row.appendChild(l);
       for (const k in MODES) { if (!!MODES[k].w !== w) continue; const b = document.createElement('button'); b.textContent = MODES[k].name; b.className = (k === id ? 'on ' : '') + (MODES[k].isNew ? 'new' : ''); b.onclick = () => setMode(k); row.appendChild(b); } el.appendChild(row); }
     $('help').className = ''; $('help').innerHTML = '<b>' + mode.title + '</b> <i>(tap to hide)</i><ul>' + mode.help.map(h => '<li>' + h + '</li>').join('') + '</ul>';
-    try { location.hash = id; } catch (e) { }
+    if (!ADV) try { location.hash = id; } catch (e) { }
     $('hud').style.top = ($('top').offsetHeight + 2) + 'px';
     if (BATTLE && K && !over) { K.noWeapon = false; K.hold = K.dest = K.aim = null; K.hop = 0; if (K.state !== 'stag') K.state = 'idle'; if (mode.init) mode.init(); return; }
     reset();
@@ -987,9 +1011,19 @@
   function tick(now) {
     requestAnimationFrame(tick);
     const raw = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (ADV && Adventure.paused) { time += raw; draw(); return; }
     slow += ((K.aim ? 0.28 : mode.ts ? mode.ts() : 1) - slow) * 0.3;
     if (hitStop > 0) hitStop -= raw; else { const dt = raw * slow; sim(dt); }
     draw();
+  }
+  if (ADV) {        // adventure.js decides when to bake a zone and which weapon the king carries
+    const scr = (x, y, z) => [((E.sx(x, y) - camX) * zoom + cv.width / 2) / dpr, ((E.sy(x, y, z || 0) - camY) * zoom + cv.height / 2) / dpr];
+    let running = false;
+    const load = (id, done) => { $('busy').classList.add('on'); setTimeout(() => { bake(); setMode(MODES[id] ? id : 'moment'); const t = Adventure.cam(K); camX = E.sx(t.x, t.y); camY = E.sy(t.x, t.y, 1); $('busy').classList.remove('on'); if (!running) { running = true; requestAnimationFrame(tick); } if (done) done(); }, 30); };
+    window.__ct = { load, scr, reset: () => reset(), setMode, MODES, KINDS, mk, look, F: () => F, K: () => K, add: f => { F.push(f); return f; }, obst, pop, say, sfx, sparks, dust, attack, roll, stagger, hit, die, aiMelee, aiArcher, aiKnight, nearestEnemy, allies, rectS, sline, gline, sector, blend, sim, draw,
+      finish: () => { over = true; slow = 1; }, shake: v => { shake = Math.max(shake, v); }, shoot: (e, dmg) => { shots.push({ x: e.x, y: e.y, z: 0.9, vx: Math.cos(e.face) * 11, vy: Math.sin(e.face) * 11, t: 0, by: e }); sfx('bow'); },
+      zoom: v => { if (v) zoom = v; return zoom; }, mode: () => mode, state: () => ({ kills, over, n: F.length, time }), kscreen: () => scr(K.x, K.y, 0.7) };
+    Adventure.attach(window.__ct); return;
   }
   $('busy').classList.add('on');
   setTimeout(() => {

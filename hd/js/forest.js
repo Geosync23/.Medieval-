@@ -420,6 +420,7 @@
   };
 
   B.flora = { pine, birch, boulder, fern, mushroom, log, stump, giant, glowshroom, bark, rockTex, floorTex, deepFloor, boulderTex, rings };
+  B.flora.windTree = windTree; B.flora.cairn = cairn; B.flora.moor = moor;      // extra exports for the adventure zones
 
   /* ---------- extra effects: fire, waterfall, fireflies / butterflies ---------- */
   Sim.fx = [function (t) {

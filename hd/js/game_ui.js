@@ -175,7 +175,7 @@ const GameUI = (function () {
         '<i>Letters, gifts and envoys are not yet playable from the table. For now it reports where your decisions at court have left each neighbour.</i>'] });
   }
   const MISSION = { 'wool-road': 'The Wool Road', 'wolves': 'Wolves at the Drovers\' Rest', 'tax-chest': 'The Tax Chest' };
-  const missionName = id => (typeof Adventure !== 'undefined' && Adventure.missions && (Adventure.missions.find(m => m.id === id) || {}).title) || MISSION[id] || id;
+  const missionName = id => MISSION[id] || id.replace(/-/g, ' ');
   function training() {
     const s = S();
     card({ kicker: 'The barracks · training room', title: 'Ser Bryn Oakes',
@@ -184,7 +184,7 @@ const GameUI = (function () {
   function gate() {
     const s = S(), body = [];
     if (s.day === 7 && s.flags.march_fenwick && !s.flags.battle1) body.push('<b>The Relief of Fenwick.</b> <a class="clink" href="battle.html">Take the field</a> (the battle test: not yet dressed as Harrowmark and Drossen, and it does not yet report back).');
-    if (s.open.length) for (const id of s.open) body.push('<b>' + esc(missionName(id)) + '</b> · <a class="clink" href="adventure.html#' + id + '">Ride out</a>');
+    if (s.open.length) for (const id of s.open) body.push('<b>' + esc(missionName(id)) + '</b> · <a class="clink" href="adventure.html#' + Game.missionPage(id) + '">Ride out</a>');
     else body.push('Nothing is waiting on your sword today. Ser Bryn says this as if it were his own achievement.');
     body.push('<i>Missions open on the adventure page for now and report back through the shared save.</i>');
     card({ kicker: 'The bailey gate', title: 'Dunstan has the horses', body });

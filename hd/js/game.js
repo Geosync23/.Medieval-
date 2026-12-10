@@ -28,10 +28,11 @@ const Game = (function () {
   let S = fresh(); const subs = {};
   const emit = (e, a) => { for (const f of subs[e] || []) try { f(a); } catch (er) { console.error(er); } };
   const NEED_PER_HOUR = { hunger: -5, rest: -5.2, clean: -2.4, spirits: -1.2 };
+  const ALIAS = { 'bandit-camp': 'wool-road', 'grey-pack': 'wolves', 'shrine-boar': 'reliquary' }, PAGE = { 'wool-road': 'bandit-camp', 'wolves': 'grey-pack', 'reliquary': 'shrine-boar' };   // adventure page id <-> court id
   const LABEL = { commons: 'Commons', nobles: 'Nobles', church: 'Church', host: 'The Host', treasury: 'Treasury', granary: 'Granary', renown: 'Renown', drossen: 'Drossen', aurenne: 'Aurenne', saltmere: 'Saltmere', skarn: 'The clans', hunger: 'Food', rest: 'Rest', clean: 'Cleanliness', spirits: 'Spirits' };
 
   const G = {
-    LABEL, DAY0, DAY1,
+    LABEL, DAY0, DAY1, missionPage: id => PAGE[id] || id,
     get S() { return S; },
     get day() { return S.day; },
     get min() { return S.min; },
@@ -75,7 +76,12 @@ const Game = (function () {
     manner() { let best = null, n = 2; for (const k in S.tones) if (S.tones[k] > n) { n = S.tones[k]; best = k; } return best ? { stern: 'the Stern', fair: 'the Fair', kind: 'the Kind', shrewd: 'the Shrewd', soldierly: 'the Blunt' }[best] : null; },
 
     /* reports from the other phases */
-    missionDone(id, outcome) { S.missions[id] = outcome; const i = S.open.indexOf(id); if (i >= 0) S.open.splice(i, 1); G.pass(240); S.needs.clean = Math.min(S.needs.clean, 30); S.needs.rest = clamp(S.needs.rest - 15, 0, 100); G.save(); emit('change'); },
+    missionDone(id, outcome, detail) {      // called by the adventure page; ids there may differ from the court's (ALIAS)
+      id = ALIAS[id] || id; S.missions[id] = outcome; const i = S.open.indexOf(id); if (i >= 0) S.open.splice(i, 1);
+      const r = (detail && detail.reward) || (outcome === 'success' ? { approval: 4, renown: 4 } : { approval: -3, renown: -1 });
+      G.pass(240); S.needs.clean = Math.min(S.needs.clean, 30); S.needs.rest = clamp(S.needs.rest - 15, 0, 100);
+      G.apply({ commons: r.approval || 0, treasury: r.gold || 0, renown: r.renown || 0, spirits: outcome === 'success' ? 8 : -10 }); S.flags['m:' + id + ':' + outcome] = true; G.save();
+    },
     weaponLearned(name) { if (S.learned.indexOf(name) < 0) S.learned.push(name); G.apply({ spirits: 6, host: 1 }); G.save(); },
 
     /* the end of a day: returns what to tell the player */
@@ -99,3 +105,4 @@ const Game = (function () {
   G.load();
   return G;
 })();
+window.Game = Game;      // other pages test for window.Game
