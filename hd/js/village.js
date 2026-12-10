@@ -21,7 +21,7 @@
  */
 const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'smithrow', 'mill', 'highst', 'quay', 'church', 'green'] };
 (function () {
-  const h2 = E.h2, Q = E.quad, norm = E.norm, mul = T.mul, CS = Kit.CS, F = Site.feat, use = Site.use;
+  const h2 = E.h2, norm = E.norm, mul = T.mul, CS = Kit.CS, F = Site.feat;
   const RED = 0xc8503c, CREAM = 0xeadfc4, BLUE = 0x4a6a9a, GREEN = 0x5a8a4a, GOLD = 0xd9a83a, PURP = 0x8a5aa0, STN = 0xb0a898, WD = 0x6a4a36;
   const win = (x, o) => F.win(x, o), door = (x, o) => F.door(x, o);
   const THATCH = T.pal(['#c9ad62', '#b89a54', '#d4b96e', '#a88a48', '#c2a45c', '#b39450', '#ccb268']);
@@ -144,7 +144,8 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     Village.STALLS.push(st);
   }
 
-  const SP = Village.SPOTS, spots = (key, area, pts, loose) => { SP[key] = { area, pts, loose: loose === true ? 0.7 : loose || 0 }; };    // loose = how far people may stand from the exact spot
+  const SP = Village.SPOTS, spots = (key, area, pts, loose) => { SP[key] = { area, pts, loose: loose === true ? 0.7 : loose || 0 }; };
+  // once the outlines are known, anything left standing outside its district is walked back in (Village.settle, below)    // loose = how far people may stand from the exact spot
   // ---- market
   spots('m_browse', 'market', [].concat(...Village.STALLS.map(s => s.cust)), true);
   spots('m_cross', 'market', [[MX + 2.2, MY + 0.4, -1, 0], [MX + 0.4, MY + 2.3, 0, -1], [MX - 2.3, MY - 0.2, 1, 0], [MX + 1.8, MY + 1.8, -1, -1], [MX - 1.6, MY + 1.9, 1, -1], [MX + 0.2, MY - 2.4, 0, 1], [MX + 2.6, MY - 1.4, -1, 0.4]], true);
@@ -161,7 +162,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   spots('m_cart', 'market', [[122.2, 23.0, -1, 0], [121.2, 21.2, 0, 1]]);
   spots('bakery_front', 'market', [[116.0, 16.2, 0, 1], [114.0, 16.6, 0, -1]]);
   spots('barber', 'market', [[96.7, 14.5, 0.3, 1]]);
-  spots('m_garden', 'market', [[93.0, 46.8, 0, -1], [121.0, 48.6, 0, -1], [102.0, 48.6, 0, -1], [128.0, 39.4, -1, 0]], true);
+  spots('m_garden', 'market', [[93.0, 46.8, 0, -1], [118.6, 46.8, 0, -1], [102.0, 48.6, 0, -1], [128.0, 39.4, -1, 0]], true);
   // ---- smith's row
   spots('forge', 'smithrow', [[138.9, 14.5, -0.3, -1], [140.6, 15.3, -1, -0.2], [137.4, 16.4, 0.4, -1], [141.9, 13.5, -1, 0.3]]);
   spots('woodyard', 'smithrow', [[146.2, 14.4, 0.2, -1], [148.6, 15.6, -1, 0], [147.2, 17.0, -0.6, -1]]);
@@ -243,7 +244,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   spots('c_garden', 'church', [[193.2, -24.6, 0, -1], [204.0, -24.4, 0, -1], [207.6, -27.0, -1, 0], [198.0, 0.8, 0, 1], [203.0, 1.2, 0, 1]], 0.5);
   spots('c_patrol', 'church', [[188.0, 2.0, 0, -1], [188.4, -8.0, 0, -1], [189.2, -20.0, 0, -1], [196.0, -27.0, 1, 0], [204.0, -27.2, 1, 0], [200.0, -16.2, 1, 0], [206.0, -7.8, 1, 0], [181.0, -11.4, -1, 0]]);
   // ---- the fair green
-  const BCUST = [[181.4, 60.2], [185.2, 59.8], [190.4, 59.8], [194.2, 60.2]];
+  const BCUST = [[181.4, 60.2], [185.2, 59.8], [190.9, 59.8], [194.6, 60.2]];
   spots('booths', 'green', [].concat(...BCUST.map(b => [[b[0] + 0.7, b[1] + SD + 0.75, 0, -1], [b[0] + 1.9, b[1] + SD + 0.8, 0, -1], [b[0] + 1.3, b[1] + SD + 1.5, 0, -1]])), 0.5);
   spots('booth_keep', 'green', BCUST.map(b => [b[0] + SW + 0.55, b[1] + SD * 0.75, -1, 0.3]));
   spots('stage', 'green', [[182.7, 73.6, 0, 1]]);
@@ -313,7 +314,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
 
   // goods on a stall counter. u runs along the counter, v across it; top of the counter is z = 0.6
   function goods(kind, P, L, seed) {
-    const blob = (u, v, z, r, c, c2) => E.blob(P(u, v, z), r, (dx, dy) => (dx + dy < -0.4 ? (c2 || mul(c, 1.2)) : c), { f: E.F_NOAO }), cyl = (u, v, z, r, h, c, ct) => { const p = P(u, v, z); B.cyl(p[0], p[1], p[2], r, h, 8, flat(c), { top: flat(ct || mul(c, 1.15)), noShadow: true }); };
+    const blob = (u, v, z, r, c, c2) => EB(P(u, v, z), r, (dx, dy) => (dx + dy < -0.4 ? (c2 || mul(c, 1.2)) : c), { f: E.F_NOAO }), cyl = (u, v, z, r, h, c, ct) => { const p = P(u, v, z); B.cyl(p[0], p[1], p[2], r, h, 8, flat(c), { top: flat(ct || mul(c, 1.15)), noShadow: true }); };
     const n = Math.floor((L - 0.3) / 0.36);
     for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
       const u = 0.3 + i * 0.36, v = 0.26 + j * 0.36, r = h2(seed + i, j);
@@ -342,23 +343,180 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   const linksOf = (id) => { for (const l of Village.LINKS) { if (l.a === id) Kit.portal(l.pa[0], l.pa[1], 0, { to: l.b, at: l.name, name: l.name, label: Castle.areas[l.b].short, r: 0.6, ex: l.aa[0], ey: l.aa[1] }); if (l.b === id) Kit.portal(l.pb[0], l.pb[1], 0, { to: l.a, at: l.name, name: l.name, label: Castle.areas[l.a].short, r: 0.6, ex: l.ab[0], ey: l.ab[1] }); } };
   const stook = (x, y, s) => { s = s || 1; B.cone(x, y, 0, 0.34 * s, 0.85 * s, 8, (u, v) => mul(0xd4b45a, 0.8 + h2(Math.floor(u * 40), Math.floor(v * 30)) * 0.3), {}); B.blockC(x, y, 0.3 * s); };
   const headstone = (x, y, sd) => { B.box(x, y, 0, 0.36, 0.12, 0.4 + h2(sd, 1) * 0.2, { side: flat(mul(0x9a968c, 0.9 + h2(sd, 2) * 0.2)), top: flat(0xb4b0a4) }); B.block(x, y, 0.36, 0.12); };
-  const woodpile = (x, y, n, face) => { for (let r = 0; r < 3; r++) for (let i = 0; i < n - r; i++) { const u = i * 0.2 + r * 0.1; if (face === 'x') B.cyl(x + 0.5, y + u + 0.1, 0.1 + r * 0.17, 0.1, 0.02, 6, flat(0x6a4a34), {}); E.blob(face === 'x' ? [x + 0.3, y + u + 0.1, 0.1 + r * 0.17] : [x + u + 0.1, y + 0.3, 0.1 + r * 0.17], 0.105, (dx, dy) => (dx + dy > 0.3 ? 0xd9b888 : 0x7a5638)); } if (face === 'x') B.block(x, y, 0.6, n * 0.2); else B.block(x, y, n * 0.2, 0.6); };
+  const woodpile = (x, y, n, face) => { for (let r = 0; r < 3; r++) for (let i = 0; i < n - r; i++) { const u = i * 0.2 + r * 0.1; if (face === 'x') B.cyl(x + 0.5, y + u + 0.1, 0.1 + r * 0.17, 0.1, 0.02, 6, flat(0x6a4a34), {}); EB(face === 'x' ? [x + 0.3, y + u + 0.1, 0.1 + r * 0.17] : [x + u + 0.1, y + 0.3, 0.1 + r * 0.17], 0.105, (dx, dy) => (dx + dy > 0.3 ? 0xd9b888 : 0x7a5638)); } if (face === 'x') B.block(x, y, 0.6, n * 0.2); else B.block(x, y, n * 0.2, 0.6); };
 
   // every area is its town plan (INNER) plus a margin of woodland; the roads out run through the margin
   const INNER = Village.INNER = { market: [88.4, 8, 130, 50], smithrow: [128.6, 6, 170, 48], mill: [88, 48.6, 130, 90], highst: [170, 6, 212, 48], quay: [130, 48, 172, 90], church: [170, -36, 212, 6], green: [170, 48, 212, 90] };
   const waysOf = (id) => { const I = INNER[id], out = [], add = (x, y) => { const d = [x - I[0], y - I[1], I[2] - x, I[3] - y], k = d.indexOf(Math.min(d[0], d[1], d[2], d[3])); out.push(k & 1 ? { ax: 'y', c: x, dir: k === 3 ? 1 : -1 } : { ax: 'x', c: y, dir: k === 2 ? 1 : -1 }); };
     for (const l of Village.LINKS) { if (l.a === id) add(l.pa[0], l.pa[1]); if (l.b === id) add(l.pb[0], l.pb[1]); } for (const k in BB) if (BB[k].kind === 'out' && BB[k].area === id && k !== 'out_keep') add(BB[k].door[0], BB[k].door[1]); return out; };
   const onWay = (ways, I, x, y, w) => ways.some(q => Math.abs((q.ax === 'x' ? y : x) - q.c) < w && (q.ax === 'x' ? (q.dir > 0 ? x > I[2] - 1 : x < I[0] + 1) : (q.dir > 0 ? y > I[3] - 1 : y < I[1] + 1)));
-  function ground(a, fn, mfn) {                                        // mfn: what runs on through the margin (a river)
-    const b = a.bounds, I = INNER[a.id], ways = waysOf(a.id);
-    Kit.floor(b[0], b[1], b[2], b[3], (x, y) => { if (x < I[0] || y < I[1] || x > I[2] || y > I[3]) { const m = mfn ? mfn(x, y) : null; if (m !== null && m !== undefined) return m; return onWay(ways, I, x, y, 1.25 + (T.fbm(x * 0.9, y * 0.9) - 0.5) * 0.7) ? T.dirt(x, y) : T.grass(x, y); } return fn(x, y); }, 0);
+  /* =====================================================================================
+   * The hill.  Every area has an outline (a polygon, not a box) and terraces: rectangles of ground at a
+   * height, later ones over earlier ones.  Heights never rise toward the viewer (+x, +y), so each tier
+   * is seen above the one in front of it, held up by a retaining wall with steps where a street climbs.
+   * Builders go on placing things at z = 0: whatever they make is lifted afterwards onto the terrace
+   * under it (lift), so a house, its lamp, its smoke and the block it makes in the nav grid all move together.
+   * ===================================================================================== */
+  const CELL = 0.5, BAND = 2.2, TERR = Village.TERR = {};
+  let TG = null, depth = 0;
+  Village.settle = function () { for (const k in SP) { const g = SP[k], t = TERR[g.area]; if (!t || !t.out) continue; let cx = 0, cy = 0; for (const q of t.out) { cx += q[0] / t.out.length; cy += q[1] / t.out.length; }
+    for (const q of g.pts) { let n = 0; while ((!pip(t.out, q[0], q[1]) || pdist(t.out, q[0], q[1]) < 1.1 + g.loose * 0.5) && n++ < 40) { const dx = cx - q[0], dy = cy - q[1], d = Math.hypot(dx, dy) || 1; q[0] += dx / d * 0.4; q[1] += dy / d * 0.4; } } } };
+  // Each entry: out = the outline; tiers = [x0, y0, x1, y1, height]; stairs = [x, y, w, d, way up, z0, z1]; wet = where water runs.
+  // --- Market Square: the gate terrace under the castle wall, the upper row (shrine, Regret, bakery), the square below
+  TERR.market = {
+    out: [[88.4, 8], [130, 8], [130, 38.5], [125.5, 44], [124.5, 50], [97.4, 50], [96.4, 45.5], [88.4, 44.6]],
+    tiers: [[96.9, 6, 123.9, 16.5, 1.6], [97.9, 16.5, 123.9, 20, 1.6], [123.9, 6, 132, 16.5, 1.6], [88.4, 6, 96.9, 16.5, 3.2], [88.4, 16.5, 97.9, 52, 3.2]],
+    stairs: [[97.9, 26.4, 4.0, 3.2, '-x', 0, 3.2], [97.9, 17.0, 2.2, 2.2, '-x', 1.6, 3.2], [101.4, 20.0, 2.4, 2.2, '-y', 0, 1.6], [118.4, 20.0, 3.2, 1.2, '-x', 0, 1.6]],
+  };
+  // --- Smith's Row: the weavers' terrace on the west, the workshops' yard along the north, the green below
+  TERR.smithrow = {
+    out: [[128.6, 6], [170, 6], [170, 39.5], [162.8, 48], [136, 48], [134.4, 46.4], [128.6, 46.4]],
+    tiers: [[136.1, 4, 152.6, 19.5, 1.6], [152.6, 4, 172, 17.5, 1.6], [126.6, 4, 136.1, 25.5, 3.2]],
+    stairs: [[136.1, 15.0, 2.2, 2.0, '-x', 1.6, 3.2], [133.0, 25.5, 2.2, 3.0, '-y', 0, 3.2], [147.5, 19.5, 2.4, 2.2, '-y', 0, 1.6], [157.0, 17.5, 2.4, 2.2, '-y', 0, 1.6]],
+  };
+  // --- Mill Lane: the barn and the reeve at the top, the mill and the orchard on the shelf above the brook, the fields beyond it
+  TERR.mill = {
+    out: [[88, 48.6], [130, 48.6], [130, 83], [125, 90], [96, 90], [88, 84]],
+    tiers: [[86, 46.6, 104.1, 68.6, 1.6], [104.1, 46.6, 132, 67.6, 1.6], [86, 46.6, 94.1, 56.1, 3.2], [94.1, 46.6, 132, 57.1, 3.2]],
+    stairs: [[106.3, 57.1, 2.4, 2.4, '-y', 1.6, 3.2], [96.0, 57.1, 2.2, 2.2, '-y', 1.6, 3.2], [106.3, 67.6, 2.4, 2.2, '-y', 0, 1.6]],
+  };
+  // --- High Street: the back lane up to the church, the great houses, the street, and Cheap Lane below; the Harrow comes down in weirs
+  TERR.highst = {
+    out: [[170, 10.5], [175, 6], [212, 6], [212, 42], [206, 48], [170, 48]],
+    tiers: [[168, 4, 214, 33, 1.6], [168, 4, 214, 20, 3.2], [168, 4, 214, 11, 4.8], [203.5, 17.5, 214, 20, 1.6]],
+    stairs: [[186.8, 11, 2.4, 2.2, '-y', 3.2, 4.8], [173.6, 20, 2.2, 2.2, '-y', 1.6, 3.2], [186.8, 20, 2.4, 2.2, '-y', 1.6, 3.2], [192.6, 20, 2.2, 2.2, '-y', 1.6, 3.2], [197.8, 20, 2.0, 2.2, '-y', 1.6, 3.2], [186.9, 33, 2.4, 2.2, '-y', 0, 1.6], [176.0, 33, 2.2, 2.2, '-y', 0, 1.6]],
+    wet: (x, y) => Math.abs(x - 208.2) < 1.5,
+  };
+  // --- the Quay: Tanners' Row at the top, the tan yard on its shelf, the waterside
+  TERR.quay = {
+    out: [[130, 48], [165, 48], [172, 55.5], [172, 90], [130, 90]],
+    tiers: [[128, 46, 153, 68.5, 1.6], [153, 46, 165.5, 62, 1.6], [128, 46, 174, 57.5, 3.2]],
+    stairs: [[151.1, 57.5, 2.4, 2.4, '-y', 1.6, 3.2], [151.3, 68.5, 2.2, 2.4, '-y', 0, 1.6], [162.6, 62, 2.4, 2.2, '-y', 0, 1.6]],
+    wet: (x, y) => qWet(x, y),
+  };
+  // --- All Hallows: the church and the almshouse on the height, the forecourt and Back Lane below them, the graves and hovels at the bottom
+  TERR.church = {
+    out: [[170, -27], [176, -36], [205, -36], [212, -29], [212, 6], [170, 6]],
+    tiers: [[168, -38, 186.5, -8, 1.8], [186.5, -38, 214, -14, 1.8], [168, -38, 186.5, -13, 3.6], [186.5, -38, 214, -24.5, 3.6]],
+    stairs: [[177.3, -13, 3.0, 2.4, '-y', 1.8, 3.6], [179.5, -8, 2.4, 2.4, '-y', 0, 1.8], [187.3, -14, 2.2, 2.4, '-y', 0, 1.8], [187.6, -24.5, 2.2, 2.4, '-y', 1.8, 3.6]],
+  };
+  // --- the Fair Green: the windmill on its knoll, the farms along the top, the fair ground below
+  TERR.green = {
+    out: [[170, 48], [212, 48], [212, 80], [204, 90], [178, 90], [170, 82]],
+    tiers: [[168, 46, 214, 59.5, 1.6], [168, 46, 178.5, 58, 3.2]],
+    stairs: [[188.1, 59.5, 2.0, 2.2, '-y', 0, 1.6], [178.5, 55.8, 2.2, 2.0, '-x', 1.6, 3.2], [205.0, 59.5, 2.4, 2.2, '-y', 0, 1.6]],
+  };
+  const pip = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const pdist = (P, x, y) => { let m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i], vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy || 1))); m = Math.min(m, Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t)); } return m; };
+  // mode: 0 town, 1 woodland behind the town (as high as the tier in front of it), 2 woodland before or beside it (valley floor), 3 nothing
+  function terrGrid(id, b) {
+    const t = TERR[id] || {}, I = INNER[id], P = t.out || [[I[0], I[1]], [I[2], I[1]], [I[2], I[3]], [I[0], I[3]]], nx = Math.round((b[2] - b[0]) / CELL), ny = Math.round((b[3] - b[1]) / CELL);
+    const g = { id, b, nx, ny, P, t, mode: new Uint8Array(nx * ny), z: new Float32Array(nx * ny), sd: new Float32Array(nx * ny), stairs: t.stairs || [], gaps: (t.gaps || []).concat((t.stairs || []).map(q => [q[0] - 0.3, q[1] - 0.3, q[0] + q[2] + 0.3, q[1] + q[3] + 0.3])) };
+    const tz = (x, y) => { let h = 0; for (const r of t.tiers || []) if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) h = r[4]; return h; };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const x = b[0] + (i + 0.5) * CELL, y = b[1] + (j + 0.5) * CELL, k = j * nx + i, ins = pip(P, x, y), d = pdist(P, x, y);
+      g.sd[k] = ins ? -d : d;
+      if (ins) { g.z[k] = tz(x, y); continue; }
+      let far = 0; for (let s = 0.25; s <= (d > BAND ? 16 : 4.5); s += 0.25) if (pip(P, x + s, y + s)) { far = 1; g.z[k] = tz(x + s, y + s); break; }
+      if (d > BAND) { g.mode[k] = 3; g.sd[k] = far ? -9 : d; g.z[k] = 0; } else g.mode[k] = far ? 1 : 2;
+    }
+    g.zmax = 0; for (let k = 0; k < nx * ny; k++) if (g.z[k] > g.zmax) g.zmax = g.z[k];
+    return g;
   }
-  function fringe(a, o) {
-    o = o || {}; const b = a.bounds, I = INNER[a.id], ways = waysOf(a.id), sd = a.id.length * 7 + a.id.charCodeAt(0), skip = (x, y) => onWay(ways, I, x, y, 1.6) || (o.skip && o.skip(x, y));
-    if (I[1] > b[1]) Site.belt(b[0], b[1], b[2], I[1] - 0.1, { seed: sd + 1, skip, step: 1.2 });                       // north and west are the far sides: tall trees
-    if (I[0] > b[0]) Site.belt(b[0], I[1] - 0.1, I[0] - 0.1, b[3], { seed: sd + 2, skip, step: 1.2 });
-    if (b[3] > I[3]) Site.belt(I[0], I[3] + 0.1, b[2], b[3], { seed: sd + 3, tall: false, skip });                     // south and east are the near sides: scrub
-    if (b[2] > I[2]) Site.belt(I[2] + 0.1, I[1], b[2], I[3] + 0.1, { seed: sd + 4, tall: false, skip });
+  const cellAt = (g, x, y) => { const i = Math.floor((x - g.b[0]) / CELL), j = Math.floor((y - g.b[1]) / CELL); return i < 0 || j < 0 || i >= g.nx || j >= g.ny ? -1 : j * g.nx + i; };
+  const hAt = (x, y) => { if (!TG) return 0; const k = cellAt(TG, x, y); return k < 0 ? 0 : TG.z[k]; };
+  const sdAt = (g, x, y) => {                                         // signed distance to the outline, smoothed between cells
+    const fx = (x - g.b[0]) / CELL - 0.5, fy = (y - g.b[1]) / CELL - 0.5, i = Math.max(0, Math.min(g.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(g.ny - 2, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fy - j)), k = j * g.nx + i;
+    return (g.sd[k] * (1 - u) + g.sd[k + 1] * u) * (1 - v) + (g.sd[k + g.nx] * (1 - u) + g.sd[k + g.nx + 1] * u) * v; };
+  Village.height = (id, x, y) => { const a = Castle.areas[id], g = a && a._tg; if (!g) return 0; const k = cellAt(g, x, y); return k < 0 ? 0 : g.z[k]; };
+  // Run fn, then raise everything it made by z.  The engine keeps its scene list to itself, so the new
+  // quads and blobs are caught as they are pushed onto it (Array.prototype.push is watched only for the
+  // length of this call); an E.prims() accessor in engine.js would let this be done plainly.
+  function lift(z, fn) {
+    if (!z) { depth++; try { return fn(); } finally { depth--; } }
+    const A = Kit.area(), li = E.lights(), n = [0, li.length, B.blocks.length, B.smokes.length, B.flags.length, B.flames.length, B.jets.length, A.floors.length, A.ramps.length, A.portals.length, A.roster.length], seen = new Set();
+    const AP = Array.prototype, op = AP.push, pr = [];
+    AP.push = function () { for (let i = 0; i < arguments.length; i++) { const q = arguments[i]; if (q && typeof q === 'object' && typeof q.tex === 'function' && (q.k === 0 || q.k === 1)) op.call(pr, q); } return op.apply(this, arguments); };
+    depth++; let r; try { r = fn(); } finally { depth--; AP.push = op; }
+    for (let i = 0; i < pr.length; i++) { const q = pr[i], o = q.k === 1 ? q.c : q.o; if (o && !seen.has(o)) { seen.add(o); o[2] += z; } }
+    for (let i = n[1]; i < li.length; i++) li[i].z += z;
+    for (let i = n[2]; i < B.blocks.length; i++) B.blocks[i][4] = (B.blocks[i][4] || 0) + z;
+    for (let i = n[3]; i < B.smokes.length; i++) B.smokes[i][2] += z;
+    for (const L of [[B.flags, n[4]], [B.flames, n[5]], [B.jets, n[6]]]) for (let i = L[1]; i < L[0].length; i++) if (L[0][i] && typeof L[0][i].z === 'number') L[0][i].z += z;
+    for (let i = n[7]; i < A.floors.length; i++) A.floors[i][4] += z;
+    for (let i = n[8]; i < A.ramps.length; i++) { A.ramps[i].z0 += z; A.ramps[i].z1 += z; }
+    for (let i = n[9]; i < A.portals.length; i++) A.portals[i].z += z;
+    for (let i = n[10]; i < A.roster.length; i++) { const at = A.roster[i].at; if (at) A.roster[i].at = [at[0], at[1], (at[2] || 0) + z]; }
+    return r;
+  }
+  const raw = fn => { depth++; try { return fn(); } finally { depth--; } };
+  // wrap a maker so that, called from an area builder, its work lands on the terrace under its anchor point
+  const anchor = a => (typeof a[0] === 'number' && typeof a[1] === 'number' ? [a[0], a[1]] : a[0] && typeof a[0] === 'object' && typeof a[0].x === 'number' ? [a[0].x + (a[0].w || 0) / 2, a[0].y + (a[0].d || 0) / 2] : Array.isArray(a[0]) ? [a[0][0], a[0][1]] : typeof a[1] === 'number' && typeof a[2] === 'number' ? (a[0] === 'x' ? [a[2], a[1]] : [a[1], a[2]]) : a[0] && a[0].at ? [a[0].at[0], a[0].at[1]] : null);
+  const inStair = (x, y) => TG.stairs.some(q => x > q[0] - 0.15 && x < q[0] + q[2] + 0.15 && y > q[1] - 0.15 && y < q[1] + q[3] + 0.15);
+  const onHill = (fn, keep) => function () { if (!TG || depth) return fn.apply(this, arguments); const p = anchor(arguments), args = arguments, self = this;
+    if (p && !keep) { const k = cellAt(TG, p[0] + 0.01, p[1] + 0.01); if (k < 0 || TG.mode[k] === 3 || inStair(p[0], p[1])) return undefined; }      // nothing stands on the steps, or out in the air
+    return lift(p ? hAt(p[0] + 0.01, p[1] + 0.01) : 0, () => fn.apply(self, args)); };
+  for (const k in B) if (typeof B[k] === 'function' && ['reset', 'block', 'blockC', 'poi'].indexOf(k) < 0) B[k] = onHill(B[k]);
+  if (B.flora) for (const k in B.flora) if (typeof B.flora[k] === 'function' && !/Tex$|^bark$|^rings$|Floor$|^moor$/.test(k)) B.flora[k] = onHill(B.flora[k]);
+  for (const k of ['floor', 'walk', 'rug', 'wallX', 'wallY', 'stub', 'stairs', 'portal', 'person', 'curtain', 'tower', 'block', 'part']) if (Kit[k]) Kit[k] = onHill(Kit[k], true);
+  { const b0 = B.block, c0 = B.blockC; B.block = (x, y, w, d, z) => { if (TG && !depth && inStair(x + w / 2, y + d / 2)) return; b0(x, y, w, d, (z || 0) + (TG && !depth ? hAt(x + w / 2, y + d / 2) : 0)); }; B.blockC = (x, y, r, z) => { if (TG && !depth && inStair(x, y)) return; c0(x, y, r, (z || 0) + (TG && !depth ? hAt(x, y) : 0)); }; }
+  const Q = onHill(E.quad), EB = onHill(E.blob), use = onHill(Site.use), light = (x, y, z, r, c, p) => E.addLight(x, y, z + (depth ? 0 : hAt(x, y)), r, c, p);
+
+  function ground(a, fn, mfn) {                                        // mfn: what runs on through the woodland (a river)
+    const g = TG, b = a.bounds, I = INNER[a.id], ways = waysOf(a.id), nx = g.nx;
+    const wood = (x, y) => { const m = mfn ? mfn(x, y) : null; if (m !== null && m !== undefined) return m; return onWay(ways, I, x, y, 1.25 + (T.fbm(x * 0.9, y * 0.9) - 0.5) * 0.7) ? T.dirt(x, y) : T.grass(x, y); };
+    const town = (x, y) => { if ((x < I[0] || y < I[1] || x > I[2] || y > I[3] || sdAt(g, x, y) > -0.7 + (T.fbm(x * 0.8, y * 0.8) - 0.5) * 0.9) && !onWay(ways, I, x, y, 1.3)) return wood(x, y); return fn(x, y); };
+    raw(() => {
+      for (let j = 0; j < g.ny; j++) for (let i = 0; i < nx;) { const k = j * nx + i, m = g.mode[k], z = g.z[k]; let e = i + 1; while (e < nx && g.mode[j * nx + e] === m && g.z[j * nx + e] === z) e++;
+        if (m !== 3) { const x0 = b[0] + i * CELL, y0 = b[1] + j * CELL; Kit.floor(x0, y0, b[0] + e * CELL, y0 + CELL, m ? wood : town, z, { noWalk: m !== 0 }); } i = e; }
+      // retaining walls (stone between two parts of the town, rock and earth against the woods) on the faces that can be seen
+      const rock = B.flora && B.flora.rockTex, PS = CS(71, { band: 0 }), cope = () => 0xc2baa8, zc = k => (g.mode[k] === 3 ? 0 : g.z[k]);
+      const wetF = (x, y) => !!(g.t.wet && g.t.wet(x, y));
+      const gap = (x, y) => g.gaps.some(q => x > q[0] && x < q[2] && y > q[1] && y < q[3]);
+      const fall = c => (s, t) => { const X = Math.floor((s + c) * 32), Y = Math.floor(t * 40), r = h2(X >> 1, 3); return mul(T.water(s + c, t * 0.35 + r * 3), r < 0.3 ? 1.5 : r < 0.6 ? 1.2 : 1.0 + ((Y + X) % 7 === 0 ? 0.3 : 0)); };
+      const face = (ax, c, a0, a1, zl, zh, stone, wet) => { const len = a1 - a0, h = zh - zl;
+        if (wet) { if (ax === 'x') E.quad([c, a1, zl], [0, -len, 0], [0, 0, h], fall(a1), { n: [1, 0, 0], noShadow: true }); else E.quad([a0, c, zl], [len, 0, 0], [0, 0, h], fall(a0), { n: [0, 1, 0], noShadow: true }); return; }
+        if (ax === 'x') E.quad([c, a1, zl], [0, -len, 0], [0, 0, h], stone ? T.facade : (s, t, q) => rock(s + a1 + c * 3, t, q), { P: stone ? PS : { seed: 7 }, n: [1, 0, 0] });
+        else E.quad([a0, c, zl], [len, 0, 0], [0, 0, h], stone ? T.facade : (s, t, q) => rock(s + a0 + c * 3, t, q), { P: stone ? PS : { seed: 9 }, n: [0, 1, 0] });
+        if (stone) for (let u = a0; u < a1 - 0.01; u += CELL) { const mx = ax === 'x' ? c - 0.1 : u + 0.25, my = ax === 'x' ? u + 0.25 : c - 0.1; if (gap(mx, my) || gap(ax === 'x' ? c + 0.3 : mx, ax === 'x' ? my : c + 0.3)) continue;
+          if (ax === 'x') B.box(c - 0.2, u, zh, 0.2, CELL, 0.3, { side: T.facade, P: PS, top: cope, noShadow: true }); else B.box(u, c - 0.2, zh, CELL, 0.2, 0.3, { side: T.facade, P: PS, top: cope, noShadow: true }); } };
+      for (let i = 0; i < nx; i++) { let run = null; for (let j = 0; j <= g.ny; j++) { const k = j * nx + i, kb = k + 1, zh = j < g.ny && g.mode[k] !== 3 ? g.z[k] : 0, zl = j < g.ny && i + 1 < nx ? zc(kb) : 0, st = j < g.ny && g.mode[k] === 0 && i + 1 < nx && g.mode[kb] === 0, ok = j < g.ny && zh > zl + 0.01, wt = ok && wetF(b[0] + (i + 1.5) * CELL, b[1] + (j + 0.5) * CELL);
+          if (run && (!ok || run.zh !== zh || run.zl !== zl || run.st !== st || run.wt !== wt)) { face('x', b[0] + (i + 1) * CELL, b[1] + run.j * CELL, b[1] + j * CELL, run.zl, run.zh, run.st, run.wt); run = null; }
+          if (ok && !run) run = { j, zh, zl, st, wt }; } }
+      for (let j = 0; j < g.ny; j++) { let run = null; for (let i = 0; i <= nx; i++) { const k = j * nx + i, kb = k + nx, zh = i < nx && g.mode[k] !== 3 ? g.z[k] : 0, zl = i < nx && j + 1 < g.ny ? zc(kb) : 0, st = i < nx && g.mode[k] === 0 && j + 1 < g.ny && g.mode[kb] === 0, ok = i < nx && zh > zl + 0.01, wt = ok && wetF(b[0] + (i + 0.5) * CELL, b[1] + (j + 1.5) * CELL);
+          if (run && (!ok || run.zh !== zh || run.zl !== zl || run.st !== st || run.wt !== wt)) { face('y', b[1] + (j + 1) * CELL, b[0] + run.i * CELL, b[0] + i * CELL, run.zl, run.zh, run.st, run.wt); run = null; }
+          if (ok && !run) run = { i, zh, zl, st, wt }; } }
+      for (const q of g.stairs) Kit.stairs(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]);
+    });
+  }
+  function fringe(a, o) {                                              // the woods round the town: tall behind it, scrub before it
+    o = o || {}; const g = TG, b = a.bounds, I = INNER[a.id], ways = waysOf(a.id), sd = a.id.length * 7 + a.id.charCodeAt(0), FL = B.flora || {}, step = 1.15; let row = 0;
+    for (let yy = b[1] + 0.45; yy < b[3] - 0.2; yy += step, row++) for (let xx = b[0] + 0.45 + (row & 1 ? step / 2 : 0), i = 0; xx < b[2] - 0.2; xx += step, i++) {
+      const k0 = i * 7 + row * 131 + sd * 17, r = h2(k0, 1), x = xx + (h2(k0, 2) - 0.5) * step * 0.6, y = yy + (h2(k0, 3) - 0.5) * step * 0.6, s = h2(k0, 4), k = cellAt(g, x, y); if (k < 0) continue;
+      const m = g.mode[k]; if (m === 0 || m === 3 || g.sd[k] < 0.35 || onWay(ways, I, x, y, 1.6) || (o.skip && o.skip(x, y))) continue;
+      if (m === 1) { if (r < 0.42 && FL.pine) FL.pine(x, y, 0, 1.0 + s * 0.55); else if (r < 0.86 || !FL.birch) B.tree(x, y, { s: 1.15 + s * 0.6, pal: r < 0.66 ? T.LEAF_D : T.LEAF_G, flowers: null, n: 9 }); else FL.birch(x, y, 1.0 + s * 0.4); }
+      else if (r < 0.5) B.bush(x, y, { s: 0.8 + s * 0.7, pal: r < 0.3 ? T.LEAF_D : T.LEAF_G, flowers: null, noBlock: true });
+      else if (r < 0.7 && FL.fern) FL.fern(x, y, 0.6 + s * 0.4);
+      else if (r < 0.82) B.tree(x, y, { s: 0.5 + s * 0.25, pal: T.LEAF_D, flowers: null, n: 6 });
+      else if (r < 0.89 && FL.boulder) FL.boulder(x, y, 0.2 + s * 0.2);
+      else if (r < 0.94 && FL.stump) FL.stump(x, y);
+    }
+  }
+  // The near edge of the picture follows the outline, not the bounds: beyond it the ground is trimmed back to
+  // round clumps (site_out.js does the same along straight edges, which these areas switch off with noFringe).
+  function trim(a) {
+    const base = E.base, g = a && a._tg; if (!base || base._vcut || !g) return; base._vcut = true;
+    const W = E.W, H = E.H, HW = E.HW, HH = E.HH, OX = E.OX, OY = E.OY, D = 0.75, S = 26;
+    const edge = (wx, wy) => { const k = cellAt(g, wx, wy); return k < 0 || g.mode[k] === 1 || g.sd[k] === -9 ? -9 : sdAt(g, wx, wy) - BAND + D; };
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const i = py * W + px; if (!base[i]) continue;
+      const u = (px - OX) / HW, v = (py - OY) / HH, e = edge((v + u) / 2, (v - u) / 2); if (e < -1.6) continue;
+      if (e > 0.9) { base[i] = 0; continue; }
+      let keep = false; const cx = Math.floor(px / S), cy = Math.floor(py / S);
+      for (let oy = -1; oy <= 1 && !keep; oy++) for (let ox = -1; ox <= 1; ox++) { const qx = cx + ox, qy = cy + oy, mx = (qx + 0.2 + h2(qx, qy) * 0.6) * S, my = (qy + 0.2 + h2(qy + 7, qx) * 0.6) * S, r = 11 + h2(qx + 3, qy + 5) * 8, dx = px - mx, dy = (py - my) * 1.25;
+        if (dx * dx + dy * dy < r * r) { const cu = (mx - OX) / HW, cw = (my - OY) / HH; if (edge((cw + cu) / 2, (cw - cu) / 2) <= -D) { keep = true; break; } } }
+      if (!keep) base[i] = 0;
+    }
   }
 
   /* ---------------- Market Square ---------------- */
@@ -402,7 +560,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
       B.gable(s.x, s.y, 3.8, s.w, s.d, 3.3, 'y', { P: { pal: T.ROOF_SLATE, seed: 6 }, GP: Object.assign({}, ST, { gfeat: { k: 'glass', w: 22, h: 44, y: 8 } }), ov: 0.3 });
       const TW = Object.assign({}, ST, { seed: 142, feats: [{ k: 'awin', x: 0.5, y: 60, w: 12, h: 26, frame: 0x4a4038, sill: 0xc4bcaa, box: false }, { k: 'awin', x: 0.5, y: 220, w: 16, h: 40, frame: 0x4a4038, lit: false, sill: 0xc4bcaa, box: false }] });
       B.box(s.x - 2.5, s.y + 0.2, 0, 2.4, 2.4, 7.2, { side: T.facade, noTop: true, P: TW }); B.box(s.x - 2.62, s.y + 0.08, 7.2, 2.64, 2.64, 0.24, { side: flat(0xbdb5a4) }); B.pyramid(s.x - 2.5, s.y + 0.2, 7.44, 2.4, 2.4, 2.6, { P: { pal: T.ROOF_SLATE, seed: 8 }, ov: 0.1 });
-      E.blob([s.x - 1.3, s.y + 1.4, 10.2], 0.12, () => 0xd9b04a);
+      EB([s.x - 1.3, s.y + 1.4, 10.2], 0.12, () => 0xd9b04a);
       B.block(s.x, s.y, s.w + 0.1, s.d + 0.1); B.block(s.x - 2.6, s.y + 0.1, 2.6, 2.6); B.box(s.x + s.w / 2 - 1.0, s.y + s.d, 0, 2.0, 0.5, 0.1, { side: T.facade, P: { mat: 'stone', seed: 5, tint: 0xa8a294 } });
       B.lantern('y', s.x + s.w / 2 + 0.9, s.y + s.d, 1.5); B.ivy('y', s.x + 0.6, s.y + s.d, 3.0, 31, 0.5);
       for (let i = 0; i < 5; i++) headstone(96.2 + (i % 3) * 0.9, 19.8 + ((i / 3) | 0) * 1.1 + (i % 3) * 0.15, i);
@@ -512,7 +670,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     use('vegPatch', 134.6, 40.2, 0, { w: 1.6, d: 2.6 }); use('vegPatch', 134.4, 35.0, 0, { w: 1.4, d: 2.0 }); hedge(134.2, 32.8, 3.0, 0.5); tree(131.4, 31.8, { s: 0.75, flowers: T.APPLE, fp: 0.04 });
     use('vegPatch', 141.2, 43.4, 0, { w: 2.4, d: 1.3 }); use('beehive', 145.4, 43.6, 0, {}); use('flowerbed', 148.4, 45.0, 0, { w: 2.2, d: 0.9, kind: 'mixed', edge: 'wood' }); hedge(146.4, 38.6, 0.5, 5.6);
     use('vegPatch', 154.6, 44.6, 0, { w: 2.2, d: 1.3 }); fence(153.6, 46.4, 161.4, 46.4); fence(161.4, 38.2, 161.4, 46.4);
-    for (let i = 0; i < 6; i++) { const hx = 159.2 + h2(i, 31) * 1.6, hy = 39.4 + h2(i, 32) * 3; E.blob([hx, hy, 0.1], 0.1, () => [0xe8e0d0, 0x8a5a3c, 0xc98a4a][i % 3]); E.blob([hx + 0.07, hy + 0.05, 0.2], 0.05, () => [0xe8e0d0, 0x8a5a3c, 0xc98a4a][i % 3]); E.blob([hx + 0.1, hy + 0.08, 0.24], 0.022, () => 0xc8322a); }
+    for (let i = 0; i < 6; i++) { const hx = 159.2 + h2(i, 31) * 1.6, hy = 39.4 + h2(i, 32) * 3; EB([hx, hy, 0.1], 0.1, () => [0xe8e0d0, 0x8a5a3c, 0xc98a4a][i % 3]); EB([hx + 0.07, hy + 0.05, 0.2], 0.05, () => [0xe8e0d0, 0x8a5a3c, 0xc98a4a][i % 3]); EB([hx + 0.1, hy + 0.08, 0.24], 0.022, () => 0xc8322a); }
     use('vegPatch', 163.2, 38.4, 0, { w: 2.4, d: 1.4 }); use('laundry', 163.0, 25.4, 0, { len: 2.2, seed: 9 }); use('wellRoofed', 161.6, 26.6, 0, { r: 0.45 });
     tree(167.6, 32.0, { s: 1.3 }); tree(168.4, 38.6, { s: 1.5, pal: T.LEAF_D, flowers: null, n: 10 }); tree(166.0, 44.6, { s: 1.2, pal: T.LEAF_Y, flowers: null }); tree(138.6, 46.2, { s: 1.2 }); tree(153.2, 46.9, { s: 1.0, flowers: T.BLOSSOM });
     tree(168.6, 14.6, { s: 1.2 }); tree(168.4, 21.0, { s: 1.0, flowers: T.APPLE, fp: 0.04 }); tree(133.2, 46.4, { s: 1.0, flowers: T.BLOSSOM });
@@ -611,9 +769,9 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     if (o.mast) { const mx = ax === 'x' ? x + len * 0.45 : x + w / 2, my = ax === 'x' ? y + w / 2 : y + len * 0.45; B.cyl(mx, my, z + 0.3, 0.05, 2.4, 6, flat(0x6a4a34), {}); bx(len * 0.2, w / 2 - 0.08, len * 0.5, 0.16, z + 2.2, 0.22, { side: flat(0xd9cfb4), top: flat(0xeadfc4), noShadow: true }); }
     if (o.block) { if (ax === 'x') B.block(x, y, len, w); else B.block(x, y, w, len); }
   }
-  function sheep(x, y, sd) { const w = h2(sd, 1) < 0.8 ? 0xe8e2d2 : 0x5a5048; E.blob([x, y, 0.3], 0.24, (dx, dy) => mul(w, dx + dy < -0.3 ? 1.06 : 0.9)); E.blob([x + 0.12, y + 0.02, 0.33], 0.2, (dx, dy) => mul(w, dx + dy < -0.3 ? 1.06 : 0.9)); const a = h2(sd, 2) * 6.28; E.blob([x + Math.cos(a) * 0.26, y + Math.sin(a) * 0.26, 0.34], 0.1, () => 0x3a3432); B.blockC(x, y, 0.22); }
-  function hens(x, y, n, sd) { for (let i = 0; i < n; i++) { const hx = x + h2(i, sd) * 1.8, hy = y + h2(i, sd + 1) * 1.8, c = [0xe8e0d0, 0x8a5a3c, 0xc98a4a][i % 3]; E.blob([hx, hy, 0.1], 0.1, () => c); E.blob([hx + 0.07, hy + 0.05, 0.2], 0.05, () => c); E.blob([hx + 0.1, hy + 0.08, 0.24], 0.022, () => 0xc8322a); } }
-  const heap = (x, y, r, c) => { E.blob([x, y, r * 0.3], r, (dx, dy, ix, iy) => mul(c, 0.8 + h2(ix >> 1, iy >> 1) * 0.35)); E.blob([x + r * 0.5, y + r * 0.2, r * 0.2], r * 0.6, (dx, dy, ix, iy) => mul(c, 0.75 + h2(ix >> 1, iy >> 1) * 0.35)); B.blockC(x, y, r * 0.8); };
+  function sheep(x, y, sd) { const w = h2(sd, 1) < 0.8 ? 0xe8e2d2 : 0x5a5048; EB([x, y, 0.3], 0.24, (dx, dy) => mul(w, dx + dy < -0.3 ? 1.06 : 0.9)); EB([x + 0.12, y + 0.02, 0.33], 0.2, (dx, dy) => mul(w, dx + dy < -0.3 ? 1.06 : 0.9)); const a = h2(sd, 2) * 6.28; EB([x + Math.cos(a) * 0.26, y + Math.sin(a) * 0.26, 0.34], 0.1, () => 0x3a3432); B.blockC(x, y, 0.22); }
+  function hens(x, y, n, sd) { for (let i = 0; i < n; i++) { const hx = x + h2(i, sd) * 1.8, hy = y + h2(i, sd + 1) * 1.8, c = [0xe8e0d0, 0x8a5a3c, 0xc98a4a][i % 3]; EB([hx, hy, 0.1], 0.1, () => c); EB([hx + 0.07, hy + 0.05, 0.2], 0.05, () => c); EB([hx + 0.1, hy + 0.08, 0.24], 0.022, () => 0xc8322a); } }
+  const heap = (x, y, r, c) => { EB([x, y, r * 0.3], r, (dx, dy, ix, iy) => mul(c, 0.8 + h2(ix >> 1, iy >> 1) * 0.35)); EB([x + r * 0.5, y + r * 0.2, r * 0.2], r * 0.6, (dx, dy, ix, iy) => mul(c, 0.75 + h2(ix >> 1, iy >> 1) * 0.35)); B.blockC(x, y, r * 0.8); };
   const lowWall = (x0, y0, x1, y1, gap) => { const alongX = Math.abs(x1 - x0) > Math.abs(y1 - y0), a0 = alongX ? x0 : y0, a1 = alongX ? x1 : y1, c = alongX ? y0 : x0, P = CS(77, { band: 0, tint: 0xa8a294 });
     const seg = (s0, s1) => { if (s1 - s0 < 0.2) return; if (alongX) { B.box(s0, c, 0, s1 - s0, 0.3, 0.62, { side: T.facade, P, top: flat(0xb8b2a4) }); B.block(s0, c, s1 - s0, 0.3); } else { B.box(c, s0, 0, 0.3, s1 - s0, 0.62, { side: T.facade, P, top: flat(0xb8b2a4) }); B.block(c, s0, 0.3, s1 - s0); } };
     if (gap) { seg(a0, gap[0]); seg(gap[1], a1); for (const g of gap) { if (alongX) B.box(g - 0.2, c - 0.05, 0, 0.4, 0.4, 1.0, { side: T.facade, P, top: flat(0xc4bdb0) }); else B.box(c - 0.05, g - 0.2, 0, 0.4, 0.4, 1.0, { side: T.facade, P, top: flat(0xc4bdb0) }); } } else seg(a0, a1); };
@@ -640,8 +798,10 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     flood([205.4, I[1], I[2], I[3]], (x, y) => HRIV(x) && !(y > HBR[0] && y < HBR[1]));
 
     // the East Gate: a wall across the end of the street, two drum towers, the bridge over the Harrow beyond
-    Kit.curtain('y', 204, I[1], I[3], 3.4, 1.2, { seed: 91, gate: HGATE, feats: [F.arch((I[3] - 22) / (I[3] - I[1]), 44, 84, false), F.slit(0.2, 60), F.slit(0.42, 60), F.slit(0.8, 60), F.slit(0.93, 60)] });
-    a.floors.push([203.9, HGATE[0] + 0.05, 205.5, HGATE[1] - 0.05, 0]);                      // the way under the gate arch (the wall-walk above it is nobody's business)
+    // the town wall steps down the hill with the street: one length to each terrace
+    Kit.curtain('y', 204, I[1], 11, 3.4, 1.2, { seed: 93, feats: [F.slit(0.5, 60)] }); Kit.curtain('y', 204, 11, 17.5, 3.4, 1.2, { seed: 95, feats: [F.slit(0.4, 60)] });
+    Kit.curtain('y', 204, 17.5, 33, 3.4, 1.2, { seed: 91, gate: HGATE, feats: [F.arch((33 - 22) / (33 - 17.5), 44, 84, false), F.slit(0.78, 60)] }); Kit.curtain('y', 204, 33, I[3], 3.4, 1.2, { seed: 97, feats: [F.slit(0.3, 60), F.slit(0.7, 60)] });
+    Kit.walk(203.9, HGATE[0] + 0.05, 205.5, HGATE[1] - 0.05, 0);                      // the way under the gate arch (the wall-walk above it is nobody's business)
     Kit.tower(204.6, 19.2, 1.45, 5.0, { seed: 31, n: 12, roof: T.ROOF_SLATE, flag: 0xb8323a, levels: [70, 150] }); Kit.tower(204.6, 24.8, 1.45, 5.0, { seed: 33, n: 12, roof: T.ROOF_SLATE, flag: 0xb8323a, levels: [70, 150] });
     use('banner', 205.22, 12.0, 0, { h: 3.0, face: 'x', c: 0xb8323a, len: 1.8 }); use('banner', 205.22, 34.0, 0, { h: 3.0, face: 'x', c: 0xb8323a, len: 1.8 });
     for (const g of [[204.6, 12, 3.4], [204.6, 36, 3.4]]) Kit.person({ role: 'guard', name: 'Gate guard', at: g, fixed: [1, 0.2] });
@@ -749,7 +909,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
       B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 1, h0: 2.6, fh: 2.0, base: 'stone', axis: 'y', seed: 243, tint: 0x9a9082, plaster: 0xdccfb0, roof: T.ROOF_SLATE, jetty: 0.08, chimney: false,
         fy: [{ k: 'door', x: 0.5, w: 46, h: 76, trim: 0x8a8070 }, F.slit(0.14, 60), F.slit(0.86, 60)], fx: [F.slit(0.25, 60), F.slit(0.5, 60), F.slit(0.75, 60)], gfeat: { k: 'door', w: 18, h: 30, y: 4 } });
       B.box(s.x + s.w / 2 - 0.08, s.y + s.d, 6.0, 0.16, 1.1, 0.16, { side: flat(0x5a4030), noShadow: true }); B.box(s.x + s.w / 2 - 0.015, s.y + s.d + 0.95, 3.6, 0.03, 0.03, 2.4, { side: flat(0xc9b48a), noShadow: true });
-      E.blob([s.x + s.w / 2, s.y + s.d + 0.97, 3.3], 0.34, (dx, dy, ix, iy) => mul(0xe8e0cc, ((ix + iy) & 3) === 0 ? 0.88 : 1));
+      EB([s.x + s.w / 2, s.y + s.d + 0.97, 3.3], 0.34, (dx, dy, ix, iy) => mul(0xe8e0cc, ((ix + iy) & 3) === 0 ? 0.88 : 1));
       use('stack', 156.0, 69.0, 0, { kind: 'sacks' }); use('stack', 161.6, 69.0, 0, { kind: 'sacks', seed: 5 }); B.cart(153.6, 71.0); }
     // the Eel Pot
     { const s = BB.eelpot;
@@ -758,7 +918,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     // smokehouse, nets, the well
     B.box(146.6, 63.2, 0, 2.6, 2.6, 2.0, { side: T.facade, noTop: true, Px: CS(52, { band: 0, tint: 0x8a8478, feats: [{ k: 'door', x: 0.5, w: 16, h: 40, trim: 0x6a5a4a }] }), Py: CS(53, { band: 0, tint: 0x8a8478 }) }); B.pyramid(146.5, 63.1, 2.0, 2.8, 2.8, 1.6, { P: { pal: T.ROOF_BROWN, seed: 4 }, ov: 0.1 }); B.block(146.6, 63.2, 2.7, 2.7); B.smokes.push([147.9, 64.5, 3.7]);
     frame(146.6, 67.0, 2.0, [0x9aaab4, 0x8a9aa6, 0xb8a078], 'x', 1.2);
-    for (const p of [[157.4, 74.6], [160.6, 74.8]]) { post(p[0], p[1], 1.5); post(p[0] + 2.2, p[1], 1.5); E.quad([p[0], p[1], 0.3], [2.2, 0, 0], [0, 0, 1.2], netTex(0x8a7a5a), { n: [0, 1, 0], cut: true, noShadow: true }); B.block(p[0], p[1] - 0.1, 2.2, 0.2); }
+    for (const p of [[157.4, 74.6], [160.6, 74.8]]) { post(p[0], p[1], 1.5); post(p[0] + 2.2, p[1], 1.5); Q([p[0], p[1], 0.3], [2.2, 0, 0], [0, 0, 1.2], netTex(0x8a7a5a), { n: [0, 1, 0], cut: true, noShadow: true }); B.block(p[0], p[1] - 0.1, 2.2, 0.2); }
     frame(166.2, 64.8, 2.0, [0x8a7a5a, 0x9a8a6a], 'x', 1.3); use('wellRoofed', 150.0, 67.8, 0, {});
     for (let i = 0; i < 5; i++) B.cyl(163.2 + (i % 3) * 0.34, 76.0 + ((i / 3) | 0) * 0.34, 0, 0.15, 0.3, 8, (s, t) => (Math.floor(t * 12) % 3 === 0 ? 0x6a5a3a : 0x9a8a5a), { top: flat(0x4a3a2a) }); B.block(163.0, 75.8, 1.1, 0.8);
     use('laundry', 135.8, 76.5, 0, { len: 1.9, seed: 8 }); use('vegPatch', 130.6, 76.6, 0, { w: 1.6, d: 1.4 }); use('vegPatch', 164.4, 64.0, 0, { w: 1.4, d: 2.0 }); use('vegPatch', 143.8, 56.4, 0, { w: 2.2, d: 1.2 }); hens(169.0, 74.6, 5, 71);
@@ -788,7 +948,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
       for (const f of [0.21, 0.39, 0.57, 0.76]) B.box(X1, Y1 - f * s.d - 0.25, 0, 0.45, 0.5, 3.2, { side: T.facade, P: CS(262, { band: 0, tint: 0xa8a298 }), top: flat(0xc4bdb0) });
       const tx = s.x + 0.8, ty = s.y - 5.2, TW = Object.assign({}, ST, { seed: 263, feats: [F.slit(0.5, 70), F.slit(0.5, 170), { k: 'awin', x: 0.5, y: 300, w: 18, h: 44, frame: 0x4a4038, lit: false, sill: 0xc4bcaa, box: false }] });
       B.box(tx, ty, 0, 6, 5.4, 9.4, { side: T.facade, noTop: true, P: TW }); B.box(tx - 0.14, ty - 0.14, 9.4, 6.28, 5.68, 0.3, { side: flat(0xbdb5a4) }); B.pyramid(tx + 0.3, ty + 0.3, 9.7, 5.4, 4.8, 4.4, { P: { pal: T.ROOF_SLATE, seed: 18 }, ov: 0.1 });
-      E.blob([tx + 3, ty + 2.7, 14.3], 0.14, () => 0xd9b04a); B.box(tx + 2.96, ty + 2.66, 13.9, 0.08, 0.08, 0.5, { side: flat(0xd9b04a), noShadow: true });
+      EB([tx + 3, ty + 2.7, 14.3], 0.14, () => 0xd9b04a); B.box(tx + 2.96, ty + 2.66, 13.9, 0.08, 0.08, 0.5, { side: flat(0xd9b04a), noShadow: true });
       B.block(s.x, s.y, s.w + 0.5, s.d + 0.1); B.block(tx, ty, 6.1, 5.5);
       B.box(s.x + s.w / 2 - 1.2, Y1, 0, 2.4, 0.6, 0.12, { side: T.facade, P: { mat: 'stone', seed: 5, tint: 0xa8a294 } }); B.lantern('y', s.x + s.w / 2 + 1.1, Y1, 1.6); B.ivy('y', s.x + 0.7, Y1, 3.2, 41, 0.5); B.ivy('x', Y1 - 2.4, X1, 3.0, 43, 0.6); }
     // the churchyard
@@ -819,7 +979,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
 
   /* ---------------- the Fair Green and the farms ---------------- */
   const GFIELDS = [[178.6, 49.2, 185.6, 55.4], [186.6, 82.6, 195.4, 89.7], [201.6, 85.2, 211.7, 89.7], [170.4, 73.6, 174.4, 79.6]], MAY = [188, 66.6];
-  const BOOTHS = [['b_ribbons', 'the ribbon booth', 'wares', 181.4, 60.2, 'y', PURP, CREAM], ['b_ale', 'the ale booth', 'pies', 185.2, 59.8, 'y', GOLD, RED], ['b_ginger', 'the gingerbread booth', 'bread', 190.4, 59.8, 'y', RED, CREAM], ['b_cheap', "the cheapjack's booth", 'cheese', 194.2, 60.2, 'y', BLUE, GOLD]];
+  const BOOTHS = [['b_ribbons', 'the ribbon booth', 'wares', 181.4, 60.2, 'y', PURP, CREAM], ['b_ale', 'the ale booth', 'pies', 185.2, 59.8, 'y', GOLD, RED], ['b_ginger', 'the gingerbread booth', 'bread', 190.9, 59.8, 'y', RED, CREAM], ['b_cheap', "the cheapjack's booth", 'cheese', 194.6, 60.2, 'y', BLUE, GOLD]];
   function green(a) {
     ground(a, (x, y) => {
       const n = T.fbm(x * 0.6, y * 0.6);
@@ -851,7 +1011,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     { const s = BB.byre; B.house({ x: s.x, y: s.y, w: s.w, d: s.d, floors: 0, h0: 2.0, rise: 1.8, base: 'timber', axis: 'x', seed: 297, plaster: 0xdccfb0, roof: T.ROOF_BROWN, chimney: false, fx: [{ k: 'open', x: 0.5, w: 40, h: 50, trim: 0x5a4030, lit: false, lamp: false }], fy: [win(0.5, { box: false })] });
       fence(177.0, 72.4, 180.2, 72.4); use('trough', 178.6, 71.2, 0, {}); use('hayBale', 178.6, 67.0, 0, { n: 2 }); heap(177.4, 59.4, 0.5, 0x5a4a30); use('vegPatch', 178.8, 58.0, 0, { w: 2.2, d: 1.2 }); }
     // the fair: maypole, booths, stage, wrestling ring, butts
-    { B.cyl(MAY[0], MAY[1], 0, 0.09, 5.2, 8, (s, t) => (Math.floor((s * 4 + t * 26)) & 1 ? 0xc8503c : 0xeadfc4), {}); E.blob([MAY[0], MAY[1], 5.3], 0.3, T.leaves(T.LEAF_G, T.FLOWERS, 0.4)); B.blockC(MAY[0], MAY[1], 0.25);
+    { B.cyl(MAY[0], MAY[1], 0, 0.09, 5.2, 8, (s, t) => (Math.floor((s * 4 + t * 26)) & 1 ? 0xc8503c : 0xeadfc4), {}); EB([MAY[0], MAY[1], 5.3], 0.3, T.leaves(T.LEAF_G, T.FLOWERS, 0.4)); B.blockC(MAY[0], MAY[1], 0.25);
       for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283 + 0.4; B.bunting(MAY[0], MAY[1], 5.0, MAY[0] + Math.cos(an) * 3.4, MAY[1] + Math.sin(an) * 3.4, 0.3, [[RED, GOLD], [BLUE, CREAM], [GREEN, GOLD]][i % 3], 0.2); } }
     for (const s of BOOTHS) stall({ id: s[0], kind: s[2], x: s[3], y: s[4], face: s[5], a: s[6], b: s[7] });
     B.box(181.0, 70.8, 0, 3.4, 2.2, 0.5, { side: T.wood, P: { c: 0x7a5a3c }, top: (s, t) => T.planks(s, t, 0xa88254) }); B.block(181.0, 70.8, 3.4, 2.2);
@@ -878,7 +1038,9 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
    * Areas, the gate, and the bits of animation the castle runtime does not do (smoke, flags, mill race)
    * ===================================================================================== */
   Village.define = function () {
-    const add = (id, name, short, blurb, bounds, spawn, build) => Castle.add(id, { name, short, blurb, bounds, spawn, village: true, open: null, light: null, shadow: { sms: 20 }, build });
+    Village.settle();
+    const add = (id, name, short, blurb, bounds, spawn, fn) => { const g = terrGrid(id, bounds), ks = cellAt(g, spawn[0], spawn[1]); bounds[4] += g.zmax; spawn[2] = ks >= 0 ? g.z[ks] : 0;
+      Castle.add(id, { name, short, blurb, bounds, spawn, village: true, noFringe: true, open: null, light: null, shadow: { sms: 20 }, _tg: g, build: a => { TG = g; depth = 0; try { fn(a); } finally { TG = null; } } }); };
     add('market', 'Underwall · Market Square', 'Market Square', 'The town under the east wall of Harrow Keep. Stalls round the market cross, the Boar\'s Regret, the bakery and St Osric\'s shrine.', [88.4, 6, 132, 52, 12.4], [95, 28, 0], market);
     add('smithrow', "Underwall · Smith's Row", "Smith's Row", 'Where things get made: the smithy, the carpenter and cooper, the weavers, and the green with its oak and its stocks.', [126.6, 4, 172, 50, 9.4], [132, 28, 0], smithrow);
     add('mill', 'Underwall · Mill Lane', 'Mill Lane', 'The tithe barn, the mill on the Harrow brook, the washing place, the orchard, and the wheat strips over the bridge.', [86, 46.6, 132, 92, 9.4], [107.5, 52, 0], mill);
@@ -889,10 +1051,10 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     // open the east gatehouse: the bailey gets a portal only when the town is loaded
     const bl = Castle.areas.bailey;
     if (bl && !bl._town) { const ob = bl.build, G = Village.GATE; bl._town = true; bl.build = function (a) { ob(a); Kit.portal(G.bailey[0], G.bailey[1], 0, { to: 'market', at: 'gate', name: 'gate', label: 'Underwall', r: 0.55, ex: G.baileyArr[0], ey: G.baileyArr[1] }); }; }
-    Castle.on('draw', fx);
+    Castle.on('draw', fx); Castle.on('enter', trim);
   };
   function fx(t) {
-    const api = Castle.api, a = api && api.cur(); if (!a || !a.village) return;
+    const api = Castle.api, a = api && api.cur(); if (!a || !a.village) return; trim(a);
     const night = E.light.night && E.light.lampScale > 0.8, col = night ? 0x4a4a62 : 0xdcd6d0, col2 = night ? 0x3a3a52 : 0xbeb8b4;
     for (let s = 0; s < B.smokes.length; s++) { const m = B.smokes[s];
       for (let i = 0; i < 6; i++) { const u = (t * 0.14 + i / 6 + s * 0.13) % 1, z = m[2] + u * 3.0, x = m[0] + u * u * 1.6 + Math.sin(t * 0.7 + i) * 0.1, y = m[1] - u * u * 0.8, sx = Math.round(E.sx(x, y)), sy = Math.round(E.sy(x, y, z)), r = (3 + u * 8) * (u > 0.75 ? (1 - u) * 4 : 1), d = x + y + z + 1, dens = 1 - u;
