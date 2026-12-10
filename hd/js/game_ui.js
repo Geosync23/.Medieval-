@@ -220,7 +220,7 @@ const GameUI = (function () {
     });
   }
   function tapPerson(m) {
-    if (cardOpen) return true; const K = api().K();
+    if (inTown()) return false; if (cardOpen) return true; const K = api().K();
     if (Math.hypot(K.x - m.x, K.y - m.y) > 5) return false;
     const lines = D.WHO[m.canon], tier = Game.tier, pool = (D.SAY[m.p.role] || D.SAY.villager)[tier];
     toast(m.canon || m.p.name, m.job, lines && Math.random() < 0.8 ? pick(lines) : pick(pool)); return true;
@@ -237,7 +237,18 @@ const GameUI = (function () {
   Castle.on('draw', () => {
     for (const [sp, d] of spotEls) { const t = sp.label(); if (!t) { d.style.display = 'none'; continue; } if (d.textContent !== t) d.textContent = t; d.style.display = ''; const p = api().toScreen(sp.x, sp.y, sp.z + 1.9); d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; }
   });
-  Castle.on('enter', area => { christen(area); spots(area); pending = null; hud(); });
+  const TOWN = { market: 1, smithrow: 1, mill: 1 }, inTown = () => !!(api().cur() && TOWN[api().cur().id]);
+  Castle.on('enter', area => { if (!TOWN[area.id]) { christen(area); if (S().escort) { S().escort = 0; } } spots(area); pending = null; hud(); });
+  // leaving by the east gate: alone, or with an escort?  (docs/DESIGN.md 4.9)
+  let gateOk = false;
+  Castle.on('portal', p => {
+    if (p.to !== 'market' || inTown() || cardOpen) return false; if (gateOk) { gateOk = false; return false; }
+    const go = n => () => { const s = S(); s.escort = n; if (typeof Townfolk !== 'undefined') Townfolk.drawEscort = true; if (!n && s.seen.aloneDay !== s.day) { s.seen.aloneDay = s.day; Game.apply({ commons: 1, nobles: -0.5 }); } gateOk = true; };
+    card({ kicker: 'The east gate · ' + Game.clock(), title: 'Into Underwall',
+      body: ['The serjeant of the gate would like to know how many are going down, so that he knows how many to expect back.', '<i>Alone, people speak more freely and like you better for it; it is also how kings get cabbages thrown at them. With knights, everyone is polite and nobody tells you anything.</i>'],
+      options: [{ t: 'Alone', note: 'the town warms to it', on: go(0) }, { t: 'With Ser Bryn and Ser Isolde', on: go(2) }, { t: 'With all four knights', note: 'the nobles approve', on: go(4) }, { t: 'Stay in the castle' }] });
+    return true;
+  });
   Castle.on('tapPerson', tapPerson);
 
   function start() {
