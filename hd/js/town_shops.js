@@ -275,8 +275,8 @@ const TownShops = (() => {
     card({ kicker: (area.short || area.name) + ' · ' + clock(), title: p.name, body,
       options: things(p).map(it => { const why = state(p, it); return { t: it.t, note: why || (it.cost ? it.cost + (it.cost === 1 ? ' crown' : ' crowns') : 'Free') + (it.once ? ' · once a day' : '') + (it.roll ? ' · a wager' : ''), off: !!why, on: () => buy(p, it) }; }).concat([{ t: 'Leave' }]) });
   }
-  function buy(p, it) {
-    if (state(p, it)) return shop(p);
+  function buy(p, it, quiet) {
+    if (state(p, it)) return quiet ? null : shop(p);
     let fx = Object.assign({}, it.fx || {}), out = it.out;
     if (it.roll) { const r = Math.random(); const pick = it.roll.find(q => r < q[0]) || it.roll[it.roll.length - 1]; fx = Object.assign({}, pick[1]); out = pick[2]; }
     fx.treasury = (fx.treasury || 0) - (it.cost || 0);
@@ -285,13 +285,14 @@ const TownShops = (() => {
     if (GAME && Game.bought && it.cost) try { Game.bought(it.cost, it.t); } catch (e) { }      // the money goes into the town's trade
     for (const f of listeners) try { f(p, it); } catch (e) { }
     St.pass(it.mins || 10); St.save(); log.push({ id: p.id, t: it.t, cost: it.cost || 0 });
+    if (quiet) return { out, moved };
     card({ kicker: p.name, title: it.t, body: [esc(out)], moved, options: [{ t: 'Something else', on: () => shop(p) }, { t: 'Leave' }] });
   }
   const log = [];
 
   /* ---------- spots ---------- */
   const near = p => { const K = api().K(), q = pos(p); return Math.hypot(K.x - q[0], K.y - q[1]) < 16; };
-  const label = p => near(p) ? p.name : null;
+  const label = p => near(p) && isOpenNow(p) ? p.name : null;
   function install() {
     if (GAME) { for (const p of PLACES) GameUI.addSpot({ get a() { return p.a; }, get x() { return pos(p)[0]; }, get y() { return pos(p)[1]; }, get z() { return pos(p)[2]; }, r: 2.4, label: () => label(p), go: () => shop(p), shop: p.id }); return; }
     css(); lab = document.createElement('div'); lab.id = 'ts-spots'; document.body.appendChild(lab); let els = [];
@@ -302,6 +303,6 @@ const TownShops = (() => {
   }
   if (typeof Castle !== 'undefined' && typeof Village !== 'undefined') install();
 
-  return { PLACES, pos, things, on: f => listeners.push(f), open: id => { const p = PLACES.find(q => q.id === id); if (p) shop(p); return !!p; }, isOpen, log, local: L, game: GAME,
+  return { PLACES, pos, things, why: (p, it) => (isOpenNow(p) ? state(p, it) : 'Shut'), take: (p, it) => (isOpenNow(p) ? buy(p, it, true) : null), shop, isOpenNow, on: f => listeners.push(f), open: id => { const p = PLACES.find(q => q.id === id); if (p) shop(p); return !!p; }, isOpen, log, local: L, game: GAME,
     purse: () => St.treasury(), flags: () => St.flags(), today: () => St.today() };
 })();

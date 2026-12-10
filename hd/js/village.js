@@ -324,7 +324,8 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     if (o.gap) { seg(a0, o.gap[0]); seg(o.gap[1], a1); } else seg(a0, a1);
   };
   const hedge = (x, y, w, d, o) => { if (w >= d) use('hedge', x, y, 0, Object.assign({ len: w, w: d, h: 0.7 }, o || {})); else use('hedge', x, y, 0, Object.assign({ len: d, w: w, h: 0.7, face: 'x' }, o || {})); };
-  const lamp = (x, y) => B.lamp(x, y);
+  // street lamps: Village.look.lamps (0..1) of them are lit; the rest stand dark until the district is next baked
+  const lamp = (x, y) => { const L = E.lights(), n0 = L.length, lk = Village.look; B.lamp(x, y); if (lk && lk.lamps < 1 && h2(Math.round(x * 7), Math.round(y * 7)) > lk.lamps) L.length = n0; };
   const tree = (x, y, o) => B.tree(x, y, o);
   const oak = (x, y, s) => B.tree(x, y, { s: s || 1.5, pal: T.LEAF_D, flowers: null, n: 11 });
   const thatch = (s, t, q) => { const X = Math.floor(s * 32), Y = Math.floor(t * 28), top = Math.round(q.vl * 28), sd = (q.P && q.P.seed) | 0; if (Y >= top - 3) return mul(0x8a7038, (X + sd) % 5 === 0 ? 0.7 : 1); if (Y < 2) return mul(0x9a8246, 0.75 + h2(X, sd) * 0.2);
@@ -430,7 +431,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     out: [[130, 48], [165, 48], [172, 55.5], [172, 90], [152, 90], [147, 87.6], [139, 90], [130, 86]],
     tiers: [[128, 46, 153, 68.5, 1.6], [153, 46, 165.5, 62, 1.6], [128, 46, 174, 57.5, 3.2]],
     stairs: [[151.1, 57.5, 2.4, 2.4, '-y', 1.6, 3.2], [151.3, 68.5, 2.2, 2.4, '-y', 0, 1.6], [162.6, 62, 2.4, 2.2, '-y', 0, 1.6]],
-    wet: (x, y) => qWet(x, y),
+    wet: (x, y) => qWet(x, y) && x > 131 && x < 133.4,      // the mill brook comes out of a culvert under Tanners' Row
   };
   // --- All Hallows: the church and the almshouse on the height, the forecourt and Back Lane below them, the graves and hovels at the bottom
   TERR.church = {
@@ -1078,7 +1079,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   Village.define = function () {
     Village.settle();
     const add = (id, name, short, blurb, bounds, spawn, fn) => { const g = terrGrid(id, bounds), ks = cellAt(g, spawn[0], spawn[1]); bounds[4] += g.zmax; spawn[2] = ks >= 0 ? g.z[ks] : 0;
-      Castle.add(id, { name, short, blurb, bounds, spawn, village: true, noFringe: true, open: null, light: null, shadow: { sms: 20 }, _tg: g, build: a => { TG = g; depth = 0; try { fn(a); } finally { TG = null; } } }); };
+      Castle.add(id, { name, short, blurb, bounds, spawn, village: true, noFringe: true, open: null, light: null, shadow: { sms: 20 }, _tg: g, build: a => { TG = g; depth = 0; try { fn(a); if (Village.extra) Village.extra(a); } finally { TG = null; } } }); };
     add('market', 'Underwall · Market Square', 'Market Square', 'The town under the east wall of Harrow Keep. Stalls round the market cross, the Boar\'s Regret, the bakery and St Osric\'s shrine.', [88.4, 6, 132, 52, 12.4], [MX + 2.4, MY + 2.6, 0], market);
     add('smithrow', "Underwall · Smith's Row", "Smith's Row", 'Where things get made: the smithy, the carpenter and cooper, the weavers, and the green with its oak and its stocks.', [126.6, 4, 172, 50, 9.4], [132, 28, 0], smithrow);
     add('mill', 'Underwall · Mill Lane', 'Mill Lane', 'The tithe barn, the mill on the Harrow brook, the washing place, the orchard, and the wheat strips over the bridge.', [86, 46.6, 132, 92, 9.4], [107.5, 52, 0], mill);

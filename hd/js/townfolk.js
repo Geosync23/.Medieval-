@@ -693,7 +693,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   function dom() {
     if (layer) return; const st = document.createElement('style');
     st.textContent = '#tf-layer{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}' +
-      '.tf-b{position:absolute;transform:translate(-50%,-100%);max-width:170px;font:700 11px/1.25 "Courier New",ui-monospace,monospace;color:#2a1c10;background:#f8f4e8;border:2px solid #1b1520;padding:3px 7px;box-shadow:0 2px 0 #0b090e;white-space:nowrap;transition:opacity .3s}' +
+      '.tf-b{position:absolute;transform:translate(-50%,-100%);max-width:190px;width:max-content;text-align:center;font:700 11px/1.25 "Courier New",ui-monospace,monospace;color:#2a1c10;background:#f8f4e8;border:2px solid #1b1520;padding:3px 7px;box-shadow:0 2px 0 #0b090e;white-space:normal;transition:opacity .3s}' +
       '.tf-b::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-5px;border:4px solid transparent;border-top-color:#1b1520}' +
       '#tf-card{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(430px,94vw);box-sizing:border-box;z-index:7;font-family:"Courier New",ui-monospace,monospace;color:#2a1c10;background:#f1e6c8;border:2px solid #1b1520;box-shadow:inset 0 0 0 2px #c9b684,0 4px 0 #0b090e;padding:9px 12px 10px;display:none}' +
       '#tf-card .n{font-size:15px;font-weight:700} #tf-card .j{font-size:11px;color:#6a4a2a;margin-top:1px} #tf-card .q{font-size:13px;line-height:1.4;margin-top:7px} #tf-card .m{float:right;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 6px;border:2px solid #1b1520;color:#f1e6c8}' +
@@ -714,6 +714,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   }
   function bubble(m, text, secs) {
     dom(); for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].m === m) { bubbles[i].el.remove(); bubbles.splice(i, 1); }
+    while (bubbles.length >= 4) { bubbles[0].el.remove(); bubbles.shift(); }      // a street, not a shouting match
     const el = document.createElement('div'); el.className = 'tf-b'; el.textContent = text; layer.appendChild(el); bubbles.push({ m, el, t: secs || 2.6 });
   }
   function drawDom() {
