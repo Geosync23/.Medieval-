@@ -227,10 +227,26 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   const headstone = (x, y, sd) => { B.box(x, y, 0, 0.36, 0.12, 0.4 + h2(sd, 1) * 0.2, { side: flat(mul(0x9a968c, 0.9 + h2(sd, 2) * 0.2)), top: flat(0xb4b0a4) }); B.block(x, y, 0.36, 0.12); };
   const woodpile = (x, y, n, face) => { for (let r = 0; r < 3; r++) for (let i = 0; i < n - r; i++) { const u = i * 0.2 + r * 0.1; if (face === 'x') B.cyl(x + 0.5, y + u + 0.1, 0.1 + r * 0.17, 0.1, 0.02, 6, flat(0x6a4a34), {}); E.blob(face === 'x' ? [x + 0.3, y + u + 0.1, 0.1 + r * 0.17] : [x + u + 0.1, y + 0.3, 0.1 + r * 0.17], 0.105, (dx, dy) => (dx + dy > 0.3 ? 0xd9b888 : 0x7a5638)); } if (face === 'x') B.block(x, y, 0.6, n * 0.2); else B.block(x, y, n * 0.2, 0.6); };
 
+  // every area is its town plan (INNER) plus a margin of woodland; the roads out run through the margin
+  const INNER = Village.INNER = { market: [88.4, 8, 130, 50], smithrow: [128.6, 6, 170, 48], mill: [88, 48.6, 130, 90], highst: [170, 6, 212, 48], quay: [130, 48, 172, 90], church: [170, -36, 212, 6], green: [170, 48, 212, 90] };
+  const waysOf = (id) => { const I = INNER[id], out = [], add = (x, y) => { const d = [x - I[0], y - I[1], I[2] - x, I[3] - y], k = d.indexOf(Math.min(d[0], d[1], d[2], d[3])); out.push(k & 1 ? { ax: 'y', c: x, dir: k === 3 ? 1 : -1 } : { ax: 'x', c: y, dir: k === 2 ? 1 : -1 }); };
+    for (const l of Village.LINKS) { if (l.a === id) add(l.pa[0], l.pa[1]); if (l.b === id) add(l.pb[0], l.pb[1]); } for (const k in BB) if (BB[k].kind === 'out' && BB[k].area === id && k !== 'out_keep') add(BB[k].door[0], BB[k].door[1]); return out; };
+  const onWay = (ways, I, x, y, w) => ways.some(q => Math.abs((q.ax === 'x' ? y : x) - q.c) < w && (q.ax === 'x' ? (q.dir > 0 ? x > I[2] - 1 : x < I[0] + 1) : (q.dir > 0 ? y > I[3] - 1 : y < I[1] + 1)));
+  function ground(a, fn) {
+    const b = a.bounds, I = INNER[a.id], ways = waysOf(a.id);
+    Kit.floor(b[0], b[1], b[2], b[3], (x, y) => { if (x < I[0] || y < I[1] || x > I[2] || y > I[3]) return onWay(ways, I, x, y, 1.25 + (T.fbm(x * 0.9, y * 0.9) - 0.5) * 0.7) ? T.dirt(x, y) : T.grass(x, y); return fn(x, y); }, 0);
+  }
+  function fringe(a, o) {
+    o = o || {}; const b = a.bounds, I = INNER[a.id], ways = waysOf(a.id), sd = a.id.length * 7 + a.id.charCodeAt(0), skip = (x, y) => onWay(ways, I, x, y, 1.6) || (o.skip && o.skip(x, y));
+    if (I[1] > b[1]) Site.belt(b[0], b[1], b[2], I[1] - 0.1, { seed: sd + 1, skip, step: 1.2 });                       // north and west are the far sides: tall trees
+    if (I[0] > b[0]) Site.belt(b[0], I[1] - 0.1, I[0] - 0.1, b[3], { seed: sd + 2, skip, step: 1.2 });
+    if (b[3] > I[3]) Site.belt(I[0], I[3] + 0.1, b[2], b[3], { seed: sd + 3, tall: false, skip });                     // south and east are the near sides: scrub
+    if (b[2] > I[2]) Site.belt(I[2] + 0.1, I[1], b[2], I[3] + 0.1, { seed: sd + 4, tall: false, skip });
+  }
+
   /* ---------------- Market Square ---------------- */
   function market(a) {
-    const b = a.bounds;
-    Kit.floor(b[0], b[1], b[2], b[3], (x, y) => {
+    ground(a, (x, y) => {
       const n = T.fbm(x * 0.6, y * 0.6), e = (n - 0.5) * 1.6;
       if (x < 90.1) return T.dirt(x, y);
       if (Math.hypot(x - MX, y - MY) < 3.3) return T.radial(x, y, MX, MY);
@@ -241,7 +257,8 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
       if (x < 96.4 + e && y > 12 && y < 41) return n > 0.56 ? T.cobble(x, y) : T.dirt(x, y);        // the lane under the wall
       if (road(x, y, [[96, 48.4], [124, 48.6], [128.6, 44], [128.4, 30]], 0.7) || road(x, y, [[128.6, 12], [128.4, 26]], 0.7)) return T.dirt(x, y);
       return T.grass(x, y);
-    }, 0);
+    });
+    fringe(a);
 
     // Harrow Keep: the east curtain, its two towers and the gatehouse (same numbers as site_out.js)
     const slit = (x, y) => F.slit(x, y || 60);
@@ -321,14 +338,15 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   /* ---------------- Smith's Row ---------------- */
   function smithrow(a) {
     const b = a.bounds, RD = [[127, 28], [140, 28.4], [150, 21.6], [158, 22.4], [171, 27.6]], RD2 = [[140, 28.4], [146, 34], [160, 35], [171, 27.6]];
-    Kit.floor(b[0], b[1], b[2], b[3], (x, y) => {
+    ground(a, (x, y) => {
       const n = T.fbm(x * 0.6, y * 0.6), e = (n - 0.5) * 1.6;
       if (y < 19.2 + e && x > 134 && x < 169) return n > 0.62 ? T.dirt(x, y) : T.cobble(x, y);          // the Row itself, before the workshops
       if (x < 136.6 + e && y < 26) return n > 0.6 ? T.dirt(x, y) : T.cobble(x, y);
       if (road(x, y, RD, 1.6) || road(x, y, RD2, 1.1)) return T.dirt(x, y);
       if (road(x, y, [[135.6, 30], [135.6, 46], [165, 45.6]], 0.6) || road(x, y, [[160.6, 20], [160.6, 35]], 0.55)) return T.dirt(x, y);
       return T.grass(x, y);
-    }, 0);
+    });
+    fringe(a);
     for (const h of inArea('smithrow')) house(h);
 
     // the weavers' house: looms and dye yard
@@ -391,8 +409,8 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   const SY = x => 70.6 + 1.7 * Math.sin((x - 92) * 0.12), BR = [106.1, 108.9];                 // the stream's centre line; the bridge
   const FIELDS = [[97.6, 77.4, 106.6, 89.2], [110.4, 83.4, 129.6, 89.6], [88.6, 83.6, 96.6, 89.6]];
   function mill(a) {
-    const b = a.bounds;
-    Kit.floor(b[0], b[1], b[2], b[3], (x, y) => {
+    const b = INNER.mill;
+    ground(a, (x, y) => {
       const n = T.fbm(x * 0.6, y * 0.6), ds = Math.abs(y - SY(x)), wob = (T.vn(x * 1.3, y * 0.4) - 0.5) * 0.3;
       if (ds < 1.15 + wob) return ds > 0.95 + wob ? mul(0x4a8a86, 0.9) : T.water(x, y * 0.7);
       if (ds < 1.5 + wob) return (h2(Math.floor(x * 32) >> 1, Math.floor(y * 32) >> 1) < 0.25) ? 0x8f8a84 : T.dirt(x, y);
@@ -400,7 +418,8 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
       if (y < 57.4 && x < 100.4 + (n - 0.5)) return n > 0.5 ? T.dirt(x, y) : T.cobble(x, y);            // the barn yard
       for (const f of FIELDS) if (x > f[0] && x < f[2] && y > f[1] && y < f[3]) { const row = Math.floor(x * 32 / 6), k = Math.floor(x * 32) % 6; if (k === 0) return mul(0x8e7352, 0.9); return mul([0xd9b858, 0xcfae4e, 0xe2c466][(h2(row, Math.floor(y * 16)) * 3) | 0], 0.9 + h2(Math.floor(x * 32), Math.floor(y * 32)) * 0.14); }
       return T.grass(x, y);
-    }, 0);
+    });
+    fringe(a);
     for (let x = b[0]; x < b[2]; x += 0.5) { if (x + 0.5 > BR[0] && x < BR[1]) continue; B.block(x, SY(x + 0.25) - 1.0, 0.5, 2.0); }
     // the bridge
     B.box(BR[0], SY(107.5) - 1.9, 0, BR[1] - BR[0], 3.8, 0.07, { side: flat(0x6a4a34), top: (s, t) => T.planks(t, s, 0x9a7650), noShadow: true });
@@ -450,9 +469,9 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
    * ===================================================================================== */
   Village.define = function () {
     const add = (id, name, short, blurb, bounds, spawn, build) => Castle.add(id, { name, short, blurb, bounds, spawn, village: true, open: null, light: null, shadow: { sms: 20 }, build });
-    add('market', 'Underwall · Market Square', 'Market Square', 'The town under the east wall of Harrow Keep. Stalls round the market cross, the Boar\'s Regret, the bakery and St Osric\'s shrine.', [88.4, 8, 130, 50, 13], [95, 28, 0], market);
-    add('smithrow', "Underwall · Smith's Row", "Smith's Row", 'Where things get made: the smithy, the carpenter and cooper, the weavers, and the green with its oak and its stocks.', [128.6, 6, 170, 48, 9.4], [132, 28, 0], smithrow);
-    add('mill', 'Underwall · Mill Lane', 'Mill Lane', 'The tithe barn, the mill on the Harrow brook, the washing place, the orchard, and the wheat strips over the bridge.', [88, 48.6, 130, 90, 9.4], [107.5, 52, 0], mill);
+    add('market', 'Underwall · Market Square', 'Market Square', 'The town under the east wall of Harrow Keep. Stalls round the market cross, the Boar\'s Regret, the bakery and St Osric\'s shrine.', [88.4, 6, 132, 52, 12.4], [95, 28, 0], market);
+    add('smithrow', "Underwall · Smith's Row", "Smith's Row", 'Where things get made: the smithy, the carpenter and cooper, the weavers, and the green with its oak and its stocks.', [126.6, 4, 172, 50, 9.4], [132, 28, 0], smithrow);
+    add('mill', 'Underwall · Mill Lane', 'Mill Lane', 'The tithe barn, the mill on the Harrow brook, the washing place, the orchard, and the wheat strips over the bridge.', [86, 46.6, 132, 92, 9.4], [107.5, 52, 0], mill);
     // open the east gatehouse: the bailey gets a portal only when the town is loaded
     const bl = Castle.areas.bailey;
     if (bl && !bl._town) { const ob = bl.build, G = Village.GATE; bl._town = true; bl.build = function (a) { ob(a); Kit.portal(G.bailey[0], G.bailey[1], 0, { to: 'market', at: 'gate', name: 'gate', label: 'Underwall', r: 0.55, ex: G.baileyArr[0], ey: G.baileyArr[1] }); }; }

@@ -170,8 +170,8 @@ const Site = {}, Rooms = {};
   const win3 = (id, name, blurb, bounds, spawn, open) => Castle.add(id, { name, blurb, bounds, spawn, open: open || null, light: open ? OPEN : null, shadow: { sms: bounds[2] - bounds[0] > 40 ? 20 : 24 }, build: a => Site.draw(a) });
   Site.define = function () {
     win3('court', 'Great Court', 'The keep wraps two sides of the court. Every building here is real inside: walk in and it opens where it stands.', [2, 2, 45.5, 45.5, 16.6], [26, 24, 0]);
-    win3('bailey', 'Lower Bailey', 'The working yard east of the court: barracks, smithy, stables, drill ground and the outer gate.', [40, 9, 92, 44, 9.6], [50, 28, 0]);
-    win3('garden', 'Garden Terrace', 'South of the court: chapel, bath house, hedge maze, lily pond and orchard.', [0, 39, 48, 76, 9.4], [28, 46, 0]);
+    win3('bailey', 'Lower Bailey', 'The working yard east of the court: barracks, smithy, stables, drill ground and the outer gate.', [40, 7.5, 92, 46.5, 9.6], [50, 28, 0]);
+    win3('garden', 'Garden Terrace', 'South of the court: chapel, bath house, hedge maze, lily pond and orchard.', [-1.5, 39, 49.5, 77.5, 9.4], [28, 46, 0]);
     const nm = k => (Rooms[k] && Rooms[k].name) || k, bl = k => (Rooms[k] && Rooms[k].blurb) || '';
     for (const k of ['T0', 'T1', 'T2', 'T3']) win3(k, nm(k), bl(k), [1, 1, 18, 18, BLD.T.floors[KEYS[k][1]] + 3.4], [9.5, 9.5, BLD.T.floors[KEYS[k][1]]], k);
     for (const k of ['N0', 'N1', 'N2']) win3(k, nm(k), bl(k), [11, 0, 44, 20, BLD.N.floors[KEYS[k][1]] + 3.4], [27, 12, BLD.N.floors[KEYS[k][1]]], k);

@@ -163,7 +163,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     const vw = cv.width / zoom, vh = cv.height / zoom, x0 = camX - vw / 2, y0 = camY - vh / 2;
     const dx0 = Math.max(0, Math.floor(x0)), dy0 = Math.max(0, Math.floor(y0)), dw = Math.min(E.W, Math.ceil(x0 + vw) + 1) - dx0, dh = Math.min(E.H, Math.ceil(y0 + vh) + 1) - dy0;
     if (dw > 0 && dh > 0) octx.putImageData(img, 0, 0, dx0, dy0, dw, dh);
-    const bg = E.light.bg; ctx.fillStyle = 'rgb(' + bg[0] + ',' + bg[1] + ',' + bg[2] + ')'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = zoom < 1;
+    const bg = E.light.bg; ctx.fillStyle = 'rgb(' + bg[0] + ',' + bg[1] + ',' + bg[2] + ')'; ctx.fillRect(0, 0, cv.width, cv.height); if (Castle.backdrop) Castle.backdrop(ctx, camX, camY, zoom, tod, cur); ctx.imageSmoothingEnabled = zoom < 1;
     if (dw > 0 && dh > 0) ctx.drawImage(off, dx0, dy0, dw, dh, Math.round((dx0 - x0) * zoom), Math.round((dy0 - y0) * zoom), dw * zoom, dh * zoom);
     for (const p of cur.portals) if (p.el) { p.el.style.left = ((E.sx(p.x, p.y) - camX) * zoom + cv.width / 2) / dpr + 'px'; p.el.style.top = ((E.sy(p.x, p.y, p.z + 1.5) - camY) * zoom + cv.height / 2) / dpr + 'px'; }
   }

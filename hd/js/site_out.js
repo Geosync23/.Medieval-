@@ -6,6 +6,12 @@
   const gravel = (x, y) => h2(Math.floor(x * 32) >> 1, Math.floor(y * 32) >> 1) < 0.5 ? 0xcfc4a8 : 0xbdb294;
   Site.groundTex = function (x, y) {
     const n = T.fbm(x * 0.5, y * 0.5);
+    // outside the walls: grass, and a moat under the south and east walls
+    if (x < 2.5 || y < 2.4 || (y < 10 && x > 43.5) || y > 74 || (x > 46 && y > 43.5)) {
+      const m = Math.min(x > 46.2 && y > 44 && y < 76 ? Math.abs(x - 47.2) : 9, y > 43.6 && x > 46.2 ? Math.abs(y - 44.7) : 9, y > 74 && x < 48 ? Math.abs(y - 75.2) : 9) + (T.vn(x * 1.1, y * 1.1) - 0.5) * 0.3;
+      if (m < 0.8) return T.water(x, y); if (m < 1.0) return T.mul(0x4a7a6e, 0.85); if (m < 1.2) return T.dirt(x, y);
+      return T.grass(x, y);
+    }
     if (x < 43.5 && y < 43.5) { const r = Math.hypot(x - 28.5, y - 28.5); if (x > 15 && y > 15 && r > 2.2 && r < 6.6 && Math.abs(x - 28.5) > 1.1 && Math.abs(y - 28.5) > 1.1) return T.grass(x, y); return n > 0.74 ? T.cobble(x, y) : Kit.paving(x, y); }   // court and under the keep
     if (y < 43.5) return (y > 28.5 && y < 40.5 && x > 49 && x < 77) ? T.dirt(x, y) : n > 0.6 ? T.dirt(x, y) : T.cobble(x, y);                     // bailey, with the drill ground
     if ((x > 17 && x < 20 && y < 57.6) || (y > 55.6 && y < 57.6 && x > 4.6 && x < 44) || (x > 20 && x < 22 && y > 57 && y < 72)) return gravel(x, y);   // garden walks
@@ -15,6 +21,78 @@
   function leanTo(x0, x1, yw, depth, zh, drop, pal, seed) { E.quad([x0, yw + depth, zh - drop], [x1 - x0, 0, 0], [0, -depth, drop], T.roof, { P: { pal, seed }, n: norm([0, drop, depth]) }); E.quad([x0, yw + depth, zh - drop - 0.14], [x1 - x0, 0, 0], [0, 0, 0.14], T.flat(0x5a4030), { n: [0, 1, 0], noShadow: true }); }
   // a flight up to a wall-walk, with its landing.  The wall must leave its parapet open at [x1, x1 + 1.2]
   function wallStair(x, yw, len, h, seed) { Kit.stairs(x, yw - 1.2, len, 1.2, '+x', 0, h); B.box(x + len, yw - 1.2, 0, 1.2, 1.2, h, { side: T.facade, P: CS(seed, { band: 0 }), top: Kit.paving }); Kit.walk(x + len, yw - 1.2, x + len + 1.2, yw + 0.5, h); B.block(x + len, yw - 1.2, 1.2, 1.2, 0); }
+
+  /* ---------------- the land beyond the edge ----------------
+   * Site.belt plants a band of woodland (tall: real trees for the far edges; low: scrub for the near edges, which
+   * must not hide what stands behind them) and closes it to walking.  After the bake the empty pixels of the picture
+   * are made transparent and the near edges are cut to the outline of tree crowns, and Castle.backdrop paints an
+   * endless canopy behind, so every area sits in the woods instead of on a black diamond. */
+  Site.belt = function (x0, y0, x1, y1, o) {
+    o = o || {}; const b = Kit.area().bounds, FL = B.flora || {}, sd = o.seed || 1, tall = o.tall !== false, step = o.step || (tall ? 1.3 : 0.8);
+    x0 = Math.max(x0, b[0]); y0 = Math.max(y0, b[1]); x1 = Math.min(x1, b[2]); y1 = Math.min(y1, b[3]); if (x1 - x0 < 0.4 || y1 - y0 < 0.4) return;
+    let row = 0;
+    for (let yy = y0 + 0.45; yy < y1 - 0.15; yy += step, row++) for (let xx = x0 + 0.45 + (row & 1 ? step / 2 : 0), i = 0; xx < x1 - 0.15; xx += step, i++) {
+      const k = i * 7 + row * 131 + sd * 17, r = h2(k, 1), x = Math.min(x1 - 0.3, xx + (h2(k, 2) - 0.5) * step * 0.5), y = Math.min(y1 - 0.3, yy + (h2(k, 3) - 0.5) * step * 0.5), s = h2(k, 4);
+      if (o.skip && o.skip(x, y)) continue;
+      if (tall) { if (r < 0.42 && FL.pine) FL.pine(x, y, 0, 1.0 + s * 0.55); else if (r < 0.86 || !FL.birch) B.tree(x, y, { s: 1.15 + s * 0.6, pal: r < 0.66 ? T.LEAF_D : T.LEAF_G, flowers: null, n: 9 }); else FL.birch(x, y, 1.0 + s * 0.4); }
+      else if (r < 0.5) B.bush(x, y, { s: 0.8 + s * 0.7, pal: r < 0.3 ? T.LEAF_D : T.LEAF_G, flowers: null, noBlock: true });
+      else if (r < 0.7 && FL.fern) FL.fern(x, y, 0.6 + s * 0.4);
+      else if (r < 0.8) B.tree(x, y, { s: 0.5 + s * 0.2, pal: T.LEAF_D, flowers: null, n: 6 });
+      else if (r < 0.87 && FL.boulder) FL.boulder(x, y, 0.2 + s * 0.2);
+      else if (r < 0.92 && FL.stump) FL.stump(x, y);
+    }
+    B.block(x0, y0, x1 - x0, y1 - y0, 0);
+  };
+  const BD = { TW: 512, TH: 400, tiles: {}, own: null, lev: null, crowns: [] };
+  function canopy() {                                        // one repeating tile of tree crowns seen from above
+    if (BD.own) return; const TW = BD.TW, TH = BD.TH, own = BD.own = new Int16Array(TW * TH).fill(-1), lev = BD.lev = new Uint8Array(TW * TH), C = BD.crowns;
+    for (let i = 0; i < 230; i++) C.push({ x: h2(i, 801) * TW, y: h2(i, 802) * TH, r: 17 + h2(i, 803) * 15, t: h2(i, 804), pine: h2(i, 805) < 0.3 });
+    C.sort((p, q) => p.y - q.y);
+    C.forEach((c, id) => { const r = c.r, ry = r * 0.82;
+      for (let dy = -Math.ceil(ry) - 2; dy <= ry + 2; dy++) for (let dx = -Math.ceil(r) - 2; dx <= r + 2; dx++) {
+        const an = Math.atan2(dy, dx), lob = c.pine ? 0.8 + 0.2 * Math.abs(Math.sin(an * 3.5 + id)) : 0.86 + 0.14 * Math.sin(an * 5 + id) * Math.sin(an * 2 + id * 0.7), q = Math.hypot(dx / r, dy / ry) / lob; if (q > 1) continue;
+        const X = ((Math.round(c.x) + dx) % TW + TW) % TW, Y = ((Math.round(c.y) + dy) % TH + TH) % TH, j = Y * TW + X, g = (-dx * 0.45 - dy * 0.9) / r + (h2(X >> 1, Y >> 1) - 0.5) * 0.55 + (h2(X >> 3, (Y >> 3) + id) - 0.5) * 0.5;
+        own[j] = id; lev[j] = q > 0.9 && dy > 0 ? 1 : g > 0.62 ? 4 : g > 0.12 ? 3 : g > -0.4 ? 2 : 1; } });
+  }
+  const BDPAL = { day: [0x101c18, 0x17291f, 0x1e3526, 0x26422c, 0x2f4f33], dusk: [0x12131a, 0x1a2020, 0x222b26, 0x2c362a, 0x3a422e], night: [0x070a14, 0x0b101c, 0x0f1624, 0x131c2b, 0x182332] };
+  function bdTile(tod, dim) {
+    const key = tod + (dim ? 'i' : ''); if (BD.tiles[key]) return BD.tiles[key]; canopy();
+    const c = document.createElement('canvas'), TW = BD.TW, TH = BD.TH; c.width = TW; c.height = TH; const x = c.getContext('2d'), im = x.createImageData(TW, TH), d = new Uint32Array(im.data.buffer), P = BDPAL[tod] || BDPAL.day;
+    for (let j = 0; j < TW * TH; j++) { const id = BD.own[j]; let col = P[id < 0 ? 0 : BD.lev[j]]; if (id >= 0) { const c0 = BD.crowns[id]; col = T.mul(col, (0.88 + c0.t * 0.26) * (c0.pine ? 0.86 : 1)); } if (dim) col = T.mul(col, 0.5); d[j] = 0xff000000 | ((col & 255) << 16) | (col & 0xff00) | (col >> 16 & 255); }
+    x.putImageData(im, 0, 0); return (BD.tiles[key] = c);
+  }
+  // make the baked picture see-through where the woods should show
+  function cutEdges(a) {
+    const base = E.base; if (!base || base._cut || !a) return; base._cut = true; canopy();
+    const dep = E.dep, W = E.W, H = E.H, N = W * H, b = a.bounds; for (let i = 0; i < N; i++) if (dep[i] < -1e8) base[i] = 0;
+    if (b[5]) { const bg = E.light.bg, col = 0xff000000 | (bg[2] << 16) | (bg[1] << 8) | bg[0]; for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) { const i = py * W + px; if (base[i]) continue; const u = (px - E.OX) / E.HW, v = (py - E.OY) / E.HH, wx = (v + u) / 2, wy = (v - u) / 2; if (wx > b[0] && wy > b[1] && wx < b[2] + 3 && wy < b[3] + 3) base[i] = col; } }   // a dug-out view keeps its dark pit
+    // where the picture itself ends (things standing beyond the far edges are cut by it), end on crowns too
+    const TW = BD.TW, TH = BD.TH, own = BD.own, C = BD.crowns, M = 46, rim = (px, py) => { const i = py * W + px; if (!base[i]) return; const id = own[(py % TH) * TW + (px % TW)];
+      if (id < 0) { if (px < 7 || py < 7 || px > W - 8 || py > H - 8) base[i] = 0; return; }
+      const c = C[id], cx = Math.round(c.x) + Math.round((px - c.x) / TW) * TW, cy = Math.round(c.y) + Math.round((py - c.y) / TH) * TH; if (cx < 13 || cy < 13 || cx > W - 14 || cy > H - 14) base[i] = 0; };
+    for (let py = 0; py < H; py++) { if (py < M || py >= H - M) for (let px = 0; px < W; px++) rim(px, py); else { for (let px = 0; px < M; px++) rim(px, py); for (let px = W - M; px < W; px++) rim(px, py); } }
+    if (b[5] || a.open || a.noFringe) return;                 // cutaways keep their straight edges
+    const x1 = b[2], y1 = b[3], D = a.fringe === undefined ? 0.75 : a.fringe, HW = E.HW, HH = E.HH;
+    const y0p = Math.max(0, Math.floor(E.sy(b[2], b[1], 0)) - 80);
+    for (let py = y0p; py < H; py++) for (let px = 0; px < W; px++) {
+      const u = (px - E.OX) / HW, v = (py - E.OY) / HH, wx = (v + u) / 2, wy = (v - u) / 2; if (wx < x1 - 3.2 && wy < y1 - 3.2) continue;
+      const i = py * W + px; if (!base[i]) continue;
+      const id = own[(py % TH) * TW + (px % TW)];
+      if (id < 0) { if (wx > x1 - D * 0.5 || wy > y1 - D * 0.5) base[i] = 0; continue; }
+      const c = C[id], cx = Math.round(c.x) + Math.round((px - c.x) / TW) * TW, cy = Math.round(c.y) + Math.round((py - c.y) / TH) * TH, cu = (cx - E.OX) / HW, cw = (cy - E.OY) / HH;
+      if ((cw + cu) / 2 > x1 - D || (cw - cu) / 2 > y1 - D) base[i] = 0;
+    }
+  }
+  Site.cutEdges = cutEdges;
+  Castle.on('enter', cutEdges);
+  Castle.backdrop = function (ctx, camX, camY, zoom, tod, a) {
+    if (a && E.base && !E.base._cut) cutEdges(a);
+    const cv = ctx.canvas, t = bdTile(tod, !!(a && a.open)), x0 = camX - cv.width / zoom / 2, y0 = camY - cv.height / zoom / 2;
+    ctx.save(); ctx.imageSmoothingEnabled = zoom < 1;
+    try { const p = ctx.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix([zoom, 0, 0, zoom, -x0 * zoom, -y0 * zoom])); ctx.fillStyle = p; ctx.fillRect(0, 0, cv.width, cv.height); }
+    catch (e) { const tw = BD.TW * zoom, th = BD.TH * zoom, ox = -(((x0 % BD.TW) + BD.TW) % BD.TW) * zoom, oy = -(((y0 % BD.TH) + BD.TH) % BD.TH) * zoom; for (let y = oy; y < cv.height; y += th) for (let x = ox; x < cv.width; x += tw) ctx.drawImage(t, Math.floor(x), Math.floor(y), Math.ceil(tw) + 1, Math.ceil(th) + 1); }
+    ctx.restore();
+  };
 
   Site.grounds.push(function (a) {
     const b = a.bounds, near = (x0, y0, x1, y1) => x1 > b[0] - 8 && x0 < b[2] + 8 && y1 > b[1] - 8 && y0 < b[3] + 8;
@@ -45,6 +123,12 @@
     Kit.block(87.4, 24.4, 3.8, 7.2, 6.2, { seed: 44, fx: [F.arch(0.5, 48, 96, false), slit(0.14, 170), slit(0.86, 170)], fy: [slit(0.5, 150)] });
     B.flags.push({ x: 89.3, y: 28, z: 6.2, c: RED, pole: 2.2 });
     for (const g of [[52, 10.75, H], [70, 10.75, H], [89.25, 18, H], [89.25, 37, H], [60, 42.75, H], [42.75, 20, H], [42.75, 36, H], [24, 42.75, H], [42.9, 42.9, H], [89.2, 42.8, H], [45.25, 60, HG], [14, 73.25, HG], [36, 73.25, HG], [86.5, 26.2, 0], [86.5, 29.8, 0], [41.2, 26.6, 0], [41.2, 29.4, 0]]) P({ role: 'guard', name: 'Guard', at: g, fixed: [g[0] > 80 ? -1 : 0.6, 0.8] });
+
+    /* ---------------- the woods outside the walls ---------------- */
+    { const g = (x0, y0, x1, y1) => { x0 = Math.max(x0, -1.5); y0 = Math.max(y0, 0.5); x1 = Math.min(x1, 92); y1 = Math.min(y1, 77.5); if (x1 > x0 && y1 > y0) Kit.floor(x0, y0, x1, y1, Site.groundTex, -0.02, { noWalk: true }); };
+      g(b[0] - 16, b[1] - 16, b[0], b[3]); g(b[0], b[1] - 16, b[2], b[1]); if (a.open) { g(b[2], b[1] - 16, b[2] + 16, b[3] + 16); g(b[0] - 16, b[3], b[2], b[3] + 16); } }                                     // ground under whatever is seen beyond the far edges
+    Site.belt(2.2, 0.5, 46, 2.3, { seed: 3 }); Site.belt(43.7, 7.5, 92, 9.9, { seed: 5 }); Site.belt(-1.5, 39, 2.4, 77.5, { seed: 7 });           // far sides: tall trees over the walls
+    Site.belt(47.6, 45.7, 92, 46.5, { seed: 9, tall: false }); Site.belt(48.3, 46.4, 49.5, 77.5, { seed: 11, tall: false }); Site.belt(-1.5, 76.3, 48.4, 77.5, { seed: 13, tall: false });   // near sides, beyond the moat
 
     /* ---------------- the great court ---------------- */
     if (near(15, 15, 42, 42)) {

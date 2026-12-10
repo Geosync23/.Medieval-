@@ -714,3 +714,49 @@ pages at first and still be one game.
 4. **Fairy tale or realistic** stays realistic for thirty days as instructed; the seeds in 9.6 can be removed without breaking anything.
 5. **Real time.** Thirty-minute days mean about fifteen hours in all. Court alone is likely six to eight real minutes. Is that the right weight?
 6. **Portrait or landscape** as the primary phone orientation for cards?
+
+---
+
+## 14. Progression: the king's level and skills (BUILT, first version)
+
+Experience comes from everything a king does: holding court (15), signing the box (5), dining with the
+household (5), a lesson (15), a ride (20 to 60), a battle (50 to 120). Each level needs 40 more than
+the last and gives one **skill point**, spent from the realm sheet. Six skills, five ranks each:
+
+| Skill | Effect per rank |
+| --- | --- |
+| Sword arm | +8% weapon damage |
+| Wind | +10% health and stamina |
+| Command | knights beside him +10%; regiments near him hold longer |
+| Presence | gains with an estate from a ruling +10% |
+| Soldier's habits | needs fall 8% more slowly |
+| Good stewardship | weekly taxes +6% |
+
+A full campaign reaches roughly level 14 to 16, so a king can master two or three skills and dabble in
+the rest: a fighter-king, a courtier-king and a steward-king should feel different by week three.
+Combat pages read `Game.combat()`. Weapons learned (section 7) are the second progression; Renown the third.
+
+## 15. The opening and teaching by playing (BUILT, first version)
+
+- **Title screen**: crest, Begin or Continue, New reign, Sound.
+- **Introduction**: four short cards (forty years of peace; the boar; Drossen; the king's day), then the
+  king wakes in his chamber.
+- **The guided first day** is the tour of the castle, about half an hour, and it is the real game, not a
+  tutorial level: the "what now" line under the clock names one thing at a time and where it is
+  (breakfast in the great hall, first court, the red box, Ser Bryn in the training room, the town by the
+  east gate, the great dinner, the bath, bed). Each step is completed by doing it; none is forced.
+- **The guided first week**: day 2 the first ride (a mission taken on at court), day 3 the town alone,
+  day 4 the map table, the first level and skill point when earned, day 7 the first battle at the walls.
+- **Tips** appear once each, when first relevant, as a blue banner: walking, tags, people, the strip,
+  estates, advisors, the box, needs, missions, the town, dinner, levels, night, training, the map table,
+  battle, hunger, cleanliness. There is never a sectioned-off tutorial.
+
+## 16. Sound (BUILT, first version)
+
+No audio files: `hd/js/audio.js` (`Snd`) synthesises everything with Web Audio. Music is a small
+generative band (plucked strings, flute or horn lead, drone, hand drum) playing a tune composed once per
+mood from a seed, in a medieval mode: title, castle, court, town, dinner, night, adventure, duel,
+battle. It follows where the king is and the hour. Effects: card, click, coin, bell on the hour, the
+herald's staff, horn, door, hit, kill, splash, success, failure, level. Sound starts at the first touch
+and can be turned off on the title screen or the realm sheet. **Not yet heard by a person**: the tunes
+are checked only for running without errors, so expect to tune them by ear.
