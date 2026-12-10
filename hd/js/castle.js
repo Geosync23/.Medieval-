@@ -5,8 +5,12 @@
  * Walking is height-aware: every floor and stair registers its height, and a step is only allowed
  * between neighbouring cells whose heights nearly match, so ledges and walls need no extra colliders.
  */
-const Castle = { areas: {}, start: ['ward', null] };
+const Castle = { areas: {}, start: ['ward', null], hooks: {}, paused: false };
+/* Optional hooks for a game layer (all may be absent): hooks.update(dt), hooks.draw(time), hooks.enter(area),
+ * hooks.tapPerson(m) -> true to consume the tap, hooks.portal(p) -> true to veto using a portal.
+ * A staff member with .ctl set is not wandered by the runtime: the game layer sets its .path. See Castle.api. */
 Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
+Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? function () { const r = prev.apply(null, arguments), q = fn.apply(null, arguments); return q || r; } : fn; };   // several layers may listen
 (function () {
   const $ = id => document.getElementById(id), h2 = E.h2, HW = E.HW, HH = E.HH, ZS = E.ZS, RES = 3;
   const cv = $('view'), ctx = cv.getContext('2d'), off = document.createElement('canvas'), octx = off.getContext('2d');
@@ -93,6 +97,7 @@ Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
       seen.add(id); $('area').textContent = a.name; $('sub').textContent = a.blurb || ''; labels();
       try { location.hash = id; } catch (e) { }
       if (--busyN <= 0) $('busy').classList.remove('on');
+      if (Castle.hooks.enter) Castle.hooks.enter(a);
     }, 30);
   }
   function labels() {
@@ -117,7 +122,7 @@ Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
   function walkTo(x, y, z) { const n = nearest(x, y, z, 1.8); if (!n) return false; const p = findPath(K.x, K.y, n[0], n[1]); if (!p) return false; K.path = p; K.hold = null; K.p.sit = false; marker = [n[0], n[1], n[2], 1]; return true; }
   let marker = null;
   function update(dt) {
-    time += dt;
+    time += dt; if (Castle.hooks.update) Castle.hooks.update(dt);
     // king: hold = steer straight toward the finger, sliding along edges
     if (K.hold) {
       const dx = K.hold[0] - K.x, dy = K.hold[1] - K.y, d = Math.hypot(dx, dy);
@@ -128,11 +133,11 @@ Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
     } else follow(K, dt);
     // portals
     if (arrived && Math.hypot(K.x - arrived.x, K.y - arrived.y) > arrived.r + 0.25) arrived = null;
-    if (!busyN) for (const p of cur.portals) { if (p === arrived || !p.to) continue; if (Math.abs(K.z - p.z) < 0.6 && Math.hypot(K.x - p.x, K.y - p.y) < p.r) { if (p.to === cur.id) { const q = cur.portals.find(r => r.name === p.at); if (q) { const n = nearest(q.ex === undefined ? q.x : q.ex, q.ey === undefined ? q.y : q.ey, q.z, 2); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; K.hold = null; arrived = q; camX = E.sx(K.x, K.y); camY = E.sy(K.x, K.y, K.z); } } else enter(p.to, p.at); break; } }
+    if (!busyN) for (const p of cur.portals) { if (p === arrived || !p.to) continue; if (Math.abs(K.z - p.z) < 0.6 && Math.hypot(K.x - p.x, K.y - p.y) < p.r && !(Castle.hooks.portal && Castle.hooks.portal(p))) { if (p.to === cur.id) { const q = cur.portals.find(r => r.name === p.at); if (q) { const n = nearest(q.ex === undefined ? q.x : q.ex, q.ey === undefined ? q.y : q.ey, q.z, 2); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; K.hold = null; arrived = q; camX = E.sx(K.x, K.y); camY = E.sy(K.x, K.y, K.z); } } else enter(p.to, p.at); break; } }
     // staff: wander between the places their job uses
     for (const s of staff) {
       if (s.fixed) continue;
-      if (follow(s, dt)) continue;
+      if (follow(s, dt) || s.ctl) continue;
       s.wait -= dt; if (s.wait > 0) continue;
       if (s.poi && s.poi.sit !== undefined && s.p.sit) { s.p.sit = false; const n = nearest(s.x, s.y, s.poi.z, 1.5); if (n) { s.x = n[0]; s.y = n[1]; s.z = n[2]; } }
       const kinds = s.o.kinds, list = B.pois.filter(q => (!kinds || kinds.indexOf(q.kind) >= 0) && !q.busy); if (!list.length) { s.wait = 3; continue; }
@@ -153,6 +158,7 @@ Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
     const list = staff.concat([K]).sort((a, b) => (a.x + a.y) - (b.x + b.y));
     for (const m of list) { m.p.x = m.x; m.p.y = m.y; m.p.z = m.z; Sim.drawPerson(m.p, time); }
     if (Sim.fx) for (const f of Sim.fx) f(time);
+    if (Castle.hooks.draw) Castle.hooks.draw(time);
     const tx = E.sx(K.x, K.y), ty = E.sy(K.x, K.y, K.z + 0.6); camX += (tx - camX) * 0.1; camY += (ty - camY) * 0.1;
     const vw = cv.width / zoom, vh = cv.height / zoom, x0 = camX - vw / 2, y0 = camY - vh / 2;
     const dx0 = Math.max(0, Math.floor(x0)), dy0 = Math.max(0, Math.floor(y0)), dw = Math.min(E.W, Math.ceil(x0 + vw) + 1) - dx0, dh = Math.min(E.H, Math.ceil(y0 + vh) + 1) - dy0;
@@ -168,7 +174,9 @@ Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
   cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (er) { } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const a = [...ptr.values()]; pinch0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1; zoom0 = zoom; G = null; K.hold = null; return; } G = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), x: e.clientX, y: e.clientY, held: false }; });
   cv.addEventListener('pointermove', e => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const a = [...ptr.values()]; zoom = clamp(zoom0 * Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) / pinch0, 0.6, 8); return; } if (G && e.pointerId === G.id) { G.x = e.clientX; G.y = e.clientY; } });
   const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (!G || e.pointerId !== G.id) return; const g = G; G = null; K.hold = null; if (busyN || !cur) return;
-    if (!g.held && Math.hypot(g.x - g.x0, g.y - g.y0) < 14) { const w = toWorld(g.x, g.y, 0), hit = E.pick(w[2], w[3]); if (hit) walkTo(hit.x, hit.y, hit.z); } };
+    if (!g.held && Math.hypot(g.x - g.x0, g.y - g.y0) < 14) { const w = toWorld(g.x, g.y, 0);
+      if (Castle.hooks.tapPerson) { let bm = null, bd = 20; for (const m of staff) { const d = Math.hypot(E.sx(m.x, m.y) - w[2], E.sy(m.x, m.y, m.z + 0.55) - w[3]); if (d < bd) { bd = d; bm = m; } } if (bm && Castle.hooks.tapPerson(bm)) return; }
+      const hit = E.pick(w[2], w[3]); if (hit) walkTo(hit.x, hit.y, hit.z); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 8); }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -183,6 +191,7 @@ Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
   let last = 0;
   function tick(now) {
     requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (!cur || busyN) return;
+    if (Castle.paused) { G = null; K.hold = null; draw(); return; }
     if (G && !G.held && performance.now() - G.t0 > 180) G.held = true;
     if (G && G.held) { const w = toWorld(G.x, G.y, K.z); K.hold = [w[0], w[1]]; K.path = null; }
     update(dt); draw();
@@ -190,6 +199,9 @@ Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
   Castle.go = function () {
     K = { x: 0, y: 0, z: 0, speed: 2.5, path: null, hold: null, p: look({ role: 'king', name: 'The King' }, 0) };
     menu(); const h = (location.hash || '').slice(1); enter(Castle.areas[h] ? h : Castle.start[0], Castle.areas[h] ? null : Castle.start[1]); requestAnimationFrame(tick);
+    Castle.api = { K: () => K, cur: () => cur, staff: () => staff, time: () => time, tod: () => tod, zoom: () => zoom, busy: () => busyN, enter, walkTo, nearest, findPath, zAt, mkStaff, look,
+      setTod: k => { if (k === tod || !OUT[k]) return; tod = k; cache.clear(); menu(); if (cur) enter(cur.id, arrived ? arrived.name : null); },
+      toScreen: (x, y, z) => [((E.sx(x, y) - camX) * zoom + cv.width / 2) / dpr, ((E.sy(x, y, z || 0) - camY) * zoom + cv.height / 2) / dpr] };
     window.__cs = { K: () => K, cur: () => cur, nav: () => nav, enter, walkTo, update, draw, staff: () => staff, zAt, findPath, busy: () => busyN };
   };
 })();
