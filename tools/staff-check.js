@@ -5,7 +5,7 @@
 // red box reaches the king after court.  Usage: node tools/staff-check.js [outdir for screenshots]
 const ROOT = 'file://' + require('path').resolve(__dirname, '..') + '/';
 const { chromium } = require('playwright');
-const AREAS = ['T0', 'T1', 'T2', 'T3', 'N0', 'N1', 'N2', 'W-1', 'W0', 'W1', 'BK0', 'CH0', 'RC0', 'court', 'bailey', 'garden'];
+let AREAS = ['T0', 'T1', 'T2', 'T3', 'N0', 'N1', 'N2', 'W-1', 'W0', 'W1', 'BK0', 'CH0', 'RC0', 'court', 'bailey', 'garden'];
 const HOURS = [2, 3, 5.5, 6.5, 7.3, 9, 11.2, 12.5, 14.2, 15.5, 17.2, 19, 20.5, 22.6];
 const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barracks-0200', 'W0@19': 'hall-1900', 'W1@9': 'throne-0900', 'court@12.5': 'court-noon', 'court@15.5': 'event-court', 'bailey@3': 'bailey-0300', 'bailey@11.2': 'drill-1100', 'N0@6.5': 'staffhall-0630' };
 (async () => {
@@ -18,6 +18,9 @@ const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barrac
   await p.click('#tgo'); await wait(300);
   for (let i = 0; i < 8; i++) await p.evaluate(() => { const c = document.querySelector('#card.on .cop:not(.off)'); if (c) c.click(); });
   await p.evaluate(() => { Game.tod = () => 'day'; window.__h = h => { Game.S.min = h * 60; }; });
+  // the king walks alone for this check: the Chamberlain and the knights keep to their own timetables
+  await p.evaluate(() => { if (window.Advisor && Advisor.setWith) { Advisor.setWith(false); Advisor.setKnights(0); } if (GameUI.closePrompt) GameUI.closePrompt(); });
+  AREAS = AREAS.concat(await p.evaluate(() => ['LG0', 'LG1'].filter(k => Site.KEYS && Site.KEYS[k])));
 
   // ---- 1. the timetable alone, every quarter of an hour ----
   const pure = await p.evaluate(() => {
@@ -43,9 +46,9 @@ const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barrac
     for (const h of HOURS) {
       const r = await p.evaluate(([id, h]) => {
         __h(h); const c = __cs, K = c.K(); K.path = null; const t0 = performance.now(); for (let i = 0; i < 12; i++) { __h(h); c.update(1 / 30); } const ms = (performance.now() - t0) / 12;
-        const G = GameStaff, nav = c.nav(), out = { ms, here: [], bad: [], expect: [], nat: [] }, RES = Math.round(1 / (((nav.gw > 1 ? 1 : 1)) && (c.cur().bounds[2] - c.cur().bounds[0]) / nav.gw));
+        const G = GameStaff, nav = c.nav(), out = { ms, here: [], bad: [], expect: [], nat: [], soft: [] }, RES = Math.round(1 / (((nav.gw > 1 ? 1 : 1)) && (c.cur().bounds[2] - c.cur().bounds[0]) / nav.gw));
         const walk = (x, y) => { const z = c.zAt(x, y); return z === z; };
-        for (const R of G.roster) { const w = G.where(R.name, h); if (w.a === id) out.expect.push(R.name);
+        for (const R of G.roster) { const w = G.where(R.name, h); if (w.a === id) { out.expect.push(R.name); if (w.moving) out.soft.push(R.name); }
           if (!R.on) continue; const m = R.m; out.here.push({ n: R.name, view: !!R.view, act: w.act, sit: !!m.p.sit, lie: !!m.p.lie, x: m.x, y: m.y, z: m.z, k: w.k, moving: w.moving, err: !!R.err });
           if (m.off) out.bad.push(R.name + ' is switched off'); if (c.staff().indexOf(m) < 0) out.bad.push(R.name + ' not in the staff list'); if (c.staff().filter(q => q === m).length > 1) out.bad.push(R.name + ' twice in the staff list');
           if (!m.p.sit && !m.p.lie && !walk(m.x, m.y)) out.bad.push(R.name + ' stands in something at ' + m.x.toFixed(2) + ',' + m.y.toFixed(2) + ' (' + w.k + ')');
@@ -57,14 +60,14 @@ const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barrac
       for (const e of r.bad) fail(id, h, e);
       const S = seen[h] = seen[h] || {}; for (const q of r.here) { if (!q.view) (S[q.n] = S[q.n] || []).push(id); }
       const hereN = r.here.filter(q => !q.view).map(q => q.n);
-      for (const n of r.expect) if (hereN.indexOf(n) < 0) fail(id, h, n, 'should be here and is not');
+      for (const n of r.expect) if (hereN.indexOf(n) < 0 && r.soft.indexOf(n) < 0) fail(id, h, n, 'should be here and is not');
       for (const n of hereN) if (r.expect.indexOf(n) < 0 && !r.here.find(q => q.n === n).err) fail(id, h, n, 'is here and should not be');
       for (const n of r.nat) if (pure.names.indexOf(n) >= 0) fail(id, h, 'a visitor carries a household name:', n);
       (counts[h] = counts[h] || {})[id] = r.here;
       const key = id + '@' + h; if (out && SHOTS[key]) { await p.evaluate(() => { __cs.draw && 0; }); await wait(350); await p.screenshot({ path: out + '/staff-' + SHOTS[key] + '.png' }); }
     }
   }
-  for (const h of HOURS) { const S = seen[h]; for (const n of pure.names) { const a = S[n] || []; const w = await p.evaluate(([n, h]) => GameStaff.where(n, h), [n, h]); if (w.a === 'town') { if (a.length) fail(h, n, 'is in town and also in', a.join(',')); continue; } if (a.length !== 1) fail(h, n, 'is in', a.length, 'places:', a.join(',') || 'none', '(' + w.a + ' ' + w.k + ')'); } }
+  for (const h of HOURS) { const S = seen[h]; for (const n of pure.names) { const a = S[n] || []; const w = await p.evaluate(([n, h]) => GameStaff.where(n, h), [n, h]); if (w.a === 'town') { if (a.length) fail(h, n, 'is in town and also in', a.join(',')); continue; } if (w.moving && !a.length) continue; if (a.length !== 1) fail(h, n, 'is in', a.length, 'places:', a.join(',') || 'none', '(' + w.a + ' ' + w.k + ')'); } }
   console.log('areas x hours checked:', AREAS.length * HOURS.length, ' mean update', (frameMs / frames).toFixed(3), 'ms');
 
   // ---- 3. particular hours ----

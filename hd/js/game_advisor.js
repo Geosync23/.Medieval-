@@ -167,10 +167,10 @@ const Advisor = (function () {
     const m = him(); a.with = true;
     if (m) { company(); summoning = { t: 0, eta: 0 }; return; }
     const w = GameStaff.where(AMB), P = w && w.k && GameStaff.places[w.k], from = P ? [P.ax === undefined ? P.x : P.ax, P.ay === undefined ? P.y : P.ay, P.z] : null;
-    const r = from && P.a !== 'town' ? route(P.a, from, id, [K.x, K.y, K.z]) : null, secs = r ? Math.max(1.5, Math.min(22, r.len / 3.3)) : 6, last = r && r.edges.length ? r.edges[r.edges.length - 1] : null;
+    const r = from && P.a !== 'town' ? route(P.a, from, id, [K.x, K.y, K.z]) : null, secs = r ? Math.max(1.5, Math.min(16, r.len / 3.6)) : 6, last = r && r.edges.length ? r.edges[r.edges.length - 1] : null;
     const e0 = GameStaff.errand(AMB); if (e0 && e0.kind === 'adv') GameStaff.detach(AMB);
     GameStaff.attach(AMB, { kind: 'adv', act: 'running to the king', delay: secs, from: last ? last.n : null });
-    summoning = { t: 0, eta: secs, from: P ? aname(P.a) : null }; note((P ? 'He is ' + whereText() + '. ' : '') + 'The bell is rung: he is on his way.', 'The bell'); UI.react('summon', {}); Game.save(); hud();
+    const wt = whereText(); summoning = { t: 0, eta: secs, from: P ? aname(P.a) : null }; note((P ? 'He was ' + wt + '. ' : '') + 'He is on his way, at a run.', 'The bell'); UI.react('summon', {}); Game.save(); UI.hud();
   }
   function whereText() { if (gone()) return 'gone'; const w = GameStaff.where(AMB); if (!w) return 'somewhere'; if (w.follow) return 'with you'; return (w.a === 'town' ? 'in Underwall' : 'in ' + aname(w.a).replace(/^(The |the )?/, 'the ')) + ', ' + (w.moving ? 'on his way to be ' : '') + w.act; }
 
@@ -210,7 +210,7 @@ const Advisor = (function () {
       wp = { x: p.x, y: p.y, z: p.z, portal: true, label: p.label || aname(e.to), name: p.name || e.n, to: e.to, hops: r.edges.length }; }
     GD.wp = wp; GD.pts = [];
     const n = a.nearest(wp.x, wp.y, wp.z, 2.2), path = n && a.findPath(K.x, K.y, n[0], n[1]);
-    if (path) for (let i = 3; i < path.length - 1 && GD.pts.length < 16; i += 4) { const p = path[i], q = path[Math.min(path.length - 1, i + 2)], z = a.zAt(p[0], p[1]); if (z === z) GD.pts.push([p[0], p[1], z, q[0] - p[0], q[1] - p[1]]); }
+    if (path) for (let i = 3; i < path.length - 1 && GD.pts.length < 14; i += 5) { const p = path[i], q = path[Math.min(path.length - 1, i + 2)], z = a.zAt(p[0], p[1]); if (z === z) GD.pts.push([p[0], p[1], z, q[0] - p[0], q[1] - p[1]]); }
   }
   function arrived() { const g = GD; GD = null; lead_(null); for (const k of ['gmark', 'garrow']) $(k).style.display = 'none'; UI.snd('success'); const a = AD(), k = 'why:' + (g.t.label || g.t.a); if (!g.quiet) { if (g.t.why && a.told[k] !== S().day) { a.told[k] = S().day; say(g.t.why, { secs: 8 }); } else say(line('arrive')); } if (g.done) g.done(); UI.hud(); }
   function drawGuide(time) {
@@ -218,11 +218,12 @@ const Advisor = (function () {
     // chevrons on the floor, in the scene itself (depth-tested, so they pass behind walls and people)
     const ph = Math.floor(time * 5);
     GD.pts.forEach((p, i) => { const sx = Math.round(E.sx(p[0], p[1])), sy = Math.round(E.sy(p[0], p[1], p[2])), dx = E.sx(p[0] + p[3], p[1] + p[4]) - E.sx(p[0], p[1]), dy = E.sy(p[0] + p[3], p[1] + p[4], p[2]) - E.sy(p[0], p[1], p[2]), dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, d = p[0] + p[1] + p[2] + 0.35, hot = ((i - ph) % 4 + 4) % 4 === 0, c = hot ? 0xfff0a0 : 0xf0c040;
-      for (const sgn of [-1, 1]) for (let k = 0; k <= 6; k++) { const bx = sx - ux * k * 0.9 + sgn * -uy * k * 0.75, by = sy - uy * k * 0.9 + sgn * ux * k * 0.75; E.px(Math.round(bx), Math.round(by), d, c); E.px(Math.round(bx - ux), Math.round(by - uy), d, c); E.px(Math.round(bx - ux * 2.2), Math.round(by - uy * 2.2), d, 0x6a4a12); } });
+      for (const sgn of [-1, 1]) for (let k = 0; k <= 16; k++) { const kk = k / 2, bx = sx + ux * 4 - ux * kk * 0.85 + sgn * -uy * kk * 0.8, by = sy + uy * 4 - uy * kk * 0.85 + sgn * ux * kk * 0.8;
+        for (let w = -1; w <= 4; w++) { const qx = Math.round(bx - ux * w), qy = Math.round(by - uy * w), col = w < 0 || w > 3 ? 0x3a2608 : c; E.px(qx, qy, d, col); E.px(qx + 1, qy, d, col); } } });
     // the marker over the door or the place, or an arrow at the edge of the screen when it is out of sight
     const w = GD.wp, s = api().toScreen(w.x, w.y, w.z + 2.75), top = $('hud').offsetHeight + 14, on = s[0] > 24 && s[0] < innerWidth - 24 && s[1] > top && s[1] < innerHeight - 90;
     if (on) { ar.style.display = 'none'; mk.style.display = 'block'; mk.style.left = s[0] + 'px'; mk.style.top = (s[1] + Math.sin(time * 4) * 4) + 'px'; const txt = w.portal ? '' : (GD.t.label || ''); if (mk.firstChild.textContent !== txt) mk.firstChild.textContent = txt; mk.firstChild.style.display = txt ? '' : 'none'; }
-    else { mk.style.display = 'none'; ar.style.display = 'block'; const cx = innerWidth / 2, cy = (top + innerHeight - 90) / 2, ang = Math.atan2(s[1] - cy, s[0] - cx), x = Math.max(30, Math.min(innerWidth - 30, s[0])), y = Math.max(top + 8, Math.min(innerHeight - 110, s[1])); ar.style.left = x + 'px'; ar.style.top = y + 'px'; ar.firstChild.style.transform = 'rotate(' + ang + 'rad)'; const txt = w.portal ? w.label : GD.t.label || ''; if (ar.lastChild.textContent !== txt) ar.lastChild.textContent = txt; }
+    else { mk.style.display = 'none'; ar.style.display = 'block'; const cx = innerWidth / 2, cy = (top + innerHeight - 90) / 2, ang = Math.atan2(s[1] - cy, s[0] - cx), x = Math.max(64, Math.min(innerWidth - 64, s[0])), y = Math.max(top + 8, Math.min(innerHeight - 110, s[1])); ar.style.left = x + 'px'; ar.style.top = y + 'px'; ar.firstChild.style.transform = 'rotate(' + ang + 'rad)'; const txt = w.portal ? w.label : GD.t.label || ''; if (ar.lastChild.textContent !== txt) ar.lastChild.textContent = txt; }
   }
 
   /* =====================================================================================
@@ -278,7 +279,7 @@ const Advisor = (function () {
   function now() {
     const s = S(), h = Game.hour(), t = s.today, a = AD(), early = s.day <= 2, g = gone();
     if (summoning && summoning.eta > summoning.t) return { t: 'Ambrose is coming' + (summoning.from ? ' from ' + summoning.from.replace(/^The /, 'the ') : '') + ' · ' + Math.max(1, Math.ceil(summoning.eta - summoning.t)) + ' s' };
-    if (GD) return { t: 'To ' + (GD.t.label || aname(GD.t.a)).replace(/^The /, 'the ') + (GD.wp && GD.wp.portal ? ' · ' + (/[↑↓]/.test(GD.wp.label || '') ? (GD.wp.label.indexOf('↑') >= 0 ? 'up' : 'down') + ' the stair' : 'through the ' + (GD.wp.label || 'door').replace(/^The /, '').toLowerCase() + ' door') : '') + ' · tap to stop', act: () => stopGuide() };
+    if (GD) return { t: 'To ' + (GD.t.label || aname(GD.t.a)).replace(/^The /, 'the ') + (GD.wp && GD.wp.portal ? ' · ' + (/[↑↓]/.test(GD.wp.label || '') ? (GD.wp.label.indexOf('↑') >= 0 ? 'up' : 'down') + ' the stair' : GD.wp.name === 'gate' ? 'by the east gate' : town() ? 'by the road to ' + GD.wp.label : 'by the ' + (GD.wp.label || '').replace(/^The /, '').toLowerCase() + ' door') : '') + ' · tap to stop', act: () => stopGuide() };
     if (UI.battleDue()) { teach('battle'); return { t: 'The Host is drawn up and wants its king · arm at the bailey gate', to: 'gate' }; }
     const o = objective(); if (o) { if (o.id !== a.obj) { a.obj = o.id; a.objT = 0; } const tg = objTarget(o); return o.goal && o.goal.today === 'box' ? { t: o.say, act: UI.redBox } : { t: o.say, to: tg }; }
     if (a.due === s.day && a.word !== s.day && h < 9.5) return g ? { t: 'The queen has the morning word', act: giveWord } : { t: 'Ambrose has the morning word for you · he is ' + whereText(), to: 'person:' + AMB };

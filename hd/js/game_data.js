@@ -720,6 +720,8 @@ const GameData = (function () {
       next: `The King rides home through the night, beside a wagon. In the morning there will be a court, because there is always a court, and a chair by the hall fire with nobody in it.` },
   };
 
+  // one story: a lost field is fought again (the war page should offer the battle again and not report it)
+  for (const n in BATTLE) { BATTLE[n].retry = [`That is not how this day is told. The horns call the line back, and it forms again.`]; BATTLE[n].lost = BATTLE[n].retry; BATTLE[n].canon = n === '2' ? 'held' : 'won'; }
   /* The last line of each day: what tomorrow holds. */
   const TOMORROW = {
     1: `Tomorrow: a goose, a tax collector, and drovers who came home from the border counted.`,

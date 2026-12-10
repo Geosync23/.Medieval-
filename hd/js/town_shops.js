@@ -13,6 +13,7 @@
  */
 const TownShops = (() => {
   const GAME = !!window.Game && typeof GameUI !== 'undefined';
+  const HAS_TF = () => typeof Townfolk !== 'undefined';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const api = () => Castle.api, VB = () => Village.B, SP = () => Village.SPOTS;
 
@@ -209,10 +210,10 @@ const TownShops = (() => {
   const St = {
     treasury: () => GAME ? Game.S.treasury : L.treasury,
     flags: () => GAME ? Game.S.flags : L.flags,
-    today: () => { if (GAME) { const t = Game.S.today; return t.shops || (t.shops = {}); } const d = window.Townfolk ? Townfolk.day() : 1; if (d !== L.day) { L.day = d; L.today = {}; } return L.today; },
-    hour: () => GAME ? Game.hour() : window.Townfolk ? Townfolk.hour() : 12,
+    today: () => { if (GAME) { const t = Game.S.today; return t.shops || (t.shops = {}); } const d = HAS_TF() ? Townfolk.day() : 1; if (d !== L.day) { L.day = d; L.today = {}; } return L.today; },
+    hour: () => GAME ? Game.hour() : HAS_TF() ? Townfolk.hour() : 12,
     apply(fx) { if (GAME) return Game.apply(fx); const m = []; for (const k in fx) { if (!fx[k]) continue; if (k === 'treasury') L.treasury = Math.max(0, L.treasury + fx[k]); else L.val[k] = (L.val[k] || 0) + fx[k]; m.push([LBL[k] || k, fx[k]]); } return m; },
-    pass(mins) { if (GAME) Game.pass(mins); else if (window.Townfolk && Townfolk.setHour) Townfolk.setHour(Townfolk.hour() + mins / 60); },
+    pass(mins) { if (GAME) Game.pass(mins); else if (HAS_TF() && Townfolk.setHour) Townfolk.setHour(Townfolk.hour() + mins / 60); },
     save() { if (GAME && Game.save) Game.save(); },
   };
 
@@ -268,7 +269,7 @@ const TownShops = (() => {
   function shop(p) {
     const area = Castle.areas[p.a], body = [esc(p.text)];
     if (!isOpenNow(p)) return card({ kicker: (area.short || area.name) + ' · ' + clock(), title: p.name, body: [esc(p.shut || 'Shuttered and barred. A sign in a careful hand gives the hours as ' + hrs(p) + ', and the hours do not appear to make exceptions.')], options: [{ t: 'Leave' }] });
-    const W = p.wares && window.Townfolk && Townfolk.WARES && Townfolk.WARES[p.wares];
+    const W = p.wares && HAS_TF() && Townfolk.WARES && Townfolk.WARES[p.wares];
     if (W) body.push('<i>' + esc(W[0]) + ':</i> ' + W[1].map(w => esc(w[0]) + ' ' + esc(w[1])).join(' · ') + '.');
     body.push('The purse holds <b>' + Math.round(St.treasury()) + '</b> crowns.');
     card({ kicker: (area.short || area.name) + ' · ' + clock(), title: p.name, body,
@@ -298,7 +299,7 @@ const TownShops = (() => {
     Castle.on('update', () => { if (!pending || open) return; const K = api().K(); if (Math.hypot(K.x - pending.n[0], K.y - pending.n[1]) < 2.4 && Math.abs(K.z - pending.n[2]) < 1) { const p = pending.p; pending = null; K.path = null; shop(p); } else if (!K.path) pending = null; });
     Castle.on('draw', () => { for (const [p, d] of els) { const t = open ? null : label(p); if (!t) { d.style.display = 'none'; continue; } if (d.textContent !== t) d.textContent = t; d.style.display = ''; const q = pos(p), s = api().toScreen(q[0], q[1], q[2] + 1.9); d.style.left = s[0] + 'px'; d.style.top = s[1] + 'px'; } });
   }
-  if (window.Castle && window.Village) install();
+  if (typeof Castle !== 'undefined' && typeof Village !== 'undefined') install();
 
   return { PLACES, pos, things, on: f => listeners.push(f), open: id => { const p = PLACES.find(q => q.id === id); if (p) shop(p); return !!p; }, isOpen, log, local: L, game: GAME,
     purse: () => St.treasury(), flags: () => St.flags(), today: () => St.today() };

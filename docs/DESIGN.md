@@ -33,6 +33,15 @@ Three phases, one loop: **rule, live, fight**.
    beds and routines. If someone is at dinner, their bed is empty.
 5. **Thirty days, then an ending.** A complete arc that we pad with content later, not an endless sandbox.
 
+### One story
+
+The thirty-one days are **one fixed story**. The same things happen on the same days to every player;
+the same people live and die; there is one ending. What the player chooses is **how the king speaks
+and carries himself**: dialogue options (stern, fair, kind, shrewd, soldierly, wry) that change the
+replies, the tone people take with him, small movements of the meters, and what is remembered and
+quoted back at the end. Small self-contained matters (the goose, the weir, butter) may still be ruled
+one way or another, as the life-sim layer; they never alter the plot. A lost battle is fought again.
+
 ### Voice
 
 A regal storybook, told straight. The story stands on the edge of fairy tale and never steps over:
@@ -99,6 +108,7 @@ Family and court:
 | Prince Tam, eleven | The heir | Wants a sword. Follows Ser Wat like a shadow. Rides out for the first time in week three (missions `princes-first-ride`, `the-prince-and-the-boar`); the queen has views |
 | Princess Wren, nine | | Reads everything, including treaties, and corrects them. Queen Maud asks to **foster** her at the court of Aurenne from her tenth birthday (flags `match_*`); Wren writes her own terms |
 | Princess Ada, ten months | The baby | In the nursery with Dame Ottilie. Teething, usually at the worst moment. The hostage Drossen would most like to have, which is what the man in the third cell came for |
+| **Ambrose Thistlewood** ("Brose") | The King's Chamberlain | Edric's quartermaster through twenty years of soldiering: the man who found the boots, the bread and the joke. About fifty, round-shouldered, ink on his cuffs, forty-one keys, a ledger. At the king's shoulder from the first card; teaches the game; godfather in all but name to the children. Dies on day 28 holding the standard. See the cast bible |
 | Lord Aldous Finch | Chancellor | Presents the petitions. Forty years in office under three kings, and the forty years' peace is his life's work. Argues for peace sincerely and well. His arc: the peace ends on his watch; he comes round, or resigns |
 | Ser Humphrey Gault | Treasurer | Says no. Knows the cost of everything. His arc: he finds out what forty-one ransomed children are worth to him, and endows Gault's House |
 | Lady Sabine Crowe | Keeper of the Seal | Letters, envoys and what people say when they think no one listens. Always gloved. Her arc (day 18): she was ward Number 212 of the first Tally House, and reads Drossen's cipher because she was taught to write it |
@@ -143,6 +153,62 @@ Service (the people who make the king's day happen):
 
 About 48 people. The existing castle areas already place roughly this many anonymous figures; the
 life sim replaces them with this roster.
+
+### Cast bible
+
+For each: what they **want**, their **wound**, their **voice**, a **secret or contradiction**, and
+**where the month leaves them**. Lines are in `game_data.js` (`AMBROSE`, `KNIGHTS`, `WHO`) and the cases.
+
+**Ambrose Thistlewood.** *Wants* everything counted and everyone fed, and Edric happy, in that
+order of admission. *Wound:* Harkness, where he kept three hundred men alive eleven days by lying
+about the count; he has never forgiven himself the lie. *Voice:* dry, exact, warm; inventories and
+confessions ("I have been wrong before. The mule at Harkness, you will recall."; "Edric. Eat
+something."). *Contradiction:* insists he is not brave and has "only ever been where you were".
+*Arc:* week 1 he shows Edric his own house and packs the saddlebag for Wren's fever; week 2 he
+teaches Tam to count a supply train, keeps a cipher with Wren, and finds a sum that will not close
+(chapel candles); week 3 he will not be left behind and brings the leak to the king, with himself on
+the list; week 4 he exposes a friend and is sorry to be right, asks Osric the one question Osric
+cannot enter, and on the last night hands over his duties "in case of a wagon". *Day 28:* the
+standard-bearer falls; he catches the staff; it never touches the ground. "Enter the standard as
+returned. One, in good order. It is a good house, Edric. Go home to it." *After:* his chair, his keys,
+his ledger with tomorrow's page already ruled; Wilf inherits the office; the eulogy; his last entry,
+in cipher, read by Wren.
+
+| Who | Want | Wound | Voice | Secret or contradiction | By day 31 |
+| --- | --- | --- | --- | --- | --- |
+| **Queen Elinor** | Her family whole, and a husband who eats | Sent from Aurenne at eighteen to marry a second son nobody wanted | Quick, exact, never raises her voice ("I have read your letters. Two want money.") | The sharpest politician in the keep, and the only unpaid one | Stands at his shoulder in Ambrose's place: "not as funny. Righter." |
+| **Prince Tam, 11** | A sword; to be his father | His uncle died of a boar; he thinks only he is afraid | Lists of reasons; then, when it matters, very few words | Learns the sword is for standing watch, not fighting | Counts the stores "A.T. method"; calls his father sir, once |
+| **Princess Wren, 9** | To be right, and to be listened to | The fever of day 2; she learned that she could frighten them | Corrects the grace and the Treaty of the Reeds | Keeps a cipher with Brose; it finds the traitor | Negotiates her own fostering; reads his last entry aloud |
+| **Princess Ada, 10 months** | The man with the keys | None yet; she is what Drossen came for | "Bo" | Her first word is his name | Looks round the hall for him on day 29 |
+| **Alys Fenn** | Her king presentable | Lost the argument with nobody: she wakes and dresses him | Says the hour, the weather, and nothing else | Has mended the good cloak twelve times and never asked | Brings the plain coat on day 29 without being told |
+| **Lord Finch** | The forty years' peace, intact | It ends on his watch | Precedent; long sentences; a crooked chain | Offers his seal hoping it will be refused | Makes a precedent: a servant's name above a battle |
+| **Ser Humphrey Gault** | A column that balances | Has said no for so long he cannot say yes | "I ask that both halves of that sentence be recorded" | Endows Gault's House; pensions Ambrose's sister from his own column | Carries the Great Tally out himself |
+| **Lady Crowe** | Never to be owned again | Ward Number 212; the brand under the glove | Half of what she knows, in flat sentences | The court suspects her; she is the loyal one | Writes Drossen's cipher against it; leaves the glove off |
+| **Father Anselm** | His sister's child, Lise, number 1,140 | "I was only ever kind, and it was not enough" | Vague, gentle, remembers every name | **The betrayal**: the chapel hymn board carried cipher to Drossen in exchange for her letters; he told them which window was the nursery | Found by Wren and Ambrose (day 24); keeps the chapel, sets the board as Crowe dictates; Lise is asked for by name |
+| **Master Reed** | Patients who obey | Cannot promise a king his child | "Rest, broth, and not doing that again" | Is argued with about wells by the bath-keeper, and starts boiling his own water | Buttons his coat with unsteady hands when the fever breaks |
+| **Ser Bryn Oakes** | Edric alive | Twenty years behind him, never in front | Disapproval as attention | Checks the axle of Ambrose's wagon himself | Lives. Pays for the fourth word on the stone |
+| **Ser Isolde Marrin** | Fenwick; her mother | Left at nine; her mother went back | Fast, bright, careless of herself | Reckless because she thinks she owes a debt | Takes Varrow's sword; her mother is by the keep fire |
+| **Ser Wat Dunmore** | To do what was said | Thinks slowly and knows it | Entirely literal | The gentlest man in the Host; the knight for a child's errand | Has a Skarn squire who sings to the shield |
+| **Ser Corwin Hale** | To stop counting | Keeps a tally of the men he has shot | Jokes, until the engines | Fostered in the Skarn hills | "I have lost my place. Do not make a thing of it." |
+| **Mistress Brask** (cook) | Butter; her king fed | Three kings, and none of them stayed for pudding | Loud | Adores the steward's enemy status | Lays Ambrose's place at dinner and dares anyone |
+| **Master Pike** (steward) | Economy | Was passed over for Chamberlain | "Quite so, Your Grace" | Lights every east window on day 28, against his own orders | Keeps the forty-first key on the ring |
+| **Wilf** (page) | Not to be noticed | Can add, and is ashamed of it | Whispers | Ambrose left him 140 pages of what to say | Clerk of the Chamberlain's office; rules tomorrow's page |
+| **Pip** (fool) | To be allowed the truth | Overdoes it | "Nuncle" | Makes no jest from the long eve until after4 | "He would have said to eat first" |
+| **Maud Kettle** (gaoler) | An orderly gaol | Feels sorry for all of it at once | Blunt | Lends blankets that are not entered | Keeps the third cell empty |
+| **Dame Ottilie** (governess) | The nursery book correct | None she will own to | Depositions | Witnessed "Bo" | Enters a feast day when Ada sleeps through the bells |
+| **Greta Voss** (bath-keeper) | Hot water, and to be believed about wells | Twenty years unasked | A general asking for cavalry | Right about the fever | Has a register kept in her name |
+| **Hale Garrick** (smith), **Joss Harrow** (gardener), **Serjeant Carter** | Their work | | Few words | The smith is given a branding iron and asked to make something useful of it | Named on the household roll |
+| **Maren Dowe** (weaver of Fenwick) | Tib and Annot, numbers 2,208 and 2,209 | Counted | Asks for nothing but to be heard | At the gate every dawn from day 4 | Day 23 |
+| **Agnes Thorne** (widow) | Her son out of the Host | Stands silent in court every morning | Rehearsed for three weeks | | Day 26, and the epilogue |
+| **Osbert Pell** (tax collector) | A ledger that is right | Hated for being good at it | Small exact sums | Bought forty-one children out of the Tally with the king's taxes | Writes the wards' names on cards, large |
+| **Hob Tanner, Ned Crumb, Odile Farrow, Dickon Marsh, Old Hob, Joan Crumb** | Mill, oven, market, road, moor | | The town's chorus | The town asks its king to dinner | The hart over the market hall looks like the goose |
+| **King Osric Vane** | Nothing ever uncounted again | The Hungry Year: he buried two brothers at nine; there was grain, in barns nobody had listed | A lecture he still believes; a kind face | He did not send the man with the knife: the thing he built now acts on its own | Day 26 at Harrow Keep: takes a crust from a baby. Day 29: a prisoner, given a chair |
+| **Marshal Varrow** | An order done with the least harm | His mother died "of being nobody's concern" | Professional courtesy; tells Finch the truth | Teaches Ambrose's loading tables | Day 16 audience; taken at Fenwick by Isolde; says the names of Drossen's dead |
+| **Ser Casimir Vey** (envoy) | To finish the form | A nephew he sent to the nursery wing | Clauses | Looks at the floor on day 17; tells of the Great Tally on day 26 | Cannot go home |
+| **Thane Brannoc**, Dervla | Ruari and Con | Walked down a hill alone under a green branch | Ten lines, no titles | Hunts with the king to weigh him | His sons at home; the standard returned |
+| **Duchess Ilse**, Master Kemp | To be on the right side of the ledger | Took six hundred crowns and a stone fell under a nursery | Sea-boots under a good gown; "I never deal in cheap goods" | Forty wards in her own house at Saltmere, eating her out of it | Leaves the League for "nothing", in writing |
+| **Queen Maud** | To die at peace with everybody | Two husbands and a son buried | Grand, deaf on the right when it suits | Came herself with forty lances "as luggage" to meet a child of nine | Late, and magnificent |
+| **Duke Rennick** | To live with what he did | Hanged two aldermen to order | A faded tabard | | In the front rank at the gate |
 
 ### The neighbours
 
@@ -565,12 +631,9 @@ BUILT, first version (`hd/js/game_map.js`, replacing the report-only table throu
 - **Replies come back through court** two to four days later (cases `m_*`), and read what else the
   king did meanwhile. The first letter, gift and envoy to each neighbour are answered; repeats move
   the meter less each time.
-- **Peeling the League.** Saltmere leaves if out-bid, shamed, or signed to the harbour compact
-  (`saltmere_turned`, `saltmere_paid`). The Skarn come over when the thane's sons are sent home
-  (`sons_home`), or on standing alone. Aurenne comes for kinship, properly asked. The Vale's levies
-  can be turned at Fenwick (`vale_turned`).
-- **What standing buys**: on day 27 the allies are counted (`ally_aurenne`, `ally_saltmere`,
-  `ally_skarn`) and battle 4 is fought with them.
+- **The League peels away as the story tells it** (Saltmere on day 18, the Skarn on day 22, the Vale
+  on day 25; Aurenne comes for kinship on day 19). The table does not decide who joins: letters, gifts
+  and envoys change how warmly each neighbour stands, what their replies say, and small favours.
 - Drossen's standing is not there to be won. It measures how long Osric bothers to pretend; raising
   it costs concessions that the town notices.
 
@@ -581,85 +644,72 @@ BUILT, first version (`hd/js/game_map.js`, replacing the report-only table throu
 ### 9.1 Premise
 
 There was a kingdom of wool and barley and bad roads that had kept its own peace for forty years.
-Its old king let the Fen March go rather than fight for it. Its new king learned soldiering in other
-people's wars and knows exactly what he is being asked to begin. Lord Finch and Ser Humphrey Gault
-argue for peace, sincerely and well, and for six days they are right. **The story must earn the
-war**: the player is shown what Drossen does, one petitioner at a time, until marching is the only
-decent thing left, and then is made to count what it costs.
+Its new king learned soldiering abroad and knows what he is being asked to begin. **The story earns
+the war** one visitor at a time, and it is told once, the same for every player (section 1, "One
+story"). At its centre is a friendship: a king and the quartermaster who has been at his shoulder
+for twenty years.
 
-The four battles (the war page reports each through `Game.battleDone(n, 'won'|'held'|'lost')`;
-`battle_due` is set on the morning; if a battle was not played, the first case next morning asks how
-it went):
+Forms: short **cases** (`GameData.C`), and **scenes** (`GameData.SCENES`, long conversations of
+many beats with several speakers, in which every option converges). Scenes are on the roll as
+`scene:<id>`. Each day ends with `GameData.TOMORROW[day]` and begins with `AMBROSE.morning[day]`.
+Every ride has a why and a who (`MISSION_WHY`); every battle has its eve, dawn and aftermath (`BATTLE`).
 
-| | Day | Where | Against | Kind |
-| --- | --- | --- | --- | --- |
-| 1 | 7 | Harrow Keep, the east meadow | The Skarn clans, six hundred, driven down by Drossen with the thane's sons as surety | Defensive |
-| 2 | 14 | Harrow Keep and the river | Saltmere's hired companies with Drossen's engineers and siege engines | Defensive |
-| 3 | 21 | Fenwick, in the occupied Fen March | The Vale levies under Duke Rennick and Marshal Varrow, before the Tally House | The first march in forty years |
-| 4 | 28 | Vane's Gate, Drossen | Osric's own army, a thousand | Offensive, with whatever allies the month has made |
+### 9.2 The spine, day by day
 
-### 9.2 Week one: the invitation (days 1–7). Ser Wat's week
+| Day | What happens (the roll) |
+| --- | --- |
+| 1 | **A calm day.** Breakfast with the family and Ambrose (scene). A short court: short loaves, the weir. The market. Nothing is wrong |
+| 2 | **Wren's fever** (scene, before dawn). The king rides to Harrow Moor for feverwort with Ser Wat (`wrens-fever`, the first adventure). Ambrose sits outside her door. The goose; Pell |
+| 3 | **The fever breaks** (scene). The cipher says HOME. Then the first shadow: the envoy of Drossen invites Harrowmark into the League of Order; drovers come home counted |
+| 4 | Branded refugees at the gate. The widow's son. The wool road |
+| 5 | Maren Dowe and her two numbered children. The man in the third cell. Queen Maud's proposal for Wren |
+| 6 | The envoy returns with a list. The clans are coming. Tam is made clerk of the stores |
+| 7 | **Battle 1: the East Meadow** (the gate holds) |
+| 8 | The first dead in forty years. Thane Brannoc alone at the gate. Ser Wat's squire |
+| 9 | The bill. Pell's strongbox: forty-one children bought out of the Tally. Butter |
+| 10 | Saltmere has been hired. Wren writes her own terms. The tourney |
+| 11 | Wren notices that the chapel hymn board has numbers that are not hymns. The goose. The Wall Lane houses |
+| 12 | Ser Corwin finds the engines and burns two. The weir. The third cell |
+| 13 | Ambrose's count for the siege: the chapel is forty candles over. The Queen: the children stay. The council |
+| 14 | **Battle 2: the Engines** (held, at a cost; a stone falls under the nursery) |
+| 15 | The king says that Harrowmark will march. The wounded. The thane's hunt |
+| 16 | Lord Finch offers his seal and is refused. **Marshal Varrow's audience** (scene). The prince's first ride |
+| 17 | The clan standard is given back. The envoy looks at the floor. Bryn and Ambrose argue about who marches |
+| 18 | Lady Crowe takes off her glove. **Duchess Ilse in person** (scene): Saltmere leaves the League |
+| 19 | **Queen Maud arrives** (scene). Ser Isolde asks for the van. Ambrose's list: somebody in the council is telling Drossen |
+| 20 | The man in the nursery wing. The clans ask about two boys. Wren treats with her great-aunt. The council |
+| 21 | **Battle 3: Fenwick** (the Tally House is opened; Ambrose asks four hundred children their names) |
+| 22 | The carts come home. The thane's sons go back to him. Varrow a prisoner |
+| 23 | Maren Dowe's children. Gault's House. The prince and the boar. Ada's first word |
+| 24 | **The chapel** (scene): Father Anselm. The stone. Aurenne is asked, plainly |
+| 25 | Osric's terms. Duke Rennick. A wedding in the kitchen |
+| 26 | **King Osric at Harrow Keep** (scene). The envoy's last visit. Ser Bryn asks for the post of danger. A white stag |
+| 27 | The allies are read out. The last council. The long eve; and **Ambrose on a bucket** (scene) |
+| 28 | **Battle 4: Vane's Gate.** Won. The standard never touches the ground |
+| 29 | **The morning after** (scene): the chair, the keys, Wilf, Tam, Ada. Osric a prisoner. The prisoners |
+| 30 | **The Honours for the Dead** on the east meadow: every name, and the others' dead. **The eulogy**, composed by the player in four beats from what was actually said and done (`eulogy1..4`, lines gated by `r_*` flags; `GameStory.eulogy(S)` returns it) |
+| 31 | The goose is judged. The map is redrawn. The household and the people are named. **The reckoning**: the king's name, the estates, the wards going home, and Ambrose's last ledger entry, in cipher, read by Wren. Bittersweet: it was won, and it cost him |
 
-Learn the castle, the household and the routine. Court is domestic and gentle: the weir, the goose,
-short loaves, Pell. Under it, one thread a day:
+### 9.3 The betrayal
 
-- Day 1: the Envoy of Drossen invites Harrowmark, with every courtesy, into the League of Order.
-- Day 2: Harrowmark drovers come home "audited": their beasts counted and a tenth entered as owing.
-- Day 3: refugees from the Fen March at the gate, with three strokes and a bar on their hands.
-- Day 4: **Maren Dowe**, weaver of Fenwick, whose children Tib and Annot are numbers 2,208 and 2,209.
-- Day 5: the Envoy returns for the refugees as "mislaid property", and mentions that the Skarn have
-  joined the League. Queen Maud writes about fostering Wren.
-- Day 6: the clans are coming down. The council: Finch can advise defending one's own gate with a
-  clear conscience, "and it may be the last time". The plan (hold the gate, spare them, or parley).
+Fair, and planted: day 11 (the hymn board), day 13 (candles and pigeons), day 19 (three things known
+in Drossen; six names in the room each time; the court suspects Lady Crowe, who was the Tally's
+child). It is Father Anselm, for his sister's daughter's letters. Ambrose finds it, with Wren, and
+asks the king to hear all of it before he judges. Anselm keeps the chapel; the board now tells
+Drossen what Lady Crowe chooses.
 
-**Battle 1.** Six hundred men in undyed wool who do not want to be there, and a dozen riders in
-black and red on a small hill, with a writing desk. Afterwards: Thane Brannoc, the boy Ser Wat
-carried in, and the first of the dead in forty years.
+### 9.4 What the battles page and the adventure page need
 
-### 9.3 Week two: the price (days 8–14). Ser Corwin's week
+`GameData.BATTLE[n]`: `eve`, `dawn`, `won`, `held` (the same events, told for a clean or a costly
+day), `retry` (shown if the field is lost: it is fought again and not reported), `next`, `canon`.
+`GameData.MISSION_WHY[id]` for all 34 missions plus `wrens-fever`, whose full brief is in
+`GameData.MISSION_BRIEF`. `GameStory.dawn()` sets the story's facts each morning (`GameStory.FIXED`).
 
-What defending yourself costs, and who was paid. The funeral and the reckoning of the cost; Pell's
-strongbox opens and the missing money turns out to have bought forty-one children out of the Tally
-at eleven crowns a head; Master Kemp explains, pleasantly, that Saltmere has been hired; Ser Corwin
-finds the engines on the river; the weir matters because it decides where the river runs; the queen
-says what she thinks at breakfast. The tourney, the stable fire, butter. The council chooses how to
-meet a siege (the town, the keep, or a sortie at the engines).
+### 9.5 The realm's troubles
 
-**Battle 2.** The companies and the engines before the wall. Saltmere fights as well as it was paid:
-out-bid, two companies find they are needed at sea; shamed, one will not load.
-
-### 9.4 Week three: the march (days 15–21). Ser Isolde's week
-
-The stones thrown at the nursery windows end the argument. Day 15: the king says they will march,
-and why. **Lord Finch's hour** (day 16): forty years of peace, ended on his watch; he comes round,
-or offers his seal. **Prince Tam's first ride**. Saltmere comes back up the river under a white
-flag. **Lady Crowe** takes off her glove (day 18). **Ser Isolde** asks for the van, because the road
-into Fenwick is her own street. The man in the third cell is named, and what he came for. The clans
-ask what Harrowmark means to do about two boys in a counting-house. Requisitions, prices, deserters,
-the chapel plate: the town under strain and holding. The council chooses how to take Fenwick (the
-Tally House first, the banner in the open, or the Vale levies' conscience).
-
-**Battle 3.** Fenwick. Break the Tally House and bring the wards out. Varrow commands in person and
-is taken, killed or escapes.
-
-### 9.5 Week four: the gate (days 22–30). Ser Bryn's week
-
-The homecoming: carts of children coming up the east road, Maren Dowe at the gate, the thane's sons
-given back or kept, Gault and the forty-one, Tam and the boar. Duke Rennick; Osric's offers, each
-more reasonable than the last; Aurenne's answer about Wren; a wedding in the kitchen; a white stag
-that three drovers saw and a fourth says was a goat. Day 26: Ser Bryn asks for the post of danger.
-Day 27: the allies are counted, the plan is chosen (the wall, Osric himself, or the Great Tally),
-and the long eve: the last great dinner, everyone in the hall.
-
-**Battle 4.** Vane's Gate. A thousand of Osric's own. The Skarn if their sons came home, Saltmere's
-crews if she was turned, Aurenne's lances if asked properly.
-
-**Days 29–30: the reckoning and the epilogue.** Osric treats or does not; the dead are buried by
-name; the prisoners are judged; the goose is judged; the map is redrawn; the household and the town
-are told over one by one; and Lord Finch reads the last matter on the roll, which concerns the king:
-his name by his manner, what each estate says of him, each kingdom, the wards going home with their
-names written on cards, each of the people the player has come to know. Win, hold or lose at the
-gate, there is an ending, and hope is in all of them.
+Twelve cases wait on the realm sheet: `GameStory.REALM` maps `realm_hungry`, `realm_fever`,
+`realm_thriving`, `realm_lawless`, `realm_poor`, `realm_rich` to two cases each; one is brought to
+court on a morning when its flag is set.
 
 ### 9.6 Seeds for the twist (optional; do not pay off inside the thirty days)
 

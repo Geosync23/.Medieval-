@@ -22,10 +22,11 @@
 const GameStory = (function () {
   const D = GameData, C = D.C;
   const add = c => {
-    for (const k of ['who', 'text', 'advice', 'options']) if (typeof c[k] === 'function') { const f = c[k]; Object.defineProperty(c, k, { get: () => f(Game.S), enumerable: true }); }
+    for (const k of ['who', 'text', 'advice', 'options']) if (typeof c[k] === 'function') { const f = c[k]; Object.defineProperty(c, k, { get: () => f(Game.S), enumerable: true, configurable: true }); }
     C[c.id] = c;
   };
-  const B = (S, n) => S.flags['battle' + n + '_won'] ? 0 : S.flags['battle' + n + '_lost'] ? 2 : 1;      // 0 won, 1 held, 2 lost
+  const CRES = { 1: 0, 2: 1, 3: 0, 4: 0 };      // the story has one outcome for each battle
+  const B = (S, n) => CRES[n];      // 0 won, 1 held, 2 lost
   const did = (S, ...ids) => ids.some(id => S.missions && S.missions[id] === 'success');
   const M = S => S.map || {};
   const NOTE = `(The battle is not yet joined to the court. Say here how it went, and the story will follow.)`;
@@ -521,15 +522,15 @@ const GameStory = (function () {
    * battleN_won | _held | _lost.  If the battle was not played, the morning-after case asks how it went.
    * ========================================================================================================= */
   const RES = ['won', 'held', 'lost'];
-  const res = (S, n) => RES.find(r => S.flags['battle' + n + '_' + r]) || null;
+  const res = (S, n) => S.day > n * 7 || S.flags['battle' + n] ? RES[CRES[n]] : null;
   // options for a morning-after case: three to choose from if the battle was not played, else the one that happened
   const after = (n, opts) => S => {
-    const r = res(S, n);
-    if (!r) return opts.map((o, i) => ({ t: o.t, tone: o.tone, fx: o.fx, flags: (o.flags || []).concat(['battle' + n, 'battle' + n + '_' + RES[i]]), later: o.later, out: o.out }));
-    const o = opts[RES.indexOf(r)];
-    return [{ t: `Let it be entered as it was. ${o.t}`, tone: o.tone, fx: o.fx2 || {}, flags: o.flags, later: o.later, out: o.out }];
+    const o = opts[CRES[n]], fl = (o.flags || []).concat(['battle' + n, 'battle' + n + '_' + RES[CRES[n]]]);
+    return [{ t: `Let it be entered as it was. ${o.t}`, tone: o.tone, fx: res(S, n) && S.flags['battle' + n] ? (o.fx2 || {}) : o.fx, flags: fl, later: o.later, out: o.out },
+      { t: `Enter the names of the dead first. The word can go underneath.`, tone: 'kind', fx: { church: 1, commons: 1, spirits: -1 }, flags: fl, later: o.later, out: `Lord Finch enters the names first. It takes the whole of one skin. The word, when he comes to it, looks smaller than he had expected.` },
+      { t: `Enter it plainly, my lord. No flourishes. Then let us see to the living.`, tone: 'soldierly', fx: { host: 1, spirits: 1 }, flags: fl, later: o.later, out: `It is entered in one line. Ser Bryn says that he has read longer despatches about a lost mule, and that he means it as praise.` }];
   };
-  const note = (S, n) => res(S, n) ? `` : NOTE;
+  const note = () => ``;
 
   /* ---- day 8: after the clans ---- */
   add({ id: 'after1', who: `The matter of the wall. Ser Bryn Oakes reports for the garrison of Harrow Keep.`,
@@ -920,13 +921,7 @@ const GameStory = (function () {
     ] });
 
   /* ---- the long eve: who comes ---- */
-  const allies = S => {
-    const a = [];
-    if (S.nb.aurenne >= 50 || (S.flags.aurenne_asked && S.nb.aurenne >= 38)) a.push('ally_aurenne');
-    if ((S.flags.saltmere_turned && S.nb.saltmere >= 10) || S.flags.saltmere_paid || S.nb.saltmere >= 45) a.push('ally_saltmere');
-    if (!S.flags.sons_kept && (S.flags.sons_home || S.nb.skarn >= 40)) a.push('ally_skarn');
-    return a;
-  };
+  const allies = () => ['ally_aurenne', 'ally_saltmere', 'ally_skarn'];      // the story decides who comes
   add({ id: 'allies27', who: `Lady Sabine Crowe, Keeper of the Seal, with the state of the map table on the eve.`,
     text: S => { const a = allies(S), has = k => a.indexOf(k) >= 0; return [
       `She has had the painted table carried down into the hall, so that the court may see what a month of letters has bought. A month ago the League of Order lay round Harrowmark on three sides like a hand closing.`,
@@ -961,7 +956,7 @@ const GameStory = (function () {
     ] });
 
   /* ---- the reckoning: days 29 and 30 ---- */
-  const bryn = S => !S.flags.bryn_fell;
+  const bryn = () => true;
   const after4 = after(4, [
     { t: `Victory. His guard was broken before his own gate, and the King of Drossen is taken.`, tone: 'soldierly', fx: { host: 8, commons: 8, nobles: 4, church: 2, renown: 15, drossen: -15, spirits: 15, xp: 150 }, flags: ['tally_burned'], out: `Lord Finch writes one word. He looks at it for some time. Then he sands it, very gently, as if it might come off.` },
     { t: `Neither line broke. At dusk the two kings met between them, and there is a peace to be made.`, tone: 'fair', fx: { host: 3, commons: 2, nobles: 3, renown: 6, drossen: 10, xp: 100 }, out: `Lord Finch writes "a peace before the gate", and leaves a space after it for the terms.` },
@@ -975,7 +970,7 @@ const GameStory = (function () {
       S.flags.bryn_side && S.flags.plan4_osric ? `Ser Bryn Oakes went into the guard at your right hand, and went through one charge, and a second. He did not come out of the third. He was on his feet when it ended. He asked whether it was done, and was told that it was, and said, "Then I'll sit down."` : ``,
       `The Chancellor has the roll, and the pen, and the last day of the war to set down.`, note(S, 4)]; },
     advice: [[`Lord Finch`, `I have entered four battles in a month, Your Grace. In forty years before it I entered none. I should like this to be the last in my hand, whatever word it is.`]],
-    options: S => after4(S).map(o => S.flags.bryn_side && S.flags.plan4_osric ? Object.assign({}, o, { flags: (o.flags || []).concat(['bryn_fell']) }) : o) });
+    options: S => after4(S) });
   add({ id: 'osric29',
     who: S => res(S, 4) === 'won' ? `Osric Vane, King of Drossen, prisoner. He has asked for no chair, and has been given one.` : res(S, 4) === 'lost' ? `A herald of Drossen, at the border stone, with the last word of King Osric to Harrowmark.` : `Osric Vane, King of Drossen, under truce, with six unarmed men. The peace is to be made in open court.`,
     text: S => res(S, 4) === 'won' ? [`He is a tall, grey, tired man in a plain black coat. He gave up his sword to Ser Wat Dunmore, because Ser Wat was in the way. ${S.flags.plan4_tally || S.flags.tally_sworn ? 'He watched the Great Tally burn from the field. He did not order anyone to save it.' : 'The Great Tally was burned in the gatehouse yard that evening, by the wards themselves.'}`,
@@ -1046,7 +1041,7 @@ const GameStory = (function () {
       { t: `Say nothing. Go down among them.`, tone: 'soldierly', fx: { host: 3, commons: 3, spirits: 4 }, out: `It takes a long time to get from the dais to the doors. There are a great many hands. Some of them have three strokes and a bar on the back, and do not trouble any longer to hide it.` },
     ] });
   const verdict = (v, a) => a[v >= 70 ? 0 : v >= 50 ? 1 : v >= 30 ? 2 : 3];
-  add({ id: 'reckoning', who: `The last matter on the roll of the thirty days. Lord Finch reads it himself, and it concerns the King.`,
+  add({ id: 'reckoning', who: `The last matter on the roll of the month. Lord Finch reads it himself, and it concerns the King.`,
     text: S => { const e = S.est, t = tone(S), r = res(S, 4) || 'held', ap = Game.approval; return [
       `There was a kingdom of wool and barley and bad roads, that had kept its own peace for forty years and was proud of it. In the sixth month of its new king, a grey power in the east began to count its neighbours' children. This is entered on the roll as what the kingdom did.`,
       `"Edric, third of the name, King of Harrowmark, who came to the throne a soldier and unwilling: called by his people ${t ? 'Edric ' + NAME[t] : 'the Soldier King, as he was before'}." ${t === 'kind' ? 'They say it as people say the name of a good year.' : t === 'fair' ? 'They say it as they would say "sixteen ounces".' : t === 'stern' ? 'They say it with respect, and they stand up straight to say it.' : t === 'shrewd' ? 'They say it fondly, and they count their change.' : t === 'soldierly' ? 'They mean that he says the thing, and then goes and does it. Nobody here has thought of a higher compliment.' : 'He never did learn to sit a throne, they say. He stood up too often to see what was the matter.'}`,
@@ -1057,12 +1052,12 @@ const GameStory = (function () {
       `The Host, by Serjeant Carter: ${verdict(e.host, ['"We\'d go again. Don\'t tell him. He\'d only feel he had to find us somewhere."', '"He was in the front of it. Every time. You notice that sort of thing, from behind."', '"He got most of us home. We\'ve counted. Most."', '"We followed him because there was nobody else to follow. That\'s all I\'ll say on a roll."'])}`,
       `And the town. ${ap >= 75 ? 'On the first of the thirty days they bowed when he went by. Now they do not. They look up from what they are doing and say "Morning, Your Grace", as to a man they know, and go on with it. He has been heard to say that he prefers it.' : ap >= 55 ? 'They have stopped saying that he sits a throne like a man waiting for a horse. They say now that it was as well somebody was.' : ap >= 35 ? 'They are tired, and poorer, and a good many houses want roofs. But there are children in the lanes who were not there before, and Underwall has noticed whose doing that was.' : 'They are tired and they are poor, and they do not cheer. But there is a light in every window tonight that has a child behind it, and the town has left its shutters open so that he may see.'}`,
       S.flags.wards_freed || r === 'won' ? `The roads east are open, and the wards are going home. They go a cartload at a time, with a loaf each and their names written on a card in Osbert Pell's large new hand, in case they should forget on the way. At every village the cart stops and somebody runs. ${S.flags.dowe_housed || S.flags.dowe_keep || S.flags.dowe_struck ? 'Maren Dowe is not going back to Fenwick. She has a loom here now, and two children under it, and the younger was heard yesterday to answer to Annot.' : ''}` : `The gate of Harrow Keep stands open at night now, with a lantern in it. That is new. It is by the King's order, and nobody has asked him how long.`,
-      `Here the roll of the thirty days is closed. ${S.flags.goose_dinner ? '' : 'From the postern, a goose is heard to give her opinion. '}Lord Finch asks the King whether he has anything to add.`]; },
+      `Here the roll of the month is closed. ${S.flags.goose_dinner ? '' : 'From the postern, a goose is heard to give her opinion. '}Lord Finch asks the King whether he has anything to add.`]; },
     advice: [[`Lord Finch`, `It is customary for the King to say a closing word, Your Grace. It need not be long. Yours never are.`]],
     options: [
-      { t: `"Write that we were a quiet kingdom, and that we mean to be one again. And leave the gate open."`, tone: 'fair', fx: { commons: 2, church: 2, spirits: 6 }, flags: ['ending'], out: `It is written. The bells of Underwall are rung the right way round, all of them, and the cracked one in the chapel. Up in the nursery, the Princess Ada sleeps through the whole of it, which is entered in the nursery book as a feast day. The thirty days are told.` },
-      { t: `"Write the children's names. All of them. Mine can go at the bottom, if there is room."`, tone: 'kind', fx: { commons: 3, church: 2, spirits: 6 }, flags: ['ending'], out: `There is room. Lord Finch makes room. It takes the clerks a fortnight and eleven skins of vellum, and it hangs in the great hall afterwards on the clean nail, where a trophy used to be. The thirty days are told.` },
-      { t: `"Nothing. It is past six, and I am told that the bath is hot."`, tone: 'soldierly', fx: { spirits: 8, clean: 10 }, flags: ['ending'], out: `The court of Harrowmark rises, laughing, to let its King go and wash. Alys Fenn is at the door with the good cloak, mended for the twelfth time. She has still never asked. The thirty days are told.` },
+      { t: `"Write that we were a quiet kingdom, and that we mean to be one again. And leave the gate open."`, tone: 'fair', fx: { commons: 2, church: 2, spirits: 6 }, flags: ['ending'], out: `It is written. The bells of Underwall are rung the right way round, all of them, and the cracked one in the chapel. Up in the nursery, the Princess Ada sleeps through the whole of it, which is entered in the nursery book as a feast day. The month is told.` },
+      { t: `"Write the children's names. All of them. Mine can go at the bottom, if there is room."`, tone: 'kind', fx: { commons: 3, church: 2, spirits: 6 }, flags: ['ending'], out: `There is room. Lord Finch makes room. It takes the clerks a fortnight and eleven skins of vellum, and it hangs in the great hall afterwards on the clean nail, where a trophy used to be. The month is told.` },
+      { t: `"Nothing. It is past six, and I am told that the bath is hot."`, tone: 'soldierly', fx: { spirits: 8, clean: 10 }, flags: ['ending'], out: `The court of Harrowmark rises, laughing, to let its King go and wash. Alys Fenn is at the door with the good cloak, mended for the twelfth time. She has still never asked. The month is told.` },
     ] });
 
   /* =========================================================================================================
@@ -1333,7 +1328,7 @@ const GameStory = (function () {
   });
   D.FILL.push('stag', 'millers', 'charter', 'hawk', 'undercroft', 'ratcatcher');
   C.millers.when = quiet;
-  C.salt3.when = S => !S.flags.saltmere_paid;
+  C.salt3.when = () => false;
   D.WRITTEN = 30;
 
   /* =========================================================================================================
@@ -1418,20 +1413,703 @@ const GameStory = (function () {
    * DAWN: the story's housekeeping at each change of day
    * ========================================================================================================= */
   const TROUBLE = { commons: 'riot', nobles: 'lordsout', church: 'interdict', host: 'desertion' };
+
+  /* =========================================================================================================
+   * ONE STORY.  The plot of the thirty-one days is fixed: the same things happen on the same days to every
+   * player.  What the player chooses is how the king speaks and carries himself.
+   *   - CR: how each battle goes in the story (a lost fight is fought again by the war page).
+   *   - CANON: the facts of the plot.  Whatever option is chosen in a case that settles one of them, the
+   *     same facts are set; the options differ in tone, in small effects, and in what is remembered.
+   *   - FIX: options of the old branching cases, rewritten as ways of saying the same decision.
+   *   - FIXED: facts that are true from a given morning even if the court was skipped.
+   * ========================================================================================================= */
+  const AMB = `Ambrose Thistlewood`;
+  const alive = S => S.day <= 28;
+  const CANON = new Set(['refugees_in', 'spy_watched', 'spy_held', 'assassin_kept', 'match_pending', 'match_countered', 'match_wren', 'match_agreed', 'aurenne_asked', 'children_stay', 'sons_promised', 'squire_cael',
+    'salt_shamed', 'saltmere_turned', 'crowe_trusted', 'crowe_cipher', 'finch_stays', 'hunt_accepted', 'standard_returned', 'skarn_map', 'wards_freed', 'fenwick_free', 'varrow_captured', 'tam_rode', 'tam_boar',
+    'vale_turned', 'tally_known', 'ward_fund', 'engines_burnt', 'runaways_kept', 'marching', 'gault_house', 'allies_set', 'clans_coming', 'tally_burned']);
+  const STRIP = new Set(['saltmere_paid', 'bryn_fell']);
+  // [index of the option that carries the story, { index: [tone, what the king says, what follows] | null to drop }]
+  const FIX = {
+    fen0: [0, { 1: ['fair', `They are under my roof from tonight. Roofs first; then let each say what work they know.`, `By dusk a cooper, two weavers and a woman who can set bones have been found among them. Ambrose writes each trade down, and each name before it.`],
+      2: ['soldierly', `Open the gate. I have seen that mark before, on cattle. I will not see it turned away from my door.`, `The captain of the gate has it open before you have finished. He says afterwards that he had his hand on the bar the whole time.`] }],
+    cell1: [0, { 1: ['stern', `A poacher with soft hands. Lady Crowe may ask him where he learned to keep them so.`, `Maud Kettle says that she has been wondering the same, and that she will be glad to have it off her conscience and on somebody else's.`],
+      2: ['soldierly', `I should like a look at him first. Then he is Lady Crowe's.`, `You look. He looks back, pleasantly, like a man at an inn. Lady Crowe has him afterwards, and says only that he was very interested in you.`] }],
+    cell2: [1, { 0: ['shrewd', `The tower, and Lady Crowe reads whatever he writes before it goes anywhere.`, `He writes a letter a day. They are very dull. Lady Crowe reads them twice, on the principle that nobody is that dull by accident.`],
+      2: ['fair', `The tower. And tell him that he will be exchanged for wards of the Tally, when Drossen puts a price on him.`, `He laughs, quite kindly. "They will not," he says. "You do not understand them yet. I am already entered as lost."`] }],
+    cell3: [1, { 0: ['stern', `He goes to the tower in irons. If I see him again before the war is done, I shall not answer for it.`, `He thanks the guards who take him up. You stand a while outside the nursery door afterwards, and nobody speaks to you.`],
+      2: ['kind', `Take him past the nursery door on the way to the tower. Open it. Let him see what he came for, asleep.`, `He looks for a long moment at the cradle. He says nothing at all on the stair, and that night he asks Maud Kettle for a priest.`] }],
+    aurenne1: [0, { 1: ['fair', `Harrowmark is honoured, my lord. It will answer when it has read all eleven clauses, and it reads slowly.`, `The ambassador bows. He says that Queen Maud reads slowly too, and has done so for seventy-one years, with excellent results.`],
+      2: ['kind', `My daughter is nine, my lord, and this is a poor month to ask me for a child. You shall have an answer, and it will be hers as much as mine.`, `He bows lower than the form requires. "I shall tell Her Majesty exactly that," he says. "I think that she will pretend to be displeased."`] }],
+    match2: [1, { 0: ['fair', `The princess has an answer. It is in her own hand. I have read it, and I would not alter a comma.`, `The ambassador reads it standing. At the fourth clause his eyebrows rise. At the ninth he sits down without being asked.`],
+      2: ['kind', `I will not bargain over her head. So she has done her own bargaining. Take her letter west, my lord.`, `He takes it as if it were hot. "A child of nine," he says. "Her Majesty will be enchanted. I use the word in its alarming sense."`] }],
+    match3: [0, { 1: ['fair', `She is a princess of the blood, treating with a queen of it. The Crown witnesses. It does not interrupt.`, `Lord Finch sharpens a pen for her. He has never done it for anyone but a king.`],
+      2: ['soldierly', `You are not a clause, Wren. Remember it while you write one. Go on.`, `"I know, Papa," she says. "That is why I am writing them and not you." The Queen looks at the ceiling.`] }],
+    match4: [0, { 2: ['stern', `Tell her that Harrowmark marches whether she comes or not. And that I had rather she came.`, `The ambassador folds his hands. "I shall give her the second sentence first," he says. "I have been forty years in this trade."`] }],
+    queen1: [0, { 1: ['fair', `They stay, Elinor. If I send them west I tell every mother in Underwall that the walls are not good enough for mine.`, `"That is the answer of a king," she says. "I wanted the other man's as well." She takes your hand. "Very well. I see that I have it."`],
+      2: ['kind', `They stay with us. I could not fight with my heart on a road. Could you?`, `"No," says the Queen. It is the only time this month that she has answered a question in one word.`] }],
+    wat1: [0, { 1: ['fair', `Ask the boy. If he will stay, he is Ser Wat's squire, and under my roof.`, `Somebody is found who has the hill speech. The boy listens, and looks at Ser Wat's shield, and then at Ser Wat, and says one word. It is yes.`],
+      2: ['soldierly', `A knight who carries a boy off a field has taken him on. That is the custom of every army I ever served in.`, `Ser Wat considers this. "Then I have a squire," he says, and goes to find him some boots.`] }],
+    salt1: [1, { 0: ['shrewd', `Tell the Duchess to enter this in her ledger: what a good name fetches, in a year when every port knows what her crossbows guarded.`, `The factor writes it down. It is the first thing you have said that he has written down. "Reputation," he says. "We carry it at cost. I had better have it revalued."`] }],
+    salt2: [0, { 2: ['stern', `She threw stones at my children's beds. She leaves the League, shuts her harbours to the Tally, and keeps her name. I offer nothing else, because there is nothing else worth having.`, `He bows. "I shall tell her exactly that," he says. "She will not like it. I think that it may be very good for her."`] }],
+    crowe1: [1, { 2: ['stern', `You should have told me the first day, my lady. Now tell me the rest: can you write their hand?`, `"I was taught to," she says. "It is the only thing they gave me that I kept." She asks for paper before she asks for pardon, and you find that you like her for it.`] }],
+    finch2: [0, { 2: ['fair', `I will not take it, my lord. You kept the peace forty years. I need the man who knows what it was worth, to tell me when we have it back.`, `He stands a long moment with the chain in his hands. Then he puts it on again, crookedly, and Ambrose straightens it for him without a word.`] }],
+    standard1: [0, { 1: ['fair', `I shall hunt with him. It is an old custom, Lord Finch tells me, and older than the border.`, `Dervla looks you over as she might a horse, and appears to revise the price.`],
+      2: ['stern', `The King of Harrowmark is not looked over like a horse. But he hunts. Tell the thane to bring a good spear.`, `"He has only the one," says Dervla. "It is good." She very nearly smiles.`] }],
+    standard2: [0, { 1: ['shrewd', `It has hung there sixty years as a trophy. It will do Harrowmark more good in his hands than on my wall.`, `Ser Humphrey Gault is heard to say that it is the first thing the Crown has given away at a profit.`],
+      2: ['soldierly', `Ser Wat. Fetch a ladder. A thing is not a trophy if the men it was taken from were only doing as they were bid.`, `Ser Wat fetches the ladder and climbs it himself. The nail it hung on is left in the wall, clean.`], 3: null }],
+    varrow: [0, { 1: ['stern', `He is taken. He will be kept as a marshal should be kept, and he will answer for Fenwick in open court.`, `He is given the room above the gate. He asks for nothing but a razor, and is refused it, and says that he quite understands.`],
+      2: ['shrewd', `He is taken, and he asked her name. Then he knows who beat him. Let him think about it.`, `Ser Isolde says that he looked at her as a man looks at a sum that will not come out.`] }],
+    tamride: [0, { 1: ['fair', `He rides with me this afternoon, as far as Appleby and home by supper. Those are the Queen's terms, and I am only the herald.`, `The Queen says, from the gallery, that the herald has left out the part about the helmet.`],
+      2: ['kind', `Yes, Tam. I was going to make you wait a year. I find that I cannot think why.`, `He does not cheer. He goes very red, and bows, as he has seen the petitioners do, and then runs.`] }],
+    tamboar: [0, { 1: ['fair', `He comes. Ser Wat on his left, and I on his right, and the Queen has had the mail taken in twice.`, `He nods, once, like a serjeant. It is the nod that undoes you.`],
+      2: ['kind', `Your uncle was killed by a boar, Tam. I have not forgotten it for an hour. Come with me, and we shall both stop being afraid of them.`, `He looks at you for some time. "I did not know that you were," he says. "I am glad. I thought it was only me."`] }],
+    rennick: [0, { 2: ['stern', `He hanged aldermen to order. He may march with me. He will stand in the front, and afterwards he answers to the Vale.`, `The herald says that the Duke expected nothing else, and had hoped for nothing better.`] }],
+    engines: [0, { 2: ['stern', `Go. A dozen and no more. I cannot spare you, and I cannot spare the wall those things will bring down.`, `"A dozen is what I asked for," says Ser Corwin. "I was going to settle for eight." He is gone by moonrise.`] }],
+    envoy2: [1, { 2: ['fair', `There is no property under my roof, Ser Casimir. There are guests. Harrowmark has never yet handed over a guest.`, `He inclines his head and writes for some time. "I have entered it as a refusal," he says. "I regret the necessity. The form has no column for guests."`] }],
+    allies27: [0, { 1: ['shrewd', `Read it again, my lady. Slowly. I want to hear who is coming.`, `She reads it again. It is the same list, and it is longer than anybody at this table would have dared to write a month ago.`] }],
+  };
+  // the three ways of hearing a battle set down, when the story has only one outcome
+  const CR = { 1: 'won', 2: 'held', 3: 'won', 4: 'won' };
+
+  /* what Ambrose says at the king's shoulder (his is the advice that can be trusted; he is sometimes wrong, honestly) */
+  const AMBV = {
+    weir1: `Whichever way you rule, go and look at the weir afterwards. A man judges water better with wet boots.`,
+    loaves: `He does give the stale ones to the almshouse. I have checked. I should weigh that with the loaf.`,
+    goose1: `Twenty years of war, Edric, and I have never seen two armies so evenly matched as those households. Tread carefully. It is only a goose to us.`,
+    pell1: `He is hated because he is good at it. I should want to know what a man like that does with his evenings.`,
+    envoy1: `He has been courteous for a quarter of an hour and has not once said what the children are counted for. I should ask him. Kindly.`,
+    audited: `They counted our drovers' beasts on our own road. Nobody has been hurt. That is how it begins, in my experience: with nobody hurt.`,
+    fen0: `I have looked at their hands. Feed them first, and decide afterwards. Nobody ever decided well in front of a hungry child.`,
+    widow1: `We pressed men at Calder, you and I. I remember their mothers. I do not offer that as advice. Only as something I remember.`,
+    woolroad: `If you mean to go yourself, and I can see that you do, take Ser Bryn. And eat first.`,
+    wards1: `I have given her bread and a chair. I had nothing else. Whatever you say to her, Edric, say it looking at her.`,
+    cell1: `Soft hands and a Drossen vowel. I should not flog him. One does not flog a letter before it has been read.`,
+    aurenne1: `Ask the Queen before you answer. And then ask the Princess. I say it in that order only out of respect for rank.`,
+    wolves: `The drovers watch that road for us and ask nothing for it. This is the first thing they have asked.`,
+    envoy2: `He has a list of people. I have kept lists of men all my life, to feed them. I never knew until today that I could hate a list.`,
+    clans1: `They are being driven, Edric. Bryn will tell you how to stop them. I only ask that you remember, while you do it, why they are coming.`,
+    bell: `The chapel wants a bell and the treasury does not. I think that a town about to be frightened might like to hear one. But I am a sentimental man, and Gault has the figures.`,
+    funeral: `Eleven. I have their names, and what each left behind him. I can tell you now or after. I recommend now. It does not get easier, and you would rather know.`,
+    brannoc: `He walked down alone. A proud man does that once in his life. Whatever you say to him, do not make him do it twice.`,
+    wat1: `Ser Wat has done a right thing without asking whether it was regular. I should make it regular as quickly as possible, before somebody explains it to him.`,
+    envoy3: `An indemnity. He burns our peace and then sends the bill for the kindling. I should like to see the arithmetic. I should like the town to see it, too.`,
+    cost1: `Here are the figures. They are true, I am sorry to say. I have gone over them three times in hope.`,
+    pell3k: `Forty-one children, at eleven crowns a head, out of the King's taxes. I ought to be scandalised. Put me down as scandalised. Then ask me what I should have done with the keys to the same chest.`,
+    pell3l: `Follow the money down, and you find a tax collector. Follow it up, and you find a lord. It is nearly always up.`,
+    salt1: `He is smiling. Saltmere smiles when it has already been paid. Do not bid, Edric. We cannot win at his game, and there is a better one.`,
+    match2: `The Princess has written her own terms. I have seen them. I taught her the word "notwithstanding", and I am not sorry.`,
+    tourney: `Hold it. People who are to be besieged in four days should have one afternoon that is about something else.`,
+    refugees2: `They want to work. I have forty trades on a list, and a town with gaps in it. That sum does itself.`,
+    goose3: `I regret to report that the household has taken sides, and that I have, too. I shall not say which. She knows.`,
+    survey: `Miners who stop digging and will not say why. I do not like that. A man who will not say why has usually seen the reason.`,
+    houses: `Forty houses with their backs to the wall. Bryn is right that they are a ladder. They are also forty kitchens. I have no answer for you. I only did not want you to think that it was simple.`,
+    engines: `Corwin is not joking. Mark it. In twenty years I never knew what it took to stop him. Now I know, and I wish that I did not.`,
+    weir4: `Do you remember that I told you to go and look at the weir? I did not know why, at the time. It is good to be right by accident now and then.`,
+    cell2: `He is too comfortable in that cell. A man is only that easy in prison when he is where he meant to be.`,
+    fire: `Kit went in for the horses with his hands bare. I have had Master Reed to him. The boy asks whether he is in trouble. Tell him yourself that he is not.`,
+    queen1: `I shall not advise you between your wife and your children. I am a brave man in my way, but I know its limits. I say only that I shall be at the undercroft door myself, whatever is decided.`,
+    council2: `I have the stores counted. We can stand three weeks of this. They cannot afford two. Choose the way that costs fewest of ours, and I shall make the bread reach.`,
+    refugees3: `They have asked to stand on the wall with the town. I should let them. A man fights for the place that took him in harder than for the one he was born to. I know something about it.`,
+    after1: `Enter it as it was. And then come and eat. You have not, since yesterday, and I have been counting.`,
+    after2: `The stone fell under the nursery windows. I was in the undercroft with them. Tam kept his tally through it, and never looked up. I thought that you should know what your son did.`,
+    march15: `I have followed you into a dozen wars and I never once asked what for. I am not asking now. I already know. I only wanted you to hear that from somebody who used to ask the price of everything.`,
+    wounded: `Master Reed wants the great hall for the wounded. Mistress Brask wants it for dinner. I should give it to Reed, and have dinner in the court, under the sky. They will remember that dinner.`,
+    standard1: `It is their way of looking at you. Go. Do not try to be clever on a horse, you never were. Only be what you are. That has gone down well in the hills before now.`,
+    finch2: `Do not take it, Edric. He does not want you to take it. He wants to have offered it. There is a great difference, and it is the whole of the man.`,
+    tamride: `He has asked properly, and he has waited. The road to Appleby is as safe as any we have. And I shall tell you a secret: he has learned to tie his own load. It will hold. I checked.`,
+    seating16: `I have drawn up the table three ways. In every one of them somebody is insulted. I recommend the one where it is me.`,
+    pell4: `Gault, speaking up for Pell. I have lived to see it. Hear him out. It is costing him more than money.`,
+    standard2: `Sixty years it has hung there, and nobody under this roof can tell me the name of one man who took it. I should give it back. But then, I did not win it.`,
+    envoy4: `He is looking at the floor. I have watched that man for a fortnight and he has never once looked at the floor. Something has reached him. Be gentle. It is the first sign of a conscience, and they bruise easily.`,
+    salt2: `Saltmere has come back to see which way the wind sets. Do not pay her. Let her choose it herself. A friend who was bought can be bought again, and I have not the budget.`,
+    audit: `It is my own books that Gault means to audit. Let him. I have nothing to hide but my handwriting.`,
+    requis1: `I wrote those requisitions, Edric. Every cart of it comes out of somebody's barn. I have tried to take it where it will be missed least. I shall have got some of it wrong. I should rather that you knew that it was me.`,
+    crowe1: `I did not know. I thought that I knew everything in this house. Hear her standing, Edric. It has taken her thirty years to take that glove off.`,
+    levy2: `Bakers with spears. I have armed worse. They will not win you a battle. They will hold a wall while the Host is gone, because it is their wall. Ask them. Do not order them.`,
+    foragers: `A farm on the east road. If you go, and I see that you are going, mind your left side. You have dropped that shoulder ever since Varn Bridge.`,
+    isolde3: `She wants the van because it is her street. Bryn will say that is a reason against. I think that it is a reason for. But I should tell her to come back, and I should say it more than once.`,
+    deserters: `Three boys who ran in the night. I knew men who ran at Calder, and who were lions at Harkness. I never yet learned how to tell beforehand. I do not think that the rope teaches it.`,
+    beacon: `Forty men to hold the keep, and the Queen, and me. If that beacon is lit I shall sleep. If it is not, I shall count the forty every hour.`,
+    cell3: `He came for the baby. I shall say it once, because I find that I cannot say it twice. Whatever you do with him, I ask one thing: that you do not do it today. I have never seen you like this, and I have seen you at Calder.`,
+    clans20: `They have brought the spear and not the sheep. That is business. Say the boys' names. It costs nothing, and in the hills a name said aloud is a bond.`,
+    council3: `I have thirty-six wagons, and blankets for four hundred, and something sweet for afterwards. Choose your road. I have provisioned all three.`,
+    after3: `I wrote down every name myself. It took until dark. Some of them had to think before they could tell me. I shall not forget that if I live to be ninety.`,
+    home22: `I counted them in at the gate. For once in my life the number went up. I should like it entered that the Chamberlain was seen to weep, so that nobody need mention it afterwards.`,
+    sons: `Ruari and Con. I gave them their dinner last night. The small one would not eat until the big one had tasted it. They have been taught that, somewhere. Send them home, Edric.`,
+    varrow: `He is a brave man and a careful one, and he did all of it with his eyes open. I do not know what to do with a man like that. I never did. I am glad that it is you who decides.`,
+    wards2: `Maren Dowe has been at the gate every dawn since the fourth day. I have brought her in to the fire each time, and each time she has gone back out. Let me be there when you tell her.`,
+    gault2: `He has come to give money away. Do not be clever with him, Edric, and do not thank him too much. Let him do it as if it were a sum.`,
+    tamboar: `I have nothing to say about boars. Your brother is in the chapel because of one. But the boy has been at the pells every morning and at my wagons every afternoon, and he did not ask at length. You know what that means as well as I do.`,
+    pell5: `Osbert Pell, writing children's names in a large clear hand, so that they will not forget them on the road. If you had told me in the first week, I should have counted your fingers.`,
+    stone: `It is warm. I held it. I do not like it. I do not know why I do not like it. Put it somewhere with a lock, and let us have one trouble at a time.`,
+    match4: `Ask her. Plainly. Queen Maud has been waiting a month for somebody in this house to say "please" without eleven clauses round it.`,
+    osric1: `Terms. He has done the sum, and it frightened him. I should give him an answer that he can read to his council and be ashamed of.`,
+    rennick: `He hanged two aldermen because a clerk told him to. He has to live with that. Let him do something to live with it beside.`,
+    wedding25: `Tobin and Bess, in the kitchen, tomorrow, before the Host marches. I have found them a ring. It was a curtain ring. Nobody need know.`,
+    osric2: `That is a man telling you his king's secret because he can no longer stand to keep it. Thank him. And then let me find him a horse, because he cannot go home.`,
+    bryn4: `He is asking for the post of danger. He will not say why, so I shall. He has stood behind you for twenty years, and he thinks that this once he should like to stand in front.`,
+    widow3: `Agnes Thorne. She has stood at the back of your hall every morning since the third day. Whatever she has come to say, she has rehearsed it for three weeks. Let her say all of it.`,
+    stag: `A white stag. I do not hold with omens. I notice that I went up on the wall to look, all the same, and that I was not the only one.`,
+    allies27: `Look at that list, Edric. A month ago we had a wall and a goose. I do not say that you did all of it. I say that I kept the accounts, and I know who did.`,
+    council4: `Choose, and I shall make it reach. That is all I have ever done. It has been enough before.`,
+    eve27: `Forty-eight names, and all of them answered. I have kept a great many rolls. I never heard one read that I liked so well.`,
+    muster1: `I am on the wall with the water and the bandages. Stand where they can see you. And Edric: mind the left side.`,
+    muster2: `The children are below with the Queen. Tam has the tally of the barrels. I am next door. Go and do what you are for.`,
+    muster3: `The carts are ready, and the blankets. Bring them out. I shall be at the back, as usual, counting, and for once I am looking forward to the sum.`,
+    muster4: `I am with the baggage. No, I am. I have the ledger, and a stool, and I mean to see how it comes out. Go on. I am behind you. I generally am.`,
+  };
+  const HUSH = [`He would have had a word for this. I keep waiting for it.`, `The ledger has a page for today. He ruled it himself. There is nothing on it yet.`, `If you please, Your Grace: he would have said to eat first. I am only saying what he would have said.`];
+  const wrap = c => {
+    const od = Object.getOwnPropertyDescriptor(c, 'options'), og = od.get ? od.get.bind(c) : () => od.value;
+    Object.defineProperty(c, 'options', { configurable: true, enumerable: true, get() {
+      let o = og().slice(); const fx = FIX[c.id];
+      if (fx) { const base = o[fx[0]]; o = o.map((p, i) => i in fx[1] ? (fx[1][i] ? Object.assign({}, base, { tone: fx[1][i][0], t: fx[1][i][1], out: fx[1][i][2], fx: Object.assign({}, base.fx, { spirits: (base.fx && base.fx.spirits || 0) + 1 }) }) : null) : p).filter(p => p); }
+      const canon = []; for (const p of o) for (const f of p.flags || []) if (CANON.has(f) && canon.indexOf(f) < 0) canon.push(f);
+      return o.map(p => Object.assign({}, p, { flags: (p.flags || []).filter(f => !STRIP.has(f) && canon.indexOf(f) < 0).concat(canon) }));
+    } });
+    const ad = Object.getOwnPropertyDescriptor(c, 'advice'), ag = ad ? (ad.get ? ad.get.bind(c) : () => ad.value) : () => [];
+    Object.defineProperty(c, 'advice', { configurable: true, enumerable: true, get() {
+      const S = Game.S; let a = (ag() || []).filter(x => x[0] !== AMB && x[0] !== `Wilf`);
+      if (S.flags.anselm_watched) a = a.filter(x => x[0] !== `Father Anselm`);
+      if (alive(S)) return AMBV[c.id] ? [[AMB, AMBV[c.id]]].concat(a) : a;
+      return c.mourn === false ? a : a.concat([[`Wilf`, HUSH[c.id.length % HUSH.length]]]);
+    } });
+  };
+
+  /* ---- the Chamberlain's own matters ---- */
+  add({ id: 'amb_tam', who: `Prince Tam of Harrowmark, eleven, in a helmet. And Ambrose Thistlewood, who says that he is only here to carry the helmet home.`,
+    text: [`The clans are coming, and the heir to Harrowmark wishes to be posted on the wall. He has a wooden sword and has brought it. He states his case well. He has plainly practised it on the stairs.`,
+      `The Chamberlain says that he has no opinion as to walls. He mentions, in a general way, that he will be issuing nine thousand arrows tomorrow from the undercroft, with two hundred loaves and forty barrels of water, and that he has nobody to keep the tally, and that a tally kept wrong has lost more battles than a wall ever did.`,
+      `The Prince asks whether a tally is soldiering. Ambrose says that he fed your father's company for twenty years in other people's countries, and that in all that time nobody ever asked him who the better soldier was. "They asked me where the bread was," he says. "I always knew."`],
+    advice: [[`Queen Elinor`, `Mind how you answer. He will remember it at thirty.`], [`Ser Wat Dunmore`, `I could put him behind the shield, Your Grace. There is room. I measured.`]],
+    options: [
+      { t: `The Chamberlain needs a clerk of the stores, Tam. It is a post. You will be under orders, and so will I.`, tone: 'fair', fx: { spirits: 3, host: 1 }, flags: ['tam_clerk'], out: `He salutes Ambrose, who returns it gravely and wrongly. By evening the Prince can tell you how many arrows a company shoots in an hour, and who carries them, and is astonished that nobody has ever put it in a story.` },
+      { t: `I was a captain twenty years, and the man I could least have spared was that one. Go and learn why.`, tone: 'soldierly', fx: { spirits: 3, host: 2 }, flags: ['tam_clerk'], out: `Tam looks at the Chamberlain as if he had not seen him before. Ambrose finds something to do with his keys.` },
+      { t: `Not the wall. Not this year. But you may choose your post below it, and I shall not tell you that it does not matter.`, tone: 'kind', fx: { spirits: 4 }, flags: ['tam_clerk'], out: `He chooses the stores, after some thought, "because Brose says he is short-handed". Ambrose is not short-handed. He is, for the rest of the day, extremely short-handed.` },
+    ] });
+  add({ id: 'amb_cipher', who: `The Princess Wren of Harrowmark, nine, with a slate. She has a question for the court which she says is not a petition, because petitions are for people who want things.`,
+    text: [`Since her fever the Princess and the Chamberlain have kept a cipher. He leaves her a line each morning in the nursery; she has it read before breakfast; he makes the next one harder. Today's key was the number of the day's first hymn, which is posted on the board in the chapel.`,
+      `She says that the board is wrong. For three days this week the numbers on it have not been hymns at all. There is no hymn 412. There are only three hundred and six. She has checked. She thinks that somebody ought to tell Father Anselm that his board is broken, and she would like to know who.`,
+      `The Chamberlain says that it is doubtless a novice with poor sums, and that he will mention it. He writes the three numbers on his cuff.`],
+    advice: [[`Father Anselm`, `Dear me. Brother Tam Oswin sets the board. His eyes are not what they were. I shall see to it, Your Grace. How clever of her.`], [`Queen Elinor`, `She has been well for eight days, and has found an error in the liturgy. I think that we may stop worrying.`]],
+    options: [
+      { t: `Well found, Wren. The Chamberlain will see to it. And I should like to learn this cipher of yours.`, tone: 'kind', fx: { spirits: 4 }, flags: ['cipher_shared', 'clue_board'], out: `"You may not," she says. "It is ours. But I shall make you an easy one of your own." It arrives at dinner, under your plate. It takes you two days, and Ambrose will not help.` },
+      { t: `A wrong number is a wrong number. See that it is put right, Ambrose.`, tone: 'stern', fx: { church: 1 }, flags: ['cipher_shared', 'clue_board'], out: `"I shall look into it," says Ambrose, and tugs his cuff down. He is a little absent for the rest of the morning. It is nothing. It is a small thing.` },
+      { t: `Three numbers that are not hymns. What would you say they were, Wren, if you had to guess?`, tone: 'shrewd', fx: { spirits: 3 }, flags: ['cipher_shared', 'clue_board', 'r_asked_wren'], out: `She thinks about it with her whole face. "A date," she says, "or a count of something. People only write numbers down for two reasons, Papa. Brose told me that." Ambrose says that he did, and that it is true, and that it is time for her lesson.` },
+    ] });
+  add({ id: 'amb_count', who: `Ambrose Thistlewood, the King's Chamberlain, with the count of the stores against a siege. He has asked for it to be heard in open court, "so that nobody need wonder".`,
+    text: [`Flour for nineteen days, at siege measure. Salt meat for twenty-four. Water is the well and forty barrels, and the well has never failed. Arrows, nine thousand and some. Bandages: the Queen and her ladies have been tearing linen since Tuesday.`,
+      `He has counted it all himself, twice, and Prince Tam has counted it a third time and found him one barrel out. He is proud of that.`,
+      `One thing does not come right. The chapel has drawn forty candles more this fortnight than there are hours to burn them in, and the dovecote, which is the chapel's, is eleven birds short. He would not mention it. It is wax and pigeons. But he has been a quartermaster for thirty years, and it is always the small sum that will not close which turns out to matter.`],
+    advice: [[`Ser Humphrey Gault`, `Forty candles is six shillings. I have agreed with the Chamberlain twice in six months, and this makes three.`], [`Father Anselm`, `The poor come to us in the evenings now, Your Grace, with the town so frightened. I cannot pray with them in the dark. And a fox has been at the doves. I am sorry to be a discrepancy.`]],
+    options: [
+      { t: `Let it lie, Ambrose. We have engines at the gate. The chapel may have its candles.`, tone: 'kind', fx: { church: 2 }, flags: ['clue_candles'], out: `"Very good," says Ambrose. He closes the ledger. He does not, you notice, rule the line under it.` },
+      { t: `You have never let a sum lie in your life. Finish it, quietly, when the stones stop falling.`, tone: 'shrewd', fx: { spirits: 1 }, flags: ['clue_candles', 'r_sum'], out: `"I was hoping that you would say so," he says. "I had rather be told to than do it behind your back. I should have done it behind your back."` },
+      { t: `Nineteen days of flour is the figure that matters. Well counted, both of you. Tell the Prince he is to check the Chamberlain every day.`, tone: 'soldierly', fx: { host: 1, spirits: 2 }, flags: ['clue_candles'], out: `Tam checks him every day. On the third he finds him right, and is disappointed, and Ambrose lets him find a small mistake on the fourth.` },
+    ] });
+  add({ id: 'amb_bryn', who: `Ser Bryn Oakes, captain, and Ambrose Thistlewood, Chamberlain. They have come in together, which they never do, and are not looking at each other.`,
+    text: [`It is the matter of who marches. Ser Bryn says that a chamberlain of fifty with ink on his cuffs has no place in the train of an army that means to fight inside a week. He says that the man has never drawn a sword but once, in error, and that he, Ser Bryn, has the ear to prove it.`,
+      `Ambrose says that he has marched behind this King into eleven countries and has never yet been left at home, and that he does not propose to learn how at his age. He says that thirty-six wagons do not find their own way to Fenwick. He says that somebody will have to ask four hundred children their names.`,
+      `They have been having this argument, in one form or another, for twenty years. It is the first time that either of them has brought it to you.`],
+    advice: [[`Queen Elinor`, `If you leave him here he will be on the wall every hour, looking east, and of no use to me whatever. I had rather know where he was.`], [`Ser Bryn Oakes`, `I'll say it plain, since he won't. I can't watch him and you both. And I know which of you I'd turn round for.`]],
+    options: [
+      { t: `He comes, with the train, at the back of it. Bryn: you are not to turn round. That is an order, and it is to both of you.`, tone: 'fair', fx: { host: 1, spirits: 2 }, flags: ['amb_fenwick'], out: `"At the back," says Ambrose. "I have always been at the back. It is where the bread is." Ser Bryn says nothing. Later he is seen checking the axle of the Chamberlain's wagon himself.` },
+      { t: `Twenty years he has been where I was. I do not know how to march without him, Bryn, and I am too old to find out.`, tone: 'kind', fx: { spirits: 4 }, flags: ['amb_fenwick', 'r_where_i_was'], out: `Ambrose looks at the floor. Ser Bryn looks at Ambrose. "Then he wears a helmet," says the captain, "and I'll choose it." It is the nearest thing to an endearment that either of them has heard from the other.` },
+      { t: `Thirty-six wagons, Ambrose. Not forty. If you are coming, you will do it on what you said you could.`, tone: 'soldierly', fx: { host: 2 }, flags: ['amb_fenwick'], out: `"Thirty-five," says Ambrose. "I have been thinking." Ser Bryn laughs, once, like a door shutting. It is the first time this month.` },
+    ] });
+  add({ id: 'amb_leak', who: `Ambrose Thistlewood, the King's Chamberlain. He has asked that the hall be cleared, and it is the first time he has asked for anything of the kind.`,
+    text: [`He has a list. Three things were known in Drossen that were said only in this house: the hour of Ser Corwin's sortie against the engines, which the engineers were waiting for; the day the Host would march; and which window of the north range was the nursery.`,
+      `He has set down who was in the room each time. There are six names on all three lists: the Queen, Lord Finch, Ser Humphrey Gault, Lady Crowe, Father Anselm, who blessed each council, and himself. He has put himself on it. He says that a list which leaves off the man who made it is not a list.`,
+      `Ser Humphrey has already said, outside, what several people are thinking: that Lady Crowe was a child of the Tally, and took off her glove only yesterday. Ambrose says that he has no proof of anything. He has only a sum that will not close, and three numbers on his cuff.`],
+    advice: [[`Lady Crowe`, `I shall save the court the trouble. Yes, I was theirs. Yes, I can write their hand. If I were selling you, Your Grace, I should not have told you so the day before.`], [`Ser Humphrey Gault`, `I make no accusation. I observe only that there is one person at this table whom Drossen has had the training of.`]],
+    options: [
+      { t: `Lady Crowe showed me her hand yesterday, of her own will. I do not doubt her. Go on with your sum, Ambrose.`, tone: 'kind', fx: { spirits: 1, nobles: -1 }, flags: ['leak_known', 'crowe_believed'], out: `Lady Crowe does not thank you. She says, after a moment, "I shall remember that it was said in front of the Treasurer." From her it is a great deal.` },
+      { t: `Nobody is accused. Nobody is cleared, the King included. Ambrose: find it. Tell me first, and tell me all of it.`, tone: 'fair', fx: { nobles: 1 }, flags: ['leak_known'], out: `"All of it," says Ambrose. "Yes. I think that it will need to be all of it." He looks, for the first time since you have known him, as if he did not want to be right.` },
+      { t: `Three numbers that were not hymns. Fetch the Princess Wren, and her slate.`, tone: 'shrewd', fx: { spirits: 2 }, flags: ['leak_known', 'r_asked_wren'], out: `She is fetched. She looks at the cuff, and at the list, and at the faces. "Is it a real one?" she asks. Ambrose says that it is. She goes very quiet and very pink, and asks for the chapel accounts and a candle.` },
+    ] });
+  add({ id: 'amb_ada', who: `Dame Ottilie, governess, with the Princess Ada, ten months, who has been brought before the court to repeat a statement.`,
+    text: [`The Princess Ada has said her first word. Dame Ottilie has witnesses. The word was said at six this morning, clearly, twice, while looking at the person concerned, who was doing his rounds.`,
+      `The word is "Bo". It is the considered opinion of the nursery that this is "Brose".`,
+      `The Chamberlain says that it is plainly "boot", or "bowl", or wind. He says that it would be highly irregular for a princess of the blood to name a household officer before either of her parents. He is holding her while he says it, and she has two of his keys in her mouth.`],
+    advice: [[`Queen Elinor`, `I carried her for nine months, and she has chosen the man with the keys. I find that I do not mind at all. Do not tell him.`], [`Dame Ottilie`, `She has said it four times since, Your Grace, and each time he has been in the room. I am a truthful woman.`]],
+    options: [
+      { t: `Enter it on the roll, Lord Finch. The Princess Ada's first word, and to whom.`, tone: 'kind', fx: { spirits: 6 }, flags: ['ada_word', 'r_ada'], out: `It is entered. Ambrose says that he will dispute it. He is seen that evening, on his rounds, standing a long time at the nursery door.` },
+      { t: `"Boot", certainly. She is a soldier's daughter. Carry on, Chamberlain.`, tone: 'soldierly', fx: { spirits: 5 }, flags: ['ada_word'], out: `"Thank you, Edric," he says, with dignity. The Princess says it again, and pats his face. The court of Harrowmark is adjourned for some minutes.` },
+      { t: `I am the King of this country and I am third in my own nursery. Enter that, too.`, tone: 'shrewd', fx: { spirits: 6 }, flags: ['ada_word', 'r_ada'], out: `Lord Finch enters it, under protest, in the margin. The Queen says that you are fourth, and that the third is the cat.` },
+    ] });
+
+  /* ---- the realm's own troubles: brought to court when the realm sheet raises one of these flags ---- */
+  const REALM = {};
+  const realm = (flag, id, who, text, amb, options) => { (REALM[flag] = REALM[flag] || []).push(id); AMBV[id] = amb; add({ id, who, text, realm: flag, options: options.map(o => ({ tone: o[0], t: o[1], fx: o[2], out: o[3] })) }); };
+  realm('realm_hungry', 'r_bread1', `Mistress Joan Crumb, baker's wife, for the women of Mill Lane. She has brought a loaf. It is a small one.`,
+    [`The penny loaf has shrunk twice this month and the queue at Ned Crumb's oven now begins before light. Nobody is starving. But the women of Mill Lane have begun to count their children's slices, and they would like the King to know what that is like.`],
+    `The granary is low, and I have been stretching it. I can stretch it another week. After that I am only lying to you with numbers.`,
+    [['kind', `Open the Crown granary to the bakers at the old price, from today.`, { granary: -2, commons: 6 }, `The loaf is a penny, and a proper size, by Friday. Ambrose rules a line in the ledger and looks at how little is under it.`],
+      ['shrewd', `Buy grain down the river at Harrowmouth. Ser Humphrey will find the crowns.`, { treasury: -120, granary: 2, commons: 3 }, `Ser Humphrey finds the crowns, in the tone of a man finding a body. Four barges come up on the Tuesday.`],
+      ['stern', `The Host eats before the town. I am sorry. That is what a war is.`, { host: 2, commons: -5 }, `She curtsies. She leaves the loaf on the step of the dais. Nobody likes to move it.`]]);
+  realm('realm_hungry', 'r_bread2', `Old Perrin, cellarer, concerning a matter in the undercroft which he would sooner not have found.`,
+    [`Somebody has been taking flour from the keep's own store by the sackful, at night, with a key. He set a watch. It is Jess, the scullion, who is fourteen. She has been carrying it down to her mother's in Tanners' Row, where there are five younger than she is.`],
+    `It is my store, and my key that she copied, so it is my fault twice over. I should like to say that before anyone says "thief".`,
+    [['kind', `She is to carry a sack down every week, openly, on my order. And the five are to be fed in the keep kitchen.`, { granary: -1, commons: 3, spirits: 3 }, `Mistress Brask says that she has not the room. By supper she has found the room, and a bench, and five bowls.`],
+      ['fair', `She keeps her place and loses the key. Her mother's ward gets its dole like any other.`, { commons: 1 }, `Jess cries with relief, which is worse than if she had cried the other way.`],
+      ['stern', `A thief in my own stores, in a siege month. She is dismissed. I can do no less.`, { nobles: 1, commons: -3, spirits: -4 }, `She goes that night. Ambrose is absent from his rounds for an hour, and the next morning there is a new girl in the dairy at Appleby with a letter in a hand you know.`]]);
+  realm('realm_fever', 'r_fever1', `Master Lorcan Reed, physician. He has washed his hands before coming in, and it is noticed that he washes them again at the door.`,
+    [`There is fever in Tanners' Row: the same that the Princess Wren had, the sweating kind that comes up from the low ground by the river. Eleven houses. He has feverwort for five, thanks to a certain ride, and has the rest of the moor to pick if he had the hands.`],
+    `We know that fever in this house. I know what it is to sit outside a door with it behind. Give him whatever he asks for. I shall find it.`,
+    [['kind', `The garrison off duty goes up to the moor with baskets. Every man of them. I shall go with them.`, { commons: 6, host: 1, rest: -10 }, `Forty soldiers picking flowers on Harrow Moor, under the direction of a shepherd. Ser Corwin says that he has never been so proud. The fever breaks in nine houses of the eleven.`],
+      ['fair', `Close the Row until it has passed, and the Crown feeds it at the door.`, { commons: 2, granary: -1 }, `It is the right thing and nobody enjoys it. Master Reed goes in and out with his sleeves rolled, and takes no harm.`],
+      ['shrewd', `Pay the moor children a penny a basket. They know where it grows better than any soldier.`, { treasury: -15, commons: 5 }, `By evening there is more feverwort in the keep than Master Reed has kettles for. Old Hob says that he was never so rich in his life, and he only got a tithe of it.`]]);
+  realm('realm_fever', 'r_fever2', `Greta Voss, keeper of the bath house, on a point of public health. She has waited a long time to be asked.`,
+    [`She says that the fever is in the houses that draw from the lower well, by the tannery, and in no others. She has kept a bath house for twenty years, and she knows what water is. Master Reed says that fever comes of bad air. She says that Master Reed may breathe the tannery if he likes, but he is not to drink it.`],
+    `We boiled the water at Harkness, because the wells were foul, and lost nobody. I never knew why it worked. I only know that she is right about the houses. I have counted them.`,
+    [['shrewd', `Close the lower well. The Row draws from the keep's until the fever is gone.`, { commons: 4, nobles: -1 }, `There is grumbling about the walk. In ten days there is no new fever. Master Reed says that it proves nothing. He begins, quietly, to boil his own.`],
+      ['fair', `Let Master Reed and Mistress Voss each write down what they think. In a month we shall see who was right.`, { church: 1, commons: 1 }, `They write. Brother Oswin keeps both papers. It is the beginning of something that he calls a register, and it will outlast everyone in the room.`],
+      ['kind', `Mistress Voss, the bath house is to be open to Tanners' Row, free, one day in the week.`, { commons: 5, treasury: -10, clean: 5 }, `She says that she will need more wood. She says it like a general asking for cavalry.`]]);
+  realm('realm_thriving', 'r_thrive1', `Mistress Odile Farrow, mercer, for the market of Underwall. She has, for once, nothing to complain of, and is not sure how to begin.`,
+    [`The market has had its best month in her memory. There are forty new pairs of hands in the town, the wool is moving, and people are buying ribbon, which is how a mercer knows that a town thinks it has a future. The market asks leave to build a hall, at its own cost, and to hang the King's hart over the door.`],
+    `Let them. A town that builds in the middle of a war has decided how the war is going to end. I should not like to be the one to correct it.`,
+    [['kind', `Leave granted, and the Crown gives the timber.`, { commons: 5, treasury: -40 }, `The frame goes up in a week. Every trade in the town puts in a day. The hart over the door has, on inspection, a distinct look of the goose.`],
+      ['shrewd', `Leave granted, and the market pays the Crown a tenth of its stallage for the name.`, { treasury: 60, commons: 2 }, `Mistress Farrow says that she expected nothing else, and that it is still cheap.`],
+      ['fair', `Leave granted. Hang the town's own sign over the door. It is their hall.`, { commons: 6 }, `They hang the hart anyway. Lord Finch says that there is no law against it, and that he has looked.`]]);
+  realm('realm_thriving', 'r_thrive2', `Hob Tanner, miller; Ned Crumb, baker; and a deputation of the town, with a cask.`,
+    [`The town wishes to give the King a dinner. It has never done so before for any king. It is to be in the market, at trestles, and the King is asked to bring his household, his children and his appetite, and to leave his crown at home.`],
+    `Go. Sit where they put you, and eat what you are given. I have been to a great many feasts in a great many countries, and I never once saw a town ask its king to dinner because it wanted to.`,
+    [['kind', `We shall come, all of us, down to the scullions. And the keep sends the pudding.`, { commons: 6, spirits: 10, hunger: 30 }, `It lasts until the lamps are lit. Prince Tam falls asleep under a trestle. Somebody puts a coat over him, and nobody afterwards will own to whose it was.`],
+      ['soldierly', `I shall come, and I shall carve. I was a better cook than a captain, whatever the Chamberlain tells you.`, { commons: 5, spirits: 8, host: 1, hunger: 30 }, `Ambrose says, to anyone who will listen, that the King was a terrible cook and that he has the scars. The King carves. It is agreed that he does it like a soldier.`],
+      ['fair', `Gladly. But the Crown pays for the ale. A king should not drink at his people's cost.`, { commons: 4, treasury: -20, spirits: 6, hunger: 25 }, `The town takes it as meant. Hob Tanner charges the Crown the full price, and then stands the first round himself.`]]);
+  realm('realm_lawless', 'r_law1', `Serjeant Hob Carter, of the garrison, with three purses, a ham and a small boy.`,
+    [`With the Host on the roads and the watch on the walls, there is nobody in the lanes at night, and the lanes have noticed. Three purses cut on market day. A ham. The boy is the cutpurse. He is about eight, he will not give a name, and when the serjeant took his hand to bring him up the hill, the serjeant saw the back of it.`],
+    `Three strokes and a bar. He has run a long way to end up stealing a ham in our market. I do not say let him off. I say that I know what I should have stolen at his age, and it was a ham.`,
+    [['kind', `He is fed, and then he is asked his name, and then we shall see. The purses are made good by the Crown.`, { treasury: -8, commons: 3 }, `His name is Jory. He tells it to Ambrose, eventually, on the kitchen step, with his mouth full.`],
+      ['fair', `Six householders to walk the lanes each night, by rota, with lanterns. And the boy goes to Father Anselm's school.`, { commons: 3, church: 1 }, `The rota is drawn up by the wards. There is a good deal of argument about who walks with whom. Nothing more is stolen.`],
+      ['stern', `The watch is doubled in the lanes, and the next purse cut is paid for at the post.`, { nobles: 2, commons: -2, host: -1 }, `The lanes are quiet. They are very quiet. The boy is gone by morning, and so is the ham.`]]);
+  realm('realm_lawless', 'r_law2', `Maud Kettle, gaoler of the undercroft, who says that she has run out of cells and would like to know the King's pleasure as to where she is to put people.`,
+    [`She has nineteen in a gaol built for eight: brawlers, a man who sold short measure, two who fought over a billet, a woman who struck a requisition clerk with a skillet. None of them is wicked. All of them are frightened and crowded and short of sleep, like the rest of the town. She says that she has kept this gaol twenty years and has never before felt sorry for the whole of it at once.`],
+    `It is not crime. It is a town with a war sitting on it. I have seen camps go the same way, the week before a battle. The cure was never the stocks. It was something to do, and a dinner.`,
+    [['kind', `Open the doors. A day's work on the wall for each, and it is forgotten.`, { commons: 4, nobles: -1 }, `They mend forty yards of parapet. The woman with the skillet turns out to be able to mix mortar, and is kept on at a wage.`],
+      ['fair', `Lord Finch sits tomorrow and hears all nineteen, properly, one by one.`, { nobles: 1, commons: 2 }, `It takes him until dark. He fines eleven, frees seven, and has a long conversation with the requisition clerk.`],
+      ['stern', `They stay where they are until the Host is home. I cannot have the town at its own throat.`, { nobles: 2, commons: -4 }, `Maud Kettle says, "Yes, Your Grace," and afterwards borrows six blankets from the Chamberlain, who does not enter them.`]]);
+  realm('realm_poor', 'r_trade1', `Master Joris Kemp, factor of Saltmere, on a matter of business only. He has left his smile at the door, to show good faith.`,
+    [`The roads east are shut and the river is watched, and Underwall's wool is piling up in the guild hall with nobody to buy it. He will take the whole clip, today, for ready money. The price is a third under last year's. He says that he is ashamed of it, and that he would be more ashamed to offer less.`],
+    `It is a poor price and he knows it. It is also the only price in the room. The weavers eat this month on that wool or they do not. I should take it, and remember it, in that order.`,
+    [['shrewd', `Half the clip, at your price. The other half waits for a better buyer, and you may tell the Duchess that there will be one.`, { treasury: 60, commons: 2, saltmere: 2 }, `He buys the half. "You are learning," he says. "I shall have to tell her. It will spoil her morning."`],
+      ['fair', `Sold. The town must eat.`, { treasury: 110, commons: 3, saltmere: 3 }, `The money is in the guild hall by nightfall. The weavers do not cheer. They count it, and go home, and light their fires.`],
+      ['stern', `Harrowmark's wool is not for sale at a funeral price. The Crown will carry the weavers itself.`, { treasury: -80, commons: 4, saltmere: -2 }, `Ser Humphrey Gault closes his eyes for some time. The factor bows. "A king who will not be robbed," he says. "How very bad for trade."`]]);
+  realm('realm_poor', 'r_trade2', `Dickon Marsh, carter, for the carters of Underwall, who have not turned a wheel in nine days.`,
+    [`With the roads as they are, nothing is moving, and a carter who does not move does not eat, and neither does his horse. They are not asking for charity. They have forty carts and eighty horses, and they have heard that the Chamberlain is short of both.`],
+    `I am short of both. I was going to requisition them, and hate myself. If they are offering, I shall hire them instead, and only hate the bill.`,
+    [['fair', `Hired, every cart, at the common rate, for the train of the Host.`, { treasury: -60, commons: 4, host: 2 }, `Ambrose signs forty carters on before noon. He knows half of them by name already. By evening he knows the horses.`],
+      ['shrewd', `Hired at half rate now, and the other half in road-tolls forgiven for a year.`, { treasury: -30, commons: 3, host: 2 }, `Dickon Marsh works it out on his fingers and agrees that he has been done, slightly, in a way he can live with.`],
+      ['kind', `Hired. And their families draw rations with the Host's while they are gone.`, { treasury: -60, granary: -1, commons: 6, host: 2 }, `It is the families' rations that do it. Dickon Marsh says that he would have come for nothing, after that. Ambrose tells him not to say so near the Treasurer.`]]);
+  realm('realm_rich', 'r_rich1', `Ser Humphrey Gault, Treasurer, with a surplus. He holds the paper as if it might go off.`,
+    [`For the first time in his tenure the treasury holds more than it owes. He has checked it four times. He does not trust it. He would like it spent before it turns out to be a mistake, and he has, with great reluctance, three suggestions.`],
+    `I never thought to hear him say "spend". Choose quickly, before he recovers. For myself I should mend the roads. Everything else we have comes in by them.`,
+    [['fair', `The roads. From the east gate to the mill, and the wool road to the tree line.`, { treasury: -150, commons: 5, nobles: 2 }, `The carters say that it is like driving on a table. Trade is quicker by a day each way before the month is out.`],
+      ['kind', `A school in the old tithe barn, for any child in Underwall, whatever is on the back of its hand.`, { treasury: -120, commons: 5, church: 3 }, `Father Anselm teaches the letters. Osbert Pell, to general astonishment, teaches the sums. He is patient. Nobody knew.`],
+      ['soldierly', `Mail for the levy. If bakers are to stand on my wall they will do it in more than an apron.`, { treasury: -150, host: 4, commons: 2 }, `Hale Garrick works three shifts. The first baker to be issued a mail shirt wears it to church.`]]);
+  realm('realm_rich', 'r_rich2', `Lord Emeric Vale, for the lords of the shire, who have noticed the state of the treasury and have a proposal regarding it.`,
+    [`The lords observe that the Crown is in funds. They recall that the war tenth fell heavily on the manors. They propose that a king who can afford to be generous should begin with those who have borne the most, by which they mean themselves.`],
+    `They did pay, some of them. Vale paid in full and on the day. I should give something, and give it to the ones who paid, by name, aloud. The others will understand it perfectly.`,
+    [['shrewd', `A remission, for every lord who paid the tenth in full and on the day. Ser Humphrey has the list.`, { treasury: -80, nobles: 5 }, `Ser Humphrey reads the list. It has four names on it. The silence afterwards is extremely instructive.`],
+      ['fair', `The surplus is the realm's. It goes on the roads, which the lords use as much as anyone.`, { treasury: -100, nobles: 1, commons: 3 }, `Lord Vale says that it is not what was asked. He adds, privately, that it is what he would have done.`],
+      ['stern', `The manors bore less than Tanners' Row, my lord, and I have the figures. Ask me again when the wards are home.`, { nobles: -4, commons: 4 }, `He bows. He does not ask again. But at the muster he is there, with his own men, in the second rank.`]]);
+
+  /* =========================================================================================================
+   * SCENES: long conversations (GameData.SCENES, played by the scene player in game_ui.js).
+   *   SCENES[id] = { id, who, where, flags, mission, nodes: { start: { speaker, say: [..], options: [{ t, tone, to,
+   *     fx, flags, remember }] | next: nodeId } } }.  A node with `next` and no options simply continues; 'end'
+   *   ends the scene.  Every option converges: the plot does not fork.  When a scene ends the player should
+   *   Game.choose({ flags: scene.flags, mission: scene.mission }) and Game.take('scene:' + id).
+   * Each scene is on the roll as 'scene:<id>'.  Until the scene player takes those, the same id is also an
+   * ordinary case that tells the scene straight through (the first reply at each turn) and asks the last question.
+   * ========================================================================================================= */
+  const scene = (id, head, beats) => {
+    const nodes = {}, key = i => i === 0 ? 'start' : 'b' + i, text = []; let last = null;
+    beats.forEach((b, i) => { const speaker = b[0], say = [].concat(b[1]), opts = b[2], nxt = i + 1 < beats.length ? key(i + 1) : 'end';
+      const n = nodes[key(i)] = { speaker, say };
+      say.forEach((p, j) => text.push(speaker && !j ? speaker + ': ' + p : p));
+      if (!opts) { n.next = nxt; return; }
+      n.options = opts.map((o, j) => { let to = nxt; if (o[3]) { to = key(i) + 'r' + j; nodes[to] = { speaker: o[2], say: [].concat(o[3]), next: nxt }; } return Object.assign({ t: o[1], tone: o[0], to }, o[4] || {}); });
+      if (i + 1 < beats.length) { text.push(`The King: ` + opts[0][1]); if (opts[0][3]) [].concat(opts[0][3]).forEach((p, j) => text.push(opts[0][2] && !j ? opts[0][2] + ': ' + p : p)); } else last = opts; });
+    D.SCENES[id] = Object.assign({ id, nodes }, head);
+    add({ id: 'scene:' + id, scene: id, who: head.who, mourn: false, text,
+      options: (last || [['fair', `Go on.`, '', ``]]).map(o => Object.assign({ t: o[1], tone: o[0] === 'wry' ? 'shrewd' : o[0], fx: { spirits: 2, xp: 5 }, out: [].concat(o[3] || ``).join(' ') }, o[4] || {}, { flags: ((o[4] || {}).flags || []).concat(head.flags || []), mission: head.mission })) });
+  };
+  const EL = `Queen Elinor`, TAM = `Prince Tam`, WREN = `Princess Wren`, REED = `Master Reed`;
+
+  scene('breakfast1', { who: `Breakfast in the solar, on an ordinary morning. Nobody has come to petition. It is only the family, and the Chamberlain, who does not count as company.`, where: 'N2', flags: ['met_family'] }, [
+    ['', [`There was a kingdom of wool and barley and bad roads, that had kept its own peace for forty years. On this particular morning the sun was on the east wall, the swallows were back under the chapel eaves, and the King of it was being told to sit down and eat.`,
+      `Alys Fenn has dressed you, and has got the collar straight at the second attempt. The table in the solar is laid for five and a half.`]],
+    [EL, [`Good morning, Edric. I have read your letters. There are four. Two want money, one wants a bridge, and one is from my aunt, who wants to know whether you have learned to sit still yet.`], [
+      ['wry', `Tell her that I am practising. I have managed a whole breakfast.`, EL, `"You have managed a third of one. I shall tell her that you are showing promise." She pushes the bread toward you without looking up.`],
+      ['kind', `What would I do without you reading them first?`, EL, `"Answer them wrongly, and very promptly. Eat. I married a soldier, and I know that he will not if he is not told."`],
+      ['soldierly', `A bridge is the only one of those I understand. Where?`, EL, `"I knew that you would ask about the bridge. It is why I put it second. Eat first. The river will wait."`]]],
+    [TAM, [`Father. Ser Wat says that when he was eleven he could lift a man. I am eleven. I should like a sword. A real one. I have a list of reasons, and I can say them in any order.`], [
+      ['kind', `Say the best one.`, TAM, `"Because you had one." He has plainly been saving it. The Queen looks at you over her cup, and you find that you have no answer ready, and that he has seen it.`],
+      ['stern', `You may have a sword when you can tell me what one is for.`, TAM, `"Fighting," he says, and then, seeing your face, more slowly: "Not fighting?" He goes quiet. He will be thinking about it all day, and he will ask Ser Wat, who will not know either.`],
+      ['wry', `Reasons in any order. That is more than my council can manage.`, TAM, `He grins. He has your grin, which nobody warned you about, and which you are still not used to seeing from outside.`]]],
+    [WREN, [`The grace was wrong this morning. Father Anselm said "bless this bread to us", and it is "bless us to this bread". I looked it up. I think that he does it on purpose, to see whether anybody is listening. I am always listening.`,
+      `She is nine. She has a book open under the table, where she believes that it cannot be seen.`], [
+      ['kind', `What is the book, Wren?`, WREN, `"The Treaty of the Reeds. It is about the Fen March. There is a mistake in the fourth clause, and I do not think that anybody has noticed for forty years." She says it as another child might report a wasp.`],
+      ['fair', `Books on the table, not under it. In this house we read in the open.`, WREN, `She puts it on the table. It is the Treaty of the Reeds, in Latin. "I thought that you would mind," she says. "Grandfather minded." She moves a little nearer to you along the bench.`],
+      ['wry', `Do not tell Father Anselm. He has so few pleasures.`, WREN, `"I already told him. He gave me an apple." She considers. "I think that it was a bribe."`]]],
+    ['', [`The door opens without a knock, which only one man in the castle is allowed. He is about fifty, round-shouldered, with ink on his cuffs, a ring of keys at his belt and a ledger under his arm, and both children are out of their seats before he has shut it.`]],
+    [AMB, [`Sit, sit. I am not an event. Good morning, Your Grace. Good morning, Edric. Tam, your points are undone. Wren, I had your answer under my door, and it was right, and tomorrow's is harder. No, I shall not hold the baby. I held her yesterday and she has still got one of my keys.`,
+      `He is holding the baby. The Princess Ada, ten months, regards him with entire satisfaction.`,
+      `"Now. It is an easy day. A short court, two small matters, and then I thought that we might walk down to the market, you and I, since it is a fair morning and you have been king six months without once being shown your own town. Unless you have a better plan. You never have."`], [
+      ['kind', `I have no better plan, Brose. I never have. Lead on.`, AMB, `"Brose. He has been listening to the children." He hands the baby to the Queen, with regret on both sides. "Finish the bread first. I can wait. I have had twenty years of practice."`, { flags: ['r_brose'], remember: 'brose' }],
+      ['soldierly', `Twenty years you have told me where to be and when. I see that a crown has changed nothing.`, AMB, `"It has changed the quality of the bread," says Ambrose. "Otherwise, no. Eat it. Then the throne room. I shall be at your shoulder, saying nothing, audibly."`],
+      ['wry', `One day I shall have a better plan, and you will not know what to do.`, AMB, `"I shall enter it in the ledger," he says, "under Acts of God." The Queen laughs. It is a good sound to start a day on, and you notice, not for the first time, that he has arranged it.`]]],
+  ]);
+
+  scene('sickroom', { who: `The nursery, before dawn on the second day. Nobody has been announced. Dame Ottilie came for the Queen at three, and the Queen came for you.`, where: 'N2', flags: ['wren_fever', 'r_fever'], mission: 'wrens-fever' }, [
+    ['', [`The Princess Wren has a fever. It came on in the night, between one hour and the next, as they do. She is very hot and very polite, and she has stopped correcting people, which has frightened the nursery more than the heat.`,
+      `Master Reed has been with her since three. He has his sleeves rolled. The Queen is on the bed with the child's head in her lap. Prince Tam is in the doorway in his nightshirt, and has been told twice to go back to bed, and is not going.`]],
+    [REED, [`It is the river fever, Your Grace. The sweating kind. It comes up off the low ground in a warm spring. I have given her willow bark, and it has not held. I shall not dress it up for you. In a grown man I should not be troubled. She is nine, and small for it.`,
+      `"There is one thing that breaks it. Feverwort: the white kind, with the bitter leaf. I had a jar. I used the last of it in Tanners' Row at Candlemas, and it does not keep in any case. It wants to be picked and steeped the same day."`], [
+      ['soldierly', `Where does it grow?`, REED, `"On the high moor, among the stones by the Broken Watch, and so far as I know nowhere nearer. Three hours' ride. Old Hob the shepherd knows the place. I should send for it, but my boy would not know it from chickweed, and I cannot leave her."`],
+      ['kind', `Tell me what you need, Lorcan. All of it. I shall not ask you to promise anything.`, REED, `He looks at you with some surprise, and then with something else. "Feverwort," he says. "The white kind. It grows among the stones by the Broken Watch, on the high moor. A hatful, picked today. That is all of it. I am obliged to you for not asking the other thing."`],
+      ['stern', `You are telling me that my daughter's life is growing on a moor and nobody has gone for it.`, REED, `"I am telling you at the first moment that I was sure," says the physician, steadily. "It is the white feverwort, by the Broken Watch. I have no one to send who would know the leaf. I thought that you would rather hear it from me than be spared."`]]],
+    [WREN, [`"Papa." Her eyes are too bright. "I had a dream about the Treaty. The fourth clause got up and walked about. Is Brose here? I have not done his cipher. It is under my pillow. I could not make the letters keep still."`], [
+      ['kind', `He is here. The cipher will keep. So will the Treaty. Lie still, little bird.`, AMB, `"I am here, Princess," says a voice from the corner. He has been sitting on the nursery stool, in the dark, for you do not know how long. "And I shall make you an easier one for today. It will have only one word in it. You will have it out by supper."`],
+      ['wry', `If the fourth clause is walking about, we shall have Lord Finch arrest it.`, WREN, `She very nearly smiles. "He would have to find a precedent," she says, and shuts her eyes. From the corner, where he has been sitting in the dark on the nursery stool, Ambrose says quietly that he will see to the warrant himself.`]]],
+    [EL, [`She does not raise her voice. She has not, since three. "You are going to go yourself. I can see it. I was going to tell you all the reasons that a king does not ride out alone for a hatful of leaves. I find that I cannot remember one of them. Go, Edric. Bring it back before dark."`]],
+    [AMB, [`He is already at the door with a saddlebag. It is packed. You did not see him pack it.`,
+      `"Bread, cheese, a flask, a lantern, flint, and a clean linen bag for the leaf, because it bruises. Old Hob pens his ewes at the watchtower, and will know the place. There have been wolves on that moor at dusk, so do not be there at dusk, and since you will be there at dusk, I have told Ser Wat to saddle. He is the best of them with a child's errand. He does not think that it is beneath him."`,
+      `"Lord Finch has cut the roll to two small matters. Hear them. It is an hour, and the horses want that long. A king who shuts his court for his own child teaches the town that their troubles wait on his. I may be wrong about that. I am not wrong about the saddlebag."`], [
+      ['kind', `Stay with them, Brose. Outside the door. So that I need not choose between two places.`, AMB, `"I have my stool," he says. "I shall be on it when you come home." And then, lower: "She is the cleverest person I ever met, Edric. I include the Queen, and I should not say it in front of her. Ride fast."`, { flags: ['r_stool'], remember: 'stool' }],
+      ['soldierly', `You packed that before I had decided.`, AMB, `"I packed it when Reed said 'moor'," says Ambrose. "I have known you twenty years. Go on. I shall be outside this door on a stool until you are back, and I shall count her breathing, since I must count something."`, { flags: ['r_stool'], remember: 'stool' }],
+      ['stern', `Two matters, then. And if either of them is about a goose, I shall not answer for it.`, AMB, `"One of them is about a goose," says Ambrose. "I am sorry. I did try." He holds the door. "I shall be outside hers, on a stool, until you are home."`, { flags: ['r_stool'], remember: 'stool' }]]],
+  ]);
+
+  scene('feverbreaks', { who: `The nursery, at first light on the third day. Nobody has slept except the patient.`, where: 'N2', flags: ['wren_well'] }, [
+    ['', [`You came in after dark with the moor still on your boots and a linen bag inside your coat. Master Reed had the kettle on before you were off the horse. She took the cup at nine, and again at midnight, and fought the second one, which he said was a good sign.`,
+      `The fever broke a little after four. It broke as they do: between one breath and the next she was only a child asleep, damp and cool, with her mouth open. The Queen put her face down on the blanket then, and stayed there.`,
+      `It is light now. There is a stool outside the door with a ledger on it. The Chamberlain is asleep against the wall beside it, sitting up, with his keys in his lap.`]],
+    [WREN, [`"I am hungry," says the Princess Wren, to the ceiling, in a tone of mild complaint. "And somebody has put me in the wrong nightgown. And it is 'bless us to this bread'. I thought of it in the night. I was right."`], [
+      ['kind', `You were right. You are usually right. Do not ever do that to us again.`, WREN, `"I did not do it on purpose," she says reasonably. Then she looks at your face, and at her mother's, and something in her own changes. "Oh," she says. "Was it bad?" And she puts up her arms, which she has not done since she was six.`],
+      ['wry', `She has corrected the grace. Master Reed, I think that you may put your coat on.`, REED, `"I had rather it than a pulse," says the physician. He does put his coat on. His hands are not quite steady with the buttons, and he turns to the window to do them.`]]],
+    [TAM, [`He has been on the floor at the foot of the bed all night, wrapped in the hearthrug, with the wooden sword across his knees. He stands up with a good deal of dignity and rug.`,
+      `"I kept watch," he says. "Nothing came. Ser Wat said that is what a watch is mostly for." He looks at his sister. "You were very boring to guard."`], [
+      ['soldierly', `That is the best report I ever had from a sentry. Relieved, with thanks. Go and eat.`, TAM, `He salutes. He gets as far as the door before he comes back and, very quickly, as if it were against orders, touches his sister's foot through the blanket.`],
+      ['kind', `You stood the whole night. That is what the sword is for, Tam. You asked me, the day before yesterday.`, TAM, `He looks down at the wooden sword as if it had turned into something else. "Oh," he says. He will remember it at thirty. The Queen said so, and she is not often wrong.`]]],
+    [AMB, [`He is in the doorway, creased down one side, trying to look as if he had been awake.`,
+      `"I heard a correction," he says. "I came at once." He does not come in. He stands and looks at her, and then he takes a folded paper from his sleeve and puts it on the foot of the bed.`,
+      `"Today's cipher, Princess. One word, as I promised. You will have it out by supper."`]],
+    [WREN, [`She has it out in a minute, lying on her back, moving her lips. It takes her so little time that he has not yet got his face in order.`, `"It says HOME," she says. "That is not hard at all, Brose. You have gone soft."`]],
+    [AMB, [`"I have," says the Chamberlain. "It has been coming on for years."`], [
+      ['kind', `Come in and sit down, Ambrose. You are family. You have been for twenty years. I should have said so before now.`, AMB, `He comes in and sits, on the very edge of the chair, with the ledger on his knees. The Queen reaches across and takes his hand, and he lets her, and looks at the ceiling. Nobody says anything else for some time. Down in the court a cock is crowing, late, as if it had only just been told.`, { flags: ['r_family'], remember: 'family' }],
+      ['wry', `Soft, and asleep on duty. I shall have to mention it to the Chamberlain.`, AMB, `"He will take a stern view," says Ambrose. "He is a brute." He sits down at last, heavily, in the nursery chair, and shuts his eyes. Wren has the paper against her chest. Down in the court a cock is crowing, late, as if it had only just been told.`],
+      ['soldierly', `Stand down, quartermaster. All present, and all accounted for.`, AMB, `"All accounted for," he says. It is what he said every night for twenty years, at the end of the roll, in every country you ever marched through. He has never before had to stop and clear his throat in the middle of it.`, { flags: ['r_accounted'], remember: 'accounted' }]]],
+  ]);
+
+  scene('varrow16', { who: `Kell Varrow, Marshal of Drossen, under a white staff, with one trumpeter. He has ridden in by the east gate at a walk and given up his sword at the door without being asked.`, where: 'W1', flags: ['met_varrow'] }, [
+    ['', [`He is a spare grey man of fifty in a plain black coat, with red at the collar and nowhere else. He bows exactly as low as one commander bows to another. He looks once round the hall, as a man looks at a field, and you know that he could now draw it from memory.`]],
+    [`Marshal Varrow`, [`"Your Grace. I shall not waste your morning. You said yesterday, before your whole court, that Harrowmark would march. I have come to say that I heard it, and to offer you thirty days in which to think better of it. A truce, on the eastern border. I have it written."`,
+      `"I add something that is not written. I have read your retreat from Varn Bridge. We teach it. A third of your men lost, and not one wagon. I had hoped to meet the officer who brought the wagons off."`], [
+      ['soldierly', `Then look behind me. He is the one with ink on his cuffs.`, `Marshal Varrow`, `The Marshal looks at Ambrose for a long moment, and then bows to him: the same bow, exactly. "Master Thistlewood. I have your loading tables by heart." Ambrose says that he is sorry to hear it, and that they were wrong about the oats.`, { flags: ['r_varnbridge'], remember: 'varnbridge' }],
+      ['stern', `You have come to count my bailey, Marshal. Count it, and say what you came to say.`, `Marshal Varrow`, `"Forty wagons, of which thirty-six are sound," says the Marshal, without embarrassment. "It would be discourteous to pretend otherwise. And I find that your quartermaster has been counting me. I should expect nothing less of the man who brought the train off at Varn Bridge."`, { flags: ['r_varnbridge'], remember: 'varnbridge' }],
+      ['wry', `We lost the oats at Varn Bridge. I notice that you do not teach that.`, `Marshal Varrow`, `"We teach it in the second year," says the Marshal. Something very nearly crosses his face. "It is given as the reason to study the quartermaster and not the captain." Behind you, Ambrose makes a small sound, like a man who has been handed something that he does not know where to put.`, { flags: ['r_varnbridge'], remember: 'varnbridge' }]]],
+    [AMB, [`He leans to your ear. He does not lower his voice quite enough, and you understand that he does not mean to.`,
+      `"Thirty days is what it takes to move every child in the Fen March behind one wall. I have done the sum. He has, too. Ask him."`]],
+    [`Marshal Varrow`, [`"He is right. I should think less of him if he were not. In thirty days the wards of the March will be in the house at Fenwick, in good order, properly fed, where they can be kept safe from an army that is marching about. That is my duty to them. You will say that they are hostages. I say that not one child in my charge has ever gone hungry, or cold, or been struck. I should like to know whether you can say as much of every child in yours."`], [
+      ['kind', `No. I cannot. But mine go home at night.`, `Marshal Varrow`, `For the first time he does not answer at once. "Yes," he says. "That is the argument. I have heard it made worse." He looks at his gloves. "I had a mother who would have made it. She was not counted. She died in a ditch in the Hungry Year, of being nobody's concern."`],
+      ['stern', `A fed prisoner is a prisoner, Marshal. You know it. You are too good an officer not to.`, `Marshal Varrow`, `"I know what I have seen of the other thing," he says. "Villages where nobody was counted, and so nobody was fed. I was a child in one. You have had forty years of peace here, Your Grace. You do not know what you are defending the right to."`],
+      ['shrewd', `You keep saying "in my charge". Not "in Drossen's". Is there a difference, Marshal?`, `Marshal Varrow`, `He is silent a little too long. "There is the difference between an order and the officer who carries it out," he says. "I have always tried to be the kind of officer under whom an order does the least harm that it can. I do not say that it is enough. I say that it is what there is."`]]],
+    [`Lord Finch`, [`The old Chancellor has risen. His chain is on crooked. He has not slept.`, `"Marshal. I kept the peace of this realm for forty years, and yesterday I heard it ended. I should give a great deal for thirty days. I ask you, as one servant of a crown to another: if my King takes your truce, will one child of the Fen come home by it? One?"`]],
+    [`Marshal Varrow`, [`"No, my lord," says the Marshal. "I will not lie to a man of your years. Not one."`, `Lord Finch sits down. He does it slowly, like a man putting something away for the last time.`], [
+      ['fair', `Then you have my answer, and it is my Chancellor's as well. Go safely, Marshal. I think that we shall meet again.`, `Marshal Varrow`, `"At Fenwick," he says. "I shall be on a grey horse. I tell you so that you may know where the centre is." He takes back his sword at the door, bows to the hall, and to Ambrose separately, and rides out at a walk.`],
+      ['soldierly', `No truce. Tell your king that I am coming for them. You may give him the day, if you have counted that as well.`, `Marshal Varrow`, `"The twenty-first," says the Marshal. "Your quartermaster's wagons will not be ready before. I shall be at Fenwick, on a grey horse." He bows. "For what it is worth to you, I had rather it were anyone else."`],
+      ['kind', `You told an old man the truth when a lie would have served you. I shall remember that, Marshal, when it is over.`, `Marshal Varrow`, `"Do not," he says. "It will make it harder for you, and it will change nothing that I do." But he stops at the door, and looks back once at Lord Finch, and then he is gone.`]]],
+  ]);
+
+  scene('ilse18', { who: `Ilse, Duchess of Saltmere, in person, with one clerk and no guard. She came up the river in a grain barge, and is wearing sea-boots under a very good gown.`, where: 'W1', flags: ['met_ilse', 'saltmere_turned'] }, [
+    ['', [`She is a broad, weathered woman of sixty with rings on every finger and the eyes of someone who has priced the hall on her way up it. Master Kemp, her factor, stands two paces behind her and is, for once, not smiling. He has been told not to.`]],
+    [`Duchess Ilse`, [`"I shall begin with the worst of it, since you know it already. I took six hundred crowns from Drossen to carry three engines up your river, and my crossbows sat before your wall while they were used. One stone fell under your children's window. I have grandchildren. I did not sleep the night that I heard."`,
+      `"I am not here to say that I am sorry. Sorry is cheap, and I never deal in cheap goods. I am here to say what I am going to do about it."`], [
+      ['stern', `You may begin by telling me why I should hear it.`, `Duchess Ilse`, `"Because I own forty hulls and the only harbour within a hundred miles that Drossen needs," she says, "and because I came myself. Kemp begged to come instead. I do not send a man to carry what I ought to carry."`],
+      ['wry', `Sea-boots, Your Grace. I had heard that you never came ashore.`, `Duchess Ilse`, `"I come ashore to bury people and to apologise," she says. "This is my first apology. I am finding it uncomfortable. They are good boots."`],
+      ['kind', `You came yourself. That is worth more to me than the six hundred.`, `Duchess Ilse`, `"Do not be kind to me yet," she says sharply. "I have not finished. I want to be able to tell which part of your regard I have earned."`]]],
+    [`Duchess Ilse`, [`"When my captains delivered the engines, the engineers asked them to carry a cargo back down the river, to be shipped east by sea. It was entered on the manifest as 'wards, forty, with keeper'. My captain is a hard man. He has traded in everything that floats. He came to me and said that he had looked in the hold, and that he would sooner be hanged than sail."`,
+      `"I had it in writing what they did. Everybody has it in writing. It is a different thing to have it in your hold."`]],
+    [AMB, [`"Forty," says Ambrose. He has his thumb in the ledger. "What became of them, Your Grace? I ask because I keep a page."`]],
+    [`Duchess Ilse`, [`"They are in my own house at Saltmere, eating me out of it," says the Duchess. "I have thirty-eight names. Two are too small to know theirs. I have brought the list for your Chamberlain, since I am told that he collects them." She holds out a paper. Her hand, with all its rings, is not perfectly steady.`], [
+      ['kind', `Then you have already done it. Before you asked me for anything.`, `Duchess Ilse`, `"I am a merchant," she says. "I never ask a price until the goods are on the quay." She clears her throat. "Saltmere leaves the League today. My harbours are shut to any ship that carries persons by tally, number or lot. I wrote that clause myself."`],
+      ['shrewd', `And what does Saltmere want for forty children and a closed harbour?`, `Duchess Ilse`, `"Nothing," she says. "It is the first time in my life that I have said that word in a counting-house voice. Write it down, Kemp. I want to see how it looks." The factor writes it. He looks at it for some time.`],
+      ['soldierly', `Ambrose. Take the list. Enter them.`, AMB, `He takes it in both hands. "Thirty-eight, and two to be named," he says. "I shall enter them as found. Your Grace: I have kept accounts for thirty years, and I never had a better page given to me."`]]],
+    [`Duchess Ilse`, [`"One thing more. I have ships' crews: three hundred men who can row up any river that has water in it. I do not hire them out to you. I am not selling you anything today. I only mention that there is a river which runs behind Vane's Gate, and that sailors are a restless class of person, who go where they please."`], [
+      ['fair', `Harrowmark keeps a place for you at its spring court, Duchess. I hope that you will come ashore for it.`, `Duchess Ilse`, `"For a dinner?" she says. "Burials, apologies and dinners. You are widening my life, King Edric." She very nearly curtsies, in the sea-boots. Master Kemp, behind her, is seen at last to smile, and it is quite a different smile.`],
+      ['kind', `Bring the grandchildren, when this is over. Mine have never met a sailor.`, `Duchess Ilse`, `She looks at you for a moment as if you had said something in a language that she used to speak. "I shall," she says, gruffly. "The eldest is a terror. Your Wren will have her sorted in an afternoon."`],
+      ['wry', `I shall tell my Treasurer that we have been given something for nothing. He will need to sit down.`, `Ser Humphrey Gault`, `"I am sitting down," says Ser Humphrey, faintly, from the council bench. "I have been since 'nothing'."`]]],
+  ]);
+
+  scene('maud19', { who: `Maud, Queen of Aurenne, seventy-one, unannounced. She has arrived at the west gate with forty lances, eleven carts and a harpist, and has described all of it to the porter as luggage.`, where: 'W1', flags: ['met_maud', 'aurenne_asked'] }, [
+    ['', [`She comes up the hall on the arm of her ambassador, very small and very upright, in blue and gold, with a stick that she does not lean on. Rowan Tuck has announced her at such a pitch that the swallows have left the rafters. The Queen, your wife, has gone white, and then pink, and has stood up.`]],
+    [`Queen Maud`, [`"Sit down, Elinor, you are not a schoolgirl. So this is the soldier. Stand in the light, young man. Hm. They told me that you sat a throne like a man waiting for a horse. I see that you have learned to stand in front of one, which is the next best thing."`,
+      `"I have come to see the child who wrote me nine clauses. I have been negotiated with by emperors. None of them ever told me that my fourth article was 'grammatically ambitious'."`], [
+      ['wry', `She gets it from her mother's side, madam. I only command armies.`, `Queen Maud`, `"He has a tongue," says the old Queen, to nobody. "Good. Elinor's letters said that he had, but Elinor has been in love for twelve years, and I allowed for it."`],
+      ['kind', `You are welcome in this house, madam. You should have been asked to it years ago.`, `Queen Maud`, `"I should," she agrees. "Your brother never did. He thought that I would count the spoons. I have counted them. You have all of them, which in a king is rarer than you would think."`],
+      ['soldierly', `Forty lances is heavy luggage for a visit to a great-niece.`, `Queen Maud`, `"I am an old woman, and the roads are dangerous," she says blandly. "I am told that there is a war. I never travel without something to read and something to hit with."`]]],
+    ['', [`The Princess Wren is brought. She has been warned, and has put on her good shoes, and has her terms with her, in a fair copy. She curtsies. Then she looks at her great-aunt for some time, as she looks at everything.`]],
+    [WREN, [`"You are smaller than your seal," she says. "I thought that you would be bigger. I am sorry about 'grammatically ambitious'. It was true, but Brose says that true things want wrapping."`]],
+    [`Queen Maud`, [`"Who is Brose?"`, `The Chamberlain, at your shoulder, has become extremely interested in his ledger.`, `"That one? With the ink? Come here, sir. You taught this child 'notwithstanding'?" He admits it. "Then you are the most dangerous man in this kingdom, and I shall want you at my table tonight. On my left. I am deaf on the right, when it suits."`], [
+      ['kind', `He is the best man in this kingdom, madam. The dangerous part is only a hobby.`, AMB, `"Edric," says Ambrose, quite low, and for once has nothing whatever to add. The old Queen looks from one of you to the other, and nods, as if a sum had come out.`, { flags: ['r_bestman'], remember: 'bestman' }],
+      ['wry', `I should warn you that he will count your spoons.`, `Queen Maud`, `"Then we shall have a great deal to say to one another," says Queen Maud. Ambrose bows. He has gone red to the ears, and Wren is watching it happen with scientific interest.`]]],
+    [`Queen Maud`, [`She sits, at last, in the chair that has been brought, and puts both hands on the top of her stick. When she speaks again it is not the same voice.`,
+      `"Drossen writes to me every week. Beautiful letters. Not one blot. They offer me order on my borders and a tenth of the trade of the Fen. I am seventy-one, and I have buried two husbands and a son, and I had meant to die at peace with everybody. I came here to find out whether I was to be allowed to."`,
+      `"So tell me yourself, soldier. Not your ambassador. Not eleven clauses. What do you want of me?"`], [
+      ['soldierly', `Your lances at Vane's Gate, on the twenty-eighth. I have no right to ask it. I am asking.`, `Queen Maud`, `"There," she says. "Four weeks, and somebody in this family has finally said 'please' without a lawyer." She raps the stick on the floor. "You shall have them. I shall be late. I am always late. It is expected of me, and it frightens the other side."`],
+      ['kind', `I want my children to grow up in a country where nobody counts them. I cannot do it alone. Will you help me, Aunt?`, `Queen Maud`, `Nobody has called her that in this hall but Elinor. She is quiet for a moment. "Aunt," she says. "Yes. Very well, nephew. You shall have my lances at the gate. I shall be late. I am always late. It makes an entrance."`],
+      ['fair', `I want Aurenne beside Harrowmark at Vane's Gate. And whatever I owe for it, you will find me good for.`, `Queen Maud`, `"You owe me nine clauses and a great-niece who comes to me in the spring with her own books," says the old Queen. "That was settled by a better negotiator than either of us. The lances are a present. I shall be late with them. I always am."`]]],
+  ]);
+
+  scene('chapel24', { who: `Ambrose Thistlewood, the King's Chamberlain, in the chapel of Harrow Keep. He has asked that the court be held here this once, with the doors open, and that the King hear all of it before he judges.`, where: 'CH0', flags: ['traitor_known'] }, [
+    ['', [`The chapel is cold and smells of wax. The hymn board hangs by the pulpit, with this morning's numbers on it. Father Anselm is sitting in the front bench with his hands in his lap. Nobody has brought him. He was here when they came.`,
+      `The Princess Wren is beside the Chamberlain with her slate. She has asked to be present. She has been told that she may leave whenever she likes, and has said that she knows.`]],
+    [AMB, [`"I shall be short, because I have no heart for this. Three things were known in Drossen that were said only in council. On those three days, and on six others, the hymn board carried numbers for which there are no hymns."`,
+      `"The Princess read them. It is our own cipher, very nearly: the number of the day, and a count. The count was men, or wagons, or once the number of a window. A pedlar of ribbon was in the chapel on each of those evenings, and lit a candle, and went east."`,
+      `"The board is set by Brother Oswin, who cannot see it. The numbers are given to him each morning on a paper. I have the papers. I know the hand. I have had dinner from that hand's plate more often than I can count. I am sorry, Edric. I wish that it were anybody else."`]],
+    [`Father Anselm`, [`"It is my hand," says the chaplain. He does not get up. "I shall save Master Thistlewood the rest. I have a sister's child. Lise. She was taken in the Vale, the first year, when she was four. She is number one thousand, one hundred and forty."`,
+      `"For each paper I put on that board, the pedlar brought me a letter in her writing. I have eleven. She has learned her letters very well. She writes that she is warm, and that she has enough to eat, and that she can remember my voice but not my face."`,
+      `"They asked small things. How many loaves the keep baked. Whether the King was liked. I told myself that it was gossip, that a clerk could have had it in any alehouse. Then they asked whether there were engines of war in the north range, and I wrote that there were none, that it was only the nursery. I thought that I was telling them that it was harmless. I told them which window."`], [
+      ['stern', `You told them where my children sleep.`, `Father Anselm`, `"Yes," he says. He looks at you, and does not look away, which is the hardest thing that you have ever seen a gentle man do. "I have said mass over it every morning since the stone fell. It does not come off."`],
+      ['kind', `Eleven letters. Have you got them with you?`, `Father Anselm`, `He has. They are inside his habit, in a packet, soft with handling. He holds them out, and then finds that he cannot let go of them, and you do not make him.`],
+      ['soldierly', `And the man who came into the nursery wing with a knife. Was that yours as well?`, `Father Anselm`, `"No," says the chaplain, and for the first time his voice breaks. "No. When I heard of that I went to the board to take the numbers down, and found that I had not the courage to stop. I thought that if I stopped, the letters would. That is the whole of it. I am not a brave man. I was only ever a kind one, and it was not enough."`]]],
+    [WREN, [`She has been very still. Now she gets down from the bench, and goes and stands in front of him.`, `"I found you out," she says. "I am sorry. I did not know that it was you until yesterday. You gave me an apple, and I thought that it was a bribe, and it was only an apple." She thinks about it. "Is she nine? Lise? I am nine."`, `"She is eleven now," says Father Anselm. "She was four."`]],
+    [AMB, [`He has turned to the window. When he speaks it is to you, and quietly.`,
+      `"I should tell you what I think, and I do not know what I think. He put your children in danger, and mine. I say mine. And if they had my sister's girl in a book, and sent me her handwriting, I do not know what I should have put on a board. I have asked myself all night. I never got an answer that I liked."`,
+      `"Only this. He has not run. He was sitting here when we came. And there is a thing that could be done with that board, now that we know who reads it. Lady Crowe has thought of it already. She is at the door, pretending that she is not."`]],
+    [`Lady Crowe`, [`"Let him go on setting his numbers," she says from the doorway. She has no glove on. "I shall write them. Drossen will learn that the Host is slow, and short of wagons, and means to come at the gate from the south. And the pedlar will go on bringing his letters, Father, for as long as the board is believed. I was number two hundred and twelve. I know what a letter is worth in there."`], [
+      ['kind', `You will keep your chapel, Father. You will not sit in my council again. And when I come to Vane's Gate, I shall ask for number one thousand, one hundred and forty by her name.`, `Father Anselm`, `He gets down on his knees on the stone. He is an old man and it takes him some time. Nobody helps him, because it is plain that he does not wish it. "Lise," he says. "Lise Arden. Thank you. I shall not ask you to forgive me. I shall only set the board."`, { flags: ['anselm_forgiven'] }],
+      ['stern', `You will set the board as Lady Crowe bids you, and say your masses, and you will not speak to my children. That is all, Father. It is more than I thought I should manage.`, `Father Anselm`, `"It is more than I looked for," says the chaplain. He bows his head. Wren, without asking anybody, goes and puts the apple from her pocket on the bench beside him, and comes back and takes the Chamberlain's hand.`, { flags: ['anselm_cold'] }],
+      ['fair', `I cannot judge this today, and I will not pretend that I can. Set the board, Father. We shall both of us answer for the rest when the children are home.`, AMB, `"That is honest," says Ambrose, when the chapel has emptied. "I never knew you give a better judgment than the one that you would not give." He is still looking at the board. "I liked him, Edric. I still do. That is the trouble with it."`, { flags: ['anselm_waits'] }]]],
+  ]);
+
+  scene('osric26', { who: `Osric Vane, King of Drossen, at the east gate of Harrow Keep, under truce, with six unarmed men. He has ridden two days to say something in person, and has asked for no ceremony.`, where: 'W1', flags: ['met_osric'] }, [
+    ['', [`He is not what the hall expected. He is a tall, tired, exact man of fifty-five in grey, with no crown and no jewel, who dismounts without help and thanks the groom by looking at him. He has a clerk's stoop. He has, the court sees with some unease, a kind face.`,
+      `He declines the chair. He stands at the foot of the dais with his hands behind him, like a man about to give a lecture that he has given before and still believes.`]],
+    [`King Osric`, [`"King Edric. I shall say what I came to say, and then you may tell me that I am a monster, and I shall ride home. I have been told it before. It does not alter the arithmetic."`,
+      `"When I was nine there was a famine in Drossen. We call it the Hungry Year. There was grain. I want you to understand that: there was grain enough. It was in the barns of men who had not been counted, in villages that were on no list, and it rotted there while people died a day's walk away who were on no list either. Nobody was cruel. Nobody knew. I had two brothers. I buried them myself. I was the one who could still lift a spade."`,
+      `"I swore then that nothing in my country should ever again go uncounted. Not a sack. Not a road. Not a child. What is counted can be fed. What is counted cannot be lost."`], [
+      ['kind', `I am sorry for your brothers. I mean it. What were their names?`, `King Osric`, `He stops. It is plain that nobody has asked him in forty years. "Edmund," he says. "And Tobias. Tobias was six." He looks, for a moment, like somebody else. Then the grey comes back over his face like a shutter. "You see that I remember them. I do not need a book for those two."`, { flags: ['r_osric_brothers'] }],
+      ['stern', `And so you brand them. That is your remedy for a famine.`, `King Osric`, `"A mark, on those who run, so that they may be found and fed," he says. "I did not design it with pleasure. A child who runs from a Tally House in winter is dead in a ditch by the third day. I have seen the ditches. I had rather have a marked hand than a small grave. You may think otherwise. You have not dug one."`],
+      ['shrewd', `You count them to feed them. Then why may their mothers not come and count them too?`, `King Osric`, `For the first time he hesitates. "Because a mother takes her child home," he says, "and then it is off the list. And a mother who knows that it is safe behind my wall is a mother who keeps the peace in front of it. I do not pretend that the second reason is noble. I say that it has kept four provinces quiet for ten years, and that quiet provinces do not starve."`]]],
+    [EL, [`The Queen has come down from the gallery. She has the Princess Ada on her hip. She has not asked leave.`,
+      `"I have listened to you, sir, and I believe that you mean every word. Now look at this one. She is ten months old. She has five teeth, and she will only sleep if somebody she knows walks her up and down. Three weeks ago a man came into my house with a knife, to carry her to you. Tell me, to my face, with her looking at you: what number was she to have?"`]],
+    [`King Osric`, [`He looks at the child. The child, who is afraid of nobody, looks back at him and holds out the wet end of a crust.`,
+      `"I did not send that man," he says at last. "I should have known that he was sent. In my country nothing is done that I do not know of. That is the whole design. It seems that I have built something that now does things on its own, in my name, and enters them afterwards." He has not taken the crust. He has not looked away from it either.`,
+      `"I came to offer you terms. Your border, guaranteed. Your wards, such as are yours, returned. In exchange you turn your Host round, and you do not come to my gate. I ask it for your sake. You are a small kingdom, and a pleasant one. I should be sorry to count it."`]],
+    [AMB, [`"May a quartermaster ask a king one thing, Your Grace?" He has not been given leave either, and does not wait for it. "I have counted men all my life, to feed them. I am as fond of a tally as you are. But I never once kept a man on my list who wanted to go home. When a soldier's time was out, I struck his name and gave him bread for the road. That is the difference between a ration roll and a cage. It is only one line in the book. It is the line that says who may leave."`]],
+    [`King Osric`, [`He looks at the Chamberlain for a long time, as one craftsman at another.`, `"And if they leave, and starve?"`, `"Then they starved free, and somebody will have known their names," says Ambrose. "I do not say that it is a better sum. I say that it is theirs to do."`, `"That," says the King of Drossen, slowly, "is the first argument against me that I have ever been unable to enter." He turns back to you. "Well, King Edric?"`], [
+      ['fair', `Strike every ward off the Tally, by name, and open the houses. Do that, and I turn round at the border stone. It is the only term I have.`, `King Osric`, `"I cannot," he says. "If I open one house, the whole book is only paper, and I have spent my life on it. I think that you know that I cannot. I think that it is why you ask." He bows, as to an equal. "Then it will be at my gate. I had hoped to be in time to prevent it."`],
+      ['soldierly', `I am coming to your gate, sir. Not for your country. For a book. When I have it, I shall go home.`, `King Osric`, `"A soldier who wants no land," he says. "I have no column for you either. This has been a bad morning for my columns." He bows. "At the gate, then. You will find that my Guard does not break. I trained them not to. I begin to wish that I had trained them to do something else."`],
+      ['kind', `You dug two graves at nine years old, and you have spent fifty years making sure that nobody else need. I understand it. But you have forgotten what the graves were for. Go home, sir. I shall follow you.`, `King Osric`, `He is silent. When he speaks it is very low. "They were for my brothers," he says. "Not for a list." He looks once more at the baby, and at the crust, and then, as if it cost him a great deal, he takes it from her and puts it in his glove. "At the gate, King Edric," he says. "I shall be there. I am always where I have said."`, { flags: ['r_osric_crust'] }]]],
+  ]);
+
+  scene('eve_ambrose', { who: `The east wall of the camp before Vane's Gate, on the last night. No petitioner. Only the Chamberlain, on an upturned bucket, with the ledger, a lantern and half a honey cake.`, where: 'court', flags: ['eve_done'] }, [
+    ['', [`The fires of the Host go down the hill in rows, small and red. Across the valley the fires of Drossen go up the other side in ruled lines, exactly spaced, and somebody over there has counted them.`,
+      `He has the green ledger open on his knee. He is not writing in it. He has saved you the larger half of the cake, and has not managed to look as if he had not.`]],
+    [AMB, [`"Sit down, Edric. There is another bucket. I had it brought. I have just finished the count, and everything is where it should be, and I have nothing left to do, which has not happened to me since Harkness."`,
+      `"Do you remember Harkness? Three hundred men, eleven days, and the one mule."`], [
+      ['kind', `I remember that you gave me your bread on the ninth day and told me that you had eaten.`, AMB, `"I had eaten," says Ambrose. "On the seventh." He breaks the cake. "I was never hungry in those days. I was too busy. It is a great thing, to be needed by three hundred men and a mule. I have missed it. And then, this month, I found that I had it back, with a goose."`, { flags: ['r_harkness'], remember: 'harkness' }],
+      ['wry', `I remember the mule. You liked it better than you liked me.`, AMB, `"It complained less," says Ambrose. "And it never once volunteered for anything. I brought it through alive. I was prouder of that than of the three hundred. The men wanted to live. The mule had no opinion, and had to be persuaded."`, { flags: ['r_harkness'], remember: 'harkness' }],
+      ['soldierly', `We should have died there. I never understood why we did not.`, AMB, `"Because I counted," says Ambrose simply. "Every night, every crumb, and I lied to you about the total so that you would sleep. It is the only time I ever cooked the books. I have meant to confess it for twenty years. There. It is entered."`, { flags: ['r_harkness'], remember: 'harkness' }]]],
+    [AMB, [`"I have been thinking about what a man like me is for. I am not a brave man. Bryn is brave. The girl is brave. Wat does not know what the word means, which is the best kind. I have only ever been where you were. Now and then it came to the same thing."`,
+      `"I have never stood in a line. I should not know how to hold the thing. And tomorrow I shall be at the back with the wagons, where I belong, counting bandages. I only wanted you to know that I have never once wished to be anywhere else. Not at the back. I mean: behind you."`], [
+      ['kind', `You have been in front of me the whole time, Brose. I only ever went where you had already put the bread.`, AMB, `He does not answer at once. He turns a page of the ledger that does not need turning. "That is a thing to say to a man on a bucket," he says at last, not quite steadily. "I shall enter it. Not under Acts of God. Under Receipts."`, { flags: ['r_notbrave'], remember: 'notbrave' }],
+      ['stern', `You will stay at the back tomorrow. I do not ask it. I order it, as your king.`, AMB, `"I have disobeyed you four times in twenty years," says Ambrose mildly. "At Calder, at Varn Bridge, at Harkness, and about the crown, when you did not want it. Each of the four is a reason that you are alive. I shall be at the back, Edric. I always mean to be."`, { flags: ['r_notbrave', 'r_ordered'], remember: 'ordered' }],
+      ['wry', `If you were brave as well, you would be insufferable. I can only bear you because of the one fault.`, AMB, `"I have others," says Ambrose. "I am too free with the candles. Gault has a list." He laughs, and then stops, and looks down the hill at the fires. "I am glad that you can bear me. It has been the chief comfort of my life, and I never found the moment to mention it."`, { flags: ['r_notbrave'], remember: 'notbrave' }]]],
+    [AMB, [`"Now. Business. If I should be run over by a wagon, which is how quartermasters go, the green ledger is the true one. The red is for Gault. Wilf can add. He is ashamed of it, so be gentle with him and do not let him stop. Three of the keys I never found doors for. Do not let Pike throw them away. Somebody locked something once, and meant it."`,
+      `"Tam is to be told that he counts very well. I have not said it to him, because it would go to his head. Wren has a paper of mine that she has not found yet. It is in the Treaty of the Reeds, at the fourth clause. She will get there. And somebody must look in at the nursery every night, on the rounds, and count them. It is not in the duties. I wrote it in."`], [
+      ['kind', `Tell them yourself. On the twenty-ninth. I shall hold you to it.`, AMB, `"I intend to," says Ambrose. "I only like to have things written down. You know that I cannot abide a discrepancy." He shuts the ledger and puts his hand flat on the cover, as a man does on the neck of a horse.`, { flags: ['r_wagon'] }],
+      ['soldierly', `Noted, quartermaster. All of it. Now give me the rest of that cake, and stop making your will at me.`, AMB, `He gives you the rest of the cake. It was, you realise, always meant for you. "It is not a will," he says. "It is a handing-over note. Every good storeman leaves one, every night. I have left you one every night for twenty years. You never read them."`, { flags: ['r_wagon'] }],
+      ['fair', `I shall look in on them myself. Every night. It will be in the King's duties, and I shall write it in.`, AMB, `"Will you?" he says. He looks at you, and you see that this, out of all of it, was the thing that he wanted. "Then I have nothing left on my list. Do you know, I do not think that has ever happened to me before. It is a very comfortable feeling. I recommend it."`, { flags: ['r_wagon', 'r_rounds'], remember: 'rounds' }]]],
+    ['', [`You sit a while longer on the buckets, the two of you, as you have sat outside a great many tents. Down the hill somebody is singing about barley. He hums a little of it, out of tune. When you get up to go he is still there, with the lantern, looking east, with the ledger shut on his knee.`, `"Good night, Edric," he says. "You did not do badly. I have written it down, so it is official."`], [
+      ['kind', `Good night, Brose.`, '', `He lifts a hand without turning round.`],
+      ['soldierly', `Until tomorrow, quartermaster.`, '', `"Until tomorrow," he says. "I shall be behind you. I generally am."`]]],
+  ]);
+
+  scene('chair29', { who: `The great hall of Harrow Keep, on the morning after. No petitioner. A small page with a large ledger, who has been standing by an empty chair since before it was light.`, where: 'W0', flags: ['ambrose_dead'] }, [
+    ['', [`You came home in the night beside a wagon. The castle knew before you reached the gate. There were lights in every window on the east side, which is not the custom, and nobody had given the order.`,
+      `His chair is by the hall fire where it always was. Nobody has moved it. The ring of keys is on its nail by the buttery door, where the carters hung it when they brought his things in. There are forty-one. You find that you have counted them.`]],
+    [`Wilf`, [`He is about twelve, with ears, and he is holding the green ledger in both arms as if it might be taken from him.`,
+      `"If you please, Your Grace. It was in the wagon. It is open at today. He had ruled the page already, with the date. He always did the next day's the night before." He swallows. "There is a note in the front. It is to me. It says, 'Wilf: you can add. Stop hiding it. The King will want to be told to eat. Tell him.'"`,
+      `"So I am telling you, Your Grace. I am sorry that it is me."`], [
+      ['kind', `Then I had better eat, Wilf. Sit down. No: in that chair. He would say that a chair is for sitting in.`, `Wilf`, `He looks at the chair as at a cliff. Then he sits, on the edge, with the ledger on his knees, exactly as its owner used to. Mistress Brask, who has been standing in the kitchen door with her apron to her face, brings two bowls and puts one in front of each of you without a word.`, { flags: ['r_wilf_chair'] }],
+      ['soldierly', `You are the Chamberlain's clerk from this morning, Wilf. It is a post. You are under orders, and so am I.`, `Wilf`, `"Yes, Your Grace," he whispers. And then, because he has been told to stop hiding it: "There are sixty-two lamps on the rounds, Your Grace. I counted last night. I did not know that there were sixty-two." Mistress Brask brings the bread herself, and stands over you until it is gone.`, { flags: ['r_wilf_clerk'] }],
+      ['wry', `He is still giving me orders. I might have known that it would take more than this to stop him.`, `Wilf`, `The boy laughs, and is horrified at himself, and then sees that it is allowed. "He wrote down what I am to say every day until Michaelmas," he says. "There are a hundred and forty pages. Some of them have jokes in. He has marked where."`]]],
+    [TAM, [`The Prince is in the doorway with a slate. He is very pale and very upright, and he has his points done up.`,
+      `"Father. Who carries the arrows now? I asked Ser Bryn, and he could not tell me. Brose always knew. Somebody has to know." His voice goes up on the last word, and he stops, and waits until he has it level again. He is eleven.`], [
+      ['kind', `You do, Tam. He told me the night before that you count very well. He would not say it to you, in case it went to your head.`, TAM, `His face comes apart all at once. He does not make a sound. He walks across the hall like a soldier and puts his forehead against your coat, and you feel him counting his own breath, as he was taught, until it is steady.`, { flags: ['r_tam_counts'] }],
+      ['soldierly', `Go and find out. Take your slate to the stores and have it for me by noon. That is how he would have had you learn it.`, TAM, `"Yes, sir," says the Prince. It is the first time that he has called you sir. He is in the stores until dark. The count, when it comes, is right to the sheaf, and at the foot of it, in careful letters, he has written: checked, A.T. method.`, { flags: ['r_tam_counts'] }]]],
+    [EL, [`The Queen has the baby. She has plainly not slept. She has done her hair herself, badly, which she has never done.`,
+      `"Wren is in the library. She has been there since dawn with the Treaty of the Reeds. She says that he told her there was something for her in the fourth clause, and that she is not to be helped. I have left her. It is how she is holding his hand."`,
+      `The Princess Ada looks round the hall, from face to face, carefully, as if for somebody who is late. "Bo?" she says.`, `Nobody in the great hall of Harrow Keep is able to answer her.`], [
+      ['kind', `Give her to me, Elinor. I shall walk her up and down. He always said that it was the only thing that worked.`, EL, `You walk her up and down the hall, past the chair, past the keys, in front of your whole household, until she sleeps. It takes a long time. Nobody leaves. When you turn at the far end you see that the Queen has sat down at last in the chair by the fire, and has her hand on the arm of it, and has shut her eyes.`, { flags: ['r_walked_ada'] }],
+      ['fair', `Court will sit, Elinor. An hour late. He would not have had it put off, and I do not know how to get through the day without it.`, EL, `"I know," she says. "I shall stand at your shoulder. I shall not be as funny as he was." She straightens your collar. Alys Fenn got it right at the first attempt this morning. It is the Queen's hands that are not steady. "I shall be righter," she says. "He always said so."`, { flags: ['r_court_sat'] }]]],
+  ]);
+
+  /* ---------------- day 30: the Honours for the Dead, and the eulogy ---------------- */
+  add({ id: 'honours', mourn: false, who: `The Honours for the Dead, on the east meadow under Harrow Keep, where the first of them fell on the seventh day. Lord Finch has the roll. He has asked to read it himself.`,
+    text: [`The whole of Harrowmark that can walk is in the meadow. There is earth here from three places: from this field, from Reed Street in Fenwick, and from the hill before Vane's Gate, brought home in a helmet. Thane Brannoc is here with his sons. The Duchess of Saltmere is here in her sea-boots. Queen Maud has a chair, and is not sitting in it.`,
+      `Lord Finch reads the names. All of them: the eleven of the first day, the nineteen of the wall, the forty of Fenwick, the hundred and six of the gate. He reads the trades with them. A cooper. A miller's son. Two brothers from Tanners' Row. A serjeant who had served in nine countries and is buried in the tenth, which was his own.`,
+      `When he has done, he does not roll up the parchment. He says that there are other dead. Men of the Skarn, who were driven down a hill. Men of the Vale, who were marched to Fenwick with officers behind them. Men of Drossen, in ruled lines, who believed what they were told. He says that he has not their names, and asks the King's pleasure.`],
+    advice: [[`Father Anselm`, `They had mothers too, Your Grace. I do not know their names. I thought that I might simply say that.`], [`Ser Bryn Oakes`, `Some of ours I taught to stand in a line. I'd take it kindly if they were not hurried.`]],
+    options: [
+      { t: `Read them as "the men of the Skarn, the men of the Vale, the men of Drossen, whose names are known at home". And we stand for them as for our own.`, tone: 'kind', fx: { church: 4, host: 3, commons: 2, skarn: 4, drossen: 3 }, flags: ['honours_all'], out: `It is read so. Thane Brannoc takes off his cap. Across the meadow, at the edge, a man in a grey coat who came with the prisoners' escort is seen to stand to attention, alone, until it is finished.` },
+      { t: `The Thane will speak for his dead, and the Vale for theirs. And for Drossen's: Marshal Varrow is my prisoner. Let him be brought, and say their names if he can.`, tone: 'fair', fx: { host: 3, nobles: 2, skarn: 3, drossen: 2 }, flags: ['honours_all'], out: `The Marshal is brought, without irons. He stands very straight. He knows a great many of the names. He says them for the better part of an hour, without a paper, and nobody in the meadow leaves.` },
+      { t: `Plant the hart banner in the three earths, here. This is where it stands from now on, and they are all under it.`, tone: 'soldierly', fx: { host: 5, commons: 3 }, flags: ['honours_all'], out: `Ser Wat sets the staff. It is the same staff. There is a dark place on it, a hand's breadth below the cloth, that nobody has tried to clean.` },
+    ] });
+  // the eulogy: four beats.  Each line is offered only if it is true of this telling; what the king chooses is quoted back.
+  const EUL = {
+    1: [['a', null, `He was my quartermaster for twenty years. He found the boots, the bread and the joke, in that order, and in twenty years we were never once without all three.`],
+      ['b', 'r_harkness', `At Harkness he kept three hundred men alive for eleven days on one mule's load. He lied to me about the count so that I should sleep. It is the only time he ever cooked the books, and he confessed it to me on a bucket, twenty years late.`],
+      ['c', 'r_notbrave', `He told me, the night before the gate, that he was not a brave man. He said that he had only ever been where I was. I leave it to you what to call that. I know what I call it.`],
+      ['d', 'r_varnbridge', `The Marshal of Drossen told me in my own hall that they teach his loading tables in their schools. He said that they were wrong about the oats. That was the man: praised by his enemy, and correcting the figures.`]],
+    2: [['a', null, `My children called him Brose. He looked in at the nursery every night on his rounds, and counted them. It was not in his duties. He wrote it in.`],
+      ['b', 'tam_clerk', `He taught my son to count a supply train, so that when Tam is a soldier he will be a live one. This morning my son's tally of the stores was right to the sheaf.`],
+      ['c', 'r_stool', `When my daughter had the fever he packed my saddlebag in the dark and forgot nothing. Then he sat on a stool outside her door all night, so that I should not have to choose between two places.`],
+      ['d', 'r_ada', `My youngest daughter's first word was his name. He disputed it. It is entered on the roll of this court, and I will not have it struck.`],
+      ['e', 'cipher_shared', `He and the Princess Wren kept a cipher. It found out a thing that all my council had missed. I am told that I may say no more, that being the nature of a cipher.`]],
+    3: [['a', null, `He never once told me what to do. He told me what it would cost, and who would pay, and then he waited.`],
+      ['b', 'traitor_known', `When there was a hard thing to be known in my house, it was he who found it, and he who asked me to hear all of it before I judged. He was sorry to be right. I never knew him glad of another man's fault.`],
+      ['c', 'r_sum', `He could not let a sum lie that would not close. He told me that he would rather be ordered to finish it than do it behind my back, and that he would have done it behind my back.`],
+      ['d', 'r_family', `I told him once that he was family, and that I should have said so sooner. I am glad that I said it at all. Say it to yours. Tonight. Do not wait for a fever.`],
+      ['e', null, `He told me to eat. Every day, for twenty years. I am informed that there are now volunteers for the post, and that the first of them is twelve.`]],
+    4: [['a', null, `He had no business on that field. The standard-bearer fell, and a man with ink on his cuffs caught the staff, and stood. It never touched the ground. He asked that it be entered as returned: one, in good order. Lord Finch: enter it.`],
+      ['b', 'r_ordered', `I ordered him to stay at the back. He told me that he had disobeyed me four times in twenty years, and that each of the four was a reason I was alive. He made it five.`],
+      ['c', null, `The last thing he said to me was that it is a good house, and that I should go home to it. So I have. So have you, and so have three thousand children. That is what he bought, and he would want the receipt read out.`],
+      ['d', 'r_rounds', `I promised him that I would look in on the children every night myself, and count them. He said that he had nothing left on his list, and that it was a comfortable feeling. I mean him to keep it.`]],
+  };
+  const EULQ = [``, `Who he was.`, `What he was to this house.`, `How he served.`, `The standard.`];
+  const eulSaid = (S, n) => { const l = EUL[n].find(x => S.flags['eul' + n + x[0]]); return l ? l[2] : ``; };
+  const eulogy = S => [1, 2, 3, 4].map(n => eulSaid(S, n)).filter(x => x);
+  for (let n = 1; n <= 4; n++) add({ id: 'eulogy' + n, mourn: false,
+    who: n === 1 ? `The eulogy for Ambrose Thistlewood, the King's Chamberlain. The King is to speak. Nobody has announced him, because the man who would have arranged it is the one being spoken of.` : `The eulogy for Ambrose Thistlewood, continued. ${EULQ[n]}`,
+    text: S => (n === 1 ? [`The meadow is quiet. His ledger is on a camp stool in front of the standard, shut, with the ring of keys on top of it. Wilf is standing beside it, because nobody could get him to stand anywhere else.`,
+      `You have spoken before battles. You have never spoken after one. There is no paper. He would have written you one, and it would have been better than what you are going to say, and he would have left a joke in it, marked.`, `Begin with who he was.`]
+      : [`You have said:`].concat(eulogy(S).map(x => `"` + x + `"`)).concat([n === 2 ? `The Queen has her hand on Wren's shoulder. Tam is standing like a sentry. Go on: what he was to this house.` : n === 3 ? `Ser Bryn is looking at the ground. Lord Finch has taken off his chain and is holding it. Go on: how he served you.` : `There is one thing left to say, and everybody in the meadow knows what it is.`])),
+    options: S => EUL[n].filter(x => !x[1] || S.flags[x[1]]).slice(0, 4).map((x, i) => ({ t: x[2], tone: ['kind', 'soldierly', 'fair', 'shrewd'][i], fx: { spirits: 2, commons: 1, host: 1 }, flags: ['eul' + n + x[0]],
+      out: n < 4 ? [`Nobody moves.`, `Somewhere at the back a woman says "Aye", quite clearly, and is not hushed.`, `Thane Brannoc says something in the hill speech to his elder son, who nods.`][n - 1]
+        : `That is all of it. You find that you have nothing else, and that it is enough. In the silence the Princess Wren walks out from beside her mother, with a paper in her hand, and lays it on the ledger under the keys. Then the Host of Harrowmark, without an order, brings its spears down on its shields, once, like a door closing gently; and from the wall of the keep, where the town is standing, somebody begins the song about barley.` })) });
+
+
+  /* ---------------- the first ride: Wren's fever (day 2).  Brief for the adventure page. ---------------- */
+  D.MISSION_WHY['wrens-fever'] = { asks: `Master Reed, physician; and nobody had to ask`, why: `The Princess Wren has the river fever, and willow bark has not held. The one thing that breaks it is white feverwort, picked and steeped the same day, and it grows among the stones by the Broken Watch on the high moor. The King is going himself, because he is that kind of father, and because it is three hours' hard riding and he is the best rider in the keep.`,
+    after: { success: `You came in after dark with the moor on your boots and a linen bag inside your coat. Master Reed had the kettle on before you were off the horse. Ambrose was on his stool outside her door, and stood up, and did not ask. He looked at the bag.`, fail: `The light went before the bag was full. Old Hob brought the rest down himself by lantern, at midnight, in his hat, and would take nothing for it. It was enough. Ambrose was on his stool outside her door when it came.` } };
+  D.MISSION_BRIEF = { 'wrens-fever': { title: `Feverwort`, zone: 'moor', sky: 'dusk', day: 2, days: 1, with: ['wat'], from: `Master Reed, physician`,
+    brief: `The Princess Wren has the river fever and the willow bark has not held. White feverwort breaks it, picked and steeped the same day. It grows among the stones by the Broken Watch on Harrow Moor, three hours' ride. Old Hob the shepherd knows the place. There have been wolves on that moor at dusk. Ambrose has packed the saddlebag. Ser Wat has saddled, and has asked no questions.`,
+    text: `Find Old Hob at the watchtower. Gather the white feverwort from the three stone rings before the light goes. Wolves come down at dusk: keep them off Hob and off the horses. Then ride for home.`,
+    place: `Harrow Moor at the Broken Watch: heather, standing stones, the ruined tower with Hob's sheepfold against it, the light going from gold to blue.`,
+    obstacle: `Three clumps of feverwort, each in a ring of stones a little further out on the moor; a wolf pack that grows bolder as the light fails (two, then four, then the old dog-wolf). No fight is required until the second clump. It is meant to be won at the first attempt, and teaches moving, gathering, and one weapon.`,
+    ends: `With the bag full, the wolves draw off from the fire Hob has lit. The ride home is told in a card: by lantern, at a canter, Ser Wat carrying the bag inside his shield arm "because it bruises".`,
+    lines: { king: [`A hatful, Reed said. I do not know how large his hat is. Fill the bag.`, `Hob. Which is it? Show me the leaf. I shall not get this wrong.`, `Wat: the horses. If we lose the horses we have lost the evening, and I have not got an evening to lose.`],
+      wat: [`I have a sister, Your Grace. She had it at seven. She is forty now, and very loud. I thought that you might like to know.`, `It is only wolves. I shall stand here. They can go round.`, `I have put the bag inside my shield. Master Thistlewood said that it bruises.`],
+      hob: [`The white one, sire, with the leaf like a saw. Not the yellow. The yellow's for cows.`, `For the little maid as reads? Take all of it. Take the whole moor.`, `I'll light the fire. They don't love a fire. You pick, I'll shout.`],
+      ambrose: [`Bread, cheese, flask, lantern, flint, and a linen bag, because it bruises. I shall be outside her door on a stool until you are home.`] } } };
+
+  /* ---------------- the roll, day by day: one story ---------------- */
+  for (const k in D.DAYS) delete D.DAYS[k];
+  Object.assign(D.DAYS, {
+    1: ['scene:breakfast1', 'loaves', 'weir1'],
+    2: ['scene:sickroom', 'goose1', 'pell1'],
+    3: ['scene:feverbreaks', 'envoy1', 'audited'],
+    4: ['fen0', 'widow1', 'woolroad'],
+    5: ['wards1', 'cell1', 'aurenne1', 'wolves'],
+    6: ['envoy2', 'clans1', 'amb_tam', 'bell'],
+    7: ['muster1'],
+    8: ['after1', 'funeral', 'brannoc', 'wat1'],
+    9: ['envoy3', 'cost1', 'pell3k', 'pell3l', 'reliquary', 'butter1'],
+    10: ['salt1', 'match2', 'tourney', 'refugees2', 'widow2s'],
+    11: ['amb_cipher', 'goose3', 'survey', 'houses', 'pies'],
+    12: ['engines', 'weir4', 'cell2', 'chapelplate', 'market23'],
+    13: ['fire', 'queen1', 'amb_count', 'council2', 'refugees3'],
+    14: ['muster2'],
+    15: ['after2', 'march15', 'wounded', 'standard1'],
+    16: ['finch2', 'scene:varrow16', 'tamride', 'seating16', 'pell4'],
+    17: ['standard2', 'envoy4', 'salt2', 'amb_bryn', 'audit'],
+    18: ['crowe1', 'scene:ilse18', 'levy2', 'foragers', 'requis1'],
+    19: ['scene:maud19', 'isolde3', 'amb_leak', 'beacon', 'deserters'],
+    20: ['cell3', 'clans20', 'match3', 'council3'],
+    21: ['muster3'],
+    22: ['after3', 'home22', 'sons', 'varrow'],
+    23: ['wards2', 'gault2', 'tamboar', 'amb_ada', 'varrow2'],
+    24: ['scene:chapel24', 'pell5', 'stone', 'match4', 'cell4'],
+    25: ['osric1', 'rennick', 'wedding25', 'millers'],
+    26: ['scene:osric26', 'osric2', 'bryn4', 'widow3', 'stag'],
+    27: ['allies27', 'council4', 'eve27', 'scene:eve_ambrose'],
+    28: ['muster4'],
+    29: ['after4', 'scene:chair29', 'osric29', 'prisoners'],
+    30: ['honours', 'eulogy1', 'eulogy2', 'eulogy3', 'eulogy4'],
+    31: ['goose4', 'map30', 'household30', 'people30', 'reckoning'],
+  });
+  D.WRITTEN = 31;
+  // facts of the plot that are true from a given morning, whether or not the king was in court to hear them
+  const FIXED = { met_family: 2, wren_fever: 3, wren_well: 4, refugees_in: 5, spy_watched: 6, match_pending: 6, runaways_kept: 7, clans_coming: 7, sons_promised: 9, squire_cael: 9, ward_fund: 10, salt_shamed: 11, match_countered: 11,
+    cipher_shared: 12, clue_board: 12, engines_burnt: 13, spy_held: 13, children_stay: 14, clue_candles: 14, marching: 16, hunt_accepted: 16, finch_stays: 17, tam_rode: 17, met_varrow: 17, standard_returned: 18, saltmere_turned: 19, met_ilse: 19,
+    crowe_trusted: 19, crowe_cipher: 19, leak_known: 20, met_maud: 20, aurenne_asked: 20, match_wren: 21, match_agreed: 21, assassin_kept: 21, skarn_map: 21, wards_freed: 23, fenwick_free: 23, varrow_captured: 23, sons_home: 23,
+    gault_house: 24, tam_boar: 24, traitor_known: 25, vale_turned: 26, tally_known: 27, met_osric: 27, allies_set: 28, ally_aurenne: 28, ally_saltmere: 28, ally_skarn: 28, eve_done: 28, ambrose_dead: 29, tally_burned: 29 };
+
+  /* ---------------- days 29 to 31: after ---------------- */
+  add({ id: 'after4', mourn: false, who: `The matter of Vane's Gate. Lord Finch asks it himself, standing. The place at the King's shoulder is empty, and the whole court is trying not to look at it.`,
+    text: [`The King came home in the night, beside a wagon, and the news had come home before him, as it does.`,
+      `The gate of Drossen is broken and its King is taken. The Skarn came down the north slope with the thane's sons home and safe behind them. Saltmere's crews came up the river behind the wall. Aurenne came late, and magnificent, as promised. The Great Tally was carried out into the daylight by a tax collector and a treasurer, one at each end, and neither would let a soldier touch it.`,
+      `And when the Iron Guard came out for the standard, a round-shouldered man with ink on his cuffs, who had no business there, caught the staff as it fell. It did not touch the ground. Ambrose Thistlewood, the King's Chamberlain, died that evening on the field, with the King beside him.`,
+      `The Chancellor has the roll, and the pen, and the last day of the war to set down. He has been holding them for some time.`],
+    advice: [[`Lord Finch`, `I have entered four battles in a month, Your Grace. In forty years before it I entered none. I do not know how to enter this one. He always told me, afterwards, where I had got the tone wrong.`], [`Queen Elinor`, `Say it however you can, Edric. Nobody here will mind how.`]],
+    options: [
+      { t: `Enter it as a victory. And enter one standard, returned in good order. He asked for that. Those words.`, tone: 'soldierly', fx: { host: 6, commons: 6, renown: 12, drossen: -15, xp: 150 }, flags: ['battle4', 'battle4_won', 'tally_burned', 'r_entered'], out: `Lord Finch writes it. One standard, returned in good order. He looks at the line for a long time. Then, in the margin, in a smaller hand, he adds the initials A.T., and sands it very gently, as if it might come off.` },
+      { t: `Enter his name first. Above the word. The victory can go underneath.`, tone: 'kind', fx: { host: 5, commons: 7, church: 2, renown: 12, drossen: -15, xp: 150 }, flags: ['battle4', 'battle4_won', 'tally_burned', 'r_name_first'], out: `There is no precedent for a household officer's name above a battle. Lord Finch says so. He says that he is seventy-three, and that he has found it is possible to make one. He writes the name first.` },
+      { t: `Enter it as it was. I cannot do better this morning. He would have had a word for it, and I keep waiting to hear what it is.`, tone: 'fair', fx: { host: 5, commons: 6, renown: 12, drossen: -15, xp: 150 }, flags: ['battle4', 'battle4_won', 'tally_burned'], out: `Lord Finch writes "Victory". The court is very quiet. Then Pip, the fool, who has not made a jest since the long eve, says from the step of the dais: "He would have said to eat first, nuncle." And somebody laughs, and then cannot stop, and has to be taken out.` },
+    ] });
+  const more = (id, fn) => { const c = C[id], d = Object.getOwnPropertyDescriptor(c, 'text'), g = d.get ? d.get.bind(c) : () => d.value; Object.defineProperty(c, 'text', { configurable: true, enumerable: true, get() { return fn(g().slice(), Game.S); } }); };
+  more('reckoning', (t, S) => { const e = eulogy(S), i = Math.max(0, t.length - 1);
+    t.splice(i, 0, `Of Ambrose Thistlewood, the King's Chamberlain, the roll records what the King said of him in the east meadow` + (e.length ? `: "` + e[e.length - 1] + `"` : `, and that the whole meadow stood to hear it.`),
+      `His last entry in the green ledger is dated the twenty-eighth, in the morning, before the horns. The Princess Wren found the key to it in the fourth clause of the Treaty of the Reeds, where he had left her a paper. It is in their cipher. She read it to the court herself, and did not need the slate.`,
+      `"E. to eat. T. counts well: tell him. W. cleverer than I am: do not let on. A.: fifth tooth, upper left. Standard aired. All present. All accounted for. It is a good house."`,
+      `Under it, in a different and much rounder hand, somebody has already ruled tomorrow's page.`);
+    return t; });
+  more('people30', t => { t.splice(Math.min(3, t.length), 0, `"Ambrose Thistlewood, Chamberlain." He announces it in the same voice as the rest, to the chair by the fire. For a moment nobody answers. Then Wilf, who is sitting on the very edge of it, says "Present, by proxy," as he was told to by a note on page nine; and the hall, which was ready to weep, finds that it has been made to laugh instead, and knows exactly by whom.`); return t; });
+  more('household30', t => { t.splice(Math.min(2, t.length), 0, `The Chamberlain's rounds have been divided among nine of the household. It appears that it takes nine. His keys are on the nail by the buttery. Master Pike has found the use of two more, which leaves one, and he proposes to keep it on the ring as it is.`); return t; });
+  more('goose4', t => { t.push(`The Chamberlain had taken a side in this matter and would never say which. It is in the green ledger, on the page for the eleventh day, in cipher. The Princess Wren has read it, and will not say either.`); return t; });
+  ALLW.push(
+    W('amb_stone', 29, `The masons ask what is to be cut on the Chamberlain's stone. The Queen has written: "Ambrose Thistlewood. He was there." Lord Finch thinks that it wants his office and his dates. The Queen thinks that it does not.`, { t: `As the Queen has it.`, fx: { spirits: 4, commons: 1 }, out: `Three words. The mason says that he has never cut so few, nor been so long about it.` }, { t: `Add: "Quartermaster". He would want the trade on it.`, fx: { spirits: 3, host: 2 }, out: `Four words. Ser Bryn pays for the fourth himself, and tells nobody.` }),
+    W('amb_pension', 29, `Ambrose Thistlewood left no family but a sister in the south, who keeps a small shop. Ser Humphrey Gault has drawn a pension for her from his own column, not the Crown's, and asks only that the King sign it so that she will not send it back.`, { t: `Signed. And a letter in my own hand to go with it.`, fx: { spirits: 4 }, out: `The letter takes you all evening. Ser Humphrey waits for it, and does not once mention the candles.` }, { t: `Signed, and the Crown doubles it.`, fx: { treasury: -40, spirits: 3 }, out: `Ser Humphrey says that it is irregular. He says it very quietly, and blows his nose.` }),
+    W('amb_rounds', 30, `A new line for the household orders, in the hand of Wilf, clerk to the Chamberlain's office: "Every night, on the rounds, the nursery is to be looked in on, and they are to be counted. By the King." He has ruled a space for the royal sign, and has, by an oversight, left a thumbprint in it.`, { t: `Signed, beside the thumbprint.`, fx: { spirits: 6 }, out: `It is the last writ in the box. Master Pike takes the box away himself, and brings it back empty, and puts it where it has always stood.` }, { t: `Signed. And strike "by the King". Write "by Edric".`, fx: { spirits: 6, commons: 1 }, out: `Wilf strikes it and writes it, with his tongue between his teeth. It is the first correction ever made to the household orders of Harrow Keep on the King's own motion, and the Princess Wren has asked for a copy.` }));
+  D.GOSSIP.push(['wren_well', `The Chamberlain has been seen leaving a folded paper under the nursery door every morning. The Princess has it read before the porridge is cool. Nobody else in the castle can make out one word of them.`],
+    ['tam_clerk', `Prince Tam can tell you how many loaves a company eats in a week. He will tell you whether or not you ask. Master Thistlewood listens to it every time as if he had never heard it.`],
+    ['clue_candles', `Master Thistlewood was in the chapel late, counting the candle ends. Father Anselm brought him a cup of wine, and they sat an hour. They were laughing. You could hear it from the court.`],
+    ['traitor_known', `The hymn board still has numbers on it every morning. It is Lady Crowe who writes them now. Father Anselm sets them up with his own hands, and afterwards kneels a long time.`],
+    ['ambrose_dead', `Nobody sits in the chair by the hall fire. The cats have tried. They are lifted off, quite gently, by whoever is nearest.`]);
+
+  for (const id of D.FILL) if (C[id] && !C[id].when) C[id].when = quiet;      // no weather complaints on a battle morning
+  // every case gets the fixed-plot treatment and the Chamberlain at the king's shoulder
+  for (const id in C) wrap(C[id]);
+
   function dawn() {
     const S = Game.S, d = S.day;
     if (S.dawned === d) return writs();
     S.dawned = d;
+    // the story so far: the same for every king
+    for (const f in FIXED) if (d >= FIXED[f]) S.flags[f] = true;
+    for (let n = 1; n <= 4; n++) if (d > n * 7) { for (const r of RES) delete S.flags['battle' + n + '_' + r]; S.flags['battle' + n] = true; S.flags['battle' + n + '_' + RES[CRES[n]]] = true; }
+    for (const f of STRIP) delete S.flags[f]; for (const f of allies()) if (d < 28) delete S.flags[f];
     const battleDay = d % 7 === 0 && d <= 28;
+    if (battleDay && !S.flags['battle' + d / 7]) S.flags.battle_due = true; else delete S.flags.battle_due;
     // yesterday's gratitude is not today's: goodwill above 55 fades a little every night, so it has to be kept earning
     if (d > 1) for (const k in S.est) if (S.est[k] > 55) S.est[k] -= (S.est[k] - 55) / (k === 'commons' || k === 'host' ? 8 : 12);
-    if (battleDay && !S.flags['battle' + d / 7]) S.flags.battle_due = true; else delete S.flags.battle_due;
+    const trouble = Object.keys(TROUBLE).map(k => TROUBLE[k]);
+    S.queue = S.queue.filter(q => !S.seen[q.id] || trouble.indexOf(q.id) >= 0);
     const today = (D.DAYS[d] || []).filter(id => C[id] && !S.seen[id] && (!C[id].when || C[id].when(S)));
-    if (d >= 30) S.queue = [];                                              // the last court: nothing but the reckoning
+    if (d >= 29) S.queue = [];                                              // after the gate the roll is only what the story sets down
     else if (battleDay) for (const q of S.queue) if (q.day <= d) q.day = d + 1;   // a battle morning has the muster and nothing else
     S.queue = S.queue.filter(q => today.indexOf(q.id) < 0);
     S.queue.unshift(...today.map(id => ({ day: d, id })));                  // the day's own cases are never crowded out
-    if (d >= 8 && d < 29 && !battleDay) for (const k in TROUBLE) { const id = TROUBLE[k]; if (S.est[k] < 25 && (!S.seen[id] || d - S.seen[id] >= 6) && !S.queue.some(q => q.id === id)) S.queue.push({ day: d, id }); }
+    if (d >= 8 && d < 28 && !battleDay) {
+      for (const k in TROUBLE) { const id = TROUBLE[k]; if (S.est[k] < 25 && (!S.seen[id] || d - S.seen[id] >= 6) && !S.queue.some(q => q.id === id)) S.queue.push({ day: d, id }); }
+    }
+    if (d >= 4 && d < 28 && !battleDay) for (const f in REALM) if (S.flags[f]) { const id = REALM[f].find(x => !S.seen[x] && !S.queue.some(q => q.id === x)); if (id) { S.queue.push({ day: d, id }); break; } }
     writs(); Game.save();
   }
   Game.on('day', dawn);
@@ -1449,5 +2127,5 @@ const GameStory = (function () {
       aurenne: f.ally_aurenne ? 'with us' : S.nb.aurenne < 0 && d >= 15 ? 'courted' : 'apart',
     };
   }
-  return { dawn, league, allies, res, writs, ALLW };
+  return { dawn, league, allies, res, writs, ALLW, REALM, CANON, FIXED, eulogy, CR: { 1: 'won', 2: 'held', 3: 'won', 4: 'won' } };
 })();

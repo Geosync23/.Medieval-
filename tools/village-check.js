@@ -122,13 +122,13 @@ const out = process.argv[2] || '.', quick = process.argv[3] === 'quick';
   const fl = await p.evaluate(() => { const need = ['gift_elinor', 'gift_tam', 'gift_wren', 'gift_ada', 'keen_edge'], has = {}; for (const q of TownShops.PLACES) for (const it of q.items) if (it.flag) has[it.flag] = 1; return need.filter(k => !has[k]); });
   console.log('shops:', places.length, 'places,', bought, 'bought from', fl.length ? '| NO SHOP SELLS ' + fl : '| gifts for Elinor, Tam, Wren and Ada and the keen edge are all on sale'); if (fl.length || places.length < 8) bad++;
   // once a day, and by walking: tap the bakery's label from across the square, walk there, buy the buns twice
-  await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); TownShops.local.treasury = 300; const K = __cs.K(), n = Castle.api.nearest(113, 25, 0, 3); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; }); await p.waitForTimeout(500);
+  await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); TownShops.local.treasury = 300; const K = __cs.K(), n = Castle.api.nearest(117.2, 19.5, 0, 3); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; }); await p.waitForTimeout(500);
   const lb = await p.evaluate(() => { const d = [...document.querySelectorAll('.ts-spot')].find(e => e.textContent === 'The bakery' && e.style.display !== 'none'); if (!d) return null; const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   if (!lb) { console.log('NO BAKERY LABEL ON SCREEN'); bad++; } else {
     await p.mouse.click(lb[0], lb[1]); await p.waitForTimeout(100); const walked = await p.evaluate(() => { const c = __cs, K = c.K(), z0 = K.z; let n = 0; while (!TownShops.isOpen() && n++ < 4000) c.update(1 / 30); return { open: TownShops.isOpen(), z0, z: K.z, secs: (n / 30).toFixed(0) }; });
     const pick = async t => { const hs = await p.$$(sel + ' .cop'); for (const h of hs) if ((await h.textContent()).indexOf(t) === 0) { const off = await h.evaluate(e => e.classList.contains('off')); if (!off) await h.click(); return off ? 'off' : 'bought'; } return 'missing'; };
     const first = walked.open ? await pick('A tray of buns') : 'no card'; if (first === 'bought') await pick('Something else'); const second = first === 'bought' ? await pick('A tray of buns') : '-'; await p.evaluate(() => { const b = [...document.querySelectorAll('#ts-card .cop')].pop(); if (b && TownShops.isOpen()) b.click(); });
-    console.log('  by tapping the label: walked', walked.secs, 's from z', walked.z0.toFixed(1), 'to z', walked.z.toFixed(1), '| buns:', first, '| again the same day:', second); if (first !== 'bought' || second !== 'off' || walked.z < 1) bad++; }
+    console.log('  by tapping the label: walked', walked.secs, 's from z', walked.z0.toFixed(1), 'to z', walked.z.toFixed(1), '| buns:', first, '| again the same day:', second); if (first !== 'bought' || second !== 'off' || walked.z < 1 || walked.z0 > 0.5) bad++; }
 
   /* ---- a town event gathers a crowd ---- */
   await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); }); await run(3);

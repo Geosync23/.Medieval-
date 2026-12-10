@@ -116,7 +116,8 @@ const TownLife = (() => {
     pat = pat.filter(p => st.indexOf(p.m) >= 0); if (srv && st.indexOf(srv.m) < 0) srv = null;
     const have = new Set(pat.map(p => p.c)); if (srv) have.add(srv.c);
     for (const c of want) { if (have.has(c)) continue;
-      if (STAFF[c.job] && !srv) { srv = { c, m: sprite(c, INN.bar[0], INN.bar[1], INN.Z), st: 'bar', t: 1 }; srv.m.p.fx = 1; srv.m.p.fy = 0.2; continue; }
+      if (STAFF[c.job] && !srv) { if (!INN.ok) { INN.ok = true; const n = api().nearest(INN.bar[0], INN.bar[1], INN.Z, 0.6), d = api().nearest(INN.door[0], INN.door[1], INN.Z, 1); if (!n || !d || !api().findPath(n[0], n[1], d[0], d[1])) INN.bar = [106.05, 12.6]; }      // behind the counter if he can get out from there
+        srv = { c, m: sprite(c, INN.bar[0], INN.bar[1], INN.Z), st: 'bar', t: 1 }; srv.m.p.fx = 1; srv.m.p.fy = 0.2; continue; }
       const used = new Set(pat.map(p => p.seat)), free = seats().filter(s => !used.has(s)); if (!free.length) break; const seat = free[Math.floor(h2(c.idx, 7) * free.length)];
       const p = { c, seat, m: sprite(c, firstSync ? seat.x : INN.door[0], firstSync ? seat.y : INN.door[1], INN.Z), st: 'walk', mug: firstSync && h2(c.idx, 9) < 0.7 ? 30 + h2(c.idx, 4) * 80 : 0, sip: 3 + h2(c.idx, 2) * 6 };
       if (firstSync || !walk(p.m, seat.x, seat.y)) sit(p); else if (window.Snd) snd('door', INN.door[0], INN.door[1], 2); pat.push(p); }
@@ -126,7 +127,7 @@ const TownLife = (() => {
   }
   function say(lines, a, b) { queue = lines.map((l, i) => ({ m: i & 1 ? b : a, text: l })); chatT = 0.2; }
   function between(a, b) {
-    try { if (window.Talk && Talk.between) { const r = Talk.between(a.c, b.c, Object.assign({ place: 'tavern', hooded: hooded(), kingPresent: !hooded() }, TF.talkCtx ? TF.talkCtx(a.c) : {})); if (Array.isArray(r) && r.length) return r.map(l => typeof l === 'string' ? l : l && (l.text || l.line || l[1])).filter(Boolean); } } catch (e) { }
+    try { if (typeof Talk !== 'undefined' && Talk && Talk.between) { const r = Talk.between(a.c, b.c, Object.assign({ place: 'tavern', hooded: hooded(), kingPresent: !hooded() }, TF.talkCtx ? TF.talkCtx(a.c) : {})); if (Array.isArray(r) && r.length) return r.map(l => typeof l === 'string' ? l : l && (l.text || l.line || l[1])).filter(Boolean); } } catch (e) { }
     if (hooded()) { const t = TF.tier(a.c), pool = CANDID[t >= 3 ? 'hi' : t === 2 ? 'mid' : 'lo']; return pool[Math.floor(Math.random() * pool.length)]; }
     return CHAT[Math.floor(Math.random() * CHAT.length)];
   }
@@ -164,9 +165,9 @@ const TownLife = (() => {
   }
   function defineInn() {
     const I = INN, Z = I.Z, use = Site.use, m = Castle.areas.market; if (!m || Castle.areas.boar) return;
-    Castle.add('boar', { name: "Underwall · the Boar's Regret", short: "The Boar's Regret", blurb: 'The alehouse on the Market Square: a good fire, benches worn to a shine, and the opinion of the town, nightly.', bounds: [I.X0 - 0.9, I.Y0 - 0.9, I.X1 + 0.9, I.Y1 + 1.9, Z + 3.4], spawn: [I.door[0], I.door[1], Z], z0: Z, village: true, interior: true, noFringe: true, inn: true,
+    Castle.add('boar', { name: "Underwall · the Boar's Regret", short: "The Boar's Regret", blurb: 'The alehouse on the Market Square: a good fire, benches worn to a shine, and the opinion of the town, nightly.', bounds: [I.X0 - 5, I.Y0 - 5, I.X1 + 5, I.Y1 + 6, Z + 3.4], spawn: [I.door[0], I.door[1], Z], z0: Z, village: true, interior: true, noFringe: true, inn: true,
       build(a) {
-        Kit.floor(I.X0 - 0.9, I.Y0 - 0.9, I.X1 + 0.9, I.Y1 + 1.9, () => 0x1c1820, Z - 0.03, { noWalk: true, noShadow: true });
+        Kit.floor(I.X0 - 5, I.Y0 - 5, I.X1 + 5, I.Y1 + 6, () => 0x1c1820, Z - 0.03, { noWalk: true, noShadow: true });
         Kit.floor(I.X0, I.Y0, I.X1, I.Y1, Kit.planks(0x7a5a3c), Z); Kit.floor(I.door[0] - 0.7, I.Y1, I.door[0] + 0.7, I.Y1 + 1.5, Kit.flags(), Z);
         Kit.wallX(I.X0, I.Y0, I.Y1, Z, 2.9, null, {}); Kit.wallY(I.Y0, I.X0, I.X1, Z, 2.9, null, {}); Kit.stub(I.X0, I.Y0, I.X1, I.Y1, Z, { gapsY: [[I.door[0] - 0.6, I.door[0] + 0.6]] });
         use('fireplace', 108.7, I.Y0, Z, { w: 1.9 }); use('stagHead', 106.2, I.Y0, Z, { h: 1.8 }); use('cask', 104.35, 9.1, Z); use('barCounter', 105.15, 10.5, Z, { len: 2.7, face: 'x', stools: false });
@@ -175,7 +176,7 @@ const TownLife = (() => {
         a.seats = B.pois.filter(q => q.sit !== undefined && q.x > 105.9).map(q => ({ x: q.x, y: q.y, sit: q.sit, fx: q.fx || 0, fy: q.fy || 1 })); B.pois.length = 0;
         Kit.portal(I.door[0], I.Y1 + 1.2, Z, { to: 'market', at: 'boar', name: 'door', label: 'Market Square', r: 0.55, ex: I.door[0], ey: I.door[1] });
       } });
-    const ob = m.build; m.build = function (a) { ob(a); Kit.portal(I.door[0], I.Y1 + 0.45, Z, { to: 'boar', at: 'door', name: 'boar', label: "The Boar's Regret", r: 0.5, ex: I.door[0], ey: I.Y1 + 1.5 }); };
+    const ob = m.build; m.build = function (a) { ob(a); Kit.portal(I.door[0], I.Y1 + 0.8, Z, { to: 'boar', at: 'door', name: 'boar', label: "The Boar's Regret", r: 0.5, ex: I.door[0], ey: I.Y1 + 1.9 }); };
     // the tavern's counter is now indoors, and there is more to do at it
     if (typeof TownShops !== 'undefined') { const p = TownShops.PLACES.find(q => q.id === 'tavern'); if (p) { p.a = 'boar'; p.xyz = [105.95, 11.9, Z]; p.name = 'The counter'; p._p = null;
       p.items.push({ t: 'Sit by the fire and listen', cost: 0, fx: { spirits: 5, rest: 4 }, mins: 30, listen: true, out: 'You take the stool by the hearth and say nothing for half an hour. It is remarkable what a room will tell a man who is not asking.' }); }
@@ -214,16 +215,16 @@ const TownLife = (() => {
   /* ---------------- 4. the realm shows in the town ---------------- */
   // Reserved plots for public works. state 'building' draws scaffolding, 'done' the finished thing. Overlays: nothing is re-baked.
   const WORKS = Village.WORKS = {
-    market_hall:  { district: 'market',   name: 'the market hall roof',        at: [113.6, 33.6], w: 3.4, d: 2.6, kind: 'roof' },
-    conduit:      { district: 'market',   name: 'the well and conduit',        at: [103.6, 36.4], w: 1.3, d: 1.3, kind: 'conduit' },
+    market_hall:  { district: 'market',   name: 'the market hall roof',        at: [108.3, 34.6], w: 7.2, d: 2.1, kind: 'roof', h: 3.0 },
+    conduit:      { district: 'market',   name: 'the well and conduit',        at: [99.6, 36.0], w: 1.3, d: 1.3, kind: 'conduit' },
     watch_house:  { district: 'smithrow', name: 'the watch-house and lamps',   at: [154.6, 27.4], w: 2.4, d: 2.0, kind: 'house' },
     granary_loft: { district: 'mill',     name: 'the granary loft',            at: [99.4, 60.4],  w: 2.6, d: 2.0, kind: 'barn' },
     mill_wheel:   { district: 'mill',     name: 'the second mill wheel',       at: [98.6, 69.6],  w: 1.6, d: 1.2, kind: 'wheel' },
     bridge:       { district: 'mill',     name: 'the new bridge',              at: [118.0, 74.0], w: 1.6, d: 3.6, kind: 'deck' },
     wall_repair:  { district: 'highst',   name: 'the town wall repaired',      at: [202.2, 24.6], w: 1.2, d: 3.4, kind: 'wall' },
     infirmary:    { district: 'church',   name: 'the infirmary',               at: [198.4, -4.6], w: 3.0, d: 2.2, kind: 'house' },
-    school:       { district: 'church',   name: 'the almshouse school',        at: [205.6, -22.4], w: 2.2, d: 1.8, kind: 'house' },
-    beacon:       { district: 'quay',     name: 'the river beacon',            at: [169.4, 82.6], w: 1.0, d: 1.0, kind: 'beacon' },
+    school:       { district: 'church',   name: 'the almshouse school',        at: [208.0, -20.4], w: 2.2, d: 1.8, kind: 'house' },
+    beacon:       { district: 'quay',     name: 'the river beacon',            at: [170.0, 76.6], w: 1.0, d: 1.0, kind: 'beacon' },
     wharf:        { district: 'quay',     name: 'the long wharf',              at: [143.6, 80.6], w: 3.6, d: 1.4, kind: 'deck' },
     pound:        { district: 'green',    name: 'the fair hall on the green',  at: [194.6, 76.6], w: 3.0, d: 2.2, kind: 'roof' },
   };
@@ -262,7 +263,7 @@ const TownLife = (() => {
   const tone0 = (c, k) => ((Math.min(255, (c >> 16 & 255) * k) << 16) | (Math.min(255, (c >> 8 & 255) * k) << 8) | Math.min(255, (c & 255) * k));
   function built(W, x, y, z, t) { const w = W.w, d = W.d;
     if (W.kind === 'house' || W.kind === 'barn') { const hh = W.kind === 'barn' ? 1.9 : 1.6; box(x, y, z, w, d, hh, W.kind === 'barn' ? 0x8a6a44 : 0xd8ccb0); box(x + w * 0.4, y + d, z, 0.5, 0.04, 0.95, 0x5a3a22); box(x + w, y + d * 0.35, z + 0.8, 0.04, 0.4, 0.4, NK < 1 ? 0xffc860 : 0x4a5a6a, NK < 1); roof(x, y, z + hh, w, d, W.kind === 'barn' ? 0xc8a850 : 0xa8482e); }
-    else if (W.kind === 'roof') { for (const q of [[x, y], [x + w - 0.16, y], [x, y + d - 0.16], [x + w - 0.16, y + d - 0.16]]) box(q[0], q[1], z, 0.16, 0.16, 1.9, 0x7a5a36); roof(x, y, z + 1.9, w, d, 0x8a8a92); }
+    else if (W.kind === 'roof') { for (const q of [[x, y], [x + w - 0.16, y], [x, y + d - 0.16], [x + w - 0.16, y + d - 0.16]]) box(q[0], q[1], z, 0.16, 0.16, W.h || 1.9, 0x7a5a36); roof(x, y, z + (W.h || 1.9), w, d, 0x8a8a92); }
     else if (W.kind === 'conduit') { box(x, y, z, w, d, 0.5, 0xa8a49c); box(x + 0.12, y + 0.12, z + 0.5, w - 0.24, d - 0.24, 0.02, 0x4a8ab8); box(x + w / 2 - 0.14, y + d / 2 - 0.14, z + 0.5, 0.28, 0.28, 0.9, 0x98948c); if (Math.random() < 0.5) puff(x + w / 2 + 0.2, y + d / 2 + 0.2, z + 1.2, 1, 0xcfeef6, { sp: 0.3, up: 0.2, life: 0.45 }); }
     else if (W.kind === 'beacon') { box(x + 0.1, y + 0.1, z, w - 0.2, d - 0.2, 2.6, 0x9a968c); box(x, y, z + 2.6, w, d, 0.14, 0x6a665e); if (NK < 1 || Math.floor(t * 6) % 3) { box(x + 0.3, y + 0.3, z + 2.74, 0.4, 0.4, 0.3 + Math.random() * 0.2, 0xff9a30, true); if (Math.random() < 0.5) puff(x + 0.5, y + 0.5, z + 3.1, 1, 0xffd070, { sp: 0.3, up: 1.2, g: 0.2, life: 0.6, raw: true }); } }
     else if (W.kind === 'deck') { box(x, y, z + 0.02, w, d, 0.1, 0x9a7a4a); for (let i = 0; i < 3; i++) box(x + 0.2 + i * (w - 0.6) / 2, y + d - 0.2, z, 0.14, 0.14, 0.5, 0x6a4a2a); box(x + 0.2, y + 0.2, z + 0.12, 0.4, 0.4, 0.36, 0xa8824a); }
@@ -280,7 +281,7 @@ const TownLife = (() => {
     if (look.banners === 'mourning' && a.id === 'market') box(110.55, 28.55, zOf(a, 111, 29) + 0.9, 0.9, 0.9, 0.5, 0x18161c);      // black cloth on the market cross
     if (a.id === 'green') for (let k = 0; k < Math.round(look.refugees * 6); k++) tent(184.6 + (k % 3) * 2.6, 77.6 + ((k / 3) | 0) * 2.6, zOf(a, 185, 78), k);
     if (a.id === 'market' && dole()) { const z = zOf(a, 105.6, 38); box(104.6, 37.6, z, 1.4, 0.6, 0.72, 0x7a5a3a); for (let k = 0; k < 4; k++) box(104.7 + k * 0.32, 37.75, z + 0.72, 0.24, 0.2, 0.1, 0xd9a860); box(103.9, 37.5, z, 0.5, 0.5, 0.5, 0x8a6a44); }
-    for (const id in WORKS) { const W = WORKS[id]; if (W.district !== a.id) continue; const st = workState(id); if (st === 'none') continue; const z = zOf(a, W.at[0] + W.w / 2, W.at[1] + W.d / 2); if (st === 'building') { scaffold(W.at[0], W.at[1], z, W.w, W.d, W.kind === 'beacon' ? 2.8 : W.kind === 'deck' || W.kind === 'conduit' ? 0.95 : 1.9); if (Math.floor(t * 1.6) % 3 === 0 && once('wk' + id, Math.floor(t * 1.6))) { puff(W.at[0] + W.w * 0.6, W.at[1] + W.d, z + 1.0, 3, 0xd8c8a0, { sp: 0.6, up: 0.4, life: 0.35 }); snd('thump', W.at[0], W.at[1], 1.2); } } else if (st === 'done') built(W, W.at[0], W.at[1], z, t); }
+    for (const id in WORKS) { const W = WORKS[id]; if (W.district !== a.id) continue; const st = workState(id); if (st === 'none') continue; const z = zOf(a, W.at[0] + W.w / 2, W.at[1] + W.d / 2); if (st === 'building') { scaffold(W.at[0], W.at[1], z, W.w, W.d, W.h || (W.kind === 'beacon' ? 2.8 : W.kind === 'deck' || W.kind === 'conduit' ? 0.95 : 1.9)); if (Math.floor(t * 1.6) % 3 === 0 && once('wk' + id, Math.floor(t * 1.6))) { puff(W.at[0] + W.w * 0.6, W.at[1] + W.d, z + 1.0, 3, 0xd8c8a0, { sp: 0.6, up: 0.4, life: 0.35 }); snd('thump', W.at[0], W.at[1], 1.2); } } else if (st === 'done') built(W, W.at[0], W.at[1], z, t); }
   }
 
   /* ---------------- wiring ---------------- */

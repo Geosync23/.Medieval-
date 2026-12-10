@@ -159,8 +159,8 @@
       // the Chamberlain's chamber (GameBeds['Ambrose Thistlewood']): the hearth with his chair and the king's, the key board, a desk buried in ledgers, a soldier's cot and campaign chest
       F('fireplace', 15.5, 12.25, { face: 'x', w: 1.6, h: 2.9, seed: 4 }); F('keyRack', 15.5, 11.05, { face: 'x', h: 1.5 }); F('keyRack', 15.5, 13.4, { face: 'x', h: 1.5 });
       F('rug', 16.25, 11.35, { w: 1.5, d: 1.9, c: 0x2f5a52, c2: 0xd9c070, c3: 0x1e3024, face: 'y' }); F('chair', 16.55, 11.6, { face: '-x', cushion: 0x2f5a52, c: 0x6a4a34 }); F('chair', 16.55, 12.55, { face: '-x', cushion: RED, c: 0x5c3f2c }); pile(16.6, 12.12, z, 3, 2);
-      F('bookcase', 19.05, 10.76, { w: 1.35, h: 1.25, seed: 5 }); pile(19.2, 10.85, z + 1.25, 2, 9); pile(19.9, 10.84, z + 1.25, 3, 11);
-      F('cot', 20.5, 10.8, { c: 0x2f5a52 }); F('chest', 20.47, 12.33, { c: 0x4a5a3a }); B.box(20.52, 12.4, z + 0.46, 0.5, 0.3, 0.05, { side: T.flat(0x8a7444), top: T.flat(0x9a8454), noShadow: true });   // the bedroll from the soldiering years, still strapped to the campaign chest
+      F('bookcase', 19.95, 10.76, { w: 1.3, h: 1.25, seed: 5 }); pile(20.1, 10.85, z + 1.25, 2, 9); pile(20.75, 10.84, z + 1.25, 3, 11);
+      F('cot', 19.1, 10.8, { c: 0x2f5a52 }); F('chest', 16.7, 10.76, { c: 0x4a5a3a }); B.box(16.78, 10.84, z + 0.46, 0.5, 0.3, 0.05, { side: T.flat(0x8a7444), top: T.flat(0x9a8454), noShadow: true });   // the bedroll from the soldiering years, still strapped to the campaign chest
       F('desk', 17.9, 12.6, { chair: false }); F('desk', 19.12, 12.6, { chair: false, c: 0x6a4a34 }); pile(17.95, 12.66, z + 0.5, 4, 1); pile(18.9, 12.9, z + 0.5, 6, 3); pile(19.2, 12.64, z + 0.5, 3, 5); pile(20.02, 12.92, z + 0.5, 5, 7); pile(17.62, 13.3, z, 5, 13); pile(20.45, 13.25, z, 4, 15); pile(20.7, 13.4, z, 2, 17);
       toys(20.3, 14.05, z); F('armourStand', 17.25, 14.1, { plume: 0x2f5a52, s: 0.9 }); F('plant', 15.85, 14.15, { kind: 'fern', pot: 0x4a6a8a }); F('candelabra', 21.0, 12.95, { n: 3 }); F('chandelier', 18.8, 12.3, { h: 2.4, drop: 0.5, r: 0.45, n: 6 });
       // queen's chamber
@@ -262,7 +262,7 @@
       // vestry beside the altar
       part('y', 13.13, y0, 49.6, { gaps: [[47.6, 49]] }); Kit.floor(13.26, y0, 15.5, 49.6, oak, z + 0.012, { noWalk: true }); F('wardrobe', 13.4, y0 + 0.1, { w: 1.0 }); F('chest', 14.7, 46.2, { face: '-x' }); F('sconce', 14.9, y0, { h: 1.6 }); F('shelves', 14.5, y0 + 0.1, { w: 0.9, h: 1.2, seed: 3 });
       // the brothers' cell, across the chancel from the vestry (GameBeds: Brother Luke, Brother Benet): two cots under the west window
-      Kit.part('y', 8.37, y0, 49.6, z + 0.2, { gaps: [[46.9, 48.1]], seed: 27 }); Kit.rug(7.38, 45.3, 8.2, 49.3, z + 0.2, 0x5a4a3a, 0x8a7a5a, 0x3a2e24);
+      Kit.part('y', 8.37, y0, 49.6, z + 0.2, { gaps: [[46.9, 48.1]], seed: 27, h: 0.5 }); Kit.rug(7.38, 45.3, 8.2, 49.3, z + 0.2, 0x5a4a3a, 0x8a7a5a, 0x3a2e24);
       F('cot', 6.65, 45.25, { c: 0x7a5638 }, 0.2); F('cot', 6.65, 47.75, { c: 0x6a5a48 }, 0.2); F('chest', 6.62, 46.85, { s: 0.75, c: 0x5c3f2c }, 0.2); F('stool', 6.85, 47.45, {}, 0.2); F('sconce', 6.5, 47.2, { face: 'x', h: 1.7 }, 0.2); pile(6.72, 46.95, z + 0.2 + 0.34, 2, 21);
       // nave
       F('runner', 10.4, 49.8, { len: 12.2, w: 1.2 }); for (let r = 0; r < 4; r++) F('pew', 7.2, 50.6 + r * 1.7, { len: 2.8, face: '-y' }); for (let r = 0; r < 5; r++) F('pew', 12.1, 50.6 + r * 1.7, { len: 2.8, face: '-y' });
@@ -318,14 +318,14 @@
       // servants' dormitory: six cots and two bunks for whoever comes next
       LGBED.cots.forEach((x, i) => { F('cot', x, 12.1, { c: [0x9a3a34, 0x8a6a3a, 0x4a3a2e, 0x6a4a34, 0x8a6a3a, 0x3f5f8a][i] }); F('chest', x + 0.08, 13.62, { s: 0.7, c: i % 2 ? 0x6a4a34 : 0x7a5636 }); });
       F('screen', 53.8, 12.15, { face: 'x', len: 1.4, c: 0x7a5a6a }); for (const x of LGBED.bunks) F('bunk', x, 12.1, { c: x > 60 ? 0x3a4a6a : 0x6a3a34 });
-      F('rug', 53.5, 14.25, { w: 6.2, d: 1.2, pat: 'stripe', c: 0x8a5a6a }); F('washstand', 52.95, 14.5, { face: 'x' }); F('waterBarrel', 53.3, 15.65); F('brazier', 60.4, 14.5, { s: 0.9 }); F('torch', 52.9, 13.3, { face: 'x', h: 1.8 }); pegs('y', 12.0, 53.2, 59.0, z + 1.75);
+      F('rug', 53.5, 14.25, { w: 6.2, d: 1.2, pat: 'stripe', c: 0x8a5a6a }); F('washstand', 52.95, 14.5, { face: 'x' }); F('brazier', 60.4, 14.5, { s: 0.9 }); F('torch', 52.9, 13.3, { face: 'x', h: 1.8 }); pegs('y', 12.0, 53.2, 59.0, z + 1.75);
       F('chandelier', 56.6, 14.4, { h: 2.5, drop: 0.5, r: 0.5, n: 6 });
       // the household knights: Ser Isolde (the pell and her practice swords), Ser Wat (the lifting stones and a wall of shields), Ser Corwin (the target and the tally)
       LGBED.knights.forEach((x, i) => { F('cot', x + 0.2, 12.1, { c: [0x34508f, 0x6a3a34, 0x3f7a46][i] }); F('chest', x + 0.22, 13.65, { s: 0.8, c: 0x5c3f2c }); F('armourStand', x + 2.18, 12.4, { plume: [0x4a70c0, 0xc8372f, 0x4f9a54][i], s: 0.9 }); F('sconce', x + 0.52, 12.0, { h: 1.95 });
         F('rug', x + 1.0, 13.0, { w: 1.2, d: 1.5, pat: i === 1 ? 'stripe' : 'diamond', c: [0x2c4078, 0x6a3a34, 0x2f6a44][i], face: 'y' }); });
       F('weaponRack', 62.05, 12.05, { w: 0.9, kind: 'swords', shields: false, seed: 4 }); F('dummy', 63.2, 14.25, { s: 0.8 }); F('banner', 62.5, 12.0, { h: 2.9, len: 0.9, c: BLUE, dev: 'sun' });
-      F('shieldWall', 65.15, 12.0, { n: 2, h: 2.2, seed: 5, spears: false }); F('weights', 64.65, 12.35, { s: 0.85 }); F('bench', 64.7, 14.2, { len: 1.0 });
-      F('dartBoard', 67.75, 12.0, { range: 1.3, h: 1.45 }); F('stagHead', 67.2, 12.0, { h: 2.35 }); F('stool', 67.6, 14.3, {}); pile(68.3, 14.2, z, 3, 31);
+      F('shieldWall', 65.15, 12.0, { n: 2, h: 2.2, seed: 5, spears: false }); F('weights', 64.65, 12.35, { s: 0.85 });
+      F('dartBoard', 67.75, 12.0, { range: 1.3, h: 1.45 }); F('stagHead', 67.2, 12.0, { h: 2.35 }); F('stool', 68.35, 13.2, {}); pile(68.5, 14.5, z, 3, 31);
       F('runner', 54.2, 15.05, { face: 'x', len: 14.4, w: 0.9, c: 0x6a3a34 }); F('chandelier', 65, 15.4, { h: 2.5, drop: 0.5, r: 0.4, n: 6 });
       // the common room: hearth, settle, dice, the ale cask under the stair head; the door from the bailey is at the south end of the wing
       F('fireplace', 78.1, 12.0, { w: 1.8, h: 2.9, seed: 8 }); F('rug', 77.2, 12.95, { w: 1.8, d: 1.0, pat: 'stripe', c: 0x7a3a2a }); F('bench', 77.2, 14.1, { len: 1.8, face: '-y', back: true }); F('chair', 76.72, 13.2, { face: 'x', cushion: 0x3f7a46 }); F('stool', 79.25, 13.5, {});
@@ -335,7 +335,7 @@
       P('guard', 'Household knight', ['sit', 'sleep', 'play'], 77.6, 15.2); P('villager', 'Groom', ['sit', 'sleep', 'play'], 58, 15.4, { fem: false }); P('villager', 'Under-cook', ['sit', 'sleep', 'play'], 72, 15.4, { apron: true });
     } };
   Rooms.LG1 = { name: 'The Lodgings: Lords\' Chambers', blurb: 'Upstairs: the treasurer among his ledgers, the keeper of the seal with her maps, the librarian\'s cell, a guest chamber, and the chancellor\'s long room over the door with forty years of treaties.',
-    wallX: [lgX(15.5, GL)], wallY: [lgY(55.35), lgY(64.65, { w: 14 }), lgY(67.15), lgY(75.8)],
+    wallX: [lgX(15.5, GL)], wallY: [lgY(55.35), lgY(64.65, { w: 14 }), lgY(67.15), lgY(75.45)],
     build(c) { const { z, F, P, fl, part } = kit(c);
       fl(52.9, 12, 57.5, 14.9, walnut); fl(57.5, 12, 62.1, 14.9, slate); fl(62.1, 12, 65.1, 14.9, pine); fl(65.1, 12, 68.9, 14.9, oak); fl(52.9, 14.9, 68.9, 16.1, pine); fl(68.9, 12, 76.5, 16.1, pine); fl(76.5, 12, 79.7, 20.1, walnut);
       for (const x of [57.5, 62.1, 65.1, 68.9]) part('y', x, 12, 14.9, { seed: 23 + (x | 0) % 4 });
@@ -347,16 +347,16 @@
       F('nobleBed', 57.8, 12.1, { c: 0x2a2a3a, wood: 0x3a2c22 }); wallMap(59.2, 12.0, z + 1.15, 1.5, 1.05, 3); F('wardrobe', 60.9, 12.05, { w: 1.0, c: 0x2e2620 }); B.box(61.34, 12.55, z + 0.95, 0.12, 0.03, 0.16, { side: T.flat(0x8a8f9c), ty: T.flat(0xb0b6c2), noShadow: true });
       F('mapTable', 59.25, 13.2, { s: 0.9, seed: 2 }); F('globe', 61.65, 13.6, { s: 0.9 }); F('brazier', 58.05, 14.35, { s: 0.85 }); F('scrollRack', 59.3, 12.05, { w: 0.9, h: 0.95 }); F('rug', 57.9, 13.0, { w: 1.2, d: 1.1, pat: 'plain', c: 0x3a2a4a });
       // Brother Tam Oswin, librarian: a cell with more books than floor
-      F('cot', 62.3, 12.1, { c: 0x7a5638 }); F('bookcase', 63.2, 12.05, { w: 1.0, h: 1.6, seed: 7 }); F('lectern', 64.45, 12.25, {}); F('desk', 63.25, 13.1, { s: 0.8, c: 0x7a5a3c }); pile(62.4, 13.75, z, 5, 51); pile(62.7, 13.85, z, 3, 53); pile(64.6, 14.3, z, 6, 55); F('candelabra', 62.45, 14.45, { n: 3 });
+      F('cot', 62.3, 12.1, { c: 0x7a5638 }); F('bookcase', 63.2, 12.05, { w: 1.0, h: 1.6, seed: 7 }); F('lectern', 64.5, 12.2, {}); F('desk', 63.45, 12.78, { chair: false, s: 0.85, c: 0x7a5a3c }); F('stool', 63.95, 13.55, {}); pile(62.4, 13.75, z, 5, 51); pile(62.7, 13.85, z, 3, 53); pile(64.6, 14.3, z, 6, 55); F('candelabra', 62.45, 14.45, { n: 3 });
       // guest chamber: two spare beds
       F('nobleBed', 65.4, 12.1, { c: 0x6a8a5a }); F('washstand', 66.9, 12.1); F('cot', 67.9, 12.1, { c: 0x9ab0d0 }); F('chest', 65.45, 13.95, { c: 0x6a4a34 }); F('rug', 66.2, 13.4, { w: 1.7, d: 1.2, pat: 'diamond', c: 0x4a6a8a, c2: CREAM, c3: 0x1a2040 }); F('sconce', 67.55, 12.0, { h: 2.0 });
       // passage and stair head
       F('runner', 54.0, 15.05, { face: 'x', len: 14.6, w: 0.9, c: 0x2c4078, c2: GOLD, c3: 0x1a2040 }); F('torch', 52.9, 14.6, { face: 'x', h: 1.8 }); F('chandelier', 60, 15.4, { h: 2.5, drop: 0.5, r: 0.4, n: 6 }); F('chandelier', 66.5, 15.4, { h: 2.5, drop: 0.5, r: 0.4, n: 6 });
       F('armour', 69.6, 12.5, {}); F('tapestry', 72.7, 12.0, { w: 3.2, h: 1.55, hh: 1.1, scene: 'hunt' }); F('bench', 71.2, 13.32, { len: 2.4, back: true }); F('plant', 74.4, 13.55, { kind: 'tree' }); F('rug', 71.6, 14.3, { w: 3.0, d: 1.4, pat: 'diamond', c: 0x6a3a34 }); F('chandelier', 73, 14.9, { h: 2.5, drop: 0.5, r: 0.5, n: 6, gold: true });
       // Lord Aldous Finch, chancellor: the long room over the door, with forty years of treaties in racks and chests
-      F('fireplace', 78.1, 12.0, { w: 1.8, h: 2.9, seed: 2 }); F('scrollRack', 76.65, 12.05, { w: 0.5, h: 1.9 }); F('scrollRack', 79.12, 12.05, { w: 0.55, h: 1.9 }); F('scrollRack', 76.65, 12.65, { face: 'x', w: 2.0, h: 1.12 });
-      F('rug', 77.25, 12.95, { w: 1.7, d: 1.1, c: 0x5a2a3a }); F('chair', 77.3, 13.9, { face: '-y', cushion: 0x5a2a3a, c: 0x5c3f2c }); F('desk', 78.2, 14.35, { c: 0x5c3f2c }); pile(78.25, 14.4, z + 0.5, 3, 61); F('lectern', 79.15, 16.35, { face: '-x' });
-      F('nobleBed', 76.7, 16.7, { face: 'x', c: 0x5a2a3a }); F('chest', 76.68, 18.3, { face: 'x', c: 0x5c3f2c }); F('chest', 76.68, 19.1, { face: 'x', c: 0x6a4a34, open: true, gold: false }); F('roundTable', 78.75, 19.0, { r: 0.45 }); pile(78.55, 18.9, z + 0.5, 2, 63); pile(78.85, 19.05, z + 0.5, 3, 65);
+      F('fireplace', 78.1, 12.0, { w: 1.8, h: 2.9, seed: 2 }); F('scrollRack', 76.65, 12.05, { w: 0.5, h: 1.9 }); F('scrollRack', 79.12, 12.05, { w: 0.55, h: 1.9 });
+      F('rug', 77.25, 12.95, { w: 1.7, d: 1.1, c: 0x5a2a3a }); F('chair', 77.65, 13.7, { face: '-y', cushion: 0x5a2a3a, c: 0x5c3f2c }); F('desk', 78.3, 14.6, { c: 0x5c3f2c }); pile(78.35, 14.65, z + 0.5, 3, 61); F('lectern', 79.15, 16.35, { face: '-x' });
+      F('nobleBed', 76.7, 16.7, { face: 'x', c: 0x5a2a3a }); F('scrollRack', 76.66, 18.05, { face: 'x', w: 2.0, h: 1.12 }); F('chest', 78.0, 19.55, { c: 0x6a4a34, open: true, gold: false, face: '-y' }); F('roundTable', 78.75, 19.0, { r: 0.45 }); pile(78.55, 18.9, z + 0.5, 2, 63); pile(78.85, 19.05, z + 0.5, 3, 65);
       F('rug', 77.6, 17.9, { w: 1.9, d: 1.5, c: 0x2c4078, c2: GOLD, c3: 0x1a2040 }); F('candelabra', 79.3, 17.6); F('chandelier', 78.1, 15.6, { h: 2.5, drop: 0.5, r: 0.55, n: 8, gold: true });
       P('noble', 'Lord of the council', ['read', 'work', 'sit', 'sleep'], 78, 15.6, { fem: false }); P('noble', 'Lady of the council', ['read', 'work', 'sit', 'sleep'], 60.5, 14.2, { fem: true, top: 0x2a2a3a }); P('monk', 'Brother librarian', ['read', 'work', 'sleep'], 63.8, 14.3);
     } };

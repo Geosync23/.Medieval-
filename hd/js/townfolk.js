@@ -290,7 +290,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   }
   TF.out = 1;      // 0..1: how many of those with nothing to do are out of doors (Village.dress sets it from the state of the realm)
   function segAt(c, hour, day) { const s = segAt0(c, hour, day), g = gatherNow(hour, day); if (g && goes(c, g, s)) return gseg(c, g);
-    if (TF.out < 1 && s.at && !s.work && c.routine !== 'watch' && c.routine !== 'stall' && s.at.indexOf('stall:') !== 0 && hash(c.idx, 77) > TF.out) return c.hseg || (c.hseg = { t: 0, in: c.home, act: 'Keeping indoors' }); return s; }
+    if (TF.out < 1 && s.at && !s.work && /play|green|bench|well|garden|_out|browse|cross|gate|orchard|see$/.test(s.at) && hash(c.idx, 77) > TF.out) return c.hseg || (c.hseg = { t: 0, in: c.home, act: 'Keeping indoors' }); return s; }
   function segAt0(c, hour, day) { const pl = planFor(c, day); let s = pl[0]; for (const q of pl) { if (q.t <= hour) s = q; else break; } return s; }
   function resolve(c, s, day) {
     if (s.gat) return gpos(s.gat, s.k);
@@ -741,7 +741,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   let reactClock = 0, lastReact = 0;
   TF.hooded = () => { const g = window.Game; return !!(g && g.S && g.S.flags && g.S.flags.incognito); };      // the king in a hood: nobody knows him
   const talkCtx = c => ({ tier: TIERS[TF.tier(c)], approval: TF.approval(), escort: TF.escort() | 0, area: c.at.area, hour: TF.hour(), day: TF.day(), hooded: TF.hooded(), job: c.job, child: c.age === 'child', work: TF.atWork(c) });
-  const talkLine = (c, kind) => { try { if (window.Talk && Talk.line) { const t = Talk.line(c, Object.assign({ kind }, talkCtx(c))); if (t && typeof t === 'string') return t; } } catch (e) { } return null; };
+  const talkLine = (c, kind) => { try { if (typeof Talk !== 'undefined' && Talk && Talk.line) { const t = Talk.line(c, Object.assign({ kind }, talkCtx(c))); if (t && typeof t === 'string') return t; } } catch (e) { } return null; };
   TF.talkCtx = talkCtx; TF.bubble = (m, text, secs) => bubble(m, text, secs);
   function react(dt) {
     if (TF.hooded()) return;

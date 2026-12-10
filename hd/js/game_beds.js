@@ -35,7 +35,7 @@ const GameBeds = {
   'Brother Benet': { area: 'CH0', x: 6.975, y: 48.504, z: 0.2, lie: 0.5, dir: [0, -1], post: [7.65, 48.5, 0.2] },
   // ---- the royal floor (N2): the Chamberlain's chamber, first door inside the tower door ----
   // desk = where he stands at his desk (facing north); chair = the king's chair by his fire; ownChair = his own; kingSeat = the king's chair as a seat
-  'Ambrose Thistlewood': { area: 'N2', x: 20.825, y: 11.554, z: 6.4, lie: 6.7, dir: [0, -1], post: [20.15, 11.9, 6.4], desk: [19.1, 13.55, 6.4], chair: [16.73, 12.75, 6.4], ownChair: [16.73, 11.8, 6.4], kingSeat: { x: 16.73, y: 12.75, z: 6.4, sit: 6.72, fx: -1, fy: 0, ax: 17.25, ay: 12.75 } },
+  'Ambrose Thistlewood': { area: 'N2', x: 19.425, y: 11.554, z: 6.4, lie: 6.7, dir: [0, -1], post: [18.75, 11.9, 6.4], desk: [19.1, 13.55, 6.4], chair: [16.73, 12.75, 6.4], ownChair: [16.73, 11.8, 6.4], kingSeat: { x: 16.73, y: 12.75, z: 6.4, sit: 6.72, fx: -1, fy: 0, ax: 17.25, ay: 12.75 } },
 
   // unused beds: two bunks (four beds) at the end of the dormitory, and the guest chamber upstairs
   spare: [
