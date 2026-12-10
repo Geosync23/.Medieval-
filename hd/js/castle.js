@@ -8,7 +8,7 @@
 const Castle = { areas: {}, start: ['ward', null], hooks: {}, paused: false };
 /* Optional hooks for a game layer (all may be absent): hooks.update(dt), hooks.draw(time), hooks.enter(area),
  * hooks.tapPerson(m) -> true to consume the tap, hooks.portal(p) -> true to veto using a portal.
- * A staff member with .ctl set is not wandered by the runtime: the game layer sets its .path. See Castle.api. */
+ * A staff member with .ctl set is not wandered by the runtime: the game layer sets its .path; one with .off set is absent (not drawn, moved or tappable). See Castle.api. */
 Castle.add = (id, def) => { def.id = id; Castle.areas[id] = def; };
 Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? function () { const r = prev.apply(null, arguments), q = fn.apply(null, arguments); return q || r; } : fn; };   // several layers may listen
 (function () {
@@ -136,7 +136,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     if (!busyN) for (const p of cur.portals) { if (p === arrived || !p.to) continue; if (Math.abs(K.z - p.z) < 0.6 && Math.hypot(K.x - p.x, K.y - p.y) < p.r && !(Castle.hooks.portal && Castle.hooks.portal(p))) { if (p.to === cur.id) { const q = cur.portals.find(r => r.name === p.at); if (q) { const n = nearest(q.ex === undefined ? q.x : q.ex, q.ey === undefined ? q.y : q.ey, q.z, 2); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; K.hold = null; arrived = q; camX = E.sx(K.x, K.y); camY = E.sy(K.x, K.y, K.z); } } else enter(p.to, p.at); break; } }
     // staff: wander between the places their job uses
     for (const s of staff) {
-      if (s.fixed) continue;
+      if (s.fixed || s.off) continue;
       if (follow(s, dt) || s.ctl) continue;
       s.wait -= dt; if (s.wait > 0) continue;
       if (s.poi && s.poi.sit !== undefined && s.p.sit) { s.p.sit = false; const n = nearest(s.x, s.y, s.poi.z, 1.5); if (n) { s.x = n[0]; s.y = n[1]; s.z = n[2]; } }
@@ -155,7 +155,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     { const vh = cv.height / zoom, r0 = clamp(Math.floor(camY - vh / 2 - 120), 0, E.H), r1 = clamp(Math.ceil(camY + vh / 2 + 120), 0, E.H); E.frame = frame; frame.set(E.base.subarray(r0 * E.W, r1 * E.W), r0 * E.W); }   // only the rows on screen
     for (const p of cur.portals) { if (!p.to) continue; const pu = 0.5 + 0.5 * Math.sin(time * 3 + p.x); ring(p.x, p.y, p.z, p.r * (0.8 + 0.15 * pu), 0.1, 0xffe27a, 0.35 + 0.3 * pu); }
     if (marker) { marker[3] -= 0.03; if (marker[3] <= 0) marker = null; else ring(marker[0], marker[1], marker[2], 0.35 * marker[3] + 0.1, 0.07, 0xffffff, 0.6); }
-    const list = staff.concat([K]).sort((a, b) => (a.x + a.y) - (b.x + b.y));
+    const list = staff.filter(m => !m.off).concat([K]).sort((a, b) => (a.x + a.y) - (b.x + b.y));
     for (const m of list) { m.p.x = m.x; m.p.y = m.y; m.p.z = m.z; Sim.drawPerson(m.p, time); }
     if (Sim.fx) for (const f of Sim.fx) f(time);
     if (Castle.hooks.draw) Castle.hooks.draw(time);
@@ -175,7 +175,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
   cv.addEventListener('pointermove', e => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const a = [...ptr.values()]; zoom = clamp(zoom0 * Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) / pinch0, 0.6, 8); return; } if (G && e.pointerId === G.id) { G.x = e.clientX; G.y = e.clientY; } });
   const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (!G || e.pointerId !== G.id) return; const g = G; G = null; K.hold = null; if (busyN || !cur) return;
     if (!g.held && Math.hypot(g.x - g.x0, g.y - g.y0) < 14) { const w = toWorld(g.x, g.y, 0);
-      if (Castle.hooks.tapPerson) { let bm = null, bd = 20; for (const m of staff) { const d = Math.hypot(E.sx(m.x, m.y) - w[2], E.sy(m.x, m.y, m.z + 0.55) - w[3]); if (d < bd) { bd = d; bm = m; } } if (bm && Castle.hooks.tapPerson(bm)) return; }
+      if (Castle.hooks.tapPerson) { let bm = null, bd = 20; for (const m of staff) { if (m.off) continue; const d = Math.hypot(E.sx(m.x, m.y) - w[2], E.sy(m.x, m.y, m.z + 0.55) - w[3]); if (d < bd) { bd = d; bm = m; } } if (bm && Castle.hooks.tapPerson(bm)) return; }
       const hit = E.pick(w[2], w[3]); if (hit) walkTo(hit.x, hit.y, hit.z); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 8); }, { passive: false });

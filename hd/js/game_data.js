@@ -266,8 +266,9 @@ const GameData = (function () {
   // generic figures in the castle areas take canon names (docs/DESIGN.md, section 2)
   const NAMES = {
     'The Queen': 'Queen Elinor', 'The Chancellor': 'Lord Aldous Finch', 'Lord Treasurer': 'Ser Humphrey Gault', 'Lord Marshal': 'Ser Bryn Oakes', 'Lady Justice': 'Lady Sabine Crowe',
-    'Librarian': 'Brother Tam Oswin', 'The Prince': 'Prince Tam', 'Royal nurse': 'Dame Ottilie', 'Valet': 'Alys Fenn', 'The Queen\'s lady': 'Dame Ottilie', 'Chaplain': 'Father Anselm',
+    'Librarian': 'Brother Tam Oswin', 'The Prince': 'Prince Tam', 'Royal nurse': 'Dame Ottilie', 'Valet': 'Alys Fenn', 'Chaplain': 'Father Anselm',
     'Blacksmith': 'Hale Garrick', 'Serjeant': 'Serjeant Hob Carter', 'Steward': 'Master Godwin Pike', 'Cook': 'Mistress Hilde Brask', 'Head cook': 'Mistress Hilde Brask', 'Gaoler': 'Maud Kettle', 'Groom': 'Dunstan Reeve', 'Cellarer': 'Old Perrin', 'Butler': 'Old Perrin', 'Jester': 'Pip', 'Fool': 'Pip', 'Herald': 'Rowan Tuck', 'Physician': 'Master Lorcan Reed',
+    'The Steward': 'Master Godwin Pike', 'The Captain': 'Ser Bryn Oakes', 'The Chaplain': 'Father Anselm', 'Bath attendant': 'Greta Voss', 'Armourer': 'Hale Garrick', 'Housekeeper': 'Nan Rudd', 'Poacher': 'Tam of nowhere much', 'Keeper of the rolls': 'Lady Sabine Crowe', 'Minstrel': 'Pip', 'Sergeant of the tower': 'Serjeant Hob Carter', 'The Astronomer': 'Master Lorcan Reed', 'Turnkey': 'Maud Kettle',
   };
   const POOL = {
     guard: ['Adam Thorn', 'Gil Wainwright', 'Rafe Cotter', 'Hugh Fenner', 'Oswin Pell', 'Tom Hackett', 'Jon Sutter', 'Edd Marsh', 'Will Garth', 'Ned Hallow', 'Bran Dyer', 'Simm Carter'],
