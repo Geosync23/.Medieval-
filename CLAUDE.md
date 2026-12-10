@@ -159,3 +159,21 @@ Earlier sessions published each page as a private Claude artifact for the owner 
 Those links belong to the previous account and do not transfer. To republish a page, upload its HTML
 as `index.html` together with the `js/` files it loads, keeping the `js/` folder. Remember that
 `const Game` is not a `window` property by itself; `game.js` sets `window.Game` for pages that test for it.
+
+## Update: the joined-up game (later sessions)
+
+- `hd/war.html#1..#4` (`war.js`, `warfields.js`, `war_ui.js`, hooks behind `WAR` in `combat.js`): the four story
+  battles with deployment, morale and outcome cards; reports through `Game.battleDone`. `hd/battle.html` stays the sandbox.
+- `hd/js/game_story.js` (days 8 to 30, `GameStory`), `game_map.js` (map table), `game_events.js` (a daily event and
+  overheard moments), `audio.js` (`Snd`, procedural music and effects), `game_staff.js` (now a persistent 52-person
+  roster with beds, timetables and walking between areas).
+- Town: seven districts, 213 citizens, forest surround (`Castle.backdrop`). A tiered hill-town rebuild with shops
+  (`town_shops.js`) was in progress; the flat town is kept as `village_v1.*`.
+- Adventures: 34 missions (`day`, `days`), twelve places, Prince Tam's rides; `Game.combat()` scales the king.
+- More tools: `tools/king-month.js [seeds] [outdir]`, `tools/staff-check.js`, `tools/war-bot.js <n> out.png [weapon id]`,
+  `tools/village-check.js`, `tools/adventure-bot.js <mission|all|lessons> out.png`.
+- Publishing: one artifact holds `index.html` (a copy of king.html), `king.html`, `war.html`, `adventure.html` and
+  `js/`, so the pages share one save.
+- Known: Greatsword still strongest; 11 people sleep on bedrolls (a lodging building is wanted); the red box is
+  empty about 8 days in 30; `castle-arrivals.js` reports three old BLOCKED spots (T1 s1, T3 s3, W-1 s4).
+- Never `git stash` while workers are editing the tree.
