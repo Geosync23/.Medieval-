@@ -1,7 +1,9 @@
 # King Simulator — handoff notes
 
 This file is the handoff from the Claude sessions that built everything here. Read it before changing
-anything; `README.md` describes each page in more detail.
+anything; `README.md` describes each page in more detail. **`docs/DESIGN.md` is the game design**: canon
+(names, kingdoms, staff), the three phases, every system, the thirty-day story and the build order.
+New content must agree with it; if the owner changes the design, change that file too.
 
 ## What this is
 
@@ -11,7 +13,8 @@ It is meant to be played in phases: holding court and hearing advisors; ARPG-sty
 massed battles against other kingdoms. A later story twist: the real enemies turn out to be magical,
 and the king gains a magic weapon then. Early phases must feel different (no magic).
 
-Nothing here is a game yet. Each page is a self-contained mock-up the owner looks at on a phone.
+The first joined-up slices now exist (`hd/king.html`, `hd/village.html`, `hd/adventure.html`); the older
+pages remain as self-contained mock-ups. The owner looks at everything on a phone.
 
 ## Hard rules of the project
 
@@ -45,7 +48,11 @@ Nothing here is a game yet. Each page is a self-contained mock-up the owner look
 | `hd/index.html` | HD scenes: Market Square, Forest Trail, Clifftop Path, Deepwood Trail |
 | `hd/combat.html` | Combat sandbox: twelve weapons plus six other control tests (`hd/js/combat.js`) |
 | `hd/battle.html` | Massed battle using the same weapons (`BATTLE` flag in `combat.js`, `battlefield.js`, `troops.js`) |
-| `hd/castle.html` | **Current castle, layout 3 (Euclidean)** |
+| `docs/DESIGN.md` | **The design document** for the whole game |
+| `hd/king.html` | **The king's day**: the castle with clock, needs, court, red box, meals, bath, bed (`game*.js`) |
+| `hd/village.html` | The town of Underwall outside the east gate (`village.js`, `townfolk.js`) |
+| `hd/adventure.html` | Adventure zones, missions and the training yard (`adventure.js`, `adv_zones.js`, `ADVENTURE` flag in `combat.js`) |
+| `hd/castle.html` | **Current castle, layout 3 (Euclidean)**, as a plain art test without the game layer |
 | `hd/castle_v2.html`, `hd/castle_v1.html` | Stored earlier castle layouts (share `castle_int.js`, `castle_throne.js`) |
 | `hd/furnish-demo.html` | Gallery of the 115-prop furniture library (`hd/js/furnish.js`, global `Fz`) |
 | `previews/` | Screenshots of each milestone |
@@ -84,6 +91,24 @@ One master plan in one coordinate system, in `hd/js/site.js`:
 To add a room or building: add it to `BLD`/`KEYS`, list its doors and stairs, register a window in
 `Site.define`, then write `Rooms[key]`. Keep ~1.4 units clear at every door and stair arrival.
 
+### The game layer (`hd/king.html`)
+
+- `game.js` (`Game`): the saved state shared by every page, with no rendering: clock (a waking day,
+  06:00 to 22:00, is 30 real minutes), four needs, four estates and the Approval made from them,
+  treasury, granary, neighbours, flags, the queue of follow-up cases. `Game.choose(option)` is the
+  decision engine (`fx`, `flags`, `later`, `tone`, `mission`). Saved in local storage (`soldierking.v1`).
+- `game_data.js` (`GameData`): written content only: court cases (`C`, set down per day in `DAYS`),
+  red-box writs, canon names for the castle's figures, what people say, menus, dinner seating and gossip.
+  Week one (days 1 to 7) is written; later days fall back to leftover cases.
+- `game_ui.js` (`GameUI`): the strip, parchment cards, usable places (`SPOTS`: throne, high table, bath,
+  bed, map table, training room, gate), court, red box, sleep and morning.
+- `game_staff.js` (`GameStaff`): the household timetable: seven blocks a day, how full each area is, and
+  where each named person is. People do not yet walk between areas.
+- `castle.js` hooks used by all of this: `Castle.on('update'|'draw'|'enter'|'tapPerson'|'portal', fn)`,
+  `Castle.api` (king, staff, nearest, findPath, walkTo, enter, setTod, toScreen, mkStaff), `Castle.paused`,
+  and per-person `.ctl` (the game layer steers them) and `.off` (absent). `hd/castle.html` loads none of
+  the game files and must keep working without them.
+
 ## Testing
 
 Chromium and Playwright are expected to be installed globally (`require('playwright')`). From the repo root:
@@ -97,6 +122,7 @@ node tools/castle-nav.js <keys…>                          # flood-fill reachab
 node tools/castle-arrivals.js                             # arrival spots are clear of furniture
 node tools/shot.js out.png [scene] [time] [w] [h] [zoom]  # screenshot an hd/index.html scene
 node tools/battle-bot.js [weapon] out.png                 # run the battle with a bot
+node tools/king-day.js [outdir]                           # play one day of king.html on a phone-sized screen
 ```
 
 In `castle-links.js` the tower-roof stair (`s3`) is reported unreachable from the court's ground
