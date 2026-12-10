@@ -887,3 +887,49 @@ battle. It follows where the king is and the hour. Effects: card, click, coin, b
 herald's staff, horn, door, hit, kill, splash, success, failure, level. Sound starts at the first touch
 and can be turned off on the title screen or the realm sheet. **Not yet heard by a person**: the tunes
 are checked only for running without errors, so expect to tune them by ear.
+
+## 17. The realm: the kingdom in the town (BUILT, first version)
+
+`hd/js/game_realm.js` (global `Realm`), with its saved state and the Host arithmetic in `game.js`. The story of
+the month is fixed; this is where the player's own hand shows. Its choices change how Underwall looks, Approval,
+the strength and heart of the Host and what people say. They never change the plot.
+
+- **Six levels of the town**, each 0 to 100, each with a word (bread: famine, hungry, thin, fed, full barns):
+  **Bread** (granary, mill, harvest), **Health**, **Trade**, **Order**, **Heart** (the town's spirit) and
+  **Wall & Host**. They move once a night, from named causes: the granary; the League's blockade, tighter every
+  week; the Fen folk below the wall; standing orders; finished works; people lent to the town; the battles;
+  rulings at court (estate and granary effects echo into the levels, and cases may name a level directly);
+  events attended; rides; and chance, told as one small story. Each level drifts back toward the middle, and
+  hard toward it past 75 or under 22, so nothing keeps without upkeep and nothing is hopeless.
+- **Out again**: the town's mean pulls Commons (so Approval), the wall pulls the Host estate, heart the Church,
+  trade and order the Nobles; trade and the tax order scale the week's taxes; `Game.host()` gives the battle its
+  numbers (700 and the levy), strength (levy, drill, wall) and morale (heart and bread), folded into `Game.combat()`.
+- **The Chamberlain's ledger** is a picture of the town, not a table: the keep, the seven districts, the river.
+  Chimneys smoke with trade and bread, sick houses carry a red cross, tents stand on the Fair Green until Fen
+  Row is built, scaffolds rise where a work is under way and the finished thing stands there afterwards, the
+  watch walks, the dole line forms, the League's toll-boat sits on the river, flags are red and gold, festive or
+  black. Tap a district for how it fares and what may be done there. The six bars are below it.
+- **Works** (from day 4; one gang of masons, two from day 9): loft on the tithe barn, conduit, watch-house and
+  lamps, second mill wheel, the East Gate, market hall, sick-house, second forge, Fen Row, bridge, school,
+  fair-day charter, beacon. Paid for when begun, two to five days, a lasting nightly effect, a place in the town.
+- **Standing orders** (from day 5; three settings each, three days between changes): the bread dole, the tax,
+  the market tolls, the watch, the levy, the curfew. Each helps one level and costs another, or costs crowns or
+  grain. Some bring a petitioner to court after a few days (the midwife and the curfew; the wives of the levy).
+- **Stewardship** (from day 8; two at a time): a named person lent to the town for two to four days: Ser Wat to
+  drill the levy, Father Anselm to the sick, Master Reed to the wells, Ser Bryn to the watch, Ser Humphrey to
+  the toll-men, Mistress Brask's soup pot, Hale Garrick to the arms, Lady Crowe after hoarders, the Queen among
+  the Fen folk, Pip in the market, Brother Oswin to count the stores, Joss Harrow to dig the commons. Each
+  comes back with a short story.
+- **Matters for the king's word** (from day 5; at most one a morning, never on a battle day): fever, fire, rats,
+  forty more from the Fen, smut in the wheat, no bread by noon, the salmon run, a ship past the blockade, the
+  orchard, dressed stone. Two or three choices; unanswered by nightfall, a matter settles itself by its default,
+  seldom well. Some come back at court days later (`r_*` cases, in `GameData.C`).
+- **The morning**: `Realm.report()` gives the Chamberlain's lines for the morning word: what fell and why, what
+  rose and why, the night's story, the one thing wanting a decision, and one good thing kept for the end. After
+  day 28 the ledger is in the Queen's hand and the town flies black.
+- **Taught one at a time**: the ledger on day 3, works on day 4, orders and matters on day 5, stewardship on day 8.
+- **For the town's dressing**: `Realm.look()` (contract at the top of the file) and `Realm.on('change')`;
+  `Realm.say(kind)` gives citizens a line about the state of things. Flags `realm_*` and `work_*` are published
+  every night for cases and events to read.
+- **Checked** by `tools/realm-check.js`: simulated months under neglect, a generous king, a miser and a steward.
+  Not yet played by hand; the town does not yet dress itself from `Realm.look()`.
