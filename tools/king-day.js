@@ -13,7 +13,12 @@ const { chromium } = require('playwright');
     await p.evaluate(async () => { const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 4000) c.update(1 / 30); c.update(1 / 30); }); await wait(300); };
   await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await wait(6000);
   await shot('0-title'); await p.click('#tgo'); await wait(300);
-  console.log('start', await title(), 'area', await p.evaluate(() => __cs.cur().id)); await shot('1-intro'); for (let i = 0; i < 4; i++) await press(0); await wait(400); await shot('2-chamber');
+  console.log('start', await title(), 'area', await p.evaluate(() => __cs.cur().id)); await shot('1-intro'); await press(0); await wait(1200); await shot('2-chamber');
+  // the Chamberlain is at the chamber door with the day: walk out to him and hear it (a dialogue scene), first option every time
+  await p.evaluate(() => { const c = __cs, K = c.K(); Castle.api.walkTo(17.6, 8.2, 6.4); let n = 0; while (!GameUI.inScene() && n++ < 900) c.update(1 / 30); }); await wait(300);
+  console.log('at the door: scene', await p.evaluate(() => GameUI.inScene()), '· what now:', await p.evaluate(() => document.getElementById('hnow').textContent)); await shot('2b-ambrose');
+  for (let i = 0; i < 40 && await p.evaluate(() => GameUI.inScene()); i++) { await p.evaluate(() => { const s = document.getElementById('scene'), b = s.querySelector('.sop'); if (b) b.click(); else s.click(); }); await wait(60); }
+  console.log('after the scene: what now:', await p.evaluate(() => document.getElementById('hnow').textContent), '· guide', await p.evaluate(() => Advisor.guideOn())); await wait(500); await shot('2c-led');
   await go('W1', 'Hold court'); console.log('court', await title()); await press(0); await shot('3-case');
   let n = 0; while (n++ < 30) { const t = await title(); if (!t || t === 'The court has risen') break; if (n === 2) await shot('4-ruling'); await press(0); }
   console.log('after court', await title(), JSON.stringify(await p.evaluate(() => ({ clock: Game.clock(), approval: Game.approval, est: Game.S.est, treasury: Game.S.treasury, queue: Game.S.queue, open: Game.S.open }))));
@@ -23,7 +28,7 @@ const { chromium } = require('playwright');
   await go('RC0', 'Bathe'); console.log('bath', await title()); await press(0);
   await go('N1', 'The map table'); console.log('map', await title()); await shot('8-map'); await press(99);   // the last option leaves the table
   await p.evaluate(() => { Game.S.min = 20.6 * 60; }); await wait(6000);
-  await go('N2', 'To bed'); console.log('bed', await title(), 'tod', await p.evaluate(() => Castle.api.tod())); await shot('9-night'); await press(0); console.log(await title()); await shot('10-summary'); await press(0); console.log(await title()); await press(0);
+  await go('N2', 'To bed'); console.log('bed', await title(), 'tod', await p.evaluate(() => Castle.api.tod())); await shot('9-night'); await press(0); console.log(await title()); await shot('10-summary'); await press(0); console.log(await title()); await shot('10b-wake'); await press(0);
   await wait(6000); await p.evaluate(() => document.getElementById('hud').click()); await shot('11-sheet');
   console.log('day', await p.evaluate(() => Game.day), 'clock', await p.evaluate(() => Game.clock()), 'tod', await p.evaluate(() => Castle.api.tod()), 'errors', ne); await b.close();
 })();

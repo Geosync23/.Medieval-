@@ -288,7 +288,9 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     const a = Castle.areas[g.area], sp = g.spot || (a && a.spawn) || [0, 0]; let ring = 0, n = 9, i = k; while (i >= n) { i -= n; ring++; n = 9 + ring * 5; }
     const r = 2.5 + ring * 0.95, th = (i + (ring & 1) * 0.5) / n * Math.PI * 2 + k * 0.07; return { area: g.area, x: sp[0] + Math.cos(th) * r, y: sp[1] + Math.sin(th) * r * 0.92, in: false, fx: -Math.cos(th), fy: -Math.sin(th), group: 'gather' };
   }
-  function segAt(c, hour, day) { const s = segAt0(c, hour, day), g = gatherNow(hour, day); return g && goes(c, g, s) ? gseg(c, g) : s; }
+  TF.out = 1;      // 0..1: how many of those with nothing to do are out of doors (Village.dress sets it from the state of the realm)
+  function segAt(c, hour, day) { const s = segAt0(c, hour, day), g = gatherNow(hour, day); if (g && goes(c, g, s)) return gseg(c, g);
+    if (TF.out < 1 && s.at && !s.work && c.routine !== 'watch' && c.routine !== 'stall' && s.at.indexOf('stall:') !== 0 && hash(c.idx, 77) > TF.out) return c.hseg || (c.hseg = { t: 0, in: c.home, act: 'Keeping indoors' }); return s; }
   function segAt0(c, hour, day) { const pl = planFor(c, day); let s = pl[0]; for (const q of pl) { if (q.t <= hour) s = q; else break; } return s; }
   function resolve(c, s, day) {
     if (s.gat) return gpos(s.gat, s.k);
@@ -720,11 +722,12 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     if (cardFor && st.indexOf(cardFor) < 0) hideCard();
   }
   TF.atWork = c => { const s = c.seg; if (!s || c.route.length) return false; if (s.at) return !!s.work || s.at.indexOf('stall:') === 0 && c.routine === 'stall' || ['forge', 'woodyard', 'cooper', 'weave', 'dye', 'cobbler', 'potter', 'millyard', 'barber', 'tavern_serve', 'bakery_front'].indexOf(s.at) >= 0; return false; };
+  const HOOD = ['Do I know you? No. Well, mind the cart.', "Stranger, are you? The Regret's that way and the church is that way. It depends what you've done.", "If you're after work, ask the reeve. If you're after the king, so is everyone.", "You've a soldier's walk. We've a soldier for a king, they say. I've never seen him close.", 'Fine hood. Keep a hand on your purse in the Shambles.', "They say the king walks the town on his own. I'd know him anywhere, me."];
   function tapped(m) {
     const a = api && api.cur(); if (!a) return false; const K = api.K();
     const face = () => { const dx = K.x - m.x, dy = K.y - m.y, d = Math.hypot(dx, dy) || 1; if (!m.path) { m.p.fx = dx / d; m.p.fy = dy / d; } };
     if (m.cit) {
-      const c = m.cit, t = TF.tier(c), text = TF.line(c), w = TF.where(c), home = VB[c.home];
+      const c = m.cit, t = TF.tier(c), text = talkLine(c, 'tap') || (TF.hooded() ? HOOD[Math.floor(hash(c.idx, c.talk++) * HOOD.length)] : TF.line(c)), w = TF.where(c), home = VB[c.home];
       const sub = c.title + ' · ' + (c.job === 'beggar' ? 'sleeps in the tithe barn' : 'lives at ' + home.name + (home.area !== a.id ? ', ' + AREA_NAME[home.area] : '')) + ' · ' + w.act;
       face(); showCard(c.name, sub, text, t, c.wares && TF.atWork(c) ? WARES[c.wares] : null); cardFor = m;
       if (Math.hypot(K.x - m.x, K.y - m.y) > 3.2) { const dx = K.x - m.x, dy = K.y - m.y, d = Math.hypot(dx, dy); api.walkTo(m.x + dx / d * 1.3, m.y + dy / d * 1.3, m.z); }
@@ -736,13 +739,18 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   }
   // people notice the king walking by
   let reactClock = 0, lastReact = 0;
+  TF.hooded = () => { const g = window.Game; return !!(g && g.S && g.S.flags && g.S.flags.incognito); };      // the king in a hood: nobody knows him
+  const talkCtx = c => ({ tier: TIERS[TF.tier(c)], approval: TF.approval(), escort: TF.escort() | 0, area: c.at.area, hour: TF.hour(), day: TF.day(), hooded: TF.hooded(), job: c.job, child: c.age === 'child', work: TF.atWork(c) });
+  const talkLine = (c, kind) => { try { if (window.Talk && Talk.line) { const t = Talk.line(c, Object.assign({ kind }, talkCtx(c))); if (t && typeof t === 'string') return t; } } catch (e) { } return null; };
+  TF.talkCtx = talkCtx; TF.bubble = (m, text, secs) => bubble(m, text, secs);
   function react(dt) {
+    if (TF.hooded()) return;
     reactClock -= dt; lastReact += dt; if (reactClock > 0) return; reactClock = 0.25; if (!api) return; const a = api.cur(); if (!a || !a.village || lastReact < 2.2 || bubbles.length >= 3) return;
     const K = api.K(), esc = TF.escort() | 0; let best = null, bd = 2.3;
     for (const m of api.staff()) { const c = m.cit; if (!c || c.cool > 0) continue; const d = Math.hypot(m.x - K.x, m.y - K.y); if (d < bd) { bd = d; best = m; } }
     if (!best) return; const c = best.cit, t = TF.tier(c), A = L.amb, r = hash(c.idx, Math.floor(lastReact * 10) + c.talk); let pool;
     if (c.age === 'child') pool = A.kid; else if (t >= 3) pool = r < 0.35 ? (esc ? A.escHi : A.aloneHi) : A.hi; else if (t === 2) pool = r < 0.3 && esc ? A.escMid : A.mid; else pool = r < 0.4 ? (esc ? A.escLo : A.aloneLo) : A.lo;
-    c.cool = 50 + r * 40; lastReact = 0; bubble(best, pool[Math.floor(hash(c.idx + 5, c.talk + TF.day()) * pool.length)], 2.6);
+    c.cool = 50 + r * 40; lastReact = 0; bubble(best, talkLine(c, 'passing') || pool[Math.floor(hash(c.idx + 5, c.talk + TF.day()) * pool.length)], 2.6);
     if (!best.path) { const dx = K.x - best.x, dy = K.y - best.y, d = Math.hypot(dx, dy) || 1; if (t <= 0 && c.age !== 'child') { best.p.fx = -dx / d; best.p.fy = -dy / d; } else { best.p.fx = dx / d; best.p.fy = dy / d; } if (t >= 3 && c.age !== 'child') { best.p.sit = true; c.busy = 1.1; } }     // a bent knee for a liked king, a turned back for a hated one
   }
 

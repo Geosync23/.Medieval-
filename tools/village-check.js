@@ -6,6 +6,9 @@
 // - every door, stall and standing spot the citizens use is on walkable ground and reachable
 // - where the 200-odd citizens are at a few hours (plan and live simulation must agree)
 // - what people say at each approval tier, alone and escorted
+// - the king climbs from the quay to the castle gate over the terraces and steps (the last stretch by a real tap)
+// - every shop card opens and sells; once-a-day limits hold; a shop is reached by tapping its label
+// - a gathering (a town event) draws a crowd that stands round the place
 // - screenshots: an overview of each area with its people, and the page as played
 const ROOT = 'file://' + require('path').resolve(__dirname, '..') + '/';
 const { chromium } = require('playwright');
@@ -82,6 +85,60 @@ const out = process.argv[2] || '.', quick = process.argv[3] === 'quick';
   await enter('market'); await p.evaluate(() => Townfolk.setHour(10)); await run(2);
   const tap = await p.evaluate(() => { const m = Castle.api.staff().find(q => q.cit && q.cit.routine === 'stall'); if (!m) return 'no stallholder on screen'; const ok = Castle.hooks.tapPerson(m), card = document.getElementById('tf-card'); return (ok ? 'consumed' : 'IGNORED') + ' | ' + (card && card.style.display === 'block' ? card.innerText.replace(/\n+/g, ' | ').slice(0, 260) : 'NO CARD'); });
   console.log('tap:', tap); if (tap.indexOf('consumed') !== 0 || tap.indexOf('NO CARD') >= 0) bad++;
+
+  /* ---- the hill: the king climbs from the quay (the bottom of the town) to the castle gate ---- */
+  await p.evaluate(() => { Townfolk.setHour(12); Townfolk.setEscort(0); });
+  const tiers = await p.evaluate(ids => ids.map(id => { const t = Village.TERR[id], zs = [...new Set(t.tiers.map(q => q[4]).concat([0]))].sort((a, b) => a - b); return id + ' ' + zs.join('/') + ' (' + t.stairs.length + ' flights, ' + t.out.length + '-sided)'; }), TOWN);
+  console.log('terraces:', tiers.join(' | '));
+  const takePortal = async (name) => { const r = await p.evaluate((name) => { const c = __cs, K = c.K(), q = c.cur().portals.find(x => x.name === name); if (!q) return 'no portal ' + name; if (!c.walkTo(q.x, q.y, q.z)) return 'no path to ' + name; let n = 0, hi = K.z, lo = K.z; while (K.path && n++ < 9000 && !c.busy()) { c.update(1 / 30); hi = Math.max(hi, K.z); lo = Math.min(lo, K.z); } for (let i = 0; i < 20 && !c.busy(); i++) c.update(1 / 30); return 'z ' + lo.toFixed(1) + '..' + hi.toFixed(1); }, name); await idle(); await p.waitForTimeout(200); return r; };
+  await enter('quay'); await p.evaluate(() => { const K = __cs.K(), n = Castle.api.nearest(158, 82, 0, 4); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; });
+  const c1 = await takePortal('quay'), a1 = await p.evaluate(() => __cs.cur().id), c2 = await takePortal('south'), a2 = await p.evaluate(() => __cs.cur().id);
+  // the last climb is a real tap on the screen: zoom out, tap the ground in front of the gate on the top terrace
+  await p.evaluate(() => { const cv = document.getElementById('view'); for (let i = 0; i < 60; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: 400, cancelable: true })); });
+  await p.waitForTimeout(600);
+  const tapAt = await p.evaluate(() => { const g = Village.GATE.townArr, z = Village.height('market', g[0] + 1.5, g[1]), s = Castle.api.toScreen(g[0] + 1.5, g[1], z), r = document.getElementById('view').getBoundingClientRect(), K = __cs.K(); return { x: s[0] + r.left, y: s[1] + r.top, z, from: [K.x, K.y, K.z] }; });
+  await p.mouse.click(tapAt.x, tapAt.y); await p.waitForTimeout(150);
+  const climb = await p.evaluate(() => { const c = __cs, K = c.K(); if (!K.path) return { ok: false, why: 'the tap started no walk' }; let n = 0; const seen = {}; while (K.path && n++ < 9000) { c.update(1 / 30); seen[K.z.toFixed(1)] = 1; } const g = Village.GATE.townArr; return { ok: true, z: K.z, d: Math.hypot(K.x - g[0] - 1.5, K.y - g[1]), steps: Object.keys(seen).length, secs: (n / 30).toFixed(0) }; });
+  console.log('climb: quay', c1, '->', a1, c2, '->', a2, '| tap at', Math.round(tapAt.x) + ',' + Math.round(tapAt.y), 'from z', tapAt.from[2].toFixed(1), '->', climb.ok ? 'z ' + climb.z.toFixed(1) + ' (' + climb.steps + ' heights on the way, ' + climb.secs + ' s, ' + climb.d.toFixed(1) + ' from the gate)' : climb.why);
+  if (a1 !== 'mill' || a2 !== 'market' || !climb.ok || Math.abs(climb.z - tapAt.z) > 0.1 || tapAt.z < 3 || climb.d > 1.5 || climb.steps < 6) { console.log('THE KING DID NOT CLIMB THE HILL'); bad++; }
+  if (!quick) await p.screenshot({ path: out + '/village-gate-top.png' });
+  await p.evaluate(() => { const cv = document.getElementById('view'); for (let i = 0; i < 12; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, cancelable: true })); });
+
+  /* ---- shops: every card opens and one thing is bought in each; one is reached by tapping its label ---- */
+  const places = await p.evaluate(() => TownShops.PLACES.map(q => ({ id: q.id, a: q.a, name: q.name }))), sel = '#ts-card';
+  let bought = 0;
+  for (const pl of places) {
+    await enter(pl.a); await p.evaluate(() => { Townfolk.setHour(12); TownShops.local.treasury = 300; });
+    const st = await p.evaluate(id => { const q = TownShops.pos(TownShops.PLACES.find(x => x.id === id)), n = Castle.api.nearest(q[0], q[1], q[2], 2.5), s0 = __cs.cur().spawn, st = Castle.api.nearest(s0[0], s0[1], s0[2] || 0, 3); return { ok: !!n && Math.abs(n[2] - q[2]) < 0.3 && !!__cs.findPath(st[0], st[1], n[0], n[1]), before: TownShops.purse(), n: TownShops.log.length }; }, pl.id);
+    if (!st.ok) { console.log('SHOP NOT REACHABLE', pl.id); bad++; }
+    await p.evaluate(id => TownShops.open(id), pl.id); await p.waitForSelector(sel + '.on .cop');
+    const opts = await p.$$eval(sel + ' .cop', e => e.length); await p.click(sel + ' .cop:not(.off)'); await p.waitForTimeout(40);
+    const res = await p.evaluate(() => ({ purse: TownShops.purse(), n: TownShops.log.length, last: TownShops.log[TownShops.log.length - 1], fx: [...document.querySelectorAll('#ts-card .cfx span')].map(x => x.textContent).join(' ') }));
+    const bs = await p.$$(sel + ' .cop'); await bs[bs.length - 1].click(); await p.waitForTimeout(30);
+    const okBuy = res.n === st.n + 1 && res.last.id === pl.id && res.purse <= st.before - res.last.cost + 20 && !(await p.evaluate(() => TownShops.isOpen()));
+    if (okBuy) bought++; else { console.log('SHOP FAILED', pl.id, JSON.stringify(res)); bad++; }
+    console.log('  ' + pl.name.padEnd(24), pl.a.padEnd(9), (opts - 1) + ' things |', res.last ? res.last.t : '-', '|', st.before, '->', res.purse, '|', res.fx);
+  }
+  const fl = await p.evaluate(() => { const need = ['gift_elinor', 'gift_tam', 'gift_wren', 'gift_ada', 'keen_edge'], has = {}; for (const q of TownShops.PLACES) for (const it of q.items) if (it.flag) has[it.flag] = 1; return need.filter(k => !has[k]); });
+  console.log('shops:', places.length, 'places,', bought, 'bought from', fl.length ? '| NO SHOP SELLS ' + fl : '| gifts for Elinor, Tam, Wren and Ada and the keen edge are all on sale'); if (fl.length || places.length < 8) bad++;
+  // once a day, and by walking: tap the bakery's label from across the square, walk there, buy the buns twice
+  await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); TownShops.local.treasury = 300; const K = __cs.K(), n = Castle.api.nearest(113, 25, 0, 3); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; }); await p.waitForTimeout(500);
+  const lb = await p.evaluate(() => { const d = [...document.querySelectorAll('.ts-spot')].find(e => e.textContent === 'The bakery' && e.style.display !== 'none'); if (!d) return null; const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  if (!lb) { console.log('NO BAKERY LABEL ON SCREEN'); bad++; } else {
+    await p.mouse.click(lb[0], lb[1]); await p.waitForTimeout(100); const walked = await p.evaluate(() => { const c = __cs, K = c.K(), z0 = K.z; let n = 0; while (!TownShops.isOpen() && n++ < 4000) c.update(1 / 30); return { open: TownShops.isOpen(), z0, z: K.z, secs: (n / 30).toFixed(0) }; });
+    const pick = async t => { const hs = await p.$$(sel + ' .cop'); for (const h of hs) if ((await h.textContent()).indexOf(t) === 0) { const off = await h.evaluate(e => e.classList.contains('off')); if (!off) await h.click(); return off ? 'off' : 'bought'; } return 'missing'; };
+    const first = walked.open ? await pick('A tray of buns') : 'no card'; if (first === 'bought') await pick('Something else'); const second = first === 'bought' ? await pick('A tray of buns') : '-'; await p.evaluate(() => { const b = [...document.querySelectorAll('#ts-card .cop')].pop(); if (b && TownShops.isOpen()) b.click(); });
+    console.log('  by tapping the label: walked', walked.secs, 's from z', walked.z0.toFixed(1), 'to z', walked.z.toFixed(1), '| buns:', first, '| again the same day:', second); if (first !== 'bought' || second !== 'off' || walked.z < 1) bad++; }
+
+  /* ---- a town event gathers a crowd ---- */
+  await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); }); await run(3);
+  const crowd = await p.evaluate(() => { const T = Townfolk, c = __cs, a = c.cur(), sp = a.spawn, g = T.gather('market', 10, 13, null, { name: 'The test fair' }); const before = T.at('market').filter(q => Math.hypot(q.at.x - sp[0], q.at.y - sp[1]) < 7).length;
+    for (let i = 0; i < 20 * 150; i++) c.update(0.05); const cr = T.crowd(g), there = cr.filter(q => q.at.area === 'market' && !q.at.in && !q.route.length && Math.hypot(q.at.x - sp[0], q.at.y - sp[1]) < 8.5), walls = cr.filter(q => q.m && Castle.api.zAt(q.m.x, q.m.y) !== Castle.api.zAt(q.m.x, q.m.y)).length;
+    const facing = there.filter(q => q.m && (q.m.p.fx * (sp[0] - q.m.x) + q.m.p.fy * (sp[1] - q.m.y)) > 0).length; return { before, chosen: cr.length, there: there.length, facing, walls, sprites: c.staff().filter(m => m.cit).length }; });
+  console.log('gathering: before', crowd.before, 'round the cross | chosen', crowd.chosen, '| standing round it after 150 s', crowd.there, '| facing it', crowd.facing, '| in walls', crowd.walls, '| sprites in the square', crowd.sprites);
+  if (crowd.there < 25 || crowd.there < crowd.before + 12 || crowd.walls || crowd.facing < crowd.there * 0.8) { console.log('NO CROWD GATHERED'); bad++; }
+  if (!quick) { await p.evaluate(() => { const K = __cs.K(), sp = __cs.cur().spawn; K.x = sp[0] + 1; K.y = sp[1] + 5; K.z = 0; K.path = null; }); await p.waitForTimeout(900); await p.screenshot({ path: out + '/village-crowd.png' }); }
+  await p.evaluate(() => { Townfolk.ungather(); Townfolk.refresh(); });
 
   /* ---- screenshots ---- */
   const overview = async (id, hour, file) => { await p.evaluate(h => Townfolk.setHour(h), hour); await enter(id); await run(4);

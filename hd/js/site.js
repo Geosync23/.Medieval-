@@ -33,10 +33,13 @@ const Site = {}, Rooms = {};
     BK: { name: 'Barracks', x0: 54, y0: 16.6, x1: 76, y1: 25.6, floors: [0], hs: [3.2], top: 3.4 },
     CH: { name: 'Chapel', x0: 6, y0: 44.6, x1: 16, y1: 62.6, floors: [0], hs: [4.6], top: 5.0 },
     RC: { name: 'Bath House', x0: 21, y0: 44.6, x1: 37, y1: 54.6, floors: [0], hs: [3.2], top: 3.4 },
+    // the Lodgings are L-shaped: a long range against the north wall of the bailey (y0..ry1, behind the barracks) and a taller
+    // cross-wing at its east end that comes forward beside the barracks (x from wx0, y up to y1).  x0..y1 is the bounding box.
+    LG: { name: 'The Lodgings', x0: 52.4, y0: 11.5, x1: 80.2, y1: 20.6, ry1: 16.6, wx0: 76, floors: [0, 3.2], hs: [3.0, 3.0], top: 6.4, wtop: 8.2 },
   };
   // inside rectangle of a building
   const inner = b => [b.x0 + WT, b.y0 + WT, b.x1 - WT, b.y1 - WT];
-  const KEYS = { 'T0': ['T', 0], 'T1': ['T', 1], 'T2': ['T', 2], 'T3': ['T', 3], 'N0': ['N', 0], 'N1': ['N', 1], 'N2': ['N', 2], 'W-1': ['W', 0], 'W0': ['W', 1], 'W1': ['W', 2], 'BK0': ['BK', 0], 'CH0': ['CH', 0], 'RC0': ['RC', 0] };
+  const KEYS = { 'T0': ['T', 0], 'T1': ['T', 1], 'T2': ['T', 2], 'T3': ['T', 3], 'N0': ['N', 0], 'N1': ['N', 1], 'N2': ['N', 2], 'W-1': ['W', 0], 'W0': ['W', 1], 'W1': ['W', 2], 'BK0': ['BK', 0], 'CH0': ['CH', 0], 'RC0': ['RC', 0], 'LG0': ['LG', 0], 'LG1': ['LG', 1] };
   Site.KEYS = KEYS;
 
   /* ---------- connections: the same world position on both sides ---------- */
@@ -52,11 +55,13 @@ const Site = {}, Rooms = {};
     ['garden', 'RC0', 29, 54.6, 0, 'y', 'Bath house & games hall', 'Garden terrace'],
     ['bailey', 'court', 42.75, 28, 0, 'x', 'Great court', 'Lower bailey'],
     ['garden', 'court', 18.5, 42.75, 0, 'y', 'Great court', 'Garden terrace'],
+    ['bailey', 'LG0', 78.1, 20.6, 0, 'y', 'The Lodgings', 'Lower bailey'],
   ];
   // flights of stairs: [lower area, upper area, x, y, w, d, direction it rises, z0, z1]
   const STAIRS = [
     ['T0', 'T1', 6.8, 5.6, 4.8, 1.2, '+x', 0, 3.2], ['T1', 'T2', 5.6, 6.9, 1.2, 4.8, '+y', 3.2, 6.4], ['T2', 'T3', 6.8, 5.6, 4.8, 1.2, '+x', 6.4, 9.6], ['T3', 'court', 5.6, 6.9, 1.2, 4.8, '+y', 9.6, 13.3],
     ['W-1', 'W0', 4.5, 30.6, 1.2, 4.8, '-y', -3.2, 0],
+    ['LG0', 'LG1', 70.3, 12.0, 4.8, 1.2, '+x', 0, 3.2],
   ];
   Site.DOORS = DOORS; Site.STAIRS = STAIRS;
   function links(a) {
@@ -87,6 +92,9 @@ const Site = {}, Rooms = {};
     W: () => ({ Px: stoneP(80, { feats: [tall(0.1, 148, 150), tall(0.24, 148, 150), tall(0.4, 148, 150), tall(0.56, 148, 150), slit(0.9, 60), slit(0.1, 40), slit(0.24, 40), slit(0.4, 40), arch(0.522, 30, 70), slit(0.9, 190)] }), Py: stoneP(81, { feats: [tall(0.5, 148, 150), slit(0.25, 50), slit(0.75, 50)] }) }),
     BK: () => ({ Py: stoneP(82, { band: 0, tint: 0xa8a49c, feats: [win(0.1), door(0.273), win(0.45), win(0.63), win(0.8), win(0.93)] }), Px: stoneP(83, { band: 0, feats: [win(0.5)] }) }),
     CH: () => ({ Py: stoneP(91, { band: 0, tint: 0xb0aaa0, feats: [arch(0.5, 26, 62), { k: 'glass', x: 0.16, y: 50, w: 14, h: 80 }, { k: 'glass', x: 0.84, y: 50, w: 14, h: 80 }] }), Px: stoneP(92, { band: 0, tint: 0xb0aaa0, feats: [0.1, 0.26, 0.42, 0.58, 0.74, 0.9].map(x => ({ k: 'glass', x, y: 44, w: 16, h: 96 })) }) }),
+    LG: () => ({ Py: stoneP(101, { tint: 0xb0a694, feats: rowsAt([0.06, 0.17, 0.28, 0.39, 0.5, 0.61, 0.72, 0.83, 0.94], [166], (x, y) => win(x, { y, w: 14, h: 30, curtain: 0x7a8a5a })).concat(rowsAt([0.1, 0.3, 0.5, 0.7, 0.9], [40], (x, y) => win(x, { y, box: false }))) }),
+      Gy: stoneP(102, { tint: 0xb0a694, feats: [door(0.5, { w: 20, h: 48, trim: 0xc4bcaa }), win(0.2, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), win(0.8, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), slit(0.5, 276)] }),
+      Ex: stoneP(103, { tint: 0xb0a694, feats: [win(0.14, { y: 30 }), win(0.34, { y: 30 }), win(0.14, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), win(0.34, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), win(0.6, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), win(0.85, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), slit(0.24, 276), slit(0.72, 276)] }) }),
     RC: () => ({ Py: stoneP(97, { band: 0, tint: 0xb8ad98, feats: [win(0.1), win(0.26), door(0.5), win(0.74), win(0.9)] }), Px: stoneP(98, { band: 0, tint: 0xb8ad98, feats: [win(0.3), win(0.7)] }) }),
   };
   const slab = Kit.flags(0x8a857c);
@@ -96,6 +104,11 @@ const Site = {}, Rooms = {};
     const b = BLD[id], open = a.open && KEYS[a.open][0] === id ? KEYS[a.open][1] : -1, w = b.x1 - b.x0, d = b.y1 - b.y0;
     const base = b.floors[0] < 0 ? 0 : 0;                       // solid part starts at ground
     if (id === 'T') return tower(b, open, a);
+    if (id === 'LG') return lodgings(b, open, a);
+    if (id === 'BK' && a.open && KEYS[a.open][0] === 'LG') {             // the barracks stands in front of the lodgings: slice it so the rooms behind can be seen
+      const f2 = FAC.BK(), cut = Math.min(b.top, BLD.LG.floors[KEYS[a.open][1]] + 0.9);
+      B.box(b.x0, b.y0, 0, w, d, cut, { side: T.facade, Px: f2.Px, Py: f2.Py, top: (s, t) => T.mul(Kit.paving(s * 0.5 + b.x0, t * 0.5 + b.y0), 0.42) }); B.block(b.x0, b.y0, w, d, 0); return;
+    }
     const fac = FAC[id]();
     if (a.open && a.open[0] === 'T' && (id === 'N' || id === 'W')) {   // the tower stands behind both ranges: slice them at the king's storey so he can be seen
       const cut = BLD.T.floors[KEYS[a.open][1]] + 0.9;
@@ -127,6 +140,51 @@ const Site = {}, Rooms = {};
     Kit.stub(R[0], R[1], R[2], R[3], z, { gapsX: gX, gapsY: gY });
     const c = { key, x0: R[0], y0: R[1], x1: R[2], y1: R[3], z, h, id, floor: open };
     if (room.build) room.build(c); else Kit.floor(R[0], R[1], R[2], R[3], slab, z);
+  }
+  /* the Lodgings: an L (see BLD.LG).  Closed: a gabled range with dormers behind the barracks and a taller gabled cross-wing with the door,
+   * a porch and a corner turret.  Open: one L-shaped floor; the wing's west wall is cut low so that it does not hide the range. */
+  function lodgings(b, open, a) {
+    const X0 = b.x0, Y0 = b.y0, X1 = b.x1, Y1 = b.y1, RY = b.ry1, WX = b.wx0, fac = FAC.LG(), CAP = T.flat(0x3a3640);
+    const dim = (s, t) => T.mul(Kit.paving(s * 0.5 + X0, t * 0.5 + Y0), 0.42);
+    const low = a.open === 'BK0' ? 0.9 : 0;                     // the barracks is open: the wing beside it is sliced, as the ranges are for the tower
+    if (open < 0) {
+      B.block(X0, Y0, WX - X0, RY - Y0, 0); B.block(WX, Y0, X1 - WX, Y1 - Y0, 0);
+      // the range
+      B.box(X0, Y0, 0, WX - X0, RY - Y0, b.top, { side: T.facade, Py: fac.Py, Px: stoneP(104, { tint: 0xb0a694 }), noTop: true });
+      B.gable(X0, Y0, b.top, WX - X0 + 0.2, RY - Y0, 1.7, 'x', { P: { pal: T.ROOF_RED, seed: 11 }, GP: stoneP(105, { band: 0, tint: 0xb0a694 }), ov: 0.28 });
+      for (const dx of [55.4, 60.4, 65.4, 70.4]) { const dy = Y0 + 2.9, dz = b.top + 0.35; B.box(dx, dy, dz, 1.1, 1.75, 0.8, { side: T.facade, P: stoneP(106, { band: 0, quoin: false, tint: 0xb0a694, feats: [{ k: 'awin', x: 0.5, y: 5, w: 12, h: 20, frame: 0x4a4038, sill: 0xc4bcaa }] }), noTop: true }); B.gable(dx, dy, dz + 0.8, 1.1, 1.75, 0.55, 'y', { P: { pal: T.ROOF_RED, seed: 12 }, GP: stoneP(107, { band: 0, quoin: false, tint: 0xb0a694 }), ov: 0.1 }); }
+      for (const cx of [57.9, 67.9]) { B.box(cx, Y0 + 1.9, b.top, 0.7, 0.7, 2.7, { side: T.facade, P: CS(76, { band: 0, tint: 0x9a6a58 }) }); B.smokes.push([cx + 0.35, Y0 + 2.25, b.top + 3.0]); }
+      // the cross-wing
+      if (low) { B.box(WX, Y0, 0, X1 - WX, RY - Y0, b.wtop, { side: T.facade, Px: stoneP(103, { tint: 0xb0a694 }), Py: stoneP(102, { tint: 0xb0a694 }), noTop: true }); B.gable(WX, Y0, b.wtop, X1 - WX, RY - Y0, 2.2, 'y', { P: { pal: T.ROOF_RED, seed: 13 }, GP: stoneP(108, { band: 0, tint: 0xb0a694 }), ov: 0.28 });
+        B.box(WX, RY, 0, X1 - WX, Y1 - RY, low, { side: T.facade, P: stoneP(102, { tint: 0xb0a694 }), top: dim }); return; }
+      B.box(WX, Y0, 0, X1 - WX, Y1 - Y0, b.wtop, { side: T.facade, Px: fac.Ex, Py: fac.Gy, noTop: true });
+      B.gable(WX, Y0, b.wtop, X1 - WX, Y1 - Y0, 2.2, 'y', { P: { pal: T.ROOF_RED, seed: 13 }, GP: stoneP(108, { band: 0, tint: 0xb0a694, gfeat: { k: 'glass', w: 16, h: 36, y: 8 } }), ov: 0.28 });
+      B.box(WX + 0.9, Y0 + 1.6, b.wtop, 0.8, 0.8, 3.4, { side: T.facade, P: CS(76, { band: 0, tint: 0x9a6a58 }) }); B.smokes.push([WX + 1.3, Y0 + 2.0, b.wtop + 3.7]);
+      // a corner turret hung on the south-east angle, and a timber porch over the door
+      B.cyl(X1 - 0.1, Y1 - 0.1, 4.9, 0.55, 0.4, 10, Kit.towerTex(31, []), {}); Kit.tower(X1 - 0.1, Y1 - 0.1, 0.8, 3.4, { z: 5.3, seed: 31, n: 10, roof: T.ROOF_SLATE, roofH: 2.0, flag: GOLD, levels: [56] });
+      const dx = 78.1; for (const px of [dx - 0.95, dx + 0.85]) B.box(px, Y1 + 0.9, 0, 0.1, 0.1, 2.0, { side: T.wood, P: { c: 0x6a4a34 } });
+      Q([dx - 1.1, Y1 + 1.1, 2.0], [2.2, 0, 0], [0, -1.1, 0.55], T.roof, { P: { pal: T.ROOF_RED, seed: 14 }, n: norm([0, 0.55, 1.1]) }); Q([dx - 1.1, Y1 + 1.1, 1.88], [2.2, 0, 0], [0, 0, 0.12], T.flat(0x5a4030), { n: [0, 1, 0], noShadow: true });
+      use('torch', dx - 0.75, Y1 + 0.02, 0, { h: 1.7, face: 'y' }); use('torch', dx + 0.75, Y1 + 0.02, 0, { h: 1.7, face: 'y' }); use('banner', X1 + 0.02, 18.6, 0, { h: 6.0, face: 'x', c: 0x3f7a46, c2: GOLD, dev: 'tower', len: 2.4 });
+      E.addLight(dx, Y1 + 0.8, 1.6, 4, [1, 0.72, 0.4], 0.7);
+      return;
+    }
+    // ---- cut open at storey `open` ----
+    const z = b.floors[open], h = b.hs[open], key = a.open, room = Rooms[key] || {}, I0 = X0 + WT, J0 = Y0 + WT, I1 = X1 - WT, JR = RY - WT, IW = WX + WT, J1 = Y1 - WT;
+    if (z > 0) { B.box(X0, Y0, 0, WX - X0, RY - Y0, z, { side: T.facade, Py: fac.Py, P: stoneP(104, { tint: 0xb0a694 }), noTop: true }); B.box(WX, Y0, 0, X1 - WX, Y1 - Y0, z, { side: T.facade, Px: fac.Ex, Py: fac.Gy, noTop: true }); B.block(X0, Y0, WX - X0, RY - Y0, 0); B.block(WX, Y0, X1 - WX, Y1 - Y0, 0); }
+    for (const r of [[X0, Y0, X1, RY], [WX, RY, X1, Y1]]) Q([r[0], r[1], z - 0.02], [r[2] - r[0], 0, 0], [0, r[3] - r[1], 0], T.flat(0x2a2630), { n: [0, 0, 1], noShadow: true });
+    const WP = (seed, feats) => Kit.STONE(seed, { feats, tint: 0xa8a090, band: 52 }), fx = room.wallX || [], fy = room.wallY || [];
+    Kit.wallX(I0, Y0, RY, z, h, WP(110 + open, fx), { light: fx.some(f => f.k === 'glass') });
+    Kit.wallY(J0, I0, X1, z, h, WP(114 + open, fy), {});
+    // roof and near walls for the sun only
+    for (const r of [[I0 - 0.6, J0 - 0.6, I1 + 0.6, JR], [IW - 0.5, JR, I1 + 0.6, J1 + 0.6]]) Q([r[0], r[1], z + h], [r[2] - r[0], 0, 0], [0, r[3] - r[1], 0], T.flat(0), { shadowOnly: true });
+    Q([I0 - 0.6, JR, z], [IW - I0 + 0.6, 0, 0], [0, 0, h], T.flat(0), { shadowOnly: true }); Q([IW - 0.5, J1, z], [I1 - IW + 1.1, 0, 0], [0, 0, h], T.flat(0), { shadowOnly: true }); Q([I1, J0 - 0.6, z], [0, J1 - J0 + 1.2, 0], [0, 0, h], T.flat(0), { shadowOnly: true });
+    // the cut edges of the near walls; the wing's west wall, which stands across the view, is cut at rail height
+    const SP = Kit.STONE(41, { band: 0, tint: 0x8a857c });
+    Kit.stub(I0, J0, I1, J1, z, { gapsX: [], gapsY: [[I0 - 1, IW]].concat(doorGaps(key, 'y', Y1)) });
+    B.box(I0, JR, z, WX - I0, 0.4, 0.32, { side: T.facade, P: SP, top: CAP, noShadow: true }); B.block(I0, JR, WX - I0, 0.4, z);
+    B.box(WX, JR, z, WT, Y1 - JR - 0.1, 1.1, { side: T.facade, P: Kit.STONE(43, { band: 0, tint: 0x9a938a }), top: CAP }); B.block(WX, JR, WT, Y1 - JR, z);
+    const c = { key, x0: I0, y0: J0, x1: I1, y1: JR, wx0: IW, wy1: J1, z, h, id: 'LG', floor: open };
+    if (room.build) room.build(c); else { Kit.floor(I0, J0, I1, JR, slab, z); Kit.floor(IW, JR, I1, J1, slab, z); }
   }
   function tower(b, open, a) {
     const n = 22, tex = Kit.towerTex(12, [70, 198, 326, 454], true);
@@ -181,6 +239,8 @@ const Site = {}, Rooms = {};
     win3('BK0', nm('BK0'), bl('BK0'), [50, 12, 80, 30, 3.6], [60, 23, 0], 'BK0');
     win3('CH0', nm('CH0'), bl('CH0'), [2, 40.5, 20, 67, 5.0], [11, 60, 0], 'CH0');
     win3('RC0', nm('RC0'), bl('RC0'), [17, 40.5, 41, 59, 3.6], [29, 52.5, 0], 'RC0');
+    win3('LG0', nm('LG0'), bl('LG0'), [49, 8, 84, 25, 3.6], [78.1, 18.5, 0], 'LG0');
+    win3('LG1', nm('LG1'), bl('LG1'), [49, 8, 84, 25, 6.8], [75.8, 13.9, 3.2], 'LG1');
     Castle.start = ['court', null];
   };
 })();

@@ -147,21 +147,30 @@ const GameEvents = (function () {
   function attend(e) {
     if (window.Snd) Snd.sfx('bell');
     GameUI.card({ kicker: 'Day ' + S().day + ' · ' + Castle.areas[e.area].name, title: e.name, body: e.text.map(esc),
-      options: e.options.map(o => ({ t: o.t, on: () => { S().seen['ev:' + e.day] = 1; const moved = Game.choose({ fx: o.fx }); Game.pass(50); GameStaff.boost = {}; GameUI.card({ kicker: e.name, title: o.t, body: [esc(o.out)], moved }); } })).concat([{ t: 'Not now' }]) });
+      options: e.options.map(o => ({ t: o.t, on: () => { S().seen['ev:' + e.day] = 1; const moved = Game.choose({ fx: o.fx }); Game.pass(50); GameStaff.boost = {}; GameUI.react('event', { name: e.name, choice: o.t }); GameUI.card({ kicker: e.name, title: o.t, body: [esc(o.out)], moved, advice: window.Advisor && Advisor.ready ? [Advisor.lead('event')] : [] }); } })).concat([{ t: 'Not now' }]) });
   }
   const where = e => { const a = Castle.areas[e.area], sp = a.spawn || [(a.bounds[0] + a.bounds[2]) / 2, (a.bounds[1] + a.bounds[3]) / 2, 0]; return e.area === 'W0' ? [7.6, 22.6, 0] : e.area === 'N2' ? [36, 8.2, 6.4] : e.area === 'N1' ? [31, 10.6, 3.2] : e.area === 'CH0' ? [11, 57, 0] : sp; };
-  for (const e of EVENTS) { const w = () => where(e); GameUI.addSpot({ a: e.area, get x() { return w()[0]; }, get y() { return w()[1]; }, get z() { return w()[2] || 0; }, r: 2.2, label: () => e.day === S().day && live(e) ? e.name : null, go: () => attend(e) }); }
-  GameUI.ext.now = () => { const e = today(); if (!e || done(e) || !Castle.areas[e.area]) return null; const h = Game.hour(), at = Castle.areas[e.area].short || Castle.areas[e.area].name;
-    return h < e.from ? (S().today.court || e.from - h < 1.5 ? e.name + ' · ' + at + ', from ' + e.from + ':00' : null) : h < e.to ? e.name + ' · now, ' + at : null; };
-  GameUI.ext.morning = () => { const e = today(); return e && Castle.areas[e.area] ? '"' + esc(e.tell) + '"' : ''; };
+  for (const e of EVENTS) { const w = () => where(e); GameUI.addSpot({ a: e.area, get x() { return w()[0]; }, get y() { return w()[1]; }, get z() { return w()[2] || 0; }, r: 2.2, ev: e, label: () => e.day === S().day && live(e) ? e.name : null, go: () => attend(e) }); }
+  GameUI.hook('now', () => { const e = today(); if (!e || done(e) || !Castle.areas[e.area]) return null; const h = Game.hour(), at = Castle.areas[e.area].short || Castle.areas[e.area].name;
+    return h < e.from ? (S().today.court || e.from - h < 1.5 ? e.name + ' · ' + at + ', from ' + e.from + ':00' : null) : h < e.to ? e.name + ' · now, ' + at : null; });
+  GameUI.hook('morning', () => { const e = today(); return e && Castle.areas[e.area] ? '<b>' + esc(e.name) + '</b>, ' + (Castle.areas[e.area].short || Castle.areas[e.area].name).replace(/^.*?: /, '') + ', from ' + e.from + ':00. ' + esc(e.tell) : ''; });
   let wasLive = null;
   Castle.on('update', () => { const e = today(), on = live(e) ? e : null; if (on !== wasLive) { wasLive = on; GameStaff.boost = on && !GameUI.isTown(on.area) ? { [on.area]: 1 } : {}; GameStaff.refresh(); if (on && window.Snd) Snd.sfx('horn'); } });
 
   /* ---------- moments: two people near the king have a word ---------- */
   let gap = 18, cur = null, used = {};
   const fits = (m, who) => who === m.canon || (!GameStaff.VIP[m.canon] && who === m.p.role);
+  // with a dialogue layer loaded, exchanges come from Talk.between(a, b, ctx): [[0 | 1, text], ...] or [{ who: 0 | 1 | name, text }]
+  function talkMoment(st) {
+    const T = window.Talk; if (!T || !T.between) return false; const named = st.filter(m => m.canon);
+    for (let i = 0; i < named.length && i < 6; i++) for (const b of named) { const a = named[i]; if (a === b || Math.hypot(a.x - b.x, a.y - b.y) > 4.5) continue; let r = null; try { r = T.between(a.canon, b.canon, GameUI.ctx(a)); } catch (er) { console.error(er); }
+      if (!r || !r.length) continue; const lines = r.map(l => Array.isArray(l) ? l : [l.who === 1 || l.who === b.canon ? 1 : 0, l.text || l.say || '']).filter(l => l[1]); if (!lines.length) continue;
+      cur = { mo: { lines }, who: [a, b], i: -1, t: 0 }; for (const m of [a, b]) { m.path = null; m.wait = lines.length * 3.4 + 2; } const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; a.p.fx = dx / d; a.p.fy = dy / d; b.p.fx = -dx / d; b.p.fy = -dy / d; return true; }
+    return false;
+  }
   function tryMoment() {
-    const K = api().K(), st = api().staff().filter(m => !m.off && !m.fixed && !m.p.sit && Math.hypot(m.x - K.x, m.y - K.y) < 9 && Math.abs(m.z - K.z) < 1.5);
+    const K = api().K(), st = api().staff().filter(m => !m.off && !m.fixed && !m.p.sit && !(m.rost && m.rost.err) && Math.hypot(m.x - K.x, m.y - K.y) < 9 && Math.abs(m.z - K.z) < 1.5);
+    if (talkMoment(st)) return true;
     const pool = MOMENTS.map((m, i) => i).filter(i => used[i] !== S().day).sort(() => Math.random() - 0.5);
     for (const i of pool) { const mo = MOMENTS[i];
       for (const a of st) { if (!fits(a, mo.a)) continue; const b = st.find(q => q !== a && fits(q, mo.b) && Math.hypot(q.x - a.x, q.y - a.y) < 4.5); if (!b) continue;

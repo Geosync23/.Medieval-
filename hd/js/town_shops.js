@@ -65,7 +65,7 @@ const TownShops = (() => {
         { t: 'Oil of roses and a ball of Castile soap', cost: 5, fx: { clean: 18, spirits: 2 }, mins: 15, out: 'You wash at his basin like a journeyman. The street smells a little less of the street afterwards, or you do.' },
         { t: 'Syrup of poppy-heads and a coral for Princess Ada\'s teeth', cost: 9, flag: 'gift_ada', fx: { spirits: 2 }, mins: 10, out: '"One drop, on the gum, at need." He writes it down for Dame Ottilie, who will read it, sniff, and use it anyway. The castle may sleep tonight.' },
       ] },
-    { id: 'draper', a: 'highst', b: 'draper', name: "The draper's house", open: [8, 19], wares: 'draper',
+    { id: 'draper', a: 'highst', b: 'draper', name: "The draper's house", open: [8, 19], wares: 'draper', wear: ['draper', 'mercer'],
       text: 'Bolts of russet and Harrow blue, and one of Flanders scarlet kept behind the counter like a relic. The draper measures by the ell in your sight and would rather die than be seen to stretch it.',
       items: [
         { t: 'A length of the blue for Queen Elinor', cost: 30, flag: 'gift_elinor', fx: { spirits: 3 }, mins: 15, out: 'Seven ells of Harrow blue, the true dye, folded in linen. She will ask what it cost, be told, and say it was too much in the voice she keeps for being pleased.' },
@@ -132,6 +132,54 @@ const TownShops = (() => {
         { t: 'An end of bowls against the reeve', cost: 1, fx: { spirits: 7 }, mins: 25, out: 'The reeve bowls as he keeps accounts: slowly, and never short. You lose by a width and are told it was the ground.' },
         { t: 'Put up a purse for the wrestlers', cost: 15, fx: { commons: 2, spirits: 4 }, mins: 30, once: 'purse', out: 'Fifteen crowns to the best of three falls. The smith\'s boy takes it from a carter twice his weight, and the green roars for both.' },
       ] },
+    { id: 'tailor', a: 'smithrow', b: 'tailor', name: "The tailor at the weavers' house", open: [7, 19], wares: 'cloth', wear: ['tailor', 'weaver', 'clothier'],
+      text: 'Two looms going and a tailor cross-legged on the board between them, with a mouth full of pins and opinions he cannot therefore express. He measures you by eye and is not flattered by what he sees.',
+      items: [
+        { t: 'A hood and hose for Prince Tam, with growing room', cost: 6, flag: 'gift_tam', fx: { spirits: 2 }, mins: 15, out: 'Cut a hand too long everywhere. "He will be into it by Michaelmas and out of it by Easter, sire. They are all like that."' },
+      ] },
+    { id: 'cobbler', a: 'smithrow', b: 'w2', name: "The cobbler's", open: [7, 19], wares: 'shoes', wear: ['cobbler', 'shoemaker', 'cordwainer'],
+      text: 'A bench, a last, and a wall of other people\'s feet carved in wood. The cobbler looks at your boots before he looks at you, and learns more.',
+      items: [
+        { t: 'Have the king\'s boots resoled while he waits', cost: 2, fx: { spirits: 3, rest: 2 }, mins: 30, out: 'You sit in your hose on a three-legged stool like any carter. The new soles are oak-bark leather from Tanners\' Row and will outlast the uppers.' },
+        { t: 'Shoes for the almshouse, twelve pair', cost: 24, fx: { commons: 2 }, mins: 10, once: 'shoes', out: 'He will measure the old men himself. They will complain of the fit all winter, warmly.' },
+      ] },
+    { id: 'hatter', a: 'smithrow', b: 'r3', name: "The hatter's, at the tall house", open: [8, 19], wear: ['hatter', 'capper', 'milliner'],
+      text: 'Felt, steam and a row of wooden heads, each wiser-looking than its customer. The hatter has never yet told a man a hat did not suit him, and has an excellent trade.',
+      items: [
+        { t: 'A straw hat against the sun, like any reaper\'s', cost: 1, fx: { spirits: 3 }, mins: 10, out: 'It suits you, he says. It does not. You wear it down the Row regardless and two reapers touch theirs to it.' },
+      ] },
+    { id: 'furrier', a: 'highst', b: 'saddler', name: "The saddler and furrier's", open: [8, 18], wares: 'saddle', wear: ['furrier', 'saddler', 'skinner'],
+      text: 'Half the shop smells of new leather and the other half of fox. The saddler and the furrier are brothers and have not agreed about the window since their father died.',
+      items: [
+        { t: 'A new girth and stirrup leathers for the grey', cost: 8, fx: { spirits: 3, host: 1 }, mins: 15, once: 'girth', out: 'Stitched double, waxed thread. The Master of Horse will inspect it for a fault and be put out not to find one.' },
+        { t: 'A coney-fur muff for Princess Wren', cost: 7, flag: 'gift_wren', fx: { spirits: 2 }, mins: 10, out: 'Grey coney, lined with blue. She will keep a book in it, as you both know.' },
+      ] },
+    { id: 'scrivener', a: 'highst', b: 'guildhall', name: "The scrivener's table at the Guildhall", open: [9, 17],
+      text: 'Under the Guildhall arcade a scrivener keeps a table of books for sale: eleven of them, chained, which is the largest library in Underwall outside your own daughter\'s bedchamber.',
+      items: [
+        { t: 'A bestiary, with pictures, for Princess Wren', cost: 36, flag: 'gift_wren', fx: { spirits: 3 }, mins: 15, out: 'The elephant has hooves and the whale has a town on its back. She will correct it in the margins, in ink, and treasure it.' },
+        { t: 'A primer for the almshouse school', cost: 10, fx: { commons: 1, church: 1 }, mins: 10, once: 'primer', out: 'ABC, the Paternoster, and a woodcut of a king who looks nothing like you. The rector will chain it, from habit.' },
+        { t: 'Have a letter written fair to Queen Maud', cost: 3, fx: { nobles: 1 }, mins: 25, once: 'letter', out: 'He adds four courtesies you did not dictate and removes one opinion you did. It is a better letter. You sign it.' },
+      ] },
+    { id: 'barber', a: 'market', at: 'barber', name: 'The barber-surgeon', open: [7, 18], wares: 'barber',
+      text: 'One chair, set in the street for the light, and a pole striped red for reasons he will explain if you let him. He strops the razor on his palm and waits.',
+      items: [
+        { t: 'A shave and the hair trimmed', cost: 1, fx: { clean: 14, spirits: 4 }, mins: 20, out: 'He talks the whole time and says nothing a king could repeat. You rise lighter by a beard and three rumours.' },
+        { t: 'Have him look at the old shoulder', cost: 3, fx: { rest: 8 }, mins: 20, out: '"A lance, sire? A long time back. It was set by a farrier." He presses once, precisely, and something that has been wrong for eleven years is briefly right.' },
+      ] },
+    { id: 'pies', a: 'market', at: 'stall:pies', name: 'The pie stall', open: [8, 18], wares: 'pies',
+      text: 'Hot, and no questions. The pies are stacked by size and the pieman by reputation; both are solid.',
+      items: [
+        { t: 'A mutton pie, eaten walking', cost: 1, fx: { hunger: 22, spirits: 2 }, mins: 10, out: 'The gravy goes down your wrist. It is the best thing you have eaten this week, and you have a cook with opinions.' },
+        { t: 'Pies for the gate watch', cost: 5, fx: { host: 1 }, mins: 10, once: 'watchpies', out: 'A dozen in a cloth, sent up to the gatehouse. The serjeant will take two and call it inspection.' },
+      ] },
+    { id: 'toys', a: 'market', at: 'stall:wares', name: 'The stall of needful things', open: [8, 18], wares: 'wares',
+      text: 'Candles, pots, needles, and at the front where small hands can reach them: tops, whistles, a jointed wooden knight and a rag doll with a stitched frown.',
+      items: [
+        { t: 'A jointed wooden knight for Prince Tam', cost: 2, flag: 'gift_tam', fx: { spirits: 2 }, mins: 5, out: 'His arm goes up and down when you pull the string. So, the stallholder observes, does everyone\'s.' },
+        { t: 'A rag doll for Princess Ada', cost: 1, flag: 'gift_ada', fx: { spirits: 2 }, mins: 5, out: 'It will be chewed within the hour and loved for ten years.' },
+        { t: 'A whistle apiece for the children by the well', cost: 3, fx: { commons: 1, spirits: 3 }, mins: 10, once: 'whistles', out: 'Six whistles. The square will know by noon who is to blame, and the mothers by evening.' },
+      ] },
     { id: 'booths', a: 'green', at: [189.6, 62.9], name: 'The fair booths', open: [9, 20], wares: 'cheap',
       text: 'Ribbons, ale, gingerbread and the cheapjack, who has a saint\'s tooth at two shillings and, if you prefer, another from the same saint.',
       items: [
@@ -140,6 +188,20 @@ const TownShops = (() => {
         { t: 'A looking-glass and a paper of pins: a fortune of small things', cost: 5, fx: { spirits: 4, commons: 1 }, mins: 10, once: 'fairing', out: 'You have no use for either and give them to the first girl who stares. The cheapjack doubles his prices behind you on the strength of the royal custom.' },
       ] },
   ];
+
+  /* ---------- clothes: garments come from Wardrobe.SHOP ({ id, name, price, seller }) and are granted with Wardrobe.grant(id) ---------- */
+  const WEAR = { draper: [['w_cloak_blue', 'A cloak of Harrow blue', 28], ['w_tunic_russet', 'A russet tunic, plain and good', 9]], tailor: [['w_doublet_green', 'A green doublet, cut close', 22], ['w_hood_plain', 'A plain hood, such as anyone wears', 4]],
+    cobbler: [['w_boots_riding', 'Riding boots, oak-tanned', 12], ['w_shoes_town', 'Town shoes, turned', 6]], hatter: [['w_hat_felt', 'A felt hat with a feather', 7], ['w_cap_wool', 'A wool cap', 2]], furrier: [['w_mantle_fox', 'A mantle trimmed with fox', 60], ['w_gloves_coney', 'Gloves lined with coney', 9]] };
+  const wardrobe = () => (typeof Wardrobe !== 'undefined' && Wardrobe && Wardrobe.SHOP ? Wardrobe : null);
+  function garments(p) {
+    if (!p.wear) return []; const W = wardrobe(); let list;
+    if (W) { list = W.SHOP.filter(g => p.wear.indexOf(String(g.seller || '').toLowerCase()) >= 0 || g.seller === p.id); }
+    else list = (WEAR[p.id] || []).map(g => ({ id: g[0], name: g[1], price: g[2] }));
+    return list.slice(0, 6).map(g => ({ t: g.name, cost: g.price || 0, mins: 15, wear: g.id, fx: { spirits: 3 }, sold: 'In the king\'s wardrobe', out: 'Measured, pinned, altered and wrapped. It will be sent up to Alys at the keep, who will have views, and will lay it out all the same.' }));
+  }
+  const owns = id => { const W = wardrobe(); try { if (W && W.owns) return !!W.owns(id); if (W && W.has) return !!W.has(id); } catch (e) { } return !!St.flags()['own_' + id]; };
+  const things = p => garments(p).concat(p.items);
+  const listeners = [];
 
   /* ---------- state: the game's, or a small local purse ---------- */
   const LBL = { hunger: 'Hunger', rest: 'Rest', clean: 'Cleanliness', spirits: 'Spirits', commons: 'Commons', nobles: 'Nobles', church: 'Church', host: 'The Host', treasury: 'Treasury', granary: 'Granary', renown: 'Renown' };
@@ -186,7 +248,8 @@ const TownShops = (() => {
   /* ---------- where each place is ---------- */
   function pos(p) {
     if (p._p) return p._p; let x, y;
-    if (p.b) { const b = VB()[p.b]; x = b.door[0]; y = b.door[1]; } else if (typeof p.at === 'string') { const q = SP()[p.at].pts[0]; x = q[0]; y = q[1]; } else { x = p.at[0]; y = p.at[1]; }
+    if (p.xyz) return p.xyz;
+    if (p.b) { const b = VB()[p.b]; x = b.door[0]; y = b.door[1]; } else if (typeof p.at === 'string') { const g = SP()[p.at], q = g.pts[p.at.indexOf('stall:') === 0 && g.pts.length > 1 ? 1 : 0]; x = q[0]; y = q[1]; } else { x = p.at[0]; y = p.at[1]; }
     const z = Village.height ? Village.height(p.a, x, y) : 0; if (!Castle.areas[p.a] || !Castle.areas[p.a]._tg) return [x, y, z];
     return p._p = [x, y, z];
   }
@@ -197,6 +260,7 @@ const TownShops = (() => {
   /* ---------- the card ---------- */
   function state(p, it) {      // why an item cannot be bought now, or null
     if (it.flag && St.flags()[it.flag]) return it.sold || 'Bought already';
+    if (it.wear && owns(it.wear)) return it.sold;
     if (it.once && St.today()[it.once]) return 'Done for today';
     if ((it.cost || 0) > St.treasury()) return 'The purse will not stretch';
     return null;
@@ -208,7 +272,7 @@ const TownShops = (() => {
     if (W) body.push('<i>' + esc(W[0]) + ':</i> ' + W[1].map(w => esc(w[0]) + ' ' + esc(w[1])).join(' · ') + '.');
     body.push('The purse holds <b>' + Math.round(St.treasury()) + '</b> crowns.');
     card({ kicker: (area.short || area.name) + ' · ' + clock(), title: p.name, body,
-      options: p.items.map(it => { const why = state(p, it); return { t: it.t, note: why || (it.cost ? it.cost + (it.cost === 1 ? ' crown' : ' crowns') : 'Free') + (it.once ? ' · once a day' : '') + (it.roll ? ' · a wager' : ''), off: !!why, on: () => buy(p, it) }; }).concat([{ t: 'Leave' }]) });
+      options: things(p).map(it => { const why = state(p, it); return { t: it.t, note: why || (it.cost ? it.cost + (it.cost === 1 ? ' crown' : ' crowns') : 'Free') + (it.once ? ' · once a day' : '') + (it.roll ? ' · a wager' : ''), off: !!why, on: () => buy(p, it) }; }).concat([{ t: 'Leave' }]) });
   }
   function buy(p, it) {
     if (state(p, it)) return shop(p);
@@ -216,6 +280,8 @@ const TownShops = (() => {
     if (it.roll) { const r = Math.random(); const pick = it.roll.find(q => r < q[0]) || it.roll[it.roll.length - 1]; fx = Object.assign({}, pick[1]); out = pick[2]; }
     fx.treasury = (fx.treasury || 0) - (it.cost || 0);
     const moved = St.apply(fx); if (it.flag) St.flags()[it.flag] = true; if (it.once) St.today()[it.once] = true;
+    if (it.wear) { const W = wardrobe(); St.flags()['own_' + it.wear] = true; try { if (W && W.grant) W.grant(it.wear); } catch (e) { } }
+    for (const f of listeners) try { f(p, it); } catch (e) { }
     St.pass(it.mins || 10); St.save(); log.push({ id: p.id, t: it.t, cost: it.cost || 0 });
     card({ kicker: p.name, title: it.t, body: [esc(out)], moved, options: [{ t: 'Something else', on: () => shop(p) }, { t: 'Leave' }] });
   }
@@ -225,7 +291,7 @@ const TownShops = (() => {
   const near = p => { const K = api().K(), q = pos(p); return Math.hypot(K.x - q[0], K.y - q[1]) < 16; };
   const label = p => near(p) ? p.name : null;
   function install() {
-    if (GAME) { for (const p of PLACES) GameUI.addSpot({ a: p.a, get x() { return pos(p)[0]; }, get y() { return pos(p)[1]; }, get z() { return pos(p)[2]; }, r: 2.4, label: () => label(p), go: () => shop(p), shop: p.id }); return; }
+    if (GAME) { for (const p of PLACES) GameUI.addSpot({ get a() { return p.a; }, get x() { return pos(p)[0]; }, get y() { return pos(p)[1]; }, get z() { return pos(p)[2]; }, r: 2.4, label: () => label(p), go: () => shop(p), shop: p.id }); return; }
     css(); lab = document.createElement('div'); lab.id = 'ts-spots'; document.body.appendChild(lab); let els = [];
     const use = p => { const K = api().K(), q = pos(p), n = api().nearest(q[0], q[1], q[2], 2.5) || q; if (Math.hypot(K.x - n[0], K.y - n[1]) < 2.4 && Math.abs(K.z - n[2]) < 1) { pending = null; shop(p); } else if (api().walkTo(n[0], n[1], n[2])) pending = { p, n }; };
     Castle.on('enter', area => { lab.innerHTML = ''; els = []; pending = null; for (const p of PLACES) if (p.a === area.id) { const d = document.createElement('div'); d.className = 'ts-spot'; d.onclick = e => { e.stopPropagation(); if (!open) use(p); }; lab.appendChild(d); els.push([p, d]); } });
@@ -234,6 +300,6 @@ const TownShops = (() => {
   }
   if (window.Castle && window.Village) install();
 
-  return { PLACES, pos, open: id => { const p = PLACES.find(q => q.id === id); if (p) shop(p); return !!p; }, isOpen, log, local: L, game: GAME,
+  return { PLACES, pos, things, on: f => listeners.push(f), open: id => { const p = PLACES.find(q => q.id === id); if (p) shop(p); return !!p; }, isOpen, log, local: L, game: GAME,
     purse: () => St.treasury(), flags: () => St.flags(), today: () => St.today() };
 })();

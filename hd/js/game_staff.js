@@ -144,6 +144,13 @@ const GameStaff = (function () {
     bed('b.greta', a, 27.98, 51.98, 0, 0.08);
   }
   at('town', 'town', 104, 28, 0);                              // out of the east gate and away (the town runs its own people)
+  { // the chamberlain (game_advisor.js).  Until the lodging rooms publish GameBeds he sleeps on a campaign roll in the council chamber.
+    bed('b.ambrose', 'N1', 22.6, 13.5, 3.2, 3.23, 1, 0, true); at('amb.desk', 'N1', 24.6, 13.3, 3.2, 0, -1);
+    at('amb.kitchen', 'W0', 9.6, 36.3, 0, 0, -1); at('amb.dine', 'W0', 5.3, 23.7, 0.2, 1, 0); at('amb.court', 'W1', 12.3, 21.6, 3.2, -0.6, 0.8);
+    at('amb.gate', 'bailey', 83.2, 25.4, 0, 1, 0.3); at('amb.garden', 'garden', 33.5, 56.6, 0, -0.5, 0.8);
+    at('n2.sick', 'N2', 37.3, 6.6, 6.4, 0.5, -0.8);
+    for (let i = 0; i < 3; i++) seat('fam.' + i, 'N2', 33.65 + i * 0.5, 14.08, 6.4, 6.69, 0, -1, 33.65 + i * 0.5, 13.65);      // a family supper, until there is a solar
+  }
 
   /* =====================================================================================
    * The roster
@@ -165,6 +172,7 @@ const GameStaff = (function () {
   who('Master Lorcan Reed', 'noble', { fem: M, top: 0x4a5a4a }, 'physician', 'b.reed', '6.5 t3.alch mixing something | 7.15 w0.A2 at breakfast | 8 t3.desk writing up his cases | 10 n0.corr2 on his rounds of the staff | 11.3 bk.kit looking at bruises | 12.4 w0.A2 at the midday meal | 13.2 t3.desk reading | 15.5 n2.nurs seeing to the baby | 16.4 t3.alch mixing something | 17.6 w0.A2 at dinner | 19.6 t3.scope at the telescope | 22.3 @ asleep');
   who('Rowan Tuck', 'villager', { fem: M, top: 0xa82a2e, hat: 2 }, 'herald', 'b.rowan', '6 n0.corr1 polishing his staff | 7 n0.e10 at breakfast | 7.8! w1.herald announcing the court | 11.05 co.cry crying the hour | 12 n0.e10 at the midday meal | 12.7 co.fl1 practising announcements | 15 n0.lob0 resting his voice | 17.3 w0.door announcing dinner | 18 w0.B3 at dinner | 19.6 n0.dice0 at dice | 21.6 @ asleep');
   who('Pip', 'villager', { fem: M, top: 0xb8863a, hat: 2 }, 'the fool', 'b.pip', '7 n0.e11 at breakfast | 7.8! w1.s2 at court, taking notes | 11.05 co.bw1 composing | 12 n0.e11 at the midday meal | 12.7 ga.pav rehearsing | 15 co.fount1 juggling | 17.6 w0.A3 at dinner | 18.7 w0.harp singing for the hall | 19.6 rc.harp singing | 22.2 @ asleep', 1);
+  who('Ambrose Thistlewood', 'noble', { fem: M, top: 0x2f5a52, hair: 0x9a9a9a, hat: 0, ledger: 1 }, 'the king\'s chamberlain', 'b.ambrose', '5.4 amb.desk at his ledgers | 6.3 amb.kitchen counting the bread with Mistress Brask | 7.15 amb.dine at breakfast, standing, as quartermasters do | 7.9! amb.court at court, where he can see the door | 11.05 amb.desk writing up the morning | 12.4 amb.dine at the midday meal | 13.2 amb.gate seeing a wagon in at the gate | 15 amb.desk at his ledgers | 16.4 amb.garden walking the garden with a list | 17.6 amb.dine at dinner, on his feet | 19.6 rc.fire by the games hall fire, with his boots off | 21 amb.desk closing the day\'s ledger | 22.3 @ asleep', 1);
   // the household knights
   who('Ser Bryn Oakes', 'guard', { fem: M }, 'captain of the guard', 'b.bryn', '5.2 ba.wall2 inspecting the watch | 6.3 co.gate0 inspecting the watch | 7 bk.desk at his desk | 7.9! w1.g6 at court, by the door | 11.05 ba.master drilling the garrison | 12.4 w0.B2 at the midday meal | 13.4 bk.teach in the training room | 17.6 w0.B2 at dinner | 19.6 co.gate1 on his rounds | 20.3 ba.gate on his rounds | 21 bk.desk writing the day\'s report | 22.2 @ asleep', 1);
   who('Ser Isolde Marrin', 'guard', { fem: F }, 'household knight', 'b.isolde', '5.6 bk.ring0 at the pells | 7.15 w0.A4 at breakfast | 7.9! w1.g0 at court | 11.05 ba.rank8 at drill | 12.4 w0.A4 at the midday meal | 13.4 bk.ring0 sparring | 17.6 w0.A4 at dinner | 19.6 rc.bil0 at billiards | 21.8 @ asleep', 1);
@@ -259,6 +267,7 @@ const GameStaff = (function () {
     if (typeof Village !== 'undefined' && Village.GATE) { const G = Village.GATE; link('bailey', 'town', 'gate', [G.bailey[0], G.bailey[1], 0], [G.baileyArr[0], G.baileyArr[1], 0], [G.town[0], G.town[1], 0], [G.townArr[0], G.townArr[1], 0]); }
     else link('bailey', 'town', 'gate', [86.7, 28, 0], [85.2, 28, 0], [92, 28, 0], [93.7, 28, 0]);
   }
+  const dirOf = d => Array.isArray(d) ? d : ({ 'x': [1, 0], '+x': [1, 0], '-x': [-1, 0], 'y': [0, 1], '+y': [0, 1], '-y': [0, -1], E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1] })[d] || [0, -1];
   const pt = P => [P.ax === undefined ? P.x : P.ax, P.ay === undefined ? P.y : P.ay, P.z];
   // the walk from place ka to place kb: legs = [{ a, x0, y0, z0, x1, y1, z1, pin, pout, dur (game minutes) }]
   function route(ka, kb) {
@@ -278,6 +287,11 @@ const GameStaff = (function () {
   let ready = false;
   function init() {
     if (ready) return; ready = true; graph();
+    // lodgings published by the rooms (GameBeds[name] = { area, x, y, z, dir, lie, roll, desk: [x, y, z] }) replace the bed here
+    const GB = typeof window !== 'undefined' && window.GameBeds;
+    if (GB) for (const R of ROS) { const g = GB[R.name]; if (!g || !Castle.areas[g.area] || typeof g.x !== 'number') continue; const d = dirOf(g.dir), z = g.z || 0;
+      R.bed = 'gb.' + R.i; bed(R.bed, g.area, g.x, g.y, z, g.lie === undefined ? z + (g.roll ? 0.03 : 0.3) : g.lie, d[0], d[1], !!g.roll);
+      if (g.desk) { const k = R.name === 'Ambrose Thistlewood' ? 'amb.desk' : 'gd.' + R.i; at(k, g.deskArea || g.area, g.desk[0], g.desk[1], g.desk[2] === undefined ? z : g.desk[2], 0, -1); R.desk = k; } }
     for (const R of ROS) {
       const sc = R.raw.split('|').map(s => { const m = s.trim().match(/^(\S+)\s+(\S+)\s+(.*)$/); if (!m) throw new Error('GameStaff: bad timetable entry "' + s + '" for ' + R.name); const by = m[1].slice(-1) === '!', k = m[2] === '@' ? R.bed : m[2]; if (!PL[k]) throw new Error('GameStaff: no place ' + k + ' (' + R.name + ')'); return { t: parseFloat(m[1]), k, act: m[3], by }; });
       sc.forEach((e, i) => { if (e.by) { const r = route(sc[(i + sc.length - 1) % sc.length].k, e.k); if (r) e.t = (e.t - (r.total + 1) / 60 + 24) % 24; } });
@@ -303,7 +317,7 @@ const GameStaff = (function () {
     const stand = (x, y) => { const k = 'ev.' + n; let fx = c[0] - x, fy = c[1] - y; const d = Math.hypot(fx, fy) || 1; at(k, e.area, x, y, c[2], fx / d, fy / d); return k; };
     for (const R of ROS) {
       if (list && list.indexOf(R.name) < 0) continue;
-      const base = R.sched[segI(R, e.from)]; if (/^on watch|^asleep/.test(base.act) || R.name === 'Maud Kettle') continue;
+      const base = R.sched[segI(R, e.from)]; if (/^on watch|^asleep/.test(base.act) || R.name === 'Maud Kettle' || AWAY[R.name]) continue;
       let k = fix[R.name];
       if (!k && e.area === 'W0') k = R.din || stand(10.6 + (n % 4) * 0.8, 25.6 + ((n / 4) | 0) * 0.7);
       else if (!k && e.area === 'CH0') k = pew < 45 ? 'ch.p' + pew++ : stand(8 + (n % 7) * 0.9, 59.4 + ((n / 7) | 0) % 2 * 0.8);
@@ -318,10 +332,13 @@ const GameStaff = (function () {
   function evCheck(h) { if (!ready) return; if (S().day !== evDay) evBuild(); if (EV && EV.t1 > h && h >= EV.t0 && S().seen['ev:' + EV.day]) EV.t1 = h; }
 
   /* ---------- where somebody is at hour h ---------- */
+  const OV = {}, AWAY = {};                                    // OV[name] = { day, t0, t1, k, act }: a change to one day's timetable; AWAY[name]: not in the castle at all
   function state(R, h) {
     const sc = R.sched, i = segI(R, h), cur = sc[i]; let k = cur.k, act = cur.act, t0 = cur.t, prev = sc[(i + sc.length - 1) % sc.length].k;
     const ek = EV && EV.map[R.name];
-    if (ek) { if (h >= EV.t0 && h < EV.t1) { prev = sc[segI(R, EV.t0)].k; k = ek; act = EV.act; t0 = EV.t0; } else if (h >= EV.t1 && h < EV.t1 + 1.5 && ((h - cur.t + 24) % 24) > h - EV.t1) { prev = ek; t0 = EV.t1; } }
+    const over = (ok, a0, a1, ac) => { if (h >= a0 && h < a1) { prev = sc[segI(R, a0)].k; k = ok; act = ac; t0 = a0; } else if (h >= a1 && h < a1 + 1.5 && ((h - cur.t + 24) % 24) > h - a1) { prev = ok; t0 = a1; } };
+    if (ek) over(ek, EV.t0, EV.t1, EV.act);
+    const ov = OV[R.name]; if (ov && ov.day === S().day && PL[ov.k]) over(ov.k, ov.t0, ov.t1, ov.act);
     const st = { a: PL[k].a, k, act, t0, leg: null, li: 0, f: 0 };
     if (prev === k) return st;
     const rt = route(prev, k), el = ((h - t0 + 24) % 24) * 60; if (!rt || el >= rt.total) return st;
@@ -335,7 +352,7 @@ const GameStaff = (function () {
   const hourNow = () => S().min / 60;
   function mk(R) {
     const L = R.look, p = api().look({ role: R.role, name: R.name, fem: !!L.fem, top: L.top, hat: L.hat || 0, apron: !!L.apron }, 61 + R.i * 3);
-    p.name = R.name; if (L.child) p.child = true; if (L.hair) p.hair = L.hair; p.hatc &= ~1;
+    p.name = R.name; if (L.child) p.child = true; if (L.hair) p.hair = L.hair; p.hatc &= ~1; if (L.ledger) p.ledger = true;
     R.speed = SPEED * (0.94 + (R.i % 5) * 0.03) * (L.child ? 1.12 : 1);
     R.m = { o: { name: R.name }, p, x: 0, y: 0, z: 0, path: null, wait: 0, speed: R.speed, poi: null, doing: '', ctl: true, rost: R, canon: R.name, job: R.job };
     return R.m;
@@ -356,6 +373,7 @@ const GameStaff = (function () {
 
   function sync(R, h, snap) {
     const a = api(), cur = a.cur(), id = cur.id, st = state(R, h), m = R.m || mk(R); R.st = st;
+    if (AWAY[R.name]) { if (R.err) { R.err = null; m.p.box = false; } if (R.on) drop(R); return; }
     if (R.err) { label(R, st); return; }                       // on an errand for the king: see errands()
     let here = st.a === id, view = false;
     if (!here && !st.leg && OUT[id] && OUT[st.a]) { const P = PL[st.k], b = cur.bounds; if (P.x > b[0] + 0.5 && P.x < b[2] - 0.5 && P.y > b[1] + 0.5 && P.y < b[3] - 0.5) here = view = true; }   // the three yards overlap at their edges
@@ -420,10 +438,53 @@ const GameStaff = (function () {
   function say(m, text, secs) { for (const b of bubbles) if (b.m === m) { b.el.textContent = text; b.t = secs; return; } const el = document.createElement('div'); el.style.cssText = 'position:fixed;z-index:3;transform:translate(-50%,-100%);max-width:200px;background:#fff8e6;color:#2a1c10;border:2px solid #1b1520;box-shadow:0 2px 0 #0b090e;padding:4px 7px;font-size:11px;line-height:1.3;pointer-events:none'; el.textContent = text; document.body.appendChild(el); bubbles.push({ m, el, t: secs }); }
   function clearBubbles() { for (const b of bubbles) b.el.remove(); bubbles.length = 0; }
   function send(R, kind, act) { if (R.err) return; if (!R.m) mk(R); R.err = { kind, act, delay: R.on ? 0 : 2.2, rp: 0, hold: 0 }; if (R.on) { unpose(R); R.mode = 'follow'; R.view = false; } R.m.p.box = kind === 'box'; R.tk = null; }
-  function recall(R) { if (!R.err) return; R.err = null; R.m.p.box = false; R.m.speed = R.speed; R.tk = null; if (R.on) { R.mode = 'idle'; R.m.path = null; clock = 0; } }   // the next sync sends him back to his timetable
-  function errands(dt) {
+  function recall(R) { if (!R.err) return; R.err = null; R.m.p.box = false; R.m.speed = R.speed; R.tk = null; if (R.on) { R.mode = 'idle'; R.m.path = null; clock = 0; if (GameUI.isTown(api().cur().id)) townLeave(R); } }   // the next sync sends him back to his timetable
+  function townLeave(R) { const m = R.m; let b = null, bd = 1e9; for (const q of api().cur().portals) { const d = Math.hypot(q.x - m.x, q.y - m.y) + (q.name === 'gate' ? -30 : 0); if (d < bd) { bd = d; b = q; } } if (!b) { drop(R); return; } R.goal = { x: b.x, y: b.y, z: b.z, out: true }; R.mode = 'exit'; R.exitT = 25; R.need = true; }
+
+  /* ---------- companions: people who walk with the king because he asked (game_advisor.js decides who) ----------
+   * attach(name, { kind: 'adv' | 'esc', act, slot, delay (seconds before he appears), from (portal name), at: [x, y, z] })
+   * They keep a polite distance behind him, stay off the doors, wait outside the bath and the bedchamber, and
+   * come through the door he came through a moment after him, in the castle and in the town. */
+  const PRIVY = [{ name: 'bedchamber', a: 'N2', x0: 18.5, y0: 4.5, x1: 26.5, y1: 10.6, w: [[17.3, 9.3, 6.4], [22.4, 11.8, 6.4]] }, { name: 'bath', a: 'RC0', x0: 21.5, y0: 45.1, x1: 28.4, y1: 54.1, w: [[29.7, 51.8, 0]] }];
+  const privy = (K, id) => { for (const z of PRIVY) if (z.a === id && K.x > z.x0 && K.x < z.x1 && K.y > z.y0 && K.y < z.y1) return z; return null; };
+  const nearPortal = (x, y, z, pad) => { for (const q of api().cur().portals) if (Math.abs(q.z - z) < 1 && Math.hypot(q.x - x, q.y - y) < q.r + pad) return true; return false; };
+  function attach(name, o) {
+    const R = BY[name]; if (!R || AWAY[name]) return null; init(); if (!R.m) mk(R); if (R.err && R.err.kind !== o.kind) recall(R);
+    if (!R.err) { R.err = { kind: o.kind, act: o.act || 'attending the king', keep: true, delay: R.on ? 0 : 0.8, rp: 0, slot: o.slot || 0, zone: null, lead: null }; if (R.on) { unpose(R); R.mode = 'follow'; R.view = false; R.need = false; } R.tk = null; }
+    const e = R.err; e.slot = o.slot || 0; e.gap = o.kind === 'adv' ? 1.3 : 2.1 + (e.slot >> 1) * 0.9; e.side = o.kind === 'adv' ? 0.5 : (e.slot & 1 ? 0.6 : -0.6);
+    if (!R.on) { if (o.delay !== undefined) e.delay = o.delay; e.from = o.from || null; e.at = o.at || null; }
+    return R;
+  }
+  function slotFor(e, K) {
+    const a = api(), fl = Math.hypot(K.p.fx || 0, K.p.fy || 0) || 1, ux = (K.p.fx || 0) / fl, uy = (K.p.fy || 0) / fl;
+    for (const [b, sd] of [[-1, e.side], [-1, -e.side], [-0.3, e.side * 2.4], [-0.3, -e.side * 2.4], [0.9, e.side * 2.2], [0.9, -e.side * 2.2]]) {
+      const n = a.nearest(K.x + ux * b * e.gap - uy * sd, K.y + uy * b * e.gap + ux * sd, K.z, 0.5);
+      if (n && Math.abs(n[2] - K.z) < 0.6 && !nearPortal(n[0], n[1], n[2], 0.8) && Math.hypot(n[0] - K.x, n[1] - K.y) > 0.7) return n; }
+    return a.nearest(K.x - ux * 0.9, K.y - uy * 0.9, K.z, 1.6);
+  }
+  function tail(R, e, dt) {
+    const a = api(), K = a.K(), m = R.m, id = a.cur().id, d = Math.hypot(K.x - m.x, K.y - m.y), dz = Math.abs(K.z - m.z), still = !K.path && !K.hold && !K.p.moving;
+    const face = () => { if (!m.path && d > 0.05) { m.p.fx = (K.x - m.x) / d; m.p.fy = (K.y - m.y) / d; } };
+    m.fixed = false; const zone = privy(K, id); if (zone !== e.zone) { e.zone = zone; e.rp = 0; e.zt = 0; } if (zone) e.zt += dt;
+    e.rp -= dt; if (e.rp > 0) return; e.rp = 0.4; let t = null;
+    if (zone) { let w = null, bd = 1e9; for (const q of zone.w) { const dd = Math.hypot(q[0] - m.x, q[1] - m.y); if (dd < bd) { bd = dd; w = q; } } const n = a.nearest(w[0] + (e.kind === 'adv' ? 0 : 0.7 + (e.slot & 1) * 0.7), w[1] + (e.kind === 'adv' ? 0 : (e.slot >> 1) * 0.7 - 0.5), w[2], 1.2); m.speed = 2.3; if (n && Math.hypot(n[0] - m.x, n[1] - m.y) > 0.6) t = n; else face(); e.wait = !t; }
+    else if (e.lead) {                                           // walking ahead to show the way: never far in front, and he stops short of the door
+      const wp = e.lead(); if (!wp) { e.lead = null; return; }
+      const dk = Math.hypot(wp[0] - K.x, wp[1] - K.y), dm = Math.hypot(wp[0] - m.x, wp[1] - m.y), ahead = dm < dk;
+      if (ahead && (d > 3.4 || dz > 1.2)) { m.path = null; m.p.moving = false; face(); return; }
+      m.speed = ahead ? 2.65 : 3.3; const n = a.nearest(wp[0], wp[1], wp[2], 1.8), p = n && a.findPath(m.x, m.y, n[0], n[1]);
+      if (p) { if (wp[3]) while (p.length && Math.hypot(p[p.length - 1][0] - wp[0], p[p.length - 1][1] - wp[1]) < 1.25) p.pop(); else while (p.length && Math.hypot(p[p.length - 1][0] - wp[0], p[p.length - 1][1] - wp[1]) < 0.9) p.pop(); if (p.length) m.path = p; else { m.path = null; face(); } }
+      else if (d > 9 || dz > 1.5) t = slotFor(e, K);
+      if (!t) return; }
+    else { m.speed = d > 4.5 ? 3.3 : d > 2.2 ? 2.75 : 2.3;
+      const near = d < e.gap + (still ? 1.6 : 0.5) && dz < 1, crowd = d < 0.65 || nearPortal(m.x, m.y, m.z, 0.8);
+      if (!near || (still && crowd && !m.path)) t = slotFor(e, K); else if (still) face(); }
+    if (!t) return; const p = a.findPath(m.x, m.y, t[0], t[1]);
+    if (p && p.length) m.path = p; else if (!p && (d > 7 || dz > 1.5 || zone)) { m.x = t[0]; m.y = t[1]; m.z = t[2]; m.path = null; }
+  }
+  function errands(dt, town) {
     const a = api(), K = a.K(), s = S(), h = hourNow(), id = a.cur().id;
-    errClock -= dt; if (errClock <= 0) { errClock = 0.5;
+    errClock -= dt; if (errClock <= 0 && !town) { errClock = 0.5;
       const box = BY['Wilf'], din = BY['Col'];
       if (s.today.court && !s.today.box && h < 21) send(box, 'box', 'carrying the red box'); else if (box.err && box.err.kind === 'box') recall(box);
       if (h >= 17 && h < 18.4 && dinDay !== s.day && !din.err) { dinDay = s.day; send(din, 'dinner', 'looking for the king'); }
@@ -431,11 +492,14 @@ const GameStaff = (function () {
     }
     // a server comes to the king in the great hall at a meal hour
     const meal = h < 10.5 ? 'am' : h >= 11 && h < 15.5 ? 'noon' : h >= 17.5 && h < 21.5 ? 'eve' : null;
-    if (id === 'W0' && meal && !served && K.y < 30 && !K.path && !K.hold) { serveT += dt; if (serveT > 1.6) { let best = null, bd = 1e9; for (const n of ['Tobin', 'Marta', 'Jess', 'Col', 'Wilf', 'Old Perrin']) { const R = BY[n]; if (!R.on || R.err || R.m.p.lie || R.mode === 'exit') continue; const d = Math.hypot(R.m.x - K.x, R.m.y - K.y); if (d < bd) { bd = d; best = R; } } if (best) { served = true; send(best, 'serve', 'serving the king'); best.err.line = pick(SERVE[meal]); } else serveT = 0; } } else serveT = 0;
-    for (const R of ROS) { const e = R.err; if (!e) continue; const m = R.m;
-      if (!R.on) { e.delay -= dt; if (e.delay > 0) continue; add(R); R.mode = 'follow'; const st = R.st || state(R, h);
-        if (st.a === id && !st.leg) put(m, PL[st.k].x, PL[st.k].y, PL[st.k].z, 2); else { let b = null, bd = 1e9; for (const q of a.cur().portals) { const ex = q.ex === undefined ? q.x : q.ex, ey = q.ey === undefined ? q.y : q.ey, d = entry ? Math.hypot(ex - entry[0], ey - entry[1]) + Math.abs(q.z - entry[2]) * 3 : Math.hypot(ex - K.x, ey - K.y); if (d < bd) { bd = d; b = [ex, ey, q.z]; } } if (b) put(m, b[0], b[1], b[2], 2); else put(m, K.x, K.y, K.z, 2); } }
-      m.speed = e.kind === 'serve' ? 1.7 : 2.35; m.fixed = false;
+    if (!town && id === 'W0' && meal && !served && K.y < 30 && !K.path && !K.hold) { serveT += dt; if (serveT > 1.6) { let best = null, bd = 1e9; for (const n of ['Tobin', 'Marta', 'Jess', 'Col', 'Wilf', 'Old Perrin']) { const R = BY[n]; if (!R.on || R.err || R.m.p.lie || R.mode === 'exit') continue; const d = Math.hypot(R.m.x - K.x, R.m.y - K.y); if (d < bd) { bd = d; best = R; } } if (best) { served = true; send(best, 'serve', 'serving the king'); best.err.line = pick(SERVE[meal]); } else serveT = 0; } } else serveT = 0;
+    for (const R of ROS) { const e = R.err; if (!e) continue; const m = R.m; if (town && e.kind === 'esc') continue;      // in the town the escort is the town's to draw
+      if (!R.on) { e.delay -= dt; if (e.delay > 0) continue; add(R); R.mode = 'follow'; R.need = false; const st = R.st || state(R, h), fp = e.from && a.cur().portals.find(q => q.name === e.from);
+        if (e.at) put(m, e.at[0], e.at[1], e.at[2], 2); else if (fp) put(m, fp.ex === undefined ? fp.x : fp.ex, fp.ey === undefined ? fp.y : fp.ey, fp.z, 2);
+        else if (st.a === id && !st.leg && !e.keep) put(m, PL[st.k].x, PL[st.k].y, PL[st.k].z, 2); else { let b = null, bd = 1e9; for (const q of a.cur().portals) { const ex = q.ex === undefined ? q.x : q.ex, ey = q.ey === undefined ? q.y : q.ey, d = entry ? Math.hypot(ex - entry[0], ey - entry[1]) + Math.abs(q.z - entry[2]) * 3 : Math.hypot(ex - K.x, ey - K.y); if (d < bd) { bd = d; b = [ex, ey, q.z]; } } if (b) put(m, b[0], b[1], b[2], 2); else put(m, K.x, K.y, K.z, 2); } }
+      e.at = e.from = null;
+      if (e.keep) { tail(R, e, dt); continue; }
+      { m.speed = e.kind === 'serve' ? 1.7 : 2.35; m.fixed = false;
       const d = Math.hypot(K.x - m.x, K.y - m.y), near = d < 1.9 && Math.abs(K.z - m.z) < 1;
       e.rp -= dt; e.life = (e.life || 0) + dt; if (e.kind === 'serve' && e.life > 25) { recall(R); continue; }
       if (!near && e.rp <= 0) { e.rp = 0.45; const n = a.nearest(K.x - (K.p.fx || 0) * 0.9, K.y - (K.p.fy || 0) * 0.9, K.z, 1.6); const p = n && a.findPath(m.x, m.y, n[0], n[1]); if (p && p.length) m.path = p; else if (n && (!p || d > 9)) { m.x = n[0]; m.y = n[1]; m.z = n[2]; m.path = null; } }
@@ -445,6 +509,7 @@ const GameStaff = (function () {
           else if (e.kind === 'dinner') say(m, h < 18 ? 'Dinner at six, Your Grace. Mistress Brask says please.' : 'They are sitting down to dinner, Your Grace.', 5);
           else say(m, e.line, 5); }
         if (e.kind !== 'box') { e.hold -= dt; if (e.hold <= 0) recall(R); } }
+      }
     }
   }
   // sentries turn to face the king as he passes
@@ -474,6 +539,7 @@ const GameStaff = (function () {
     Sim.drawPerson = function (p, time) {
       if (p.lie) return lying(p);
       dp(p, time);
+      if (p.ledger && p.scrX !== undefined && !p.sit) { const d = p.x + p.y + (p.z || 0) + 0.7, x0 = p.scrX - 8, y0 = p.scrY + (p.child ? 9 : 3); for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) E.px(x0 + i, y0 + j, d, i === 4 ? 0xe8dcb0 : j === 0 || i === 0 ? 0x8a5a34 : j === 6 ? 0x4a2c18 : j === 3 && i === 2 ? 0xf0d480 : 0x6a4026); E.px(x0 + 7, y0 + 8, d, 0xf0d480); E.px(x0 + 8, y0 + 9, d, 0xc9a04a); E.px(x0 + 7, y0 + 10, d, 0xf0d480); }
       if (p.box && p.scrX !== undefined) { const d = p.x + p.y + (p.z || 0) + 0.7, x0 = p.scrX + 3, y0 = p.scrY + (p.child ? 8 : 4); for (let j = 0; j < 5; j++) for (let i = 0; i < 7; i++) E.px(x0 + i, y0 + j, d, j === 0 || i === 0 ? 0xd85a5a : j === 2 && i === 3 ? 0xf0d480 : j === 4 || i === 6 ? 0x7a1c22 : 0xb8323a); }
     };
     Sim.drawPerson.staff = true;
@@ -495,15 +561,16 @@ const GameStaff = (function () {
   let lastMin = -1, lastDay = -1, clock = 0, natClock = 0;
   Castle.on('enter', a => {
     const st = api().staff(); for (let i = st.length - 1; i >= 0; i--) if (st[i].rost) st.splice(i, 1);
-    for (const R of ROS) { R.on = false; R.mode = null; R.tk = null; R.gone = null; R.sal = false; if (R.m) { R.m.path = null; R.m.p.sit = false; R.m.p.lie = null; R.m.fixed = false; } if (R.err) { R.err.delay = 2.2; R.err.said = false; if (R.err.kind === 'serve') recall(R); } }
+    const wasOn = ROS.filter(R => R.on && R.err);
+    for (const R of ROS) { R.on = false; R.mode = null; R.tk = null; R.gone = null; R.sal = false; if (R.m) { R.m.path = null; R.m.p.sit = false; R.m.p.lie = null; R.m.fixed = false; } if (R.err) { const e = R.err; if (e.keep) { e.delay = wasOn.indexOf(R) >= 0 || !(e.delay > 0) ? 0.7 + e.slot * 0.25 + (e.kind === 'esc' ? 0.3 : 0) : Math.max(e.delay, 0.7); if (wasOn.indexOf(R) >= 0) e.from = e.at = null; e.zone = null; e.rp = 0; } else { e.delay = 2.2; e.said = false; if (e.kind === 'serve') recall(R); } } }
     clearBubbles(); served = false; serveT = 0; kingPose = null; const K = api().K(); K.p.lie = null; entry = [K.x, K.y, K.z];
-    if (GameUI.isTown(a.id)) { for (const R of ROS) if (R.err) recall(R); return; }
+    if (GameUI.isTown(a.id)) { for (const R of ROS) if (R.err && !R.err.keep) recall(R); return; }
     lastMin = S().min; lastDay = S().day; clock = 0.4; syncAll(true);
   });
   Castle.on('update', dt => {
-    const a = api(); if (!a || !a.cur() || GameUI.isTown(a.cur().id)) return; init();
+    const a = api(); if (!a || !a.cur()) return; init(); const town = GameUI.isTown(a.cur().id);
     const s = S(), jump = s.day !== lastDay || Math.abs(s.min - lastMin) > 3; lastMin = s.min; lastDay = s.day;
-    if (jump) { for (const R of ROS) if (R.err && R.err.kind === 'serve') recall(R); syncAll(true); clock = 0.4; } else { clock -= dt; if (clock <= 0) { clock = 0.4; syncAll(false); } }
+    if (town) { /* the town keeps its own people; only the king's companions are ours here */ } else if (jump) { for (const R of ROS) if (R.err && R.err.kind === 'serve') recall(R); syncAll(true); clock = 0.4; } else { clock -= dt; if (clock <= 0) { clock = 0.4; syncAll(false); } }
     let budget = 5;
     for (const R of ROS) { if (!R.on) continue; const m = R.m;
       if (m.wait > 0) { m.wait -= dt; continue; }
@@ -511,24 +578,50 @@ const GameStaff = (function () {
       if (R.need) { if (budget > 0) { budget--; go(R); } continue; }
       if (R.mode === 'walk' && !m.path) arrive(R);
       else if (R.mode === 'exit') { R.exitT -= dt; if (!m.path || R.exitT <= 0) { if (m.path || !R.gp || Math.hypot(m.x - R.gp[0], m.y - R.gp[1]) < 0.9 || R.exitT <= 0) drop(R); else R.need = true; } } }
-    errands(dt); salutes(dt);
-    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= dt; if (b.t <= 0 || b.m.off || !b.m.rost.on) { b.el.remove(); bubbles.splice(i, 1); } }
+    errands(dt, town); if (!town) salutes(dt);
+    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= dt; if (b.t <= 0 || b.m.off || !b.m.rost || !b.m.rost.on) { b.el.remove(); bubbles.splice(i, 1); } }
   });
   Castle.on('draw', () => { kingSeat(); if (!bubbles.length) return; const a = api(); for (const b of bubbles) { const p = a.toScreen(b.m.x, b.m.y, b.m.z + 1.75); b.el.style.left = p[0] + 'px'; b.el.style.top = p[1] + 'px'; } });
-  Castle.on('tapPerson', m => {
-    const R = m.rost; if (!R) return false; if (GameUI.isOpen()) return true; const K = api().K(); if (Math.hypot(K.x - m.x, K.y - m.y) > 5) return false;
-    if (m.p.lie) { GameUI.toast(R.name, R.job + ' · asleep', SLEEP[R.i % SLEEP.length]); return true; }
-    if (R.err && R.err.kind === 'box') { const b = document.getElementById('bbox'); if (b) b.click(); return true; }       // the page carries the red box: tapping him opens it
+  // what a tapped member of the household has to say for himself (game_ui.js shows it): { done } | { line, sub } | null
+  function tap(m) {
+    const R = m.rost; if (!R) return null;
+    if (m.p.lie) return { line: SLEEP[R.i % SLEEP.length], sub: R.job + ' · asleep', asleep: true };
+    if (R.err && R.err.kind === 'box') { GameUI.redBox(); return { done: true }; }       // the page carries the red box: tapping him opens it
+    if (R.err && R.err.kind === 'esc') return { line: pick(ESCORT[R.name] || ESCORT.any), sub: R.job + ' · at your back' };
     const own = LINES[R.name], has = typeof GameData !== 'undefined' && GameData.WHO[R.name];
-    if (own && (!has || Math.random() < 0.35)) GameUI.toast(R.name, m.job, pick(own));
-    return true;
-  });
+    return own && (!has || Math.random() < 0.35) ? { line: pick(own) } : {};
+  }
+  const ESCORT = { 'Ser Bryn Oakes': ['Two paces back and to your left, Your Grace. Where I have always been.', 'I\'d sooner walk behind you here than explain to the queen why I didn\'t.'], 'Ser Isolde Marrin': ['I can do this and watch the doors. I am watching four.', 'If anything jumps out, Your Grace, I should like it noted that I asked for the left.'], 'Ser Wat Dunmore': ['I am being unobtrusive, Your Grace. Ser Bryn showed me how.', 'I\'ll stand wherever you say. I\'m told I improve a doorway.'], 'Ser Corwin Hale': ['I count exits, Your Grace. Habit. This room has three, and a window I don\'t like.', 'Walking escort. It is like the butts, but the target is nothing, all day.'], any: ['At your back, Your Grace.'] };
+
+  /* ---------- orders: a planned supper, walk with me, go home, take the afternoon off ---------- */
+  const FAMILY = ['Queen Elinor', 'Prince Tam', 'Princess Wren'];
+  let tonightKind = null, tonightDay = -1;
+  function tonight(kind) {
+    init(); const day = S().day; for (const n of FAMILY) if (OV[n] && OV[n].supper) delete OV[n]; tonightKind = kind; tonightDay = day;
+    if (kind === 'family') { const sol = window.GameBeds && window.GameBeds.solar, seats = sol && (sol.seats || sol);
+      FAMILY.forEach((n, i) => { let k = 'fam.' + i; const q = Array.isArray(seats) && seats[i]; if (q && Castle.areas[sol.area || q.area]) { const g = Array.isArray(q) ? { x: q[0], y: q[1], z: q[2] } : q; k = 'sol.' + i; if (g.sit !== undefined) seat(k, sol.area || q.area, g.x, g.y, g.z || 0, g.sit, g.fx || 0, g.fy === undefined ? -1 : g.fy, g.ax === undefined ? g.x : g.ax, g.ay === undefined ? g.y + 0.45 : g.ay); else at(k, sol.area || q.area, g.x, g.y, g.z || 0); }
+        for (const rk in RC) if (rk.indexOf('sol.') >= 0) delete RC[rk]; OV[n] = { day, t0: 17.5, t1: 19.5, k, act: 'at the family supper', supper: true }; }); }
+    if (kind === 'great' && !EV) { /* the whole household already dines in the hall; a great dinner keeps them at table an hour longer */ for (const R of ROS) if (R.din && !OV[R.name]) OV[R.name] = { day, t0: 17.6, t1: 20.6, k: R.din, act: 'at the great dinner', supper: true }; }
+    if (kind !== 'great') for (const n in OV) if (OV[n].supper && FAMILY.indexOf(n) < 0) delete OV[n];
+    if (api() && api().cur() && !GameUI.isTown(api().cur().id)) syncAll(false); return kind;
+  }
+  function ask(name, verb) {
+    init(); const R = BY[name]; if (!R || AWAY[name]) return false;
+    if (verb === 'walk' || verb === 'follow') { const n = ROS.filter(q => q.err && q.err.kind === 'esc').length; return !!attach(name, { kind: R.err && R.err.kind === 'adv' ? 'adv' : 'esc', slot: n, act: 'walking with the king' }); }
+    if (verb === 'home' || verb === 'dismiss') { if (R.err && R.err.keep) recall(R); return true; }
+    if (verb === 'rest' || verb === 'off') { if (R.err && R.err.keep) recall(R); const h = hourNow(); OV[name] = { day: S().day, t0: h, t1: Math.max(h + 1, 17.4), k: R.bed, act: 'taking the afternoon off, by royal command' }; if (api() && api().cur() && !GameUI.isTown(api().cur().id)) syncAll(false); return true; }
+    return false;
+  }
   if (Game.on) Game.on('day', () => { lastDay = -1; });
 
   return {
     block: () => BLOCKS[block(Game.hour())], VIP, boost: {}, refresh: () => { if (!api() || !api().cur()) return; init(); evBuild(); syncAll(false); },
     get roster() { init(); return ROS; }, places: PL,
-    where: (name, h) => { init(); const R = BY[name]; if (h === undefined) { h = hourNow(); evCheck(h); } const st = state(R, h); return R.err && h === hourNow() ? { a: api().cur().id, k: null, act: R.err.act, follow: true, moving: true } : { a: st.a, k: st.k, act: st.act, moving: !!st.leg }; },
+    where: (name, h) => { init(); const R = BY[name]; if (!R) return null; if (AWAY[name]) return { a: 'away', k: null, act: 'away', moving: false }; if (h === undefined) { h = hourNow(); evCheck(h); } const st = state(R, h); return R.err && h === hourNow() ? { a: api().cur().id, k: null, act: R.err.act, follow: true, moving: true } : { a: st.a, k: st.k, act: st.act, moving: !!st.leg }; },
     sprite: name => BY[name] && BY[name].on ? BY[name].m : null, event: () => EV, route,
+    over: (name, o) => { if (o) OV[name] = Object.assign({ day: S().day }, o); else delete OV[name]; },
+    tap, attach, detach: name => { const R = BY[name]; if (R && R.err && R.err.keep) recall(R); }, errand: name => (BY[name] && BY[name].err) || null, tonight, ask, privy,
+    away: (name, on) => { if (!!AWAY[name] === !!on) return; if (on) AWAY[name] = true; else delete AWAY[name]; lastDay = -1; }, prop: (name, k, v) => { const R = BY[name]; if (!R) return; R.look[k] = v; if (R.m) R.m.p[k] = v; },
+    adj: () => { if (!ADJ) graph(); return ADJ; }, say: (name, text, secs) => { const R = BY[name]; if (R && R.on) say(R.m, text, secs || 4); return !!(R && R.on); },
   };
 })();

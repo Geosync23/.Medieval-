@@ -162,7 +162,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   spots('m_cart', 'market', [[122.2, 23.0, -1, 0], [121.2, 21.2, 0, 1]]);
   spots('bakery_front', 'market', [[116.0, 16.2, 0, 1], [114.0, 16.6, 0, -1]]);
   spots('barber', 'market', [[96.7, 14.5, 0.3, 1]]);
-  spots('m_garden', 'market', [[93.0, 46.8, 0, -1], [118.6, 46.8, 0, -1], [102.0, 48.6, 0, -1], [128.0, 39.4, -1, 0]], true);
+  spots('m_garden', 'market', [[93.0, 46.8, 0, -1], [124.0, 44.2, -1, 0], [102.0, 48.6, 0, -1], [128.0, 39.4, -1, 0]], true);
   // ---- smith's row
   spots('forge', 'smithrow', [[138.9, 14.5, -0.3, -1], [140.6, 15.3, -1, -0.2], [137.4, 16.4, 0.4, -1], [141.9, 13.5, -1, 0.3]]);
   spots('woodyard', 'smithrow', [[146.2, 14.4, 0.2, -1], [148.6, 15.6, -1, 0], [147.2, 17.0, -0.6, -1]]);
@@ -1056,7 +1056,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
   function fx(t) {
     const api = Castle.api, a = api && api.cur(); if (!a || !a.village) return; trim(a);
     const night = E.light.night && E.light.lampScale > 0.8, col = night ? 0x4a4a62 : 0xdcd6d0, col2 = night ? 0x3a3a52 : 0xbeb8b4;
-    for (let s = 0; s < B.smokes.length; s++) { const m = B.smokes[s];
+    for (let s = 0; s < B.smokes.length; s++) { const m = B.smokes[s]; if (Village.look && Village.look.smoke < 1 && h2(s, 3) > Village.look.smoke) continue;      // cold hearths when the realm is low
       for (let i = 0; i < 6; i++) { const u = (t * 0.14 + i / 6 + s * 0.13) % 1, z = m[2] + u * 3.0, x = m[0] + u * u * 1.6 + Math.sin(t * 0.7 + i) * 0.1, y = m[1] - u * u * 0.8, sx = Math.round(E.sx(x, y)), sy = Math.round(E.sy(x, y, z)), r = (3 + u * 8) * (u > 0.75 ? (1 - u) * 4 : 1), d = x + y + z + 1, dens = 1 - u;
         for (let dy = -Math.ceil(r); dy <= r; dy++) for (let dx = -Math.ceil(r); dx <= r; dx++) { const dd = dx * dx + dy * dy; if (dd > r * r) continue; if (dd > r * r * 0.45 && (((sx + dx) >> 1) + ((sy + dy) >> 1) & 1) && dens < 0.75) continue; if (dd > r * r * 0.8 && dens < 0.45) continue; E.px(sx + dx, sy + dy, d, (dx + dy) < 0 ? col : col2); } } }
     for (const f of B.flags) { const pole = f.pole || 0.8, sx = Math.round(E.sx(f.x, f.y)), syB = Math.round(E.sy(f.x, f.y, f.z)), syT = Math.round(E.sy(f.x, f.y, f.z + pole)), d = f.x + f.y + f.z + 1, L = E.lightAt(f.x, f.y, f.z);

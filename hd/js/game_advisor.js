@@ -1,0 +1,499 @@
+'use strict';
+/*
+ * Ambrose Thistlewood, the King's Chamberlain (docs/DESIGN.md, section 18).  He was Edric's quartermaster through
+ * twenty years of other kings' wars; now he is the king's guide, his menu and his company.  Global `Advisor`.
+ *
+ *   IN THE WORLD   he is one of the household (game_staff.js): his own bed and desk, his own timetable when the king
+ *                  walks alone, and at the king's shoulder when asked, in the castle and in the town.
+ *   THE BELL       Advisor.summon(): he comes running from wherever he is, through the right door, after the time the
+ *                  real route takes.  Beside the king, the bell (or a tap on him) opens his ledger.
+ *   THE LEDGER     Advisor.open(): the menu.  Sections are registered with
+ *                    Advisor.add({ id, label, hint, order, when(), badge(), open() })
+ *                  (before or after this file loads; the same id replaces).  Everything in it is also reachable without him.
+ *   GUIDANCE       Advisor.now() is the what-now line; Advisor.say(text) is a bubble at him, or a note on the strip when he
+ *                  is elsewhere; Advisor.teach(key) says a thing once, the first time it matters; Advisor.lead(kind)
+ *                  is the line that follows a big thing and points at the next.
+ *   THE WAY        Advisor.guide(target, { lead }): gold chevrons on the floor to the next door or stair on the real route
+ *                  (Site.DOORS / STAIRS, the gate, the roads of the town), a marker at the end, an arrow at the screen edge.
+ *                  With { lead: true } and him beside the king he walks ahead and waits at the doors.
+ *                  target: a place id ('throne', 'table', 'bath', 'bed', 'map', 'train', 'gate', 'town'), 'area:ID',
+ *                  'person:Name', or { a, x, y, z, label }.  Advisor.guideStep() is the next point to walk to (for tools).
+ *   THE OPENING    GameData.OPENING = [{ id, day, say, goal: { area | spot | person | scene | flag | mission | today | event }, optional, from, until }]
+ *                  soft objectives for the first days; a default list is below.
+ *   THE WORDS      GameData.AMBROSE[key] = [lines] overrides any list in LINES below.
+ *   AFTER DAY 28   he is gone.  Wilf carries the ledger, the queen gives the morning word, the bell opens the ledger.
+ */
+const Advisor = (function () {
+  const AMB = 'Ambrose Thistlewood', KN = ['Ser Bryn Oakes', 'Ser Isolde Marrin', 'Ser Wat Dunmore', 'Ser Corwin Hale'];
+  const $ = id => document.getElementById(id), S = () => Game.S, api = () => Castle.api, D = GameData, UI = GameUI, esc = UI.esc;
+  const pre = window.Advisor && window.Advisor._q ? window.Advisor._q : [];
+  const AD = () => { const s = S(); if (!s.adv) s.adv = {}; const a = s.adv; if (a.with === undefined) a.with = true; a.knights = a.knights | 0; for (const k of ['i', 'vis', 'used', 'met', 'skip', 'told']) if (!a[k]) a[k] = {}; return a; };
+  const gone = () => { const s = S(), f = s.flags; return !!(f.ambrose_fell || f.ambrose_dead || s.day > 28 || (s.day === 28 && f.battle4)); };
+  const him = () => (typeof GameStaff !== 'undefined' && GameStaff.sprite(AMB)) || null;
+  const dist = m => { const K = api().K(); return Math.hypot(K.x - m.x, K.y - m.y) + Math.abs(K.z - m.z) * 2; };
+  const beside = () => { const m = him(); return !!m && dist(m) < 7; };
+  const town = () => UI.isTown(api().cur().id);
+  const aname = id => { const a = Castle.areas[id]; return a ? (a.short || a.name).replace(/^.*?: /, '').replace(/^Underwall · /, '') : id; };
+
+  /* =====================================================================================
+   * What he says.  GameData.AMBROSE[key] replaces any of these lists.
+   * ===================================================================================== */
+  const LINES = {
+    summon: ['You rang. I was, for the record, mid-sandwich.', 'Here, sire. I ran. Tell no one; it sets a precedent.', 'You rang, and lo. What have we broken?', 'Present. Slightly out of breath, wholly at your service.', 'I came by the short way. There is no short way. I have made one.'],
+    hello: ['What do you need, sire?', 'The ledger is open. So am I.', 'Ask me anything. I have a list, and where I have no list I have an opinion.', 'At your shoulder, sire, where I have been since Karst.', 'Speak, and it is as good as done. Or written down, which is nearly the same.'],
+    dismiss: ['Then I shall go and frighten the kitchen accounts. Ring if you want me.', 'Walk well, sire. I am a bell away.', 'A king should be alone sometimes. I shall be at my desk, pretending not to wonder where you are.', 'As you like. I will be findable. I am always findable.'],
+    join: ['Two paces back and a little to the left. You will hardly know I am here, except that everything will be easier.', 'Lead on, sire. I have my ledger and both knees.'],
+    bedwait: ['I shall wait out here, sire, and count the tiles. There are four hundred and six.', 'Your chamber is yours. I will be at the door with the day, when you want it.', 'Even a chamberlain stops at the bedchamber. Especially a chamberlain.'],
+    bathwait: ['I have seen you in a ditch at Karst, sire, and once was enough for both of us. I shall be in the games hall.', 'Greta rules in there. I wait out here, where it is dry and nobody throws a sponge.', 'Take your time. A clean king is a public good.'],
+    arrive: ['Here we are.', 'And there it is, sire. Exactly where I left it.', 'This is the place.', 'Delivered. I do doors, stairs and kingdoms.'],
+    leadgo: ['This way, sire. Keep up; I am fifty and I will not be passed by a king.', 'Follow the ledger, sire.', 'I know a way. I know all of them.', 'After me, then. Mind the third step, wherever we find one.'],
+    pointgo: ['Follow the gold on the floor, sire. I had it laid specially.', 'That way. The arrows know.'],
+    stopguide: ['As you like, sire. The place will keep.', 'Wandering is also governing. Go on.'],
+    wander: ['No hurry, sire. The kingdom has waited forty years for something to happen; it can wait while you look at a tapestry.', 'Wander all you like. I only keep the list; I do not enforce it.', 'This is the right way to learn a castle: wrongly, and at leisure.', 'Take the long way round. I shall tell the day to wait.'],
+    free: ['The time is your own, sire. I mean that. Nothing is due.', 'Nothing wants you this hour. That is not an oversight; it is a gift. Spend it badly.', 'You are at liberty. The garden, the games hall, the walls, your children: all of them are better than a ledger.', 'No duty until I say so, and I shall say so as late as I can.'],
+    courtdone: ['Well ruled. Or ruled, at any rate, which is most of it.', 'They will argue about that one in the Boar\'s Regret tonight. Good. That is what a court is for.', 'You listened before you spoke. The last king did it the other way about.', 'Nobody left happy and nobody left wronged. I call that a morning.'],
+    boxdone: ['Three signatures and nobody died. I have known worse paperwork.', 'Signed. Pike will be insufferable, which is how we know it is working.', 'Small things, sire. Kingdoms are mostly small things.'],
+    mealdone: ['Fed. I shall inform Mistress Brask; she keeps a tally and it is not a forgiving one.', 'A fed king is a patient king. I have this embroidered somewhere.', 'Good. I never trusted a general who skipped breakfast.'],
+    bathdone: ['You smell like a king again. The court can stop standing upwind.', 'Clean. I shall have it cried in the market.', 'Greta says you sang. I shall not say what.'],
+    night: ['In bed by ten and tomorrow starts whole. I will see the keep locked, sire. I always do.', 'Sleep. I will have the day ready at your door at six.', 'Enough for one day. You did it honestly; that is the whole of the job.'],
+    ride: ['Come back tired and filthy and in one piece, in rising order of importance.', 'A ride takes the afternoon. Go with knights, or go alone for more renown and my grey hairs.', 'I will hold the keep. Try not to be heroic at anything larger than yourself.'],
+    towngate: ['Alone, they will tell you the truth, and the town will like you for trusting it. With knights, everyone is polite and nobody says a thing. Choose by what you came to hear.', 'No knights and you will hear what Underwall thinks, cabbages and all. Knights and you will hear the weather.'],
+    eventdone: ['That is the part they will remember, sire. Not the rulings.', 'Worth an hour of anyone\'s reign.', 'You came. It is astonishing how much of kingship is turning up.'],
+    missionback: ['Back, and in one piece. I had the bath house warned the moment you were seen from the wall.', 'You are home. You are also filthy. One of these delights me.', 'The gate says you rode in like a man who had won. Did we win? No, tell me after the bath.'],
+    battleback: ['You are alive. I have been standing at that gate since noon telling everyone I was not worried.', 'Home, sire. Bath, bread, bed. The kingdom can thank you in the morning.', 'I counted them out and I counted them back. I will tell you the number when you have eaten.'],
+    personal: ['Tam has asked me how tall a boy must be to carry a standard. I said taller, and he has been standing on things all morning.', 'Wren corrected my addition yesterday. She was right. I have promoted her to deputy quartermaster.', 'The baby has decided my keys are hers. I have had a second ring made so that I may keep the first.', 'The queen asks whether you slept. I said like a soldier. She said that was what she was afraid of.', 'Twenty years ago this morning we were eating boot leather outside Karst. I mention it so the porridge seems better.', 'You talk in your sleep, sire. Mostly marching orders. Alys has stopped obeying them.', 'I walked the walls at five. Forty years of peace and somebody still polishes the gate. I find that hopeful.', 'Your brother, God rest him, never once asked what the day held. You ask every morning. It is the whole difference.', 'I dreamed the ledger balanced. I woke up and checked. It had not, but only by a goose.', 'Wren wishes it noted that she is nine and three quarters. It is noted.', 'I found your old campaign boots in a chest. I had them burned, with honours.'],
+    family: ['"Brose", the children call me. I have been called worse by better-armed people and liked it less.', 'Tam means to be a soldier. I tell him the truth: it is mostly walking, and I carried the bread. He remains unconvinced.', 'Wren reads treaties for pleasure. One day she will run this kingdom and I shall ask her for a rise.', 'I stood godfather to none of them and behave as if to all three. Nobody has had the heart to correct me.', 'Ada took my finger yesterday and would not give it back. Best grip in the garrison.', 'The queen and I have an understanding: she tells me what you ought to do, and I arrange for it to be your idea.', 'When Tam was six he asked if I was a knight. I said no, I am the reason knights have boots. He saluted. I have never been so decorated.', 'If you want to know how the reign is going, sire, do not ask the council. Ask whether Wren is still humming.'],
+    soldier: ['Karst. Eleven weeks, no bread, and you gave your ration to the drummer boy. I gave you mine. Neither of us has mentioned it since, so I am mentioning it.', 'A quartermaster learns one thing: an army is a stomach with opinions. So is a kingdom.', 'I once found four hundred pairs of boots in a town that swore it had none. Diplomacy is the same trade with better hats.', 'You never asked a man to hold a line you would not stand in. That is why they came home, the ones who did.', 'At the Carrow bridge you told me to save the pay chest. I saved the cook. We ate; the chest would have been no use.', 'I have been shot at for six different kings. You are the first one I would have volunteered for.', 'Do you remember the mule at Vessen? The one that outranked the captain? I think of him whenever Ser Humphrey speaks.', 'We slept in worse places than this castle, sire. I keep saying so to the draughts. They are unmoved.'],
+    wit: ['Master Pike counts candles. I count Master Pike. Somebody must.', 'Ser Humphrey smiled on Tewsday. I have had the date entered in the chronicle.', 'Lady Crowe knows what I had for breakfast. I do not find this alarming. I find it efficient.', 'Mistress Brask and I have a treaty. I do not enter her kitchen with a ledger, and she does not enter my ledger with a cleaver.', 'Ser Wat asked me what a chamberlain does. I said: everything a king does not have to know was done. He is still thinking.', 'The fool has a song about me. It rhymes "Thistlewood" with "missing food". I have never been so accurately slandered.'],
+    wise: ['Nobody will ever tell you that you got a ruling right. They will only stop mentioning it. Listen for the quiet.', 'Almost every choice pleases one estate and costs another. The trick is whose turn it is, and remembering.', 'You cannot be everywhere. Be at dinner. A hall forgives a great deal of a king it has watched eat.', 'When in doubt, sire, walk down to the town with no knights and buy a pie. It has never once failed.', 'The crown is heavy on purpose. If it sat light you would forget you had it on.', 'Peace is not the absence of soldiers, sire. It is forty years of somebody deciding small things fairly. Now it is you.'],
+    lowtreasury: ['The treasury is thin, sire. Not empty. Thin. I have known armies marched further on less, and I marched them.'],
+    lowgranary: ['The granary worries me more than Drossen does. Drossen at least sends letters.'],
+    loved: ['They like you in Underwall, sire. They are surprised about it, which is the lasting kind of liking.'],
+    sour: ['The town is sour this week. It will pass, or you will pass it. A pie in the market, no knights. I am serious.'],
+    eve: ['It is the eve of it, sire. Eat well, sleep if you can, and let them see you unhurried. That is worth a regiment.'],
+    where: ['I am {where}, sire, {act}. Ring and I come.'],
+    ledger: ['He marked the page, Your Grace. I only turn them.', 'It\'s all in here, Your Grace. He wrote small so there\'d be room.', 'Master Thistlewood showed me how the ledger goes. I\'m to read it out and not have opinions. I have some anyway.', 'The queen says I\'m to carry it level, like a full cup.'],
+    lastpages: ['"Day 27. If Wilf is reading this aloud, sire, then I am late for something, and for once it is not my fault. The boots are in the long chest. The bread is ordered through spring."', '"Tell Tam the standard is lighter than it looks, and heavier than he will ever say."', '"Wren has my abacus and my blessing. She needs neither."', '"Ada may keep the keys."', '"Sire: you were the only king I ever volunteered for. Eat your breakfast."', '"The ledger balances. I checked twice. Do not let Humphrey tell you otherwise."'],
+  };
+  const TEACH = {
+    walk: 'Hold a finger on the floor and you walk toward it, sire; tap once and you walk there. Two fingers pinch the world nearer. You managed Karst; you will manage a corridor.',
+    tags: 'The gold tags are doors and stairs; the pale ones are things a king may do. Tap one and your feet will find it.',
+    people: 'Tap anyone and they will speak. It changes with the hour, and with how the town feels about you this week.',
+    strip: 'The strip across the top is your day: the hour, your four needs, and what Underwall thinks of you. Tap it for the state of the realm.',
+    court: 'Every ruling pleases one estate and costs another: Commons, Nobles, Church, the Host. And most of them walk back in a few days later, with friends.',
+    advice: 'Your council sees what it is paid to see. Finch the law, Gault the cost, Crowe the secrets, Bryn the soldiers. None of them is wrong. None of them is all of it.',
+    box: 'Three writs a day in the red box, sire: sign or refuse. Small things. Kingdoms are mostly small things.',
+    needs: 'Food, rest, a wash and your spirits. Let one run low and choices close to you: a hungry king has no patience, a tired one misses things. The household mends all four if you go where they are.',
+    mission: 'You said you would see to it yourself, so the horses are at the bailey gate. A ride takes the afternoon.',
+    town: 'The town is where your rulings land, sire. Walk it and they will tell you how the reign is going, one way or another.',
+    escort: 'With knights at your back nobody throws anything and nobody says anything. The nobles like it. Choose by what you came to hear.',
+    dinner: 'The great dinner gathers the whole household. Choose the fare, then who sits at your right hand: they will talk, and the hall will notice who it was.',
+    level: 'You have grown into the crown a size, sire. There is a skill point to spend: ask me for your skills, or tap the strip.',
+    night: 'By ten the keep sleeps. In your own bed by then and tomorrow starts whole; later, and tomorrow will know about it.',
+    train: 'Ser Bryn teaches one weapon a lesson. Only what you have learned can ride out with you, so learn before you need.',
+    map: 'The map table shows where your rulings have left the neighbours. One act of diplomacy a day: a letter, a gift or an envoy.',
+    battle: 'Arm at the bailey gate, sire. Regiments near the king hold longer, so be where it is worst. I shall be where I always am.',
+    lowfood: 'You have not eaten, sire. The great hall will feed you at any hour, and I shall look at you like this until it does.',
+    lowclean: 'I say this with love: the court has begun to stand upwind. The bath house is on the garden terrace.',
+    events: 'Something happens in the keep or the town most days, at a set hour. Going is never required. It is usually the best part.',
+    summon: 'The bell in the corner brings me running, wherever I am. Tap me and you have the whole household in one ledger.',
+    company: 'Walk alone, with me, or with knights at your back, and change it whenever you like. I shall not sulk. I shall keep a list.',
+    battleeve: 'Tomorrow the Host stands to arms. Tonight: eat with them, sleep early, and spend any skill point you have been saving.',
+  };
+  const PLACE = {      // a line the first time he walks into a place with the king
+    court: 'The great court, sire. Everything in this keep is two doors from here, and so is every rumour.', bailey: 'The lower bailey: barracks, smithy, stables, and the gate to your town. The part of a castle that works for its living.',
+    garden: 'The garden terrace. Chapel to the west, bath house in the middle, and a maze the queen pretends she cannot solve.', N0: 'The staff quarters. Knock, sire. They would never say so, but knock.',
+    N1: 'The council chamber and the library. The map table is here, and so, most evenings, am I.', N2: 'The royal apartments. I stop at your chamber door; the rest of the floor is the children\'s, and they stop for nobody.',
+    W0: 'The great hall. Breakfast, the midday bite, and the dinner the whole household gathers for. The kitchens are through the back.', W1: 'The throne room. It only looks like the chair does the work.',
+    'W-1': 'The undercroft: cellar, stores and three cells. Perrin guards the wine and Maud the prisoners, with equal vigilance.', T0: 'The great tower. Guardroom below, treasury above, Master Reed at the top with his bottles, and the best view in Harrowmark over all.',
+    BK0: 'The barracks. Ser Bryn keeps the training room at the far end; he has been wanting you in it.', CH0: 'The chapel. Father Anselm sings vespers at five, and never counts who comes. I do.',
+    RC0: 'The bath house, and the games hall next door. The only two rooms in the keep where nobody may petition you.', market: 'Underwall. Your town, sire. Walk slowly; they have waited six months to look at you properly.',
+  };
+  const L = k => { const o = D.AMBROSE && D.AMBROSE[k]; return Array.isArray(o) && o.length ? o : typeof o === 'string' ? [o] : LINES[k] || ['']; };
+  const line = k => { const a = AD(), list = L(k), i = (a.i[k] = ((a.i[k] === undefined ? Math.floor(Math.random() * list.length) : a.i[k] + 1) % list.length)); return list[i]; };
+
+  /* ---------- speaking: a bubble at him when he is beside the king, a note on the strip when he is not ---------- */
+  let noteT = 0, sayQ = [];
+  function note(text, from) { const n = $('hnote'); if (!n) return; n.innerHTML = '<b>' + esc(from || (gone() ? 'From the ledger' : 'From the Chamberlain')) + '</b> ' + esc(text); n.style.display = 'block'; noteT = 7 + text.length * 0.06; }
+  function say(text, o) {
+    if (!text) return; o = o || {};
+    if (UI.isOpen()) { if (sayQ.length < 3) sayQ.push([text, o]); return; }
+    const m = him(); if (!gone() && m && dist(m) < 8) { const s = api().toScreen(m.x, m.y, m.z + 1); if (s[0] > -20 && s[0] < innerWidth + 20 && s[1] > 40 && s[1] < innerHeight) { UI.speak(m, { name: 'Ambrose', line: text, cls: 'amb', verbs: o.verbs, secs: o.secs }); return; } }
+    note(text, o.from);
+  }
+  function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; s.tips[k] = 1; say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || TEACH[k], { secs: 9 }); }
+
+  /* =====================================================================================
+   * The plan of the place as a graph of areas, for the bell and for the way
+   * ===================================================================================== */
+  let G = null;
+  function graph() {
+    G = {}; const adj = GameStaff.adj(), put = (a, b, n, t, e) => (G[a] = G[a] || []).push({ to: b, n, t, e });
+    for (const a in adj) for (const e of adj[a]) if (a !== 'town' && e.to !== 'town') put(a, e.to, e.n, e.t, e.e);
+    if (typeof Village !== 'undefined' && Village.GATE && Castle.areas.market) { const g = Village.GATE; put('bailey', 'market', 'gate', [g.bailey[0], g.bailey[1], 0], [g.townArr[0], g.townArr[1], 0]); put('market', 'bailey', 'gate', [g.town[0], g.town[1], 0], [g.baileyArr[0], g.baileyArr[1], 0]);
+      for (const l of Village.LINKS || []) { put(l.a, l.b, l.name, [l.pa[0], l.pa[1], 0], [l.ab[0], l.ab[1], 0]); put(l.b, l.a, l.name, [l.pb[0], l.pb[1], 0], [l.aa[0], l.aa[1], 0]); } }
+  }
+  const d3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * 1.2 + Math.abs((p[2] || 0) - (q[2] || 0)) * 1.6;
+  // the walk from p in area a to q in area b: { edges, len }
+  function route(a, p, b, q) {
+    if (!G) graph(); if (a === b) return { edges: [], len: d3(p, q) };
+    let best = null, bc = 1e9;
+    (function walk(at, pos, edges, cost, seen) { if (cost >= bc || edges.length > 9) return; if (at === b) { const c = cost + (q ? d3(pos, q) : 0); if (c < bc) { bc = c; best = edges; } return; }
+      for (const e of G[at] || []) if (seen.indexOf(e.to) < 0) walk(e.to, e.e, edges.concat([e]), cost + d3(pos, e.t) + 1, seen.concat([e.to])); })(a, p, [], 0, [a]);
+    return best ? { edges: best, len: bc } : null;
+  }
+
+  /* =====================================================================================
+   * Company: Ambrose with the king or not, and knights (none, two, four)
+   * ===================================================================================== */
+  const knightList = () => KN.filter(n => !(n === KN[0] && S().flags.bryn_fell)).slice(0, AD().knights);
+  function company() {
+    if (!api() || !api().cur() || typeof GameStaff === 'undefined') return; const a = AD(), g = gone(), K = api().K();
+    GameStaff.away(AMB, g); if (g) GameStaff.prop('Wilf', 'ledger', true);
+    const e = GameStaff.errand(AMB);
+    if (a.with && !g) { if (!e || e.kind !== 'adv') { const z = GameStaff.privy(K, api().cur().id); GameStaff.attach(AMB, { kind: 'adv', act: 'at the king\'s shoulder', at: z && !him() ? z.w[0] : null, delay: z ? 0 : undefined }); } }
+    else if (e && e.kind === 'adv') GameStaff.detach(AMB);
+    const list = knightList(); for (const n of KN) { const i = list.indexOf(n), ek = GameStaff.errand(n); if (i >= 0) { if (!ek || ek.kind !== 'esc' || ek.slot !== i) GameStaff.attach(n, { kind: 'esc', slot: i, act: 'escorting the king' }); } else if (ek && ek.kind === 'esc') GameStaff.detach(n); }
+    S().escort = town() ? list.length : 0; if (typeof Townfolk !== 'undefined') Townfolk.drawEscort = true;
+  }
+  function setWith(on, quiet) { const a = AD(); if (gone()) return; if (a.with === !!on) return; if (!on && !quiet) say(line('dismiss')); a.with = !!on; lead_(null); company(); if (on && !quiet) say(line('join')); UI.react('company', { ambrose: !!on, knights: a.knights }); Game.save(); teach('company'); }
+  function setKnights(n, quiet) { const a = AD(); n = n | 0; if (a.knights === n) return; a.knights = n; company(); if (!quiet) say(n ? (n > 2 ? 'All four. You will be the safest man in Harrowmark and the least informed.' : 'Bryn and Isolde, then. He will scowl and she will enjoy herself.') : 'No knights. Bryn will sulk in the training room; it does him good.'); UI.react('company', { ambrose: a.with, knights: n }); Game.save(); }
+
+  /* ---------- the bell ---------- */
+  let summoning = null;
+  function summon() {
+    if (gone()) return open(); const a = AD(), K = api().K(), id = api().cur().id; UI.snd('bell'); teach('summon');
+    if (beside() && a.with) return open();
+    const m = him(); a.with = true;
+    if (m) { company(); summoning = { t: 0, eta: 0 }; return; }
+    const w = GameStaff.where(AMB), P = w && w.k && GameStaff.places[w.k], from = P ? [P.ax === undefined ? P.x : P.ax, P.ay === undefined ? P.y : P.ay, P.z] : null;
+    const r = from && P.a !== 'town' ? route(P.a, from, id, [K.x, K.y, K.z]) : null, secs = r ? Math.max(1.5, Math.min(22, r.len / 3.3)) : 6, last = r && r.edges.length ? r.edges[r.edges.length - 1] : null;
+    const e0 = GameStaff.errand(AMB); if (e0 && e0.kind === 'adv') GameStaff.detach(AMB);
+    GameStaff.attach(AMB, { kind: 'adv', act: 'running to the king', delay: secs, from: last ? last.n : null });
+    summoning = { t: 0, eta: secs, from: P ? aname(P.a) : null }; note((P ? 'He is ' + whereText() + '. ' : '') + 'The bell is rung: he is on his way.', 'The bell'); UI.react('summon', {}); Game.save(); hud();
+  }
+  function whereText() { if (gone()) return 'gone'; const w = GameStaff.where(AMB); if (!w) return 'somewhere'; if (w.follow) return 'with you'; return (w.a === 'town' ? 'in Underwall' : 'in ' + aname(w.a).replace(/^(The |the )?/, 'the ')) + ', ' + (w.moving ? 'on his way to be ' : '') + w.act; }
+
+  /* =====================================================================================
+   * The way: guide arrows
+   * ===================================================================================== */
+  let GD = null, gdT = 0;
+  function resolve(t) {
+    if (!t) return null; if (typeof t === 'object' && t.a) return t;
+    if (typeof t === 'object' && t.person) t = 'person:' + t.person; if (typeof t !== 'string') return null;
+    if (t === 'town') return { a: 'market', label: 'Underwall', why: PLACE.market };
+    if (t === 'event') { const e = typeof GameEvents !== 'undefined' && GameEvents.EVENTS.find(q => q.day === S().day); if (!e || !Castle.areas[e.area]) return null; const sp = UI.SPOTS.find(q => q.ev === e); return sp ? { a: e.area, x: sp.x, y: sp.y, z: sp.z, r: 2.4, label: e.name } : { a: e.area, label: e.name }; }
+    if (t.indexOf('area:') === 0) { const id = t.slice(5); return Castle.areas[id] ? { a: id, label: aname(id), why: PLACE[id] } : null; }
+    if (t.indexOf('person:') === 0) { const name = t.slice(7); return { person: name, label: name, dyn: () => {
+      const m = api().staff().find(q => !q.off && (q.canon === name || q.p.name === name)); if (m) return { a: api().cur().id, x: m.x, y: m.y, z: m.z };
+      const w = typeof GameStaff !== 'undefined' && GameStaff.where(name), P = w && w.k && GameStaff.places[w.k]; if (!w || w.a === 'away') return null; if (w.a === 'town') return { a: 'market' };
+      return P && P.a === w.a ? { a: w.a, x: P.ax === undefined ? P.x : P.ax, y: P.ay === undefined ? P.y : P.ay, z: P.z } : { a: w.a }; } }; }
+    const sp = UI.SPOTS.find(q => q.id === t); return sp ? { a: sp.a, x: sp.x, y: sp.y, z: sp.z, r: sp.r + 0.3, label: sp.name, why: sp.why, spot: sp } : null;
+  }
+  function guide(target, o) {
+    o = o || {}; const t = resolve(target); if (!t) { stopGuide(true); return false; }
+    if (t.dyn) { const p = t.dyn(); if (!p) { say('I cannot take you there just now, sire. They are out of the keep.'); return false; } Object.assign(t, p); }
+    GD = { t, lead: !!o.lead && !gone() && AD().with, wp: null, pts: [], done: o.done, quiet: o.quiet }; gdT = 0; refreshGuide();
+    if (GD && !o.quiet) { if (GD.lead && beside()) say(line('leadgo')); else if (!gone() && beside()) say(line('pointgo')); }
+    lead_(GD && GD.lead ? () => GD && GD.wp ? [GD.wp.x, GD.wp.y, GD.wp.z, GD.wp.portal ? 1 : 0] : null : null);
+    UI.hud(); return !!GD;
+  }
+  function lead_(fn) { const e = typeof GameStaff !== 'undefined' && GameStaff.errand(AMB); if (e) e.lead = fn; }
+  function stopGuide(quiet) { if (!GD) return; GD = null; lead_(null); for (const k of ['gmark', 'garrow']) $(k).style.display = 'none'; if (!quiet) say(line('stopguide')); UI.hud(); }
+  function refreshGuide() {
+    if (!GD) return; const a = api(), cur = a.cur(), K = a.K(), t = GD.t;
+    if (t.dyn) { const p = t.dyn(); if (p) { t.a = p.a; t.x = p.x; t.y = p.y; t.z = p.z; } }
+    let wp = null;
+    if (cur.id === t.a) { if (t.x === undefined) return arrived(); if (Math.hypot(K.x - t.x, K.y - t.y) < (t.r || 1.9) && Math.abs(K.z - (t.z || 0)) < 1.2) return arrived(); wp = { x: t.x, y: t.y, z: t.z || 0, portal: false, label: t.label }; }
+    else { const r = route(cur.id, [K.x, K.y, K.z], t.a, t.x === undefined ? null : [t.x, t.y, t.z || 0]); if (!r || !r.edges.length) { GD = null; lead_(null); say('There is no way there from here that I know of, sire, and I know all of them.'); return; }
+      const e = r.edges[0], p = cur.portals.find(q => q.name === e.n && q.to === e.to) || cur.portals.find(q => q.to === e.to) || { x: e.t[0], y: e.t[1], z: e.t[2] };
+      wp = { x: p.x, y: p.y, z: p.z, portal: true, label: p.label || aname(e.to), name: p.name || e.n, to: e.to, hops: r.edges.length }; }
+    GD.wp = wp; GD.pts = [];
+    const n = a.nearest(wp.x, wp.y, wp.z, 2.2), path = n && a.findPath(K.x, K.y, n[0], n[1]);
+    if (path) for (let i = 3; i < path.length - 1 && GD.pts.length < 16; i += 4) { const p = path[i], q = path[Math.min(path.length - 1, i + 2)], z = a.zAt(p[0], p[1]); if (z === z) GD.pts.push([p[0], p[1], z, q[0] - p[0], q[1] - p[1]]); }
+  }
+  function arrived() { const g = GD; GD = null; lead_(null); for (const k of ['gmark', 'garrow']) $(k).style.display = 'none'; UI.snd('success'); const a = AD(), k = 'why:' + (g.t.label || g.t.a); if (!g.quiet) { if (g.t.why && a.told[k] !== S().day) { a.told[k] = S().day; say(g.t.why, { secs: 8 }); } else say(line('arrive')); } if (g.done) g.done(); UI.hud(); }
+  function drawGuide(time) {
+    const mk = $('gmark'), ar = $('garrow'); if (!GD || !GD.wp) { if (mk.style.display !== 'none') mk.style.display = 'none'; if (ar.style.display !== 'none') ar.style.display = 'none'; return; }
+    // chevrons on the floor, in the scene itself (depth-tested, so they pass behind walls and people)
+    const ph = Math.floor(time * 5);
+    GD.pts.forEach((p, i) => { const sx = Math.round(E.sx(p[0], p[1])), sy = Math.round(E.sy(p[0], p[1], p[2])), dx = E.sx(p[0] + p[3], p[1] + p[4]) - E.sx(p[0], p[1]), dy = E.sy(p[0] + p[3], p[1] + p[4], p[2]) - E.sy(p[0], p[1], p[2]), dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, d = p[0] + p[1] + p[2] + 0.35, hot = ((i - ph) % 4 + 4) % 4 === 0, c = hot ? 0xfff0a0 : 0xf0c040;
+      for (const sgn of [-1, 1]) for (let k = 0; k <= 6; k++) { const bx = sx - ux * k * 0.9 + sgn * -uy * k * 0.75, by = sy - uy * k * 0.9 + sgn * ux * k * 0.75; E.px(Math.round(bx), Math.round(by), d, c); E.px(Math.round(bx - ux), Math.round(by - uy), d, c); E.px(Math.round(bx - ux * 2.2), Math.round(by - uy * 2.2), d, 0x6a4a12); } });
+    // the marker over the door or the place, or an arrow at the edge of the screen when it is out of sight
+    const w = GD.wp, s = api().toScreen(w.x, w.y, w.z + 2.75), top = $('hud').offsetHeight + 14, on = s[0] > 24 && s[0] < innerWidth - 24 && s[1] > top && s[1] < innerHeight - 90;
+    if (on) { ar.style.display = 'none'; mk.style.display = 'block'; mk.style.left = s[0] + 'px'; mk.style.top = (s[1] + Math.sin(time * 4) * 4) + 'px'; const txt = w.portal ? '' : (GD.t.label || ''); if (mk.firstChild.textContent !== txt) mk.firstChild.textContent = txt; mk.firstChild.style.display = txt ? '' : 'none'; }
+    else { mk.style.display = 'none'; ar.style.display = 'block'; const cx = innerWidth / 2, cy = (top + innerHeight - 90) / 2, ang = Math.atan2(s[1] - cy, s[0] - cx), x = Math.max(30, Math.min(innerWidth - 30, s[0])), y = Math.max(top + 8, Math.min(innerHeight - 110, s[1])); ar.style.left = x + 'px'; ar.style.top = y + 'px'; ar.firstChild.style.transform = 'rotate(' + ang + 'rad)'; const txt = w.portal ? w.label : GD.t.label || ''; if (ar.lastChild.textContent !== txt) ar.lastChild.textContent = txt; }
+  }
+
+  /* =====================================================================================
+   * The opening: soft objectives for the first days (GameData.OPENING replaces this list)
+   * ===================================================================================== */
+  const OPENING = [
+    { id: 'd1_word', day: 1, say: 'Ambrose is at your chamber door with the day', goal: { scene: 'amb_intro' } },
+    { id: 'd1_breakfast', day: 1, say: 'Breakfast with the family first. Nobody rules well empty · great hall', goal: { spot: 'table' }, until: 10.4 },
+    { id: 'd1_pike', day: 1, optional: true, say: 'Master Pike would like to be met. He has practised · steward\'s office, staff quarters', goal: { person: 'Master Godwin Pike' }, from: 8, until: 10.8 },
+    { id: 'd1_court', day: 1, say: 'A short court this morning: three matters and you are free · throne room', goal: { today: 'court' }, until: 13 },
+    { id: 'd1_box', day: 1, say: 'The red box: three small writs for your hand · tap here', goal: { today: 'box' }, need: s => s.today.court },
+    { id: 'd1_town', day: 1, optional: true, say: 'Your town would like a look at you. No hurry about it · east gate, lower bailey', goal: { area: 'market' }, need: s => s.today.court, until: 14.6 },
+    { id: 'd1_event', day: 1, say: 'The household presents itself at three. All forty-nine of us; Pike has had us practising · great court', goal: { event: 1 }, from: 14.6, until: 17 },
+    { id: 'd1_dinner', day: 1, say: 'The great dinner: choose the fare, and who sits at your right hand · great hall', goal: { dined: 1 }, from: 17.5, until: 21 },
+    { id: 'd1_bath', day: 1, optional: true, say: 'A bath would crown the day. Greta has had a feeling · bath house, garden terrace', goal: { today: 'bath' }, from: 17.5, until: 21.4 },
+    { id: 'd1_bed', day: 1, say: 'To bed, sire. I shall see the keep locked · royal apartments, top of the north range', goal: { never: 1 }, from: 20 },
+    { id: 'd2_night', day: 2, say: 'Ambrose is at your door, and it is barely light', goal: { scene: 'wren_night' } },
+    { id: 'd2_sick', day: 2, say: 'The nursery, sire. Master Reed is with her · east end of your own floor', goal: { scene: 'wren_sickroom', person: 'Master Lorcan Reed' } },
+    { id: 'd2_ride', day: 2, say: 'Feverwort from the Greywood, and nobody rides faster than a father · bailey gate', goal: { mission: 'wrens-fever' }, need: s => s.open.indexOf('wrens-fever') >= 0 || s.missions['wrens-fever'] },
+    { id: 'd2_back', day: 2, say: 'Take it up to her yourself, sire · the nursery, royal apartments', goal: { scene: 'wren_remedy', person: 'Master Lorcan Reed' }, need: s => !!s.missions['wrens-fever'] },
+    { id: 'd2_court', day: 2, optional: true, say: 'Finch has kept the court waiting as gently as he knows how · throne room', goal: { today: 'court' }, until: 13 },
+    { id: 'd2_dinner', day: 2, say: 'Eat something, sire. You have not stopped since before dawn · great hall', goal: { dined: 1 }, from: 17.5, until: 21 },
+    { id: 'd2_bed', day: 2, say: 'Bed. She is sleeping; so should you · royal apartments', goal: { never: 1 }, from: 20 },
+  ];
+  const mine = () => !Array.isArray(D.OPENING);
+  const objs = () => (Array.isArray(D.OPENING) ? D.OPENING : OPENING);
+  function objDone(o) {
+    const g = o.goal || {}, s = S(), a = AD(); if (typeof o.done === 'function') return !!o.done(s); if (g.never) return false;
+    if (g.scene) return !!s.seen['sc:' + g.scene] || !(D.SCENES && D.SCENES[g.scene]); if (g.flag) return !!s.flags[g.flag]; if (g.mission) return !!s.missions[g.mission];
+    if (g.today) return !!s.today[g.today]; if (g.event) return !!s.seen['ev:' + s.day]; if (g.dined) return a.dined === s.day;
+    if (g.spot) return a.used[g.spot] === s.day; if (g.person) return a.met[g.person] === s.day; if (g.area) return a.vis[g.area] === s.day; return false;
+  }
+  function objective() {
+    const s = S(), h = Game.hour(), a = AD(), list = objs().filter(o => o.day === s.day);
+    for (let i = 0; i < list.length; i++) { const o = list[i]; if (objDone(o) || a.skip[o.id] === s.day || (o.until && h >= o.until)) continue; if ((o.from && h < o.from) || (o.need && !o.need(s))) continue;
+      if (o.optional && list.slice(i + 1).some(q => !q.optional && !(q.goal && q.goal.never) && objDone(q))) continue; return o; }
+    return null;
+  }
+  const objTarget = o => { const g = o.goal || {}; return o.to || (g.person ? 'person:' + g.person : g.spot ? g.spot : g.area ? 'area:' + g.area : g.mission ? 'gate' : g.event ? 'event' : g.today === 'court' ? 'throne' : g.today === 'bath' ? 'bath' : g.dined ? 'table' : g.never ? 'bed' : g.scene && !gone() ? 'person:' + AMB : null); };
+  // the default second day is staged here until the story's own is written: the princess keeps her bed and the physician sits by her
+  function stage() {
+    if (!mine() || typeof GameStaff === 'undefined' || !GameStaff.over) return; const s = S();
+    if (s.day === 2) { GameStaff.over('Princess Wren', { t0: 0, t1: 24, k: 'b.wren', act: s.seen['sc:wren_remedy'] ? 'asleep, and cooler' : 'in bed with a fever' }); GameStaff.over('Master Lorcan Reed', s.seen['sc:wren_remedy'] ? null : { t0: 5.5, t1: 22, k: 'n2.sick', act: 'at the princess\'s bedside' }); }
+  }
+
+  /* ---------- what now: the line under the clock, always in his voice ---------- */
+  const SUGGEST = [      // when nothing is due: somewhere pleasant, by the hour
+    [6, 9, 'The garden is at its best before the keep wakes · garden terrace', 'area:garden'], [9, 12, 'Ser Bryn would give an hour to your sword arm, if you would · training room', 'train'],
+    [12, 14.5, 'The children are in the nursery after noon, and would trade a lesson for a father · royal apartments', 'area:N2'], [13, 17, 'Underwall is an easy walk, and it likes to see you · east gate', 'town'],
+    [14, 17.4, 'The games hall has a fire and nobody in it who wants anything · garden terrace', 'area:RC0'], [16.5, 18, 'Vespers at five, if you want an hour of quiet · chapel', 'area:CH0'],
+    [19, 21, 'The games hall is loud tonight. Gault is losing at chess · bath house and games hall', 'area:RC0'], [19, 21, 'The walls at dusk, sire. You can see every lamp in Underwall · lower bailey', 'area:bailey'],
+  ];
+  function now() {
+    const s = S(), h = Game.hour(), t = s.today, a = AD(), early = s.day <= 2, g = gone();
+    if (summoning && summoning.eta > summoning.t) return { t: 'Ambrose is coming' + (summoning.from ? ' from ' + summoning.from.replace(/^The /, 'the ') : '') + ' · ' + Math.max(1, Math.ceil(summoning.eta - summoning.t)) + ' s' };
+    if (GD) return { t: 'To ' + (GD.t.label || aname(GD.t.a)).replace(/^The /, 'the ') + (GD.wp && GD.wp.portal ? ' · ' + (/[↑↓]/.test(GD.wp.label || '') ? (GD.wp.label.indexOf('↑') >= 0 ? 'up' : 'down') + ' the stair' : 'through the ' + (GD.wp.label || 'door').replace(/^The /, '').toLowerCase() + ' door') : '') + ' · tap to stop', act: () => stopGuide() };
+    if (UI.battleDue()) { teach('battle'); return { t: 'The Host is drawn up and wants its king · arm at the bailey gate', to: 'gate' }; }
+    const o = objective(); if (o) { if (o.id !== a.obj) { a.obj = o.id; a.objT = 0; } const tg = objTarget(o); return o.goal && o.goal.today === 'box' ? { t: o.say, act: UI.redBox } : { t: o.say, to: tg }; }
+    if (a.due === s.day && a.word !== s.day && h < 9.5) return g ? { t: 'The queen has the morning word', act: giveWord } : { t: 'Ambrose has the morning word for you · he is ' + whereText(), to: 'person:' + AMB };
+    for (const q of UI.scenesDue()) { const who = (D.SCENES[q.id] || {}).who || q.person || 'Someone'; return { t: who + ' would have a word with you' + (q.area ? ' · ' + aname(q.area) : ''), to: q.person ? 'person:' + q.person : q.area ? { a: q.area, x: q.x, y: q.y, z: q.z, label: who } : null }; }
+    if (s.points > 0 && h > 7) return { t: 'A skill point to spend, when you have a moment · tap here', act: UI.skills };
+    if (!t.court && h < 13) return { t: (h < 8 ? 'Court sits from eight until one; Finch has the roll' : 'The court is waiting on you, comfortably') + ' · throne room', to: 'throne' };
+    if (t.court && !t.box && h < 21) return { t: 'The red box wants three signatures · tap here', act: UI.redBox };
+    if (h < 10.5 && t.meals === 0) return { t: 'Breakfast is still laid, and Brask is still watching the door · great hall', to: 'table' };
+    if (s.open.length && h < 15.5) return { t: (s.open.length > 1 ? s.open.length + ' matters you' : 'A matter you') + ' promised to settle in person: ' + UI.missionName(s.open[0]) + ' · bailey gate', to: 'gate' };
+    if (h >= 17.5 && h < 21 && a.dined !== s.day) return { t: 'The household is at dinner, and there is a chair with your name on it · great hall', to: 'table' };
+    if (h >= 21) { teach('night'); return { t: 'To bed, sire. I shall see the keep locked · royal apartments', to: 'bed' }; }
+    const ev = UI.run('now'); if (ev) { teach('events'); return typeof ev === 'string' ? { t: ev, to: 'event' } : ev; }
+    if (s.needs.hunger < 30) return { t: 'You are running on nothing, sire. The hall will feed you at any hour · great hall', to: 'table' };
+    if (s.needs.clean < 35) return { t: 'A bath would be widely welcomed. I say it with love · bath house', to: 'bath' };
+    if (s.needs.rest < 30 && h < 19) return { t: 'You are tired. An hour on your own bed is not a sin · royal apartments', to: 'bed' };
+    if (s.needs.spirits < 35) return { t: 'You are low, sire. The children, the garden or the games hall: physician\'s orders · games hall', to: 'area:RC0' };
+    const opts = SUGGEST.filter(q => h >= q[0] && h < q[1]), q = opts.length ? opts[(s.day + Math.floor(h)) % opts.length] : null;
+    if (q && (Math.floor(h) + s.day) % 2 === 0) return { t: 'Your time is your own. ' + q[2], to: q[3] };
+    return { t: g ? 'Nothing is due. The ledger says: "Then rest, sire."' : L('free')[(s.day + Math.floor(h / 2)) % L('free').length] };
+  }
+  // the line that follows a big thing and points at the next
+  function lead(kind) {
+    const key = { court: 'courtdone', box: 'boxdone', meal: 'mealdone', bath: 'bathdone', event: 'eventdone', mission: 'missionback', battle: 'battleback' }[kind] || kind, s = S();
+    let next = ''; if (['court', 'box', 'meal', 'bath', 'event', 'mission', 'battle'].indexOf(kind) >= 0) { const n = now(); if (n && n.t && !/tap to stop|is coming/.test(n.t)) next = ' Next: ' + n.t.replace(/ · tap here$/, '').replace(/^Your time is your own\. /, 'nothing at all. ') + '.'; }
+    if (gone()) return ['Wilf, with the ledger', (kind === 'night' ? 'He\'d written it for every night, Your Grace: "Sleep. I will have the day ready at six."' : 'It\'s ticked off, Your Grace.') + next];
+    return ['Ambrose', line(key) + next];
+  }
+
+  /* =====================================================================================
+   * The morning word
+   * ===================================================================================== */
+  function dawn() { const a = AD(), s = S(); a.due = s.day; a.obj = null; if (s.day === 28 || (s.day % 7 === 6 && s.day < 28)) teach('battleeve'); stage(); company(); Game.save(); }
+  const atDoor = () => gone() ? ['Alys', '"The queen is in the solar, Your Grace, with the ledger and the day. She said to say there is no hurry."'] : AD().with ? ['Alys', '"Master Thistlewood is outside the door with the day, Your Grace. He has been there since five. He says he has not."'] : ['Alys', '"Master Thistlewood left the day on your table, Your Grace, and says the bell will fetch him."'];
+  function giveWord() {
+    const s = S(), a = AD(), o = objective(), g = gone(); if (UI.isOpen()) return;
+    if (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area && D.SCENES && D.SCENES[o.goal.scene]) { a.word = s.day; return UI.scene(o.goal.scene, () => { stage(); company(); const n = now(); if (n.to) guide(n.to, { lead: true, quiet: true }); teach('walk'); }); }
+    a.word = s.day; const body = [], n = UI.buildDocket().length;
+    const rep = window.Realm && Realm.report ? Realm.report() : null; for (const p of [].concat(rep || [])) if (p) body.push(esc(p));
+    if (!rep) { const y = a.y || {}, dA = y.ap === undefined ? 0 : Game.approval - y.ap, dT = y.tr === undefined ? 0 : Math.round(s.treasury - y.tr); body.push('<b>Overnight.</b> ' + (dA ? 'The town\'s good opinion is ' + (dA > 0 ? 'up' : 'down') + ' ' + Math.abs(dA) + ', to ' + Game.approval + '. ' : 'The town thinks of you as it did yesterday: ' + Game.approval + ' in the hundred. ') + (dT ? 'The treasury is ' + (dT > 0 ? 'up ' : 'down ') + Math.abs(dT) + ' crowns, at ' + Math.round(s.treasury) + '. ' : 'The treasury holds ' + Math.round(s.treasury) + ' crowns. ') + 'The granary has ' + s.granary + ' week' + (s.granary === 1 ? '' : 's') + (s.granary <= 4 ? ', which is not enough and I have said so to the granary.' : '.')); }
+    a.y = { ap: Game.approval, tr: s.treasury };
+    const heard = window.Talk && Talk.heard ? Talk.heard() : null; for (const p of [].concat(heard || [])) if (p) body.push('<b>Heard.</b> ' + esc(p));
+    let today = '<b>Today.</b> ' + (s.flags.battle_due ? 'There were horns before light. The Host stands to arms today, and the gate is where you are wanted once court has risen. ' : '') + (n ? 'Lord Finch has ' + n + ' on the roll for court. ' : 'The roll is empty, and Finch is looking for something to put on it. ') + (s.open.length ? 'You promised to see to ' + s.open.map(UI.missionName).join(' and ') + ' yourself. ' : '');
+    body.push(today); for (const m of UI.all('morning')) for (const p of [].concat(m)) if (p) body.push(p);
+    const lowN = Object.keys(s.needs).filter(k => s.needs[k] < 40).map(k => Game.LABEL[k].toLowerCase()); if (lowN.length) body.push('<i>And you are short of ' + lowN.join(' and ') + '. I mention it as a friend and enforce it as a chamberlain.</i>');
+    if (s.day > 2) body.push('<b>For the rest:</b> the day is yours to spend. I will have suggestions; they are only that.');
+    const ctxl = s.treasury < 150 ? line('lowtreasury') : s.granary <= 3 ? line('lowgranary') : Game.approval >= 72 && s.day % 3 === 0 ? line('loved') : Game.approval < 38 ? line('sour') : (s.day % 7 === 6 || s.day === 27) ? line('eve') : line('personal');
+    const nx = now();
+    UI.card({ kicker: 'Day ' + s.day + ' · ' + Game.weekday() + ' · ' + (g ? 'the solar' : 'at your chamber door'), title: g ? 'The queen\'s morning word' : 'Ambrose\'s morning word', cls: 'word',
+      body, advice: [g ? ['Queen Elinor', pickQ(s.day)] : ['Ambrose', ctxl]],
+      options: [{ t: g ? 'Thank you, Elinor' : 'Thank you, Ambrose' }].concat(nx && (nx.to || nx.act) ? [{ t: 'Where first?', note: nx.t, on: () => { if (nx.act) nx.act(); else guide(nx.to, { lead: true }); } }] : []) });
+    Game.save();
+  }
+  const QUEEN = ['He wrote tomorrow\'s page before he went. He wrote all of them, to the end of the month. I am only reading.', 'Wilf has not put the ledger down since. I have not asked him to.', 'I do it worse than he did. He would say so, kindly, and then show me how.', 'The children have set his place at breakfast. I let them.'];
+  const pickQ = d => QUEEN[d % QUEEN.length];
+
+  /* =====================================================================================
+   * The ledger: his menu
+   * ===================================================================================== */
+  const SEC = [];
+  function add(s) { if (!s || !s.id) return; const i = SEC.findIndex(q => q.id === s.id); if (s.order === undefined) s.order = 50; if (i >= 0) SEC[i] = s; else SEC.push(s); SEC.sort((p, q) => p.order - q.order); }
+  const back = { t: 'Back to the ledger', quiet: true, on: () => open() }, shut = { t: 'That is all', quiet: true };
+  function open() {
+    if (UI.isOpen()) return; const s = S(), g = gone(), a = AD(), list = SEC.filter(q => { try { return !q.when || q.when(); } catch (e) { console.error(e); return false; } });
+    const greet = g ? line('ledger') : S().needs.hunger < 25 ? 'Before anything else, sire: eat. Then ask me what you like.' : line('hello');
+    UI.card({ kicker: g ? 'The Chamberlain\'s ledger · kept by Wilf' : 'Ambrose Thistlewood · the King\'s Chamberlain', title: g ? 'The ledger' : 'At your service, sire', cls: 'ledger', grid: true,
+      advice: [[g ? 'Wilf' : 'Ambrose', greet]],
+      options: list.map(q => { let b = ''; try { b = q.badge ? q.badge() : ''; } catch (e) { console.error(e); } return { t: typeof q.label === 'function' ? q.label() : q.label, note: typeof q.hint === 'function' ? q.hint() : q.hint, badge: b ? String(b) : '', on: () => { try { q.open(); } catch (e) { console.error(e); } } }; }).concat([Object.assign({ wide: true }, shut)]) });
+    UI.react('ledger', {});
+  }
+  const tick = v => v ? '✓ ' : '○ ';
+  function secNow() {
+    const s = S(), h = Game.hour(), t = s.today, a = AD(), n = now(), go = (to, l) => () => guide(to, { lead: true }), ev = typeof GameEvents !== 'undefined' && GameEvents.EVENTS.find(q => q.day === s.day && Castle.areas[q.area]);
+    const ops = [];
+    if (n && (n.to || n.act) && !GD) ops.push({ t: 'First: ' + n.t, on: () => { if (n.act) n.act(); else guide(n.to, { lead: true }); } });
+    ops.push({ t: tick(t.court) + 'Hold court', note: t.court ? 'done for today' : h < 13 ? 'your duty · until one · throne room' : 'missed today: the petitioners went home', off: t.court || h >= 13, on: go('throne') });
+    ops.push({ t: tick(t.box) + 'Sign the red box', note: t.box ? 'done' : t.court ? 'your duty · three writs · open it here' : 'your duty · comes after court', off: t.box || !t.court, on: UI.redBox });
+    ops.push({ t: tick(t.meals >= 2) + 'Eat', note: 'your duty to yourself · ' + t.meals + ' meal' + (t.meals === 1 ? '' : 's') + ' today · great hall', on: go('table') });
+    ops.push({ t: tick(t.bath || s.needs.clean > 60) + 'Bathe', note: s.needs.clean > 60 ? 'not needed yet' : 'for all our sakes · bath house', on: go('bath') });
+    if (UI.battleDue()) ops.push({ t: '⚔ Take the field', note: 'the Host is waiting · bailey gate', on: go('gate') });
+    for (const id of s.open) ops.push({ t: '○ Ride: ' + UI.missionName(id), note: 'you promised · takes the afternoon · bailey gate', on: go('gate') });
+    if (ev && !s.seen['ev:' + s.day]) ops.push({ t: '○ ' + ev.name, note: 'optional · ' + (h < ev.from ? 'from ' + ev.from + ':00' : h < ev.to ? 'now' : 'over') + ' · ' + aname(ev.area), off: h >= ev.to, on: go('event') });
+    ops.push({ t: 'A lesson with Ser Bryn', note: 'optional · ' + s.learned.length + ' of 12 weapons · training room', on: go('train') });
+    ops.push({ t: 'Walk down to Underwall', note: 'optional · hear what they say of you · east gate', on: go('town') });
+    ops.push({ t: 'The map table', note: 'optional · one act of diplomacy a day · council chamber', on: go('map') });
+    for (const q of SUGGEST.filter(q => h >= q[0] && h < q[1]).slice(0, 2)) ops.push({ t: 'For pleasure: ' + q[2].split(' · ')[0], note: 'yours to waste · ' + (q[2].split(' · ')[1] || ''), on: go(q[3]) });
+    ops.push({ t: tick(false) + 'Bed by ten', note: h < 20 ? 'or an hour\'s rest now · royal apartments' : 'tomorrow starts whole · royal apartments', on: go('bed') });
+    const duties = [t.court, t.box, t.meals >= 2].filter(Boolean).length;
+    UI.card({ kicker: 'Day ' + s.day + ' · ' + Game.clock(), title: 'What should I do?', cls: 'ledger',
+      advice: [[gone() ? 'Wilf, reading' : 'Ambrose', duties >= 3 ? 'Your duties are done, sire. Everything below is yours to take or leave, and I would leave half of it.' : h < 13 ? 'Three things are owed every day: court, the box, and your dinner. The rest is yours, and I will tell you plainly which is which.' : 'What is ticked is done. What is not will keep, mostly. Tap anything and I will take you.']],
+      options: ops.concat([back]) });
+  }
+  function secBusiness() {
+    const s = S(), h = Game.hour(), roll = UI.buildDocket(), body = [], ev = typeof GameEvents !== 'undefined' && GameEvents.EVENTS.find(q => q.day === s.day && Castle.areas[q.area]);
+    body.push('<b>Court.</b> ' + (s.today.court ? 'Risen for today.' : roll.length ? roll.length + ' on the roll: ' + roll.map(id => typeof id === 'object' ? ((D.SCENES[id.scene] || {}).who || 'an audience') : esc(String(D.C[id].who).split(/[,.;:]/)[0])).join('; ') + '.' : 'Nothing on the roll.'));
+    body.push('<b>The red box.</b> ' + (s.today.box ? 'Signed.' : s.today.court ? 'Three writs, waiting. Wilf has it; so have I.' : 'After court, as always.'));
+    if (ev) body.push('<b>Today.</b> ' + esc(ev.name) + ', ' + aname(ev.area) + ', ' + ev.from + ':00 to ' + ev.to + ':00' + (s.seen['ev:' + s.day] ? ' (attended).' : '.') + ' ' + esc(ev.tell));
+    body.push('<b>Rides.</b> ' + (s.open.length ? s.open.map(UI.missionName).join('; ') + '. The horses are at the bailey gate.' : 'Nothing promised.') + ' Ser Bryn\'s list has something new most days: that is the daily ride, and it is always optional.');
+    const nb = Game.battleNo(), due = UI.battleDue(), eve = s.day % 7 === 6 && s.day < 28; body.push('<b>The war.</b> ' + (due ? 'Battle today. Arm at the bailey gate.' : s.flags.battle_due ? 'Battle today, once court has risen.' : eve ? 'Battle tomorrow, by every sign.' : s.day < 28 ? 'No battle due. By my reckoning the next is day ' + (Math.ceil(s.day / 7) * 7) + '.' : 'It is over.'));
+    UI.card({ kicker: 'Day ' + s.day + ' · ' + Game.weekday(), title: 'The day\'s business', cls: 'ledger', body,
+      options: [{ t: 'Open the red box here', note: s.today.box ? 'signed' : s.today.court ? 'he sets it on the nearest flat thing' : 'after court', off: s.today.box || !s.today.court, on: UI.redBox }, { t: 'Take me to court', off: s.today.court || h >= 13, on: () => guide('throne', { lead: true }) },
+        { t: 'Take me to the gate', note: 'rides and battles', on: () => guide('gate', { lead: true }) }].concat(ev && !s.seen['ev:' + s.day] && h < ev.to ? [{ t: 'Take me to ' + ev.name.charAt(0).toLowerCase() + ev.name.slice(1), on: () => guide('event', { lead: true }) }] : []).concat([back]) });
+  }
+  function secHouse() {
+    const names = Object.keys(GameStaff.VIP).concat(['Mistress Hilde Brask', 'Master Lorcan Reed', 'Greta Voss', 'Wilf', 'Dunstan Reeve']).filter((n, i, a) => a.indexOf(n) === i && n !== AMB);
+    UI.card({ kicker: 'Forty-nine souls, counting me', title: 'The household', cls: 'ledger', grid: true, advice: [[gone() ? 'Wilf, reading' : 'Ambrose', gone() ? 'He kept where everyone was, by the hour. I just read it off.' : 'I know where everyone is. It is most of the job. Pick a name and I will walk you there.']],
+      options: (gone() ? [] : [{ t: 'Ambrose himself', note: whereText(), wide: true, off: true }]).concat(names.map(n => { const w = GameStaff.where(n); return { t: n.replace(/^(Lord|Lady|Master|Mistress|Father|Brother|Queen|Prince|Princess|Ser) /, m => m), note: !w || w.a === 'away' ? 'away' : (w.a === 'town' ? 'Underwall' : aname(w.a)) + ' · ' + (w.moving ? 'on the way' : w.act), off: !w || w.a === 'away', on: () => guide('person:' + n, { lead: true }) }; })).concat([Object.assign({ wide: true }, back)]) });
+  }
+  function secGo() {
+    const places = UI.SPOTS.filter(q => q.name && q.id && q.id.indexOf('sc:') !== 0), areas = Object.keys(Castle.areas).filter(k => !UI.isTown(k));
+    UI.card({ kicker: 'Doors, stairs and kingdoms', title: 'Take me to…', cls: 'ledger', grid: true, advice: [[gone() ? 'Wilf, reading' : 'Ambrose', gone() ? 'He drew the way to everywhere, Your Grace. Follow the gold.' : AD().with ? 'Name it and I will walk ahead. I wait at doors; I am not an animal.' : 'Name it and follow the gold on the floor. Or ring, and I will walk you there myself.']],
+      options: places.map(q => ({ t: q.name, note: q.where || aname(q.a), on: () => guide(q.id, { lead: true }) })).concat([{ t: 'Underwall, your town', note: 'out of the east gate of the lower bailey', on: () => guide('town', { lead: true }) }]).concat(areas.map(k => ({ t: aname(k), note: 'the room itself', quiet: true, on: () => guide('area:' + k, { lead: true }) }))).concat([Object.assign({ wide: true }, back)]) });
+  }
+  function secCompany() {
+    const a = AD(), g = gone(), k = a.knights;
+    UI.card({ kicker: 'It is always your choice', title: 'Company', cls: 'ledger', body: ['<b>Now:</b> ' + (g ? 'Wilf carries the ledger; he comes when the bell is rung.' : a.with ? 'Ambrose walks with you.' : 'You walk without Ambrose. He is ' + esc(whereText()) + '.') + ' ' + (k ? (k > 2 ? 'All four household knights' : 'Ser Bryn and Ser Isolde') + ' are at your back.' : 'No knights.'), '<i>Knights follow in the castle and in the town. In Underwall, people speak freely only to a king without them.</i>'],
+      options: (g ? [] : [a.with ? { t: 'That will be all, Ambrose', note: 'he goes back to his own day; the bell brings him', on: () => setWith(false) } : { t: 'Walk with me, Ambrose', on: () => { setWith(true); } }])
+        .concat([{ t: 'No knights', off: k === 0, on: () => { setKnights(0); } }, { t: 'Ser Bryn and Ser Isolde', off: k === 2, on: () => { setKnights(2); } }, { t: 'All four knights', off: k === 4, on: () => { setKnights(4); } }, back]) });
+  }
+  function secTalk() {
+    const s = S(), a = AD(), g = gone();
+    if (g) return UI.card({ kicker: 'In his hand', title: 'His last pages', cls: 'ledger', body: [esc(line('lastpages'))], options: [{ t: 'Turn the page', on: secTalk }, back] });
+    const pool = ['family', 'soldier', 'wit', 'wise', 'personal']; a.tk = ((a.tk | 0) + 1) % pool.length; let k = pool[a.tk];
+    const m = Game.manner(), ctxl = a.tk === 0 && s.treasury < 150 ? line('lowtreasury') : a.tk === 1 && Game.approval < 38 ? line('sour') : a.tk === 2 && m && !a.told.manner ? (a.told.manner = 1, 'They have started calling you Edric ' + m + ' in the town. I have heard worse names. I have been called most of them.') : null;
+    UI.card({ kicker: 'A word, between old soldiers', title: 'Ambrose', cls: 'ledger', body: ['"' + esc(ctxl || line(k)) + '"'], options: [{ t: 'Go on', on: secTalk }, { t: 'Tell me about the family', on: () => { a.tk = pool.length - 1; secTalk(); } }, { t: 'Tell me about the old days', on: () => { a.tk = 0; secTalk(); } }, back] });
+    UI.react('smalltalk', {}); Game.apply({ spirits: a.told.talkDay === s.day ? 0 : 2 }); a.told.talkDay = s.day;
+  }
+  add({ id: 'word', order: 5, label: () => gone() ? 'The queen\'s morning word' : 'The morning word', hint: 'what happened overnight, what today holds', when: () => AD().word !== S().day && Game.hour() < 12, badge: () => '!', open: giveWord });
+  add({ id: 'now', order: 10, label: 'What should I do?', hint: 'duties, choices, and where to waste time', open: secNow, badge: () => { const t = S().today; return [t.court, t.box].filter(v => !v).length || ''; } });
+  add({ id: 'business', order: 20, label: 'The day\'s business', hint: 'court roll, red box, events, rides, battle', open: secBusiness, badge: () => S().today.court && !S().today.box ? 'box' : '' });
+  add({ id: 'realm', order: 30, label: 'The realm', hint: 'estates, treasury, granary, neighbours', open: () => { if (window.Realm && Realm.sheet) Realm.sheet(); else UI.sheet(); } });
+  add({ id: 'house', order: 40, label: 'The household', hint: 'where anyone is, and the way to them', open: secHouse });
+  add({ id: 'go', order: 45, label: 'Take me to…', hint: 'he walks ahead; gold on the floor', open: secGo });
+  add({ id: 'map', order: 55, label: 'The map & letters', hint: () => gone() ? 'the travelling map, in the ledger\'s pocket' : 'he unrolls the travelling map', open: () => { if (!gone() && beside()) say('I keep a copy in the ledger. Hold that corner, sire.'); UI.mapTable(); } });
+  add({ id: 'skills', order: 60, label: 'Your skills', hint: () => 'level ' + S().level, open: UI.skills, badge: () => S().points || '' });
+  add({ id: 'company', order: 70, label: 'Company', hint: () => { const a = AD(); return (gone() ? 'Wilf' : a.with ? 'Ambrose' : 'alone') + (a.knights ? ' + ' + a.knights + ' knights' : ''); }, open: secCompany });
+  add({ id: 'talk', order: 80, label: () => gone() ? 'His last pages' : 'A word, Ambrose', hint: () => gone() ? 'what he wrote for after' : 'the family, the old days, today', open: secTalk });
+  add({ id: 'sound', order: 90, label: () => 'Sound: ' + (window.Snd && Snd.muted ? 'off' : 'on'), hint: 'music and effects', open: () => { if (window.Snd) Snd.toggle(); open(); } });
+  for (const s of pre) add(s);
+
+  /* =====================================================================================
+   * Wiring
+   * ===================================================================================== */
+  function tapped() { if (UI.isOpen()) return; const a = AD(), s = S(); if (a.due === s.day && a.word !== s.day && Game.hour() < 12) return giveWord(); const o = objective(); if (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area) return giveWord(); open(); }
+  function bell() { if (UI.isOpen()) return; if (gone() || (beside() && AD().with)) open(); else summon(); }
+  let hudK = '';
+  function hud() {
+    const b = $('bell'); if (!b) return; const g = gone(), a = AD(), near = !g && beside() && a.with, s = S();
+    const lab = g ? 'Ledger' : summoning && summoning.eta > summoning.t ? 'Coming' : near ? 'Ambrose' : 'Summon', badge = (!s.today.court && Game.hour() < 13 ? 1 : 0) + (s.today.court && !s.today.box ? 1 : 0) + (s.points ? 1 : 0) + (a.due === s.day && a.word !== s.day ? 1 : 0), k = lab + badge + g;
+    if (k !== hudK) { hudK = k; $('belll').textContent = lab; b.className = (g ? 'book' : near ? 'near' : 'far'); const bb = $('bellb'); bb.textContent = badge || ''; bb.style.display = badge ? '' : 'none'; }
+  }
+  let clock = 0, privSaid = null, wanderT = 0;
+  Castle.on('update', dt => {
+    const a = api(); if (!a || !a.cur()) return; const ad = AD(), s = S();
+    if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('hnote').style.display = 'none'; }
+    if (sayQ.length && !UI.isOpen()) { const q = sayQ.shift(); say(q[0], q[1]); }
+    if (summoning) { summoning.t += dt; const m = him(); if (m && dist(m) < 2.4) { summoning = null; say(line('summon')); UI.hud(); } else if (summoning.t > summoning.eta + 25) summoning = null; }
+    if (GD) { gdT -= dt; if (gdT <= 0) { gdT = 0.45; refreshGuide(); } }
+    clock -= dt; if (clock > 0) return; clock = 0.5; company();
+    const e = GameStaff.errand(AMB), m = him(), K = a.K();
+    if (e && e.kind === 'adv' && e.zone && e.wait && privSaid !== e.zone && m) { privSaid = e.zone; if (!(ad.due === s.day && ad.word !== s.day)) say(line(e.zone.name === 'bath' ? 'bathwait' : 'bedwait')); } else if (e && !e.zone) privSaid = null;
+    // the morning word, at the chamber door or at breakfast
+    if (!UI.isOpen() && !gone() && m && ad.with && ad.word !== s.day && (ad.due === s.day || (objective() || {}).id === 'd1_word') && Game.hour() < 11 && (a.cur().id === 'N2' || a.cur().id === 'W0') && !GameStaff.privy(K, a.cur().id) && dist(m) < 3) giveWord();
+    if (!UI.isOpen() && gone() && ad.due === s.day && ad.word !== s.day && a.cur().id === 'N2' && Game.hour() < 8) giveWord();
+    // a soft objective left alone for a while: he says so once, warmly, and lets it be
+    const o = objective(); if (o && !GD && !UI.isOpen()) { ad.objT = (ad.objT || 0) + 0.5; if (ad.objT > 150 && ad.told['w:' + o.id] !== s.day && beside()) { ad.told['w:' + o.id] = s.day; say(line('wander')); } }
+  });
+  Castle.on('draw', time => { drawGuide(time);
+    const sw = $('scwait'); let shown = false; if (!UI.isOpen()) for (const q of UI.scenesDue()) { if (!q.person) continue; const m = api().staff().find(p => !p.off && (p.canon === q.person || p.p.name === q.person)); if (m) { const p = api().toScreen(m.x, m.y, m.z + (m.p.child ? 1.6 : 2.1)); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; break; } }
+    if (!shown && !UI.isOpen() && !gone()) { const ad = AD(), o = objective(), m = him(); if (m && ((ad.due === S().day && ad.word !== S().day && Game.hour() < 11) || (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area))) { const p = api().toScreen(m.x, m.y, m.z + 2.1); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; } }
+    sw.style.display = shown ? 'block' : 'none'; });
+  UI.hook('enter', area => { const a = AD(), s = S(); a.vis[area.id] = s.day; stage(); company(); if (GD) { gdT = 0.3; GD.wp = null; GD.pts = []; }
+    const k = area.id[0] === 'T' && Castle.areas.T0 && !UI.isTown(area.id) && area.id.length === 2 ? 'T0' : area.id; if (PLACE[k] && !a.told['p:' + k] && !gone() && a.with && s.day <= 7) setTimeout(() => { if (api().cur() === area && beside() && !UI.isOpen() && !a.told['p:' + k] && (!GD || GD.t.a !== area.id)) { a.told['p:' + k] = 1; say((D.AMBROSE && D.AMBROSE['place_' + k]) || PLACE[k], { secs: 8 }); } }, 2600); });
+  UI.hook('used', sp => { const a = AD(); if (sp.id) a.used[sp.id] = S().day; if (sp.id === 'table' && Game.hour() >= 17.5) a.dined = S().day; if (GD && GD.t.spot === sp) { GD = null; lead_(null); } });
+  UI.hook('met', name => { AD().met[name] = S().day; });
+  UI.hook('whatnow', now);
+  // scenes that belong to a soft objective and a person: that person waits with a marker
+  UI.hook('scenes', () => { const o = objective(), g = o && o.goal; return g && g.scene && (g.person || g.area) && D.SCENES && D.SCENES[g.scene] && !S().seen['sc:' + g.scene] ? [{ id: g.scene, person: g.person, area: g.area }] : null; });
+  Game.on('day', () => { AD().obj = null; });
+  // coming back to the page: from a ride, from a battle, or just continuing
+  function resume(back) {
+    const a = AD(), s = S(), nm = Object.keys(s.missions).length, nb = [1, 2, 3, 4].filter(n => s.flags['battle' + n]).length; stage();
+    setTimeout(() => { company(); if (a.nm !== undefined && nm > a.nm) { teach('needs'); say(lead('mission')[1], { secs: 9, from: lead('mission')[0] }); } else if (a.nb !== undefined && nb > a.nb) say(lead('battle')[1], { secs: 9, from: lead('battle')[0] }); a.nm = nm; a.nb = nb; }, 2500);
+  }
+  function init() {
+    const b = $('bell'); if (b) b.onclick = e => { e.stopPropagation(); bell(); };
+    for (const k of ['gmark', 'garrow']) { const d = $(k); if (d) d.onclick = e => { e.stopPropagation(); stopGuide(); }; }
+    const n = $('hnote'); if (n) n.onclick = e => { e.stopPropagation(); n.style.display = 'none'; noteT = 0; };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  /* ---------- scenes of his own: the first morning, and a default second day, until the story's are written ---------- */
+  D.SCENES = D.SCENES || {};
+  const SC = (id, sc) => { if (!D.SCENES[id]) D.SCENES[id] = sc; };
+  SC('amb_intro', { who: AMB, where: 'at the chamber door', nodes: {
+    start: { speaker: AMB, say: ['Six months a king, sire, and you still come through a door as if it might be held against you.', 'Good morning. It is a fair one, the keep is standing, and nobody has declared anything overnight. I checked.'], options: [{ t: 'Good morning, Ambrose. What does the day hold?', tone: 'fair', to: 'day' }, { t: 'You have been out here since five again.', tone: 'kind', to: 'five', remember: 'You noticed he waits at the door from five.' }, { t: 'Report, quartermaster.', tone: 'soldierly', to: 'report' }] },
+    five: { speaker: AMB, say: ['Since half past four. I told Alys five; she worries. Twenty years I found your boots before you woke, sire. A crown is only a hat that wants more finding.'], to: 'day' },
+    report: { speaker: AMB, say: ['Sir. Bread: ordered. Boots: found. Enemy: a long way off and mostly clerks. Morale: I had an egg.', 'Forgive me. Twenty years of habit. I am your chamberlain now; I have the keys to prove it, and a ledger where the pay chest used to be.'], to: 'day' },
+    day: { speaker: AMB, say: ['Today is an easy one, and I have made it so on purpose. Breakfast with the queen and the children. A short court: three small quarrels, to learn the chair. Then the afternoon is yours, and at three the whole household wishes to be looked at.', 'I will walk with you, if you will have me. Tap me and you have my ledger: where anyone is, what is owed, the way to anywhere. Send me off and I go; ring the bell and I come running.'], options: [{ t: 'Walk with me. I would be lost by the second stair.', tone: 'kind', to: 'end' }, { t: 'And if I would rather wander?', tone: 'shrewd', to: 'wander' }] },
+    wander: { speaker: AMB, say: ['Then wander, sire. It is your castle and your kingdom, and nobody ever learned either from a list. I shall mention what is due, once, and then admire the tapestries with you.'], to: 'end' },
+    end: { speaker: AMB, say: ['Breakfast, then. Down the tower stair and across the court to the great hall. I know a way. I know all of them.'] } } });
+  SC('wren_night', { who: AMB, where: 'at the chamber door, before light', nodes: {
+    start: { speaker: AMB, say: ['Sire. Forgive the hour.', 'It is Wren. A fever, since midnight. Dame Ottilie sent for Master Reed and Master Reed sent for me, and I have come for you.'], options: [{ t: 'How bad?', tone: 'soldierly', to: 'bad' }, { t: 'Take me to her.', tone: 'kind', to: 'go' }] },
+    bad: { speaker: AMB, say: ['Reed is not a man who frightens, sire, and he has sent for you before breakfast. She is asking for the treaty rolls. I take that as a good sign and I am holding on to it.'], to: 'go' },
+    go: { speaker: AMB, say: ['The nursery. Along the gallery, the far end of your own floor. The queen is already there.'] } } });
+  SC('wren_sickroom', { who: 'Master Lorcan Reed', where: 'the nursery', nodes: {
+    start: { speaker: 'Master Lorcan Reed', say: ['Your Grace. Marsh fever. I have seen it in the Fen folk who came in last month; it runs hot and quick in children.', 'There is a remedy and I do not have it. Feverwort. It grows in one place I know of: the Greywood, by the old charcoal burners\' ring, half a day\'s ride. I need it before tomorrow\'s dawn.'], options: [{ t: 'Then I am going. Ambrose, the horses.', tone: 'soldierly', to: 'amb', mission: 'wrens-fever' }, { t: 'Send Bryn? No. No, I will go myself.', tone: 'kind', to: 'amb', mission: 'wrens-fever' }, { t: 'Tell me exactly what it looks like.', tone: 'shrewd', to: 'looks', mission: 'wrens-fever' }] },
+    looks: { speaker: 'Master Lorcan Reed', say: ['Grey leaf, white underside, a smell like a wet dog in a church. Take the whole plant, root and all. And, Your Grace: there are wolves in the Greywood this year.'], to: 'amb' },
+    amb: { speaker: AMB, aside: true, say: ['Dunstan has them saddled, sire; I sent word when I saw Reed\'s face. The bailey gate. Take knights or do not, but go now, and I will sit with her until you are back.'], to: 'wren' },
+    wren: { speaker: 'Princess Wren', say: ['Father? If you are going to the Greywood, the boundary is wrong on the council map. By a furlong. I left a note.'] } } });
+  SC('wren_remedy', { who: 'Master Lorcan Reed', where: 'the nursery', nodes: {
+    start: { speaker: 'Master Lorcan Reed', say: ['Root and all. Good. Give me a quarter of an hour and a kettle.', 'There. She will sleep now, and wake cooler. You may breathe, Your Grace. I prescribe it.'], options: [{ t: 'Sit by her a while.', tone: 'kind', fx: { spirits: 8 }, to: 'amb', remember: 'You sat by Wren until she slept.' }, { t: 'Thank you, Master Reed. Ask me for anything.', tone: 'fair', fx: { spirits: 5 }, to: 'amb' }] },
+    amb: { speaker: AMB, aside: true, say: ['I told her you would be back before the candle was down, sire. I am very glad not to have been made a liar.', 'The court can wait an hour more. It has been told why, and for once nobody has complained.'] } } });
+
+  const A_ = { ready: true, AMB, add, open, summon, bell, say, note, teach, now, lead, guide, stopGuide, guideOn: () => !!GD, guideStep: () => GD && GD.wp ? Object.assign({ area: api().cur().id, target: GD.t.label || GD.t.a }, GD.wp) : null, route, resolve,
+    setWith, setKnights, withKing: () => !gone() && AD().with, knights: () => knightList().length, where: whereText, gone, isHim: m => !!(m && m.rost && m.rost.name === AMB), tapped, hud, dawn, atDoor, giveWord, resume, objective, sections: () => SEC, LINES, TEACH, state: AD, line };
+  return A_;
+})();
+window.Advisor = Advisor;
