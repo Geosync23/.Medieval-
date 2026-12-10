@@ -89,7 +89,7 @@ const Talk = (function () {
     for (let ln of String(block).split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '#') continue;
       if (ln[0] === '=') { const k = ln.slice(1).trim(); cur = T.nodes[k] = T.nodes[k] || { key: k, says: [], opts: [] }; if (T.order.indexOf(k) < 0) T.order.push(k); continue; }
       if (!cur) continue;
-      if (ln[0] === '?') { const i = ln.indexOf(':'), c = compile(ln.slice(1, i), ln.slice(i + 1).trim()); ALL.pop(); if (AMB.test(c.text) && name !== 'Ambrose Thistlewood' && !/grief|d>=29|d=3[01]|d=29/.test(ln.slice(1, i))) { /* compile added pre */ } cur.says.push(c); continue; }
+      if (ln[0] === '?') { const q = /^\?\s*(.*?)\s*:\s+(.*)$/.exec(ln); if (!q) { (T.bad = T.bad || []).push(ln); continue; } const c = compile(q[1], q[2]); ALL.pop(); cur.says.push(c); continue; }
       if (ln[0] === '>') { const m = /^>\s*(?:\((\w+)\)\s*)?(?:\[([^\]]*)\]\s*)?(.*?)\s*->\s*([\w-]+)\s*(\{[^}]*\})?\s*((?:\+[\w:]+\s*)*)$/.exec(ln); if (!m) { (T.bad = T.bad || []).push(ln); continue; }
         const c = compile(m[2] || '', m[3]); ALL.pop(); const fx = {}; if (m[5]) m[5].replace(/(\w+)\s*:\s*(-?[\d.]+)/g, (q, k, v) => { fx[k] = +v; });
         cur.opts.push({ t: m[3] || 'So.', tone: m[1] || null, need: c.need, to: m[4], fx: m[5] ? fx : null, flags: (m[6] || '').trim().split(/\s+/).filter(Boolean).map(f => f.slice(1)) }); } }
@@ -201,7 +201,8 @@ const Talk = (function () {
     try {
       const P = who(person); if (!P) return null; ctx = ctx || {}; const tk = mem(), Q = tagsFor(P, ctx);
       if (!P.town && P.name === 'Ambrose Thistlewood' && Q.T.has('grief')) return null;
-      const lists = P.town ? [TOWN] : [OWN[P.name]].concat(P.kinds.map(k => POOLS[k]));
+      const rich = !P.town && (OWN[P.name] || []).length >= 14;      // someone with a voice of their own takes only sleep, greetings and the hood from the common pools
+      const lists = P.town ? [TOWN] : [OWN[P.name]].concat(P.kinds.map(k => rich && (k === 'house' || k === 'servant' || k === 'guard' || k === 'monk') ? (POOLS[k] || []).filter(L => L.cats.asleep || L.isPass || L.cats.hooded) : POOLS[k]));
       let t = choose(P, Q, lists, tk, ctx.peek);
       if (!t && !Q.T.has('pass')) { if (tk.last[P.key]) tk.last[P.key] = tk.last[P.key].slice(-1); t = choose(P, Q, lists, tk, ctx.peek); }
       if (t && !ctx.peek && ctx.kind !== 'passing' && !(ctx.times > 0)) { const n = tk.n[P.key]; tk.n[P.key] = n && n[0] === Q.wd.day ? [n[0], n[1] + 1] : [Q.wd.day, 1]; }

@@ -156,7 +156,7 @@ Talk.grow('Queen Elinor', `
 > [pre,d>=5] What do you think of your aunt's proposal? -> maud
 > Later, my love. -> end
 = letters
-? d>=15 : "One from a lord who will send spears if he may also send advice. One from my aunt, in three colours. One from a woman in the Vale whose husband was marched to Fenwick. She asks if we will be kind to him. I should answer that one yourself."
+? d>=15 : "One from a lord who will send spears if he may also send advice. One from my aunt, in three colours." // "And one from a woman in the Vale whose husband was marched to Fenwick. She asks if we will be kind to him. I should answer that one yourself."
 ? : "Two want money. One wants a daughter. The fourth is from a man in the hills who writes to say that his neighbour's wall is on his land, and has enclosed the wall."
 > (kind) I will answer the hard one myself. -> end {spirits:2}
 > (wry) Enclosed the wall? -> wall
@@ -237,7 +237,7 @@ Talk.grow('Ambrose Thistlewood', `
 ? : "It complained less. And it never once volunteered. I brought it through alive, and I was prouder of that than of the three hundred. The men wanted to live. The mule had to be persuaded."
 > -> end
 = died
-? : "Yes," says Ambrose. "We did not, because somebody counted. It is not a brave trade, Edric. Nobody sings about the man who knew there were nine loaves. But there were nine, and I knew it, and here you are, being a king at me."
+? : "Yes," says Ambrose. "We did not, because somebody counted." // "It is not a brave trade, Edric. Nobody sings about the man who knew there were nine loaves. But there were nine, and I knew it, and here you are, being a king at me."
 > (kind) Here we both are. -> end {spirits:4}
 = truly
 ? adore/warm : "Truly? You are better at it than you were at soldiering, and you were the best I ever fed. You listen. You are tired in the right way. And they have stopped saying the thing about the horse."
@@ -246,7 +246,7 @@ Talk.grow('Ambrose Thistlewood', `
 > (kind) I could not do it without you. -> without {spirits:4} +tk_brose_without
 > (fair) What should I mend first? -> mend
 = without
-? : "You could," says Ambrose. "You would be hungrier and you would have lost more spoons. But you could." He straightens something that is already straight. "I am glad you do not have to. I should not know what to do with my mornings."
+? : "You could," says Ambrose. "You would be hungrier and you would have lost more spoons. But you could." // He straightens something that is already straight. "I am glad you do not have to. I should not know what to do with my mornings."
 > -> end
 = mend
 ? : "Sleep. Then the granary. Then whichever of the four estates is sulking, and it is never the one that shouts. In that order. I have put it on a page for you. You will not read it. I shall read it to you."

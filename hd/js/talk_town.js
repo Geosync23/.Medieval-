@@ -6,7 +6,7 @@
 Talk.town(`
 # ---- how they feel ----
 adore| God keep you, Your Grace! I've said it to your face now. I've been saying it to the wall for a month.
-adore| My {child} plays at being you, Your Grace. Sits on a bucket and judges the hens. Very fair, he is. The hens say so.
+adore| My {child} plays at being you, Your Grace. Sits on a bucket and judges the hens. Very fair. The hens say so.
 adore| If you want anything in Underwall, Your Grace, you've only to stand still. Somebody'll bring it.
 warm| Your Grace! Out among us again. They'll be saying we can't get rid of you. They'll be saying it fondly.
 warm| You're well thought of down here, Your Grace. I'd not tell a king that if it weren't so. I'd just bow lower.
@@ -108,7 +108,7 @@ kid,grief| The man with the keys gave me an apple once. Is it true he's dead? My
 old| I've seen four kings, Your Grace. You're the first one I've seen close to. You're shorter than the coin makes out.
 old| Forty years of peace, I've had. I was a girl the last time the bell rang for a war. I know that bell.
 old| My knees say rain. My knees are never wrong. It's the only part of me that's improved.
-old,hi| You'll do, Your Grace. I don't say it of many. I didn't say it of my husband till he was dead.
+old,fem,hi| You'll do, Your Grace. I don't say it of many. I didn't say it of my husband till he was dead.
 old,d>=7| I never thought to hear that bell again. It's got the same crack in it.
 old,grief| I've outlived a deal of good men, Your Grace. It doesn't get to be a habit. I'm sorry for yours.
 # ---- temper ----

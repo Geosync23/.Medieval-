@@ -33,6 +33,7 @@ const { chromium } = require('playwright');
     await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(5000); await p.click('#tgo'); await wait(200);
     for (let i = 0; i < 12 && await card(); i++) await p.evaluate(() => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[0].click(); });
     await p.evaluate(() => __cs.enter('W1', null)); await p.waitForFunction(() => [...document.querySelectorAll('.slabel')].some(e => e.textContent === 'Hold court'), null, { timeout: 60000 }); await wait(500);
+    for (let i = 0; i < 12 && await card(); i++) { await p.evaluate(() => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[0].click(); }); await wait(150); }      // the waking (Alys, the wardrobe) may still be in hand
     let r = seed * 7919 + 13; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
     const mode = seed % 3, fav = ['kind', 'stern', 'shrewd', 'fair', 'soldierly'][seed % 5], empty = [], rolls = []; let boxEmpty = 0, mapActs = 0;
     const spine = [], plot = {};
