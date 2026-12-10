@@ -95,9 +95,9 @@ const GameUI = (function () {
     const finish = () => { host.classList.remove('on'); sceneOn = false; Castle.paused = cardOpen; const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
     const goTo = to => { if (!to || to === 'end' && !nodes.end) return finish(); if (typeof to === 'object') { SC.key = (SC.key + '>').slice(0, 60); SC.node = to; } else { if (!nodes[to]) { console.error('GameUI.scene: no node ' + to + ' in ' + id); return finish(); } SC.key = to; SC.node = nodes[to]; } SC.i = 0; show(); };
     const show = () => {
-      const n = SC.node, say = Array.isArray(n.say) ? n.say : n.say ? [n.say] : [], who = n.speaker || sc.who || '', aside = /Ambrose/.test(who) && sc.who !== who || n.aside, last = SC.i >= say.length - 1, ops = n.options || [];
+      const n = SC.node, say = Array.isArray(n.say) ? n.say : n.say ? [n.say] : [], who = n.speaker || (n.speaker === '' ? '' : sc.who || ''), place = sc.where && !Castle.areas[sc.where] && !TOWN[sc.where] ? sc.where : '', aside = /Ambrose/.test(who) && sc.who !== who || n.aside, last = SC.i >= say.length - 1, ops = n.options || [];
       host.className = 'on' + (aside ? ' aside' : '') + (/^(the king|edric|you)/i.test(who) ? ' self' : '');
-      host.innerHTML = ''; host.appendChild(el('div', 'swho', esc(who) + (sc.where && SC.key === (sc.start || 'start') && SC.i === 0 ? ' <i>' + esc(sc.where) + '</i>' : '')));
+      host.innerHTML = ''; if (!who) host.className += ' tell'; if (who || place) host.appendChild(el('div', 'swho', esc(who) + (place && SC.key === (sc.start || 'start') && SC.i === 0 ? ' <i>' + esc(place) + '</i>' : '')));
       host.appendChild(el('div', 'ssay', esc(say[SC.i] || '')));
       SC.mark = api().staff().find(m => !m.off && (m.canon === who || m.p.name === who)) || null;
       if (!last) { host.appendChild(el('div', 'smore', '&#9662; tap')); host.onclick = () => { snd('click'); SC.i++; show(); }; return; }

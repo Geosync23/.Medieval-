@@ -8,7 +8,8 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => { if (ne++ < 8) console.log('[error]', e.message, (e.stack || '').split('\n')[1]); });
   const shot = n => p.screenshot({ path: out + '/king-' + n + '.png' }), wait = ms => p.waitForTimeout(ms);
   const title = () => p.evaluate(() => { const t = document.querySelector('#card.on .ctitle'); return t ? t.textContent : null; });
-  const press = async i => { await p.evaluate(i => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[Math.min(i, bs.length - 1)].click(); }, i); await wait(150); };
+  const playScene = async () => { for (let i = 0; i < 80 && await p.evaluate(() => GameUI.inScene()); i++) { await p.evaluate(() => { const s = document.getElementById('scene'), b = s.querySelector('.sop'); if (b) b.click(); else s.click(); }); await wait(40); } };
+  const press = async i => { if (await p.evaluate(() => GameUI.inScene())) return playScene(); await p.evaluate(i => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[Math.min(i, bs.length - 1)].click(); }, i); await wait(150); };
   const go = async (area, label) => { await p.evaluate(a => __cs.enter(a, null), area); await wait(4500); await p.evaluate(l => { const d = [...document.querySelectorAll('.slabel')].find(e => e.textContent === l); if (!d) throw new Error('no place tagged ' + l); d.click(); }, label);
     await p.evaluate(async () => { const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 4000) c.update(1 / 30); c.update(1 / 30); }); await wait(300); };
   await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await wait(6000);
@@ -19,8 +20,10 @@ const { chromium } = require('playwright');
   console.log('at the door: scene', await p.evaluate(() => GameUI.inScene()), '· what now:', await p.evaluate(() => document.getElementById('hnow').textContent)); await shot('2b-ambrose');
   for (let i = 0; i < 40 && await p.evaluate(() => GameUI.inScene()); i++) { await p.evaluate(() => { const s = document.getElementById('scene'), b = s.querySelector('.sop'); if (b) b.click(); else s.click(); }); await wait(60); }
   console.log('after the scene: what now:', await p.evaluate(() => document.getElementById('hnow').textContent), '· guide', await p.evaluate(() => Advisor.guideOn())); await wait(500); await shot('2c-led');
+  // breakfast with the family is a scene laid in the solar, where it happens (it would otherwise be heard first at court)
+  if (await p.evaluate(() => !!(GameData.SCENES.breakfast1 && window.GameBeds && GameBeds.solar))) { await go('T2', 'Breakfast with the family'); console.log('breakfast: scene', await p.evaluate(() => GameUI.inScene()), 'family at table', await p.evaluate(() => ['Queen Elinor', 'Prince Tam', 'Princess Wren'].filter(n => { const m = GameStaff.sprite(n); return m && m.p.sit; }).length)); await wait(300); await shot('2d-breakfast'); await playScene(); console.log('after breakfast: meals', await p.evaluate(() => Game.S.today.meals), 'flag met_family', await p.evaluate(() => !!Game.S.flags.met_family), '· what now:', await p.evaluate(() => document.getElementById('hnow').textContent)); }
   await go('W1', 'Hold court'); console.log('court', await title()); await press(0); await shot('3-case');
-  let n = 0; while (n++ < 30) { const t = await title(); if (!t || t === 'The court has risen') break; if (n === 2) await shot('4-ruling'); await press(0); }
+  let n = 0; while (n++ < 30) { const t = await title(); if (t === 'The court has risen' || !t && !(await p.evaluate(() => GameUI.inScene()))) break; if (n === 2) await shot('4-ruling'); await press(0); }
   console.log('after court', await title(), JSON.stringify(await p.evaluate(() => ({ clock: Game.clock(), approval: Game.approval, est: Game.S.est, treasury: Game.S.treasury, queue: Game.S.queue, open: Game.S.open }))));
   await press(0); n = 0; while (n++ < 12 && await title()) { if (n === 1) await shot('5-writ'); await press(0); }
   console.log('box done', await p.evaluate(() => Game.S.today.box)); await wait(300); await shot('6-throne-room');

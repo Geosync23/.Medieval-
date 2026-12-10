@@ -29,7 +29,13 @@ const WarUI = {};
     if (k === 'mid') { const p = F.P(0, 0); return [p[0], p[1]]; }
     return null;
   }
-  function look(k, mid) { const p = spot(k); if (!p) return War.scene(null); let o = 0; if (!mid) { const v = War.api.view(), per = E.sy(1, 1, 0) - E.sy(0, 0, 0); o = 0.2 * (v[3] - v[1]) / per; } War.scene(p[0] + o, p[1] + o); }   // a sheet covers the lower half: rest the place in the upper half
+  let z0 = 0;
+  function look(k, mid) {                                    // a sheet covers the lower half: come in closer, and rest the place in the upper half
+    const p = spot(k); if (!p) return War.scene(null); let o = 0;
+    if (!mid) { const A = War.api, cv = $('view'), zmin = cv.height / E.H; if (!z0) z0 = A.zoom(); const z = Math.max(z0, zmin * 1.7); A.zoom(z); o = 0.2 * (cv.height / z) / (E.sy(1, 1, 0) - E.sy(0, 0, 0)); }
+    War.scene(p[0] + o, p[1] + o);
+  }
+  function unlook() { if (z0) { War.api.zoom(z0); z0 = 0; } War.scene(null); }
   function intro() {
     const B = War.texts(), T = texts(), n = T.eve.length, cutAt = n > 2 ? Math.ceil(n / 2) : n;
     const pages = n > 2 ? [T.eve.slice(0, cutAt), T.eve.slice(cutAt)] : [T.eve];
@@ -41,9 +47,9 @@ const WarUI = {};
       show(head + (page === 0 ? '<h1>' + esc(B.title) + '</h1><h3>The eve</h3>' : '<h3>The eve</h3>') + pages[page].map(p => '<p>' + esc(p) + '</p>').join('') + '<div class="btns"><button class="go" id="c_pg">' + (page < pages.length - 1 ? 'Go on' : 'Dawn') + '</button></div>', true);
       $('c_pg').onclick = () => { page++; intro(); };
     } else {
-      War.scene(null);
+      look('std');
       show(head + '<h3>Dawn</h3>' + T.dawn.map(p => '<p>' + esc(p) + '</p>').join('') + '<h3>The king rides down the line, and says:</h3><div class="says">' + SPEECH.map((q, i) => '<button data-s="' + i + '">' + esc(q[0]) + '<small>' + esc(q[1]) + '</small></button>').join('') + '</div>', true);
-      for (const el of $('card').querySelectorAll('[data-s]')) el.onclick = () => { War.speech(+el.dataset.s); War.toDeploy(); deploy(); };
+      for (const el of $('card').querySelectorAll('[data-s]')) el.onclick = () => { War.speech(+el.dataset.s); unlook(); War.toDeploy(); deploy(); };
     }
   }
   function deploy() {
@@ -67,7 +73,7 @@ const WarUI = {};
     for (const el of $('card').querySelectorAll('[data-w]')) el.onclick = () => { ch.weapon = el.dataset.w; deploy(); };
     for (const el of $('card').querySelectorAll('[data-k]')) el.onclick = () => { War.setRide(el.dataset.k, !ch.ride[el.dataset.k]); deploy(); };
     for (const el of $('card').querySelectorAll('[data-a]')) el.onclick = () => { ch.allies[el.dataset.a] = !ch.allies[el.dataset.a]; deploy(); };
-    if ($('c_go')) $('c_go').onclick = () => { hide(); War.scene(null); War.begin(); };
+    if ($('c_go')) $('c_go').onclick = () => { hide(); unlook(); War.begin(); };
   }
   function bill() {
     const B = War.texts(), r = War.result, d = r.detail, st = War.state(), T = texts();
@@ -77,7 +83,7 @@ const WarUI = {};
     if (d.kingFell) extra += (extra ? ' ' : '') + 'The king was carried from the field, and is on his feet again by nightfall. The Host fought on for him.';
     let h = '<h2>Day ' + B.day + ' &middot; ' + (r.outcome === 'won' ? 'Victory' : 'Held, at a cost') + '</h2><h1>' + esc(B[r.outcome][0]) + '</h1>' + (extra ? '<p>' + esc(extra) + '</p>' : '');
     h += '<h3>The butcher\'s bill</h3><table class="nums"><tr><th></th><th>The Host</th><th>' + esc(B.foe) + '</th></tr><tr><td>Took the field</td><td>' + st.sent[0] + '</td><td>' + st.sent[1] + '</td></tr><tr><td>Fell</td><td>' + d.losses + '</td><td>' + d.kills + '</td></tr><tr><td>Broke and ran</td><td>' + d.fled + '</td><td>' + d.routed + '</td></tr></table>';
-    h += '<p>Felled by the king\'s own hand: <b>' + d.kingKills + '</b>. ' + (d.knightsDown.length ? 'Knights carried from the field: <b>' + d.knightsDown.map(k => War.KN.find(q => q.id === k).full).join(', ') + '</b>. ' : 'All four knights are on their feet. ') + (War.n === 2 ? 'Engines burned: <b>' + d.engines + '</b> of 3. ' : '') + (War.n === 4 ? 'The royal standard: <b>returned, one, in good order</b>. ' : '') + 'The fighting lasted ' + mm + '.</p>';
+    h += '<p>Felled by the king and his knights: <b>' + d.kingKills + '</b>. ' + (d.knightsDown.length ? 'Knights carried from the field: <b>' + d.knightsDown.map(k => War.KN.find(q => q.id === k).full).join(', ') + '</b>. ' : 'All four knights are on their feet. ') + (War.n === 2 ? 'Engines burned: <b>' + d.engines + '</b> of 3. ' : '') + (War.n === 4 ? 'The royal standard: <b>returned, one, in good order</b>. ' : '') + 'The fighting lasted ' + mm + '.</p>';
     if (T.next) h += '<p class="quip"><b>What comes next</b>' + esc(T.next) + '</p>';
     h += '<div class="btns">' + (War.free ? '<button class="go" id="c_again">Fight again</button>' + (War.n < 4 ? '<button id="c_next">Next battle</button>' : '') : '<button class="go" id="c_back">Back to the keep</button>') + '</div>';
     look('std', true); show(h); wire();
@@ -99,7 +105,7 @@ const WarUI = {};
     // the field afterwards: the view walks it, one paragraph at each place
     const P = T[r.outcome], last = P.length - 1, places = War.n === 4 ? ['gate', 'std', 'std', 'std'] : War.field.spots.gate ? ['foe', 'gate', 'std'] : ['mid', 'gate', 'std'];
     if (cut > last) return bill();
-    look(cut === last ? (War.n === 4 ? 'amb' : 'std') : places[Math.min(cut, places.length - 1)]);
+    look(cut === last ? (War.n >= 3 ? 'amb' : 'std') : places[Math.min(cut, places.length - 1)]);
     show('<h2>' + (r.outcome === 'won' ? 'Afterwards' : 'At dusk') + ' &middot; ' + esc(B.title) + '</h2><p>' + esc(P[cut]) + '</p><div class="btns"><button class="go" id="c_cut">' + (cut < last ? 'Go on' : 'The reckoning') + '</button></div>', true);
     $('c_cut').onclick = () => { cut++; outcome(); };
   }

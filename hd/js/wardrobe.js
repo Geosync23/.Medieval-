@@ -52,7 +52,7 @@ const Wardrobe = (function () {
   g('b_sea', 'body', 'A Saltmere sea-coat', { c: 0x2a4a6a, len: 'knee', pat: 'front', c2: 0xd9c070, belt: 0x1e2a3a, collar: 'white', hem: 0x1e3450 }, 'foreign', ['flag', 'gift_saltmere', 'The Duchess sends a coat such as her captains wear.']);
   // legs
   g('l_hose', 'legs', 'Blue hose and soft shoes', { c: 0x34478c, b: SHOE }, '', 'start');
-  g('l_boots', 'legs', 'The soldier\'s boots', { c: 0x5a4a36, b: 0x3a2a1e, bh: 3 }, 'martial plain', 'start', 'Resoled so often that only the laces are original.');
+  g('l_boots', 'legs', 'The soldier\'s boots', { c: 0x5a4a36, b: 0x3a2a1e, bh: 3 }, 'plain', 'start', 'Resoled so often that only the laces are original.');
   g('l_greaves', 'legs', 'Greaves and sabatons', { c: 0x8a8e98, b: STEELD, bh: 4, steel: true }, 'martial armoured', 'start');
   g('l_slippers', 'legs', 'Bare legs and slippers', { c: 0, bare: true, b: 0x8a3a34 }, 'night', 'start');
   g('l_black', 'legs', 'Black hose and black shoes', { c: 0x26222a, b: 0x16141a }, 'mourning', 'start');
@@ -130,10 +130,10 @@ const Wardrobe = (function () {
     court: [
       ['night', { nobles: -2, commons: 1, spirits: 2 }, 'The king has come to court in his nightshirt. Rowan Tuck announces him anyway, in full. Nobody will speak of anything else until Sunday.'],
       ['armoured', { host: 1, nobles: -1 }, 'Armour on the throne. The petitioners are brief this morning. The Host hears of it by noon and approves.'],
-      ['martial', { host: 2, nobles: -1 }, 'The old campaign coat on the throne of Harrowmark. The guards stand a little straighter. Two lords look at the patches and then at each other.'],
       ['ridiculous', { nobles: 1, aurenne: 1, host: -1 }, 'The sleeves enter the throne room and, presently, the king. The Aurenne party is charmed. Ser Bryn studies the ceiling.'],
       ['mourning', { church: 1 }, 'The court sees the black and lowers its voice. Father Anselm nods to you from the door.'],
       ['hooded', { nobles: -2, commons: 1 }, 'Lord Finch does not recognise the man on the throne for a full minute, and never quite forgives the minute.'],
+      ['martial', { host: 2, nobles: -1 }, 'The old campaign coat on the throne of Harrowmark. The guards stand a little straighter. Two lords look at the patches and then at each other.'],
       ['splendid', { nobles: 1 }, 'Crown, mantle, the whole of it. The court likes to see a king look like the coin.'],
     ],
     town: [

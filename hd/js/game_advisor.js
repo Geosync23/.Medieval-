@@ -112,7 +112,7 @@ const Advisor = (function () {
   // the story's words come first (GameData.AMBROSE, by its own names), then anything set under my key, then the lists above
   const ALIAS = { dismiss: 'dismissed', courtdone: 'after.court', eventdone: 'after.event', missionback: 'after.mission_success', missionfail: 'after.mission_fail', battleback: 'after.battle_won', battleheld: 'after.battle_held', battlelost: 'after.battle_lost', personal: 'smalltalk', wit: 'smalltalk' };
   const TEACHKEY = { box: 'redbox', mission: 'missions', dinner: 'dinners', level: 'skills', night: 'bed', train: 'training', lowfood: 'meals', lowclean: 'bath' };
-  const INTRO = { N2: 'bedchamber', W0: 'hall', W1: 'throne', N1: 'council', bailey: 'bailey', market: 'gate' };
+  const INTRO = { W0: 'hall', W1: 'throne', N1: 'council', bailey: 'bailey', market: 'gate' };
   const dig = k => { let o = D.AMBROSE; for (const part of k.split('.')) o = o && o[part]; return Array.isArray(o) && o.length ? o : typeof o === 'string' && o ? [o] : null; };
   const L = k => dig(k) || (ALIAS[k] && dig(ALIAS[k])) || LINES[k] || LINES[{ missionfail: 'missionback', battleheld: 'battleback', battlelost: 'battleback' }[k]] || [''];
   const line = k => { const a = AD(), list = L(k), i = (a.i[k] = ((a.i[k] === undefined ? Math.floor(Math.random() * list.length) : a.i[k] + 1) % list.length)); return list[i]; };
@@ -471,7 +471,7 @@ const Advisor = (function () {
     sw.style.display = shown ? 'block' : 'none'; });
   UI.hook('enter', area => { const a = AD(), s = S(); a.vis[area.id] = s.day; stage(); company(); if (GD) { gdT = 0.3; GD.wp = null; GD.pts = []; }
     const k = area.id[0] === 'T' && Castle.areas.T0 && !UI.isTown(area.id) && area.id.length === 2 ? 'T0' : area.id; const tour = dig('intro.' + (INTRO[k] || '-')) || [], nT = Math.max(1, tour.length), seenP = a.told['p:' + k] | 0;
-    if ((PLACE[k] || tour.length) && seenP < nT && !gone() && a.with && s.day <= 7) setTimeout(() => { if (api().cur() === area && beside() && !UI.isOpen() && (a.told['p:' + k] | 0) === seenP && (!GD || GD.t.a !== area.id || tour.length)) { a.told['p:' + k] = seenP + 1; say(tour[seenP] || (D.AMBROSE && D.AMBROSE['place_' + k]) || PLACE[k], { secs: 11 }); } }, 2600); });
+    if ((PLACE[k] || tour.length) && seenP < nT && !gone() && a.with && s.day <= 7) setTimeout(() => { if ((objective() || {}).id !== 'd1_word' && api().cur() === area && beside() && !UI.isOpen() && (a.told['p:' + k] | 0) === seenP && (!GD || GD.t.a !== area.id || tour.length)) { a.told['p:' + k] = seenP + 1; say(tour[seenP] || (D.AMBROSE && D.AMBROSE['place_' + k]) || PLACE[k], { secs: 11 }); } }, 2600); });
   UI.hook('used', sp => { const a = AD(); if (sp.id) a.used[sp.id] = S().day; if (sp.id === 'table' && Game.hour() >= 17.5) a.dined = S().day; if (GD && GD.t.spot === sp) { GD = null; lead_(null); } });
   UI.hook('met', name => { AD().met[name] = S().day; });
   UI.hook('whatnow', now);
@@ -529,8 +529,8 @@ const Advisor = (function () {
     amb: { speaker: AMB, aside: true, say: ['Dunstan has them saddled, sire; I sent word when I saw Reed\'s face. The bailey gate. Take knights or do not, but go now, and I will sit with her until you are back.'], to: 'wren' },
     wren: { speaker: 'Princess Wren', say: ['Father? If you are going to the Greywood, the boundary is wrong on the council map. By a furlong. I left a note.'] } } });
   SC('wren_remedy', { who: 'Master Lorcan Reed', where: 'the nursery', nodes: {
-    start: { speaker: 'Master Lorcan Reed', say: ['Root and all. Good. Give me a quarter of an hour and a kettle.', 'There. She will sleep now, and wake cooler. You may breathe, Your Grace. I prescribe it.'], options: [{ t: 'Sit by her a while.', tone: 'kind', fx: { spirits: 8 }, to: 'amb', remember: 'You sat by Wren until she slept.' }, { t: 'Thank you, Master Reed. Ask me for anything.', tone: 'fair', fx: { spirits: 5 }, to: 'amb' }] },
-    amb: { speaker: AMB, aside: true, say: ['I told her you would be back before the candle was down, sire. I am very glad not to have been made a liar.', 'The court can wait an hour more. It has been told why, and for once nobody has complained.'] } } });
+    start: { speaker: 'Master Lorcan Reed', say: ['He takes the linen bag, opens it, and smells it. "The white kind. Picked today, and not bruised. Good. A quarter of an hour, and a kettle."', '"There. It is in her. Now we wait for the night to do its part, and I shall not leave her. You may breathe, Your Grace. I prescribe it."'], options: [{ t: 'Sit by her a while.', tone: 'kind', fx: { spirits: 8 }, to: 'amb', remember: 'You sat by Wren until she slept.' }, { t: 'Thank you, Master Reed. Ask me for anything.', tone: 'fair', fx: { spirits: 5 }, to: 'amb' }] },
+    amb: { speaker: AMB, aside: true, say: ['He is on the nursery stool, outside the door, where he said he would be. "I told her you would be back before the candle was down. I am very glad not to have been made a liar."', '"Eat something, Edric. Then sleep, if you can. I shall count her breathing. I am good at counting."'] } } });
 
   { const ib = dig('intro.bedchamber'), fam = dig('intro.family'); if (ib) { const say = ib.concat(fam ? [fam[0]] : []);
       D.SCENES.amb_intro = { who: AMB, where: 'at the chamber door', nodes: { start: { speaker: AMB, say, options: [

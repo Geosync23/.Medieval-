@@ -41,7 +41,7 @@ const Game = (function () {
   let S = fresh(); const subs = {};
   const emit = (e, a) => { for (const f of subs[e] || []) try { f(a); } catch (er) { console.error(er); } };
   const NEED_PER_HOUR = { hunger: -5, rest: -5.2, clean: -2.4, spirits: -1.2 };
-  const ALIAS = { 'bandit-camp': 'wool-road', 'grey-pack': 'wolves', 'shrine-boar': 'reliquary' }, PAGE = { 'wool-road': 'bandit-camp', 'wolves': 'grey-pack', 'reliquary': 'shrine-boar', 'survey-party': 'quarry-brands', 'foragers': 'granary', 'strange-stone': 'tally-ledger' }, SOFT = { 'quarry-brands': 'survey-party', 'granary': 'foragers', 'tally-ledger': 'strange-stone' };   // SOFT: only when the court sent him   // adventure page id <-> court id
+  const ALIAS = { 'bandit-camp': 'wool-road', 'grey-pack': 'wolves', 'shrine-boar': 'reliquary' }, PAGE = { 'wool-road': 'bandit-camp', 'wolves': 'grey-pack', 'reliquary': 'shrine-boar' }, SOFT = {};   // SOFT: only when the court sent him   // adventure page id <-> court id
   // the king's skills: one point a level, five ranks each (docs/DESIGN.md, progression)
   const SKILLS = {
     arm: ['Sword arm', 'Your blows land harder: +8% weapon damage a rank.'],

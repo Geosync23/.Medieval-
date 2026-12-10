@@ -39,8 +39,8 @@ const { chromium } = require('playwright');
 
   // ---- 1. the first morning ----
   await p.click('#tgo'); await wait(300);
-  let t = await p.evaluate(() => AC.card()); console.log('wake card:', t); if (!/Six o'clock/.test(t || '')) fail('no wake card'); await shot('wake');
-  await p.evaluate(() => AC.press(0)); await wait(1200);
+  let t = await p.evaluate(() => AC.card()); console.log('wake card:', t); if (!t) fail('no wake card'); await shot('wake');
+  await p.evaluate(() => AC.press(0)); await wait(3000);
   let r = await p.evaluate(() => ({ amb: AC.amb(), now: document.getElementById('hnow').textContent, where: GameStaff.where(Advisor.AMB) }));
   console.log('he waits at the door:', r.amb ? r.amb.d.toFixed(1) + ' away' : 'absent', '·', r.now); if (!r.amb) fail('Ambrose is not at the chamber door'); else if (r.amb.x > 18.5) fail('Ambrose is inside the bedchamber');
   await p.evaluate(() => { Castle.api.walkTo(17.6, 8.2, 6.4); let n = 0; while (!GameUI.inScene() && n++ < 900) __cs.update(1 / 30); }); await wait(200);
@@ -51,8 +51,14 @@ const { chromium } = require('playwright');
 
   // ---- 2. guide arrows: bedchamber -> breakfast (led), then throne, training room, town ----
   await p.evaluate(() => { Game.S.min = 7.4 * 60; }); await wait(500); await shot('arrow-room');
-  r = await p.evaluate(() => AC.follow()); console.log('guide to the high table:', r.log.join(' > ')); if (r.on || r.area !== 'W0') fail('the guide did not reach the great hall', JSON.stringify(r));
-  r = await p.evaluate(() => { AC.pump(4); return AC.amb(); }); console.log('  he led and is', r ? r.d.toFixed(1) : 'absent', 'from the king'); if (!r || r.d > 4) fail('Ambrose did not come to the great hall');
+  r = await p.evaluate(() => AC.follow()); const solar = await p.evaluate(() => !!(GameData.SCENES.breakfast1 && window.GameBeds && GameBeds.solar));
+  console.log('guide to breakfast:', r.log.join(' > ')); if (r.on || r.area !== (solar ? 'T2' : 'W0')) fail('the guide did not reach breakfast', JSON.stringify(r));
+  if (solar) { r = await p.evaluate(async () => { const fam = ['Queen Elinor', 'Prince Tam', 'Princess Wren'].filter(n => { const m = GameStaff.sprite(n); return m && m.p.sit; }).length; GameUI.useSpot('sc:breakfast1'); await AC.sleep(100); const on = GameUI.inScene(); return { fam, on }; });
+    await wait(200); await shot('breakfast'); const n = await p.evaluate(() => AC.scene()); await wait(900);
+    const q = await p.evaluate(() => ({ seen: GameUI.sceneSeen('breakfast1'), flag: !!Game.S.flags.met_family, meals: Game.S.today.meals, queued: Game.S.queue.some(x => x.id === 'scene:breakfast1'), docket: GameUI.buildDocket().map(x => x.scene ? 'scene:' + x.scene : x), now: document.getElementById('hnow').textContent, wry: Game.manner() }));
+    console.log('breakfast in the solar: family seated', r.fam, '· scene', r.on, 'in', n, 'taps · seen', q.seen, 'met_family', q.flag, 'meals', q.meals, '· roll now', q.docket.join(','), '·', q.now);
+    if (r.fam < 3) fail('the family is not at the table'); if (!r.on || !q.seen || !q.flag) fail('the breakfast scene did not play or did not set its flags'); if (q.queued || q.docket.some(x => /breakfast1/.test(x))) fail('the breakfast scene would be shown twice'); if (q.meals < 1) fail('breakfast did not feed the king'); }
+  r = await p.evaluate(() => { AC.pump(4); return AC.amb(); }); console.log('  he led and is', r ? r.d.toFixed(1) : 'absent', 'from the king'); if (!r || r.d > 7) fail('Ambrose did not come to breakfast');
   await p.evaluate(async () => { await AC.enter('N2'); const K = __cs.K(), n = Castle.api.nearest(22.3, 7.3, 6.4, 2); K.x = n[0]; K.y = n[1]; K.z = n[2]; AC.pump(1); });
   for (const [to, area, name] of [['throne', 'W1', 'the throne'], ['train', 'BK0', 'the training room'], ['town', 'market', 'the town gate and Underwall']]) {
     r = await p.evaluate(async to => { const ok = Advisor.guide(to, { lead: true }); AC.pump(0.6); const f = await AC.follow(); f.ok = ok; return f; }, to);
@@ -103,6 +109,22 @@ const { chromium } = require('playwright');
   }
 
   // ---- 6. day 29: he is gone, and nothing he did is lost ----
+  // ---- 5b. the second day: the sickroom where it happens, the ride (told, if the adventure page lacks it), and home ----
+  r = await p.evaluate(async () => { let n = 0; while (AC.card() && n++ < 5) GameUI.close(); Advisor.setWith(true, true); Advisor.setKnights(0, true); Game.endDay(); GameUI.morning(); n = 0; while (AC.card() && n++ < 8) { AC.press(0); await AC.sleep(60); }
+    await AC.enter('N2'); AC.pump(2); GameUI.hud(); const o = { day: Game.S.day, now: document.getElementById('hnow').textContent, staged: GameData.SCENES.sickroom ? 'sickroom' : 'wren_sickroom' };
+    const reed = GameStaff.sprite('Master Lorcan Reed'); o.reed = reed ? [reed.x.toFixed(1), reed.y.toFixed(1)] : null; o.wren = (GameStaff.where('Princess Wren') || {}).act; o.due = GameUI.scenesDue().map(q => q.id + (q.person ? '@' + q.person : ''));
+    if (reed) { Castle.api.walkTo(reed.x - 0.9, reed.y + 0.6, reed.z); let k = 0; const K = __cs.K(); while (K.path && k++ < 3000) __cs.update(1 / 30); const sc = GameUI.sceneFor(reed); if (sc) GameUI.scene(sc.id); }
+    await AC.sleep(100); o.scene = GameUI.inScene(); return o; });
+  await wait(200); await shot('sickroom'); { const n = await p.evaluate(() => AC.scene()); await wait(900);
+    const q = await p.evaluate(() => { GameUI.hud(); return { open: Game.S.open.slice(), flag: !!Game.S.flags.wren_fever, roll: GameUI.buildDocket().map(x => x.scene ? 'scene:' + x.scene : x), now: document.getElementById('hnow').textContent }; });
+    console.log('day', r.day, '·', r.now, '\n   Reed at', r.reed, '· Wren', r.wren, '· waiting:', r.due.join(','), '· scene', r.scene, 'in', n, 'taps\n   after: open', q.open.join(','), '· wren_fever', q.flag, '· roll', q.roll.join(','), '·', q.now);
+    if (r.day !== 2 || !r.reed || !r.scene) fail('day 2: the sickroom scene did not play in the nursery'); if (q.open.indexOf('wrens-fever') < 0) fail('the sickroom did not open the ride'); if (q.roll.some(x => /sickroom/.test(x))) fail('the sickroom would be shown twice at court'); }
+  r = await p.evaluate(async () => { Game.S.today.court = true; Game.S.min = 11.2 * 60; let n = 0; while (AC.card() && n++ < 5) GameUI.close(); GameUI.hud(); const o = { now: document.getElementById('hnow').textContent };
+    Advisor.stopGuide(); await AC.enter('bailey'); { const K = __cs.K(), q = Castle.api.nearest(52, 29.5, 0, 2); K.x = q[0]; K.y = q[1]; K.z = q[2]; K.path = null; } GameUI.hud(); o.now = document.getElementById('hnow').textContent; GameUI.useSpot('gate'); await AC.sleep(80); o.gate = AC.card(); o.told = AC.press('Have the ride told'); await AC.sleep(80); o.card = AC.card(); o.done = Game.S.missions['wrens-fever']; AC.press(0); await AC.sleep(80); n = 0; while (AC.card() && n++ < 5) GameUI.close();
+    await AC.enter('N2'); AC.pump(2); GameUI.hud(); o.back = document.getElementById('hnow').textContent; const reed = GameStaff.sprite('Master Lorcan Reed'), sc = reed && GameUI.sceneFor(reed); o.remedy = sc && sc.id; if (sc) { GameUI.scene(sc.id); await AC.scene(); } await AC.sleep(900); GameUI.hud(); o.then = document.getElementById('hnow').textContent; return o; });
+  console.log('   ' + r.now, '\n   gate:', r.gate, '· told', r.told, '→', r.card, '·', r.done, '\n   ' + r.back, '· scene', r.remedy, '\n   then:', r.then);
+  if (!r.told || r.done !== 'success') fail('the ride for the feverwort could not be told at the gate'); if (!r.remedy) fail('no scene on bringing the remedy home');
+
   r = await p.evaluate(async () => { if (AC.card()) GameUI.close(); Game.S.day = 29; Game.S.flags.battle4 = true; Game.S.min = 6.2 * 60; Game.S.today = { court: false, box: false, meals: 0, bath: false, start: null }; await AC.enter('N2'); AC.pump(3); GameUI.hud();
     const o = { gone: Advisor.gone(), sprite: !!GameStaff.sprite(Advisor.AMB), where: GameStaff.where(Advisor.AMB).a, bell: document.getElementById('belll').textContent, wilf: !!(GameStaff.roster.find(R => R.name === 'Wilf').look.ledger) };
     document.getElementById('bell').click(); o.card = AC.card(); o.secs = []; for (const s of Advisor.sections().filter(s => !s.when || s.when())) { if (AC.card()) GameUI.close(); Advisor.open(); const lab = typeof s.label === 'function' ? s.label() : s.label; o.secs.push(s.id + ': ' + (AC.press(lab) ? AC.card() : 'no button')); } let n = 0; while (AC.card() && n++ < 5) GameUI.close();

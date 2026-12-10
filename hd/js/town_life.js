@@ -180,6 +180,7 @@ const TownLife = (() => {
     // the tavern's counter is now indoors, and there is more to do at it
     if (typeof TownShops !== 'undefined') { const p = TownShops.PLACES.find(q => q.id === 'tavern'); if (p) { p.a = 'boar'; p.xyz = [105.95, 11.9, Z]; p.name = 'The counter'; p._p = null;
       p.items.push({ t: 'Sit by the fire and listen', cost: 0, fx: { spirits: 5, rest: 4 }, mins: 30, listen: true, out: 'You take the stool by the hearth and say nothing for half an hour. It is remarkable what a room will tell a man who is not asking.' }); }
+      TownShops.on((pl, it) => { try { if (typeof Talk !== 'undefined' && Talk && Talk.react) Talk.react(it.flag && it.flag.indexOf('gift_') === 0 ? 'gift' : 'purchase', { who: pl.name, text: it.t }); } catch (e) { } });
       TownShops.on((pl, it) => { if (pl.id !== 'tavern' || !api().cur() || api().cur().id !== 'boar') return;
         if (it.once === 'round') { for (const q of pat) { q.mug = 90 + Math.random() * 60; q.sip = -0.1 - Math.random() * 0.5; } const s = pat.filter(q => q.st === 'sit'); if (s.length && TF.bubble) { TF.bubble(s[0].m, hooded() ? 'A health to the stranger!' : 'The king! The king!', 3); if (s[1]) setTimeout(() => TF.bubble(s[1].m, 'And his purse, long may it open!', 3), 900); } hush = 0; }
         if (it.listen) { hush = 0; chatT = 0.3; queue = []; } }); }
@@ -214,45 +215,54 @@ const TownLife = (() => {
 
   /* ---------------- 4. the realm shows in the town ---------------- */
   // Reserved plots for public works. state 'building' draws scaffolding, 'done' the finished thing. Overlays: nothing is re-baked.
+  // The ids and districts are those of Realm.WORKS (game_realm.js), so Realm.look().works can be drawn as it comes.
   const WORKS = Village.WORKS = {
-    market_hall:  { district: 'market',   name: 'the market hall roof',        at: [108.3, 34.6], w: 7.2, d: 2.1, kind: 'roof', h: 3.0 },
-    conduit:      { district: 'market',   name: 'the well and conduit',        at: [99.6, 36.0], w: 1.3, d: 1.3, kind: 'conduit' },
-    watch_house:  { district: 'smithrow', name: 'the watch-house and lamps',   at: [154.6, 27.4], w: 2.4, d: 2.0, kind: 'house' },
-    granary_loft: { district: 'mill',     name: 'the granary loft',            at: [99.4, 60.4],  w: 2.6, d: 2.0, kind: 'barn' },
-    mill_wheel:   { district: 'mill',     name: 'the second mill wheel',       at: [98.6, 69.6],  w: 1.6, d: 1.2, kind: 'wheel' },
-    bridge:       { district: 'mill',     name: 'the new bridge',              at: [118.0, 74.0], w: 1.6, d: 3.6, kind: 'deck' },
-    wall_repair:  { district: 'highst',   name: 'the town wall repaired',      at: [202.2, 24.6], w: 1.2, d: 3.4, kind: 'wall' },
-    infirmary:    { district: 'church',   name: 'the infirmary',               at: [198.4, -4.6], w: 3.0, d: 2.2, kind: 'house' },
-    school:       { district: 'church',   name: 'the almshouse school',        at: [208.0, -20.4], w: 2.2, d: 1.8, kind: 'house' },
-    beacon:       { district: 'quay',     name: 'the river beacon',            at: [170.0, 76.6], w: 1.0, d: 1.0, kind: 'beacon' },
-    wharf:        { district: 'quay',     name: 'the long wharf',              at: [143.6, 80.6], w: 3.6, d: 1.4, kind: 'deck' },
-    pound:        { district: 'green',    name: 'the fair hall on the green',  at: [194.6, 76.6], w: 3.0, d: 2.2, kind: 'roof' },
+    hall:      { district: 'market',   name: 'the roofed market hall',          at: [108.3, 34.6], w: 7.2, d: 2.1, kind: 'roof', h: 3.0 },
+    conduit:   { district: 'market',   name: 'the stone conduit and trough',    at: [99.6, 36.0],  w: 1.3, d: 1.3, kind: 'conduit' },
+    watch:     { district: 'smithrow', name: 'the watch-house',                 at: [154.6, 27.4], w: 2.4, d: 2.0, kind: 'house' },
+    forge:     { district: 'smithrow', name: 'the second forge and arms rack',  at: [144.2, 15.0], w: 1.5, d: 1.3, kind: 'forge' },
+    loft:      { district: 'mill',     name: 'the loft by the tithe barn',      at: [99.1, 58.5],  w: 1.5, d: 2.0, kind: 'barn' },
+    wheel:     { district: 'mill',     name: 'the second mill wheel',           at: [98.6, 69.6],  w: 1.6, d: 1.2, kind: 'wheel' },
+    infirmary: { district: 'highst',   name: 'the sick-house',                  at: [184.9, 27.9], w: 2.4, d: 1.8, kind: 'house' },
+    gate:      { district: 'highst',   name: 'the East Gate mended',            at: [202.2, 24.6], w: 1.2, d: 3.4, kind: 'wall' },
+    bridge:    { district: 'quay',     name: 'the timber bridge and wharf',     at: [143.6, 80.6], w: 3.6, d: 1.4, kind: 'deck' },
+    school:    { district: 'church',   name: 'the almshouse school',            at: [208.0, -20.4], w: 2.2, d: 1.8, kind: 'house' },
+    beacon:    { district: 'church',   name: 'the fire-basket of All Hallows',  at: [188.4, -18.6], w: 1.0, d: 1.0, kind: 'beacon' },
+    charter:   { district: 'green',    name: 'the charter post and fair hall',  at: [194.6, 76.6], w: 3.0, d: 2.2, kind: 'roof' },
+    row:       { district: 'green',    name: 'Fen Row',                         at: [184.6, 77.6], w: 7.0, d: 4.6, kind: 'row' },
   };
   const DEF = { stalls: 1, goods: 1, crowd: 1, sick: 0, beggars: 0.1, guards: 0.3, lamps: 1, banners: 'none', smoke: 1, refugees: 0, repair: 0, works: {}, mood: 'plain' };
   let look = Object.assign({}, DEF), forced = false, lookT = 0, extras = [], extrasFor = null;
   Village.look = look;
   Village.dress = function (lk, keep) { look = Object.assign({}, DEF, lk || {}); look.works = Object.assign({}, (lk && lk.works) || {}); if (keep !== false) forced = !!lk; Village.look = look;
-    TF.out = Math.max(0.15, Math.min(1, (0.25 + 0.75 * look.crowd) * (1 - 0.5 * look.sick))); extrasFor = null; return look; };
+    extrasFor = null; setOut(); return look; };
+  // how many of the idle are out: the crowd level, less in a fever, and nobody after the curfew hour
+  function setOut() { const h = TF.hour(), cf = look.curfew | 0, shut = cf >= 2 ? (h >= 18.5 || h < 5.5) : cf === 1 ? (h >= 22 || h < 5) : false; TF.out = shut ? 0 : Math.max(0.15, Math.min(1, (0.25 + 0.75 * look.crowd) * (1 - 0.5 * look.sick) * (look.fever ? 0.6 : 1))); }
   function readRealm() {
     if (forced) return; let lk = null; try { if (typeof Realm !== 'undefined' && Realm && Realm.look) lk = Realm.look(); } catch (e) { }
     if (!lk) { const d = TF.day(); lk = { banners: d >= 29 ? 'mourning' : 'none' }; }      // without the realm module: only the mourning for the Chamberlain, Ambrose Thistlewood, after day 28
     Village.dress(lk, false);
   }
   try { if (typeof Realm !== 'undefined' && Realm && Realm.on) Realm.on('change', () => { lookT = 0; }); } catch (e) { }
-  const workState = id => { const w = look.works && look.works[id]; return !w ? 'none' : typeof w === 'string' ? w : w.state || 'none'; };
+  const workState = id => { const w = look.works && look.works[id], st = !w ? 'none' : typeof w === 'string' ? w : w.state || 'none'; return st === 'halted' ? 'building' : st; };
+  const housed = () => !!look.housed || workState('row') === 'done';
   // sprites the dressing adds: beggars, guards, refugees, the dole queue
   function extra(a, role, name, x, y, o) { const z = zOf(a, x, y), n = api().nearest(x, y, z, 2); if (!n) return; const m = api().mkStaff(Object.assign({ role, name, at: [n[0], n[1], n[2]] }, o || {}), 400 + extras.length); m.ctl = true; m.dress = true; if (o && o.sit) m.p.sit = true; if (o && o.face) { m.p.fx = o.face[0]; m.p.fy = o.face[1]; } api().staff().push(m); extras.push(m); }
+  const pkey = a => a.id + '|' + JSON.stringify([look.beggars, look.guards, look.refugees, look.sick, look.queue, look.levy, (look.posted || []).length]);
   const RAG = [0x5a4a36, 0x4a4438, 0x6a5a48, 0x3e3a34];
   function people(a) {
-    const st = api().staff(); for (const m of extras) { const i = st.indexOf(m); if (i >= 0) st.splice(i, 1); } extras = []; extrasFor = a.id + '|' + JSON.stringify([look.beggars, look.guards, look.refugees, look.sick]);
+    const st = api().staff(); for (const m of extras) { const i = st.indexOf(m); if (i >= 0) st.splice(i, 1); } extras = []; extrasFor = pkey(a);
     if (!a._tg) return; const sp = a.spawn, pts = (a.portals || []).map(q => [q.ex === undefined ? q.x : q.ex, q.ey === undefined ? q.y : q.ey]);
     const nb = Math.round(look.beggars * 5), ng = Math.round(look.guards * 3);
     for (let i = 0; i < nb; i++) { const q = pts[i % Math.max(1, pts.length)] || sp; extra(a, 'villager', 'Beggar', q[0] + 1.2 + (i >> 1) * 0.8, q[1] + (i & 1 ? 1.3 : -1.3), { sit: true, top: RAG[i % 4], hat: 0 }); }
     for (let i = 0; i < ng; i++) { const q = i ? pts[(i - 1) % Math.max(1, pts.length)] || sp : sp; extra(a, 'guard', 'Watchman', q[0] + (i ? 0.9 : -2.2), q[1] + (i ? -0.9 : -1.6), { face: [0.6, 0.8] }); }
+    if (a.id === 'green') for (let i = 0; i < Math.round((look.levy || 0) * 8); i++) extra(a, 'guard', 'Townsman at drill', 186.4 + (i % 4) * 1.1, 66.4 + ((i / 4) | 0) * 1.2, { face: [0, -1] });      // the levy drilling by the maypole
+    (look.posted || []).filter(q => q.district === a.id).forEach((q, i) => extra(a, 'noble', q.who, sp[0] + 1.6 + i * 1.1, sp[1] - 1.8, { name: q.who, doing: q.task }));      // named people of the castle posted to a task here
+    if (a.id === 'quay' && look.refugees > 0.5) for (let i = 0; i < 3; i++) extra(a, 'villager', 'Refugee', 146 + i * 3 + 1.4, 79.4, { sit: true, top: RAG[i % 4] });
     if (a.id === 'green') for (let i = 0; i < Math.round(look.refugees * 6); i++) extra(a, 'villager', 'Refugee', 184.6 + (i % 3) * 2.6 + 1.5, 77.6 + ((i / 3) | 0) * 2.6 + 1.3, { sit: i & 1, top: RAG[(i + 1) % 4], fem: !(i % 3) });
-    if (a.id === 'market' && dole()) for (let i = 0; i < 6; i++) extra(a, i === 0 ? 'guard' : 'villager', i === 0 ? 'Almoner\'s man' : 'In the dole queue', 106.4 + (i === 0 ? -1.2 : i * 0.8), 38.2 + (i === 0 ? -0.6 : 0.5), { top: RAG[i % 4], face: i === 0 ? [1, 0.4] : [-1, 0] });
+    if (a.id === 'mill' && dole()) { const n = 3 + Math.round((look.queue === undefined ? 0.6 : look.queue) * 5); for (let i = 0; i < n; i++) extra(a, i === 0 ? 'guard' : 'villager', i === 0 ? 'Almoner\'s man' : 'In the dole queue', i === 0 ? 96.2 : 97.4, i === 0 ? 58.0 : 58.9 + i * 0.75, { top: RAG[i % 4], face: i === 0 ? [0.4, 1] : [0, -1], fem: !(i % 3) }); }
   }
-  const dole = () => look.dole || look.beggars > 0.5 || look.refugees > 0.3;
+  const dole = () => (look.queue === undefined ? look.beggars > 0.5 || look.refugees > 0.3 : look.queue > 0);      // the dole table by the tithe barn
   // a mark on a house front, by its door: a banner strip or a sick-house cross
   function onFront(a, b, fn) { const dx = b.door[2] || 0, dy = b.door[3] || 0, wx = b.door[0] + dx * 0.62, wy = b.door[1] + dy * 0.62, z = zOf(a, b.door[0], b.door[1]), alongX = Math.abs(dy) > Math.abs(dx); fn((u, zz, c) => dot(alongX ? wx + u : wx, alongX ? wy : wy + u, z + zz, c, 2), z, wx, wy); }
   const FEST = [0xc83a2e, 0xe8c040, 0x2e5aa8, 0x3a8a4a];
@@ -269,6 +279,7 @@ const TownLife = (() => {
     else if (W.kind === 'deck') { box(x, y, z + 0.02, w, d, 0.1, 0x9a7a4a); for (let i = 0; i < 3; i++) box(x + 0.2 + i * (w - 0.6) / 2, y + d - 0.2, z, 0.14, 0.14, 0.5, 0x6a4a2a); box(x + 0.2, y + 0.2, z + 0.12, 0.4, 0.4, 0.36, 0xa8824a); }
     else if (W.kind === 'wheel') { box(x, y, z, w, d, 1.3, 0x7a5a36); roof(x, y, z + 1.3, w, d, 0x6a5a40); const cx = x + w + 0.1, cy = y + d / 2; for (let i = 0; i < 8; i++) { const an = t * 1.4 + i * Math.PI / 4; line([cx, cy, z + 0.7], [cx, cy + Math.cos(an) * 0.6, z + 0.7 + Math.sin(an) * 0.6], 0x5a4026, 2); } }
     else if (W.kind === 'wall') { box(x, y, z, 0.3, d, 0.2, 0xb0aca4); }
+    else if (W.kind === 'forge') { box(x, y, z, w, d, 0.7, 0x8a857c); box(x + 0.3, y + 0.3, z + 0.7, w - 0.6, d - 0.6, 0.06, Math.floor(t * 7) & 1 ? 0xff9a30 : 0xffc050, true); box(x + w + 0.2, y, z, 0.12, 1.2, 1.1, 0x6a4a2a); for (let i = 0; i < 5; i++) line([x + w + 0.34, y + 0.15 + i * 0.22, z + 0.2], [x + w + 0.34, y + 0.15 + i * 0.22, z + 1.05], 0xc8ccd4, 1); }
   }
   function drawDress(a, t) {
     if (!a._tg) return;
@@ -278,17 +289,19 @@ const TownLife = (() => {
     let i = 0; for (const k in VB) { const b = VB[k]; if (b.area !== a.id || b.kind === 'out') continue; i++; const sick = h2(i, 23) < look.sick * 0.6 && (b.kind === 'cottage' || b.kind === 'house');
       if (sick) onFront(a, b, P => { for (let u = -0.16; u <= 0.16; u += 0.02) { P(u + 0.55, 1.2 + u * 1.3, 0xb01818); P(u + 0.55, 1.2 - u * 1.3, 0xb01818); } });
       const bn = look.banners; if (bn && bn !== 'none' && (bn === 'mourning' ? h2(i, 5) < 0.75 : h2(i, 5) < 0.6)) onFront(a, b, P => { const c = bn === 'mourning' ? 0x18161c : bn === 'festive' ? FEST[i % 4] : 0x2e5aa8, sw = bn === 'mourning' ? 0 : Math.sin(t * 2 + i) * 0.02; for (let zz = 1.35; zz <= 2.15; zz += 0.025) for (let u = -0.14; u <= 0.14; u += 0.02) { if (zz < 1.45 && Math.abs(u) < (1.45 - zz) * 1.4) continue; P(u - 0.6 + sw * (2.15 - zz) * 4, zz, bn !== 'mourning' && (zz > 1.9 && zz < 1.98) ? 0xf0e0b0 : c); } }); }
+    if (a.id === 'quay' && look.refugees > 0.5) for (let k = 0; k < 3; k++) tent(146 + k * 3, 78.4, zOf(a, 147, 79), k);
+    if (look.fever && a.spawn && Math.random() < 0.5) puff(a.spawn[0] + 2.5, a.spawn[1] + 2.5, zOf(a, a.spawn[0] + 2.5, a.spawn[1] + 2.5) + 0.2, 1, Math.random() < 0.5 ? 0xff9a30 : 0x8a8478, { sp: 0.4, up: 1.1, g: -0.1, life: 1.4, s: 2 });      // straw burned in the street against the fever
     if (look.banners === 'mourning' && a.id === 'market') box(110.55, 28.55, zOf(a, 111, 29) + 0.9, 0.9, 0.9, 0.5, 0x18161c);      // black cloth on the market cross
-    if (a.id === 'green') for (let k = 0; k < Math.round(look.refugees * 6); k++) tent(184.6 + (k % 3) * 2.6, 77.6 + ((k / 3) | 0) * 2.6, zOf(a, 185, 78), k);
-    if (a.id === 'market' && dole()) { const z = zOf(a, 105.6, 38); box(104.6, 37.6, z, 1.4, 0.6, 0.72, 0x7a5a3a); for (let k = 0; k < 4; k++) box(104.7 + k * 0.32, 37.75, z + 0.72, 0.24, 0.2, 0.1, 0xd9a860); box(103.9, 37.5, z, 0.5, 0.5, 0.5, 0x8a6a44); }
-    for (const id in WORKS) { const W = WORKS[id]; if (W.district !== a.id) continue; const st = workState(id); if (st === 'none') continue; const z = zOf(a, W.at[0] + W.w / 2, W.at[1] + W.d / 2); if (st === 'building') { scaffold(W.at[0], W.at[1], z, W.w, W.d, W.h || (W.kind === 'beacon' ? 2.8 : W.kind === 'deck' || W.kind === 'conduit' ? 0.95 : 1.9)); if (Math.floor(t * 1.6) % 3 === 0 && once('wk' + id, Math.floor(t * 1.6))) { puff(W.at[0] + W.w * 0.6, W.at[1] + W.d, z + 1.0, 3, 0xd8c8a0, { sp: 0.6, up: 0.4, life: 0.35 }); snd('thump', W.at[0], W.at[1], 1.2); } } else if (st === 'done') built(W, W.at[0], W.at[1], z, t); }
+    if (a.id === 'green') for (let k = 0; k < Math.round(look.refugees * 6); k++) { const x = 184.6 + (k % 3) * 2.6, y = 77.6 + ((k / 3) | 0) * 2.6, z = zOf(a, 185, 78); if (housed()) { box(x, y, z, 1.6, 1.1, 0.95, 0xc8bca0); roof(x, y, z + 0.95, 1.6, 1.1, 0xb89a50); } else tent(x, y, z, k); }
+    if (a.id === 'mill' && dole()) { const z = zOf(a, 97, 58); box(96.7, 57.7, z, 1.4, 0.6, 0.72, 0x7a5a3a); for (let k = 0; k < 4; k++) box(96.8 + k * 0.32, 57.85, z + 0.72, 0.24, 0.2, 0.1, 0xd9a860); box(98.2, 57.6, z, 0.5, 0.5, 0.5, 0x8a6a44); }
+    for (const id in WORKS) { const W = WORKS[id]; if (W.district !== a.id || W.kind === 'row') continue; const st = workState(id); if (st === 'none') continue; const z = zOf(a, W.at[0] + W.w / 2, W.at[1] + W.d / 2); if (st === 'building') { scaffold(W.at[0], W.at[1], z, W.w, W.d, W.h || (W.kind === 'beacon' ? 2.8 : W.kind === 'deck' || W.kind === 'conduit' ? 0.95 : 1.9)); if (Math.floor(t * 1.6) % 3 === 0 && once('wk' + id, Math.floor(t * 1.6))) { puff(W.at[0] + W.w * 0.6, W.at[1] + W.d, z + 1.0, 3, 0xd8c8a0, { sp: 0.6, up: 0.4, life: 0.35 }); snd('thump', W.at[0], W.at[1], 1.2); } } else if (st === 'done') built(W, W.at[0], W.at[1], z, t); }
   }
 
   /* ---------------- wiring ---------------- */
   function update(dt) {
     const a = api() && api().cur(); if (!a || !a.village) return; stepParts(dt);
     lookT -= dt; if (lookT <= 0) { lookT = 2; readRealm(); }
-    if (a.inn) innUpdate(dt); else { passing(dt, a); const key = a.id + '|' + JSON.stringify([look.beggars, look.guards, look.refugees, look.sick]); if (key !== extrasFor || extras.some(m => api().staff().indexOf(m) < 0)) people(a); }
+    if (a.inn) innUpdate(dt); else { passing(dt, a); setOut(); const key = pkey(a); if (key !== extrasFor || extras.some(m => api().staff().indexOf(m) < 0)) people(a); }
   }
   function draw() {
     const a = api() && api().cur(); if (!a || !a.village) return; const t = api().time(); NK = E.light.night ? 0.5 : 1;

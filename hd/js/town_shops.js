@@ -282,6 +282,7 @@ const TownShops = (() => {
     fx.treasury = (fx.treasury || 0) - (it.cost || 0);
     const moved = St.apply(fx); if (it.flag) St.flags()[it.flag] = true; if (it.once) St.today()[it.once] = true;
     if (it.wear) { const W = wardrobe(); St.flags()['own_' + it.wear] = true; try { if (W && W.grant) W.grant(it.wear); } catch (e) { } }
+    if (GAME && Game.bought && it.cost) try { Game.bought(it.cost, it.t); } catch (e) { }      // the money goes into the town's trade
     for (const f of listeners) try { f(p, it); } catch (e) { }
     St.pass(it.mins || 10); St.save(); log.push({ id: p.id, t: it.t, cost: it.cost || 0 });
     card({ kicker: p.name, title: it.t, body: [esc(out)], moved, options: [{ t: 'Something else', on: () => shop(p) }, { t: 'Leave' }] });

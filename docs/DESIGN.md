@@ -933,3 +933,37 @@ the strength and heart of the Host and what people say. They never change the pl
   every night for cases and events to read.
 - **Checked** by `tools/realm-check.js`: simulated months under neglect, a generous king, a miser and a steward.
   Not yet played by hand; the town does not yet dress itself from `Realm.look()`.
+
+## 19. Life in the castle (BUILT, first version)
+
+`hd/js/wardrobe.js` (`Wardrobe`) and `hd/js/game_life.js` (`Life`), loaded last by `hd/king.html`. Rule of this
+layer: things happen in the room, not in menus. A small tag over the thing, a tap, a line of text over the place
+it happened, and something visibly different afterwards.
+
+- **Wardrobe.** 58 garments in five slots (head, mantle, body, legs, carried thing), drawn in code on the king's
+  sprite by `Sim.dress` (a hook in `sim.js` that only runs for a person with an `outfit`). Ten named sets: the
+  court robes, the old campaign coat, hunting greens, feast-day scarlet, mourning black, the nightshirt, coronation
+  gold, the townsman's hood, the armour, the Aurenne fashion. The look is saved in `Game.S.outfit` and worn in
+  every area of `king.html`. The wardrobe is a room off the king's chamber (`GameBeds.wardrobe`): sets hang on
+  stands, tap a stand to put it on, tap the glass to mix pieces with a live figure.
+- **Clothes are read.** `Wardrobe.tags()` gives what the outfit says (plain, martial, splendid, mourning, hooded,
+  night, hunting, foreign, armoured, crowned, festive, ridiculous). Once a day per place (court, town, feast,
+  family supper) somebody notices, with a small effect. The hood sets flag `incognito` while in town.
+- **Getting clothes.** 38 at the start; 13 in the town's shops (`Wardrobe.SHOP`, `Wardrobe.grant(id)`); the rest
+  given or earned by flags (`gift_skarn`, `gift_saltmere`, `gift_tam`, `battle1`, `m:wolves:success`,
+  `life_fished`, `life_ale`).
+- **The morning.** Alys Fenn opens the shutters (the room goes from night to day), says one line that knows what
+  happened yesterday and what the story holds for today, lays out a set (accept, choose your own, or stop
+  fussing), and offers three breakfasts that depend on the granary, or what the garrison has; in the hall or on a
+  tray. From the third morning one tap, "The usual, Alys", does it all.
+- **Dinners.** Each evening is a family supper (solar, short and warm), the hall dinner (as before) or a great
+  dinner (40 crowns, the whole household, a guest of honour at the right hand, a toast, something happens). Set
+  for the week through Ambrose or the steward's ledger; `GameStaff.tonight` seats the household.
+- **Small things.** 116 interactions across sixteen areas (fires, windows, books, the hound, the chronicle, the
+  garden bed, chess against the empty chair, hide and seek with the children, sparring, fishing). Several
+  remember: the garden bed grows over days, initials stay carved, the chronicle and the 44 library lines are
+  read in order, chess, sparring and dice keep score, the hound keeps count, a dropped coin is found next day.
+- **People.** Tapping a named person offers verbs beside them: walk with me, how is your day, take the afternoon
+  off, fetch.
+- **Checked** by `tools/life-check.js`. Not yet played by hand. `adventure.html` and the battle pages do not yet
+  draw the outfit.

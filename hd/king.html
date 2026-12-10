@@ -70,7 +70,7 @@
   .cop.quiet { background: #5a4a5c; } .cbox.ledger { border-top: 6px solid #6a4026; box-shadow: inset 0 0 0 2px #c9b684, inset 0 4px 0 #e8dcb0, 0 -3px 0 #0b090e; } .cbox.ledger .cop small, .cbox.word .cop small { text-transform: none; letter-spacing: 0; font-size: 11px; line-height: 1.25; }
   .cadv.amb { border-left-color: #2f5a52; background: #f4ecd2; padding: 6px 9px; } .cadv.amb b { color: #2f5a52; }
   #scene { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 9; display: none; width: min(560px, 100vw); max-height: 62vh; overflow-y: auto; box-sizing: border-box; background: #e9dcb8; color: #2a1c10; border: 2px solid #1b1520; border-bottom: 0; box-shadow: inset 0 0 0 2px #c9b684, 0 -3px 0 #0b090e; padding: 12px 16px 14px; padding-bottom: max(14px, env(safe-area-inset-bottom)); cursor: pointer; }
-  #scene.on { display: block; } .swho { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: #7a1c22; margin-bottom: 5px; } .swho i { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: #8a5a2a; margin-left: 6px; }
+  #scene.on { display: block; } #scene.tell .ssay { font-style: italic; } .swho { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: #7a1c22; margin-bottom: 5px; } .swho i { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: #8a5a2a; margin-left: 6px; }
   .ssay { font-size: 15px; line-height: 1.5; min-height: 68px; } .smore { text-align: right; font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: #8a5a2a; margin-top: 4px; }
   .sop { display: block; width: 100%; box-sizing: border-box; margin-top: 7px; text-transform: none; text-align: left; font-size: 14px; letter-spacing: 0; line-height: 1.3; padding: 11px 12px; border-left-width: 2px; background: #3b2f3f; color: #f1e6c8; white-space: normal; } .sop.go { width: auto; margin-left: auto; padding: 9px 16px; background: #c9a04a; color: #2a1c10; box-shadow: inset 0 2px 0 #f0d480, inset 0 -3px 0 #96702a; }
   .sop small { display: block; font-size: 10px; font-weight: 400; text-transform: uppercase; letter-spacing: .5px; color: #c9a04a; margin-top: 2px; }
@@ -121,6 +121,12 @@
 <script src="js/game_story.js"></script>
 <script src="js/game_map.js"></script>
 <script src="js/game_events.js"></script>
+<script src="js/game_talk.js"></script>
+<script src="js/talk_lines.js"></script>
+<script src="js/talk_house.js"></script>
+<script src="js/talk_town.js"></script>
+<script src="js/talk_between.js"></script>
+<script src="js/talk_trees.js"></script>
 <script src="js/game_advisor.js"></script>
 <script src="js/game_realm.js"></script>
 <script src="js/town_shops.js"></script>

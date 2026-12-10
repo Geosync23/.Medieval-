@@ -1,23 +1,61 @@
 'use strict';
 /*
- * Underwall: the town that grew up under the east wall of Harrow Keep.
+ * Underwall: the hill town under the east wall of Harrow Keep.  (The flat town it replaced is kept as
+ * village_v1.js / townfolk_v1.js / village_v1.html.)
  *
- * It lives in the same master-plan coordinates as the castle (site.js), east and south-east of the lower
- * bailey, as three linked outdoor areas of the Castle runtime:
+ * THE PLAN
+ * The castle stands on the crown of the hill, at the back of the view (low x and y); the town steps down from
+ * its east gate to the river Harrow.  In this map x runs down the page and y across it; on the screen the eye
+ * looks from the bottom right corner of it toward the keep (v marks a road between two districts):
  *
- *   market    Market Square   under the curtain wall and the east gatehouse (x 88..130, y 8..50)
- *   smithrow  Smith's Row     the craftsmen's street east of the square     (x 128..170, y 6..48)
- *   mill      Mill Lane       stream, mill, granary and fields to the south  (x 88..130, y 48..90)
+ *             y -38 .. 6                 y 6 .. 48                      y 48 .. 90
+ *                                 +------------------------+     +----------------------+
+ *   x  88                         | MARKET SQUARE  (top)   |     | MILL LANE            |
+ *      ..       HARROW KEEP  ===gate  wall walk z 3.2      |--v--| tithe barn    z 3.2  |
+ *      130      (bailey)          | tavern terrace z 1.6   |     | mill, wheel   z 1.6  |
+ *                                 | square, cross  z 0     |     | brook, fields z 0    |
+ *                                 +-----------v------------+     +----------v-----------+
+ *   x 130                         | SMITH'S ROW            |     | TANNERS' ROW, QUAY   |
+ *      ..                         | weavers' bank  z 3.2   |     | tanners' row  z 3.2  |
+ *      170                        | the Row        z 1.6   |     | pits, ropewalk z 1.6 |
+ *                                 | green, stocks  z 0     |     | quay, river   z 0    |
+ *        +--------------------+   +-----------v------------+     +----------------------+
+ *   x 170| ALL HALLOWS        |   | HIGH STREET            |     | FAIR GREEN           |
+ *      ..| church      z 3.6  |-v-| Guildhall row  z 4.8   |--v--| windmill knoll z 3.2 |
+ *      212| back lane  z 1.8  |   | shops          z 3.2   |     | Longacre farm  z 1.6 |
+ *        | churchyard  z 0    |   | cheap, conduit z 1.6   |     | fair field     z 0   |
+ *        +--------------------+   | East Gate, river z 0   |     +----------------------+
+ *                                 +------------------------+
  *
- * Village.define() must be called AFTER Site.define().  It registers the three areas and opens the
- * gatehouse: a portal is added to the bailey from here, so hd/castle.html (which does not load this
- * file) keeps its closed gate.
+ * So the town is not a block: it is an L of three steps from the castle gate (Market, Smith's Row, High Street)
+ * with two arms falling away to the water (Mill Lane to the Quay; the Fair Green), and All Hallows on its own
+ * height behind the High Street.  Every district is a polygon (TERR[id].out), never a rectangle: woodland fills
+ * what the outline leaves, behind and beside it at the height of the nearest terrace.
+ *
+ * Height is real.  Each district has two to four terraces 1.6 apart (All Hallows 1.8), held by retaining walls
+ * and joined only by flights of steps (TERR[id].tiers and .stairs); the nav grid of castle.js carries the
+ * heights, so the king and the citizens climb them.  The engine shows only faces that look toward +x, +y and
+ * up, so the ground may only fall toward +x and +y: high at the back, low in front.  Things are placed in
+ * plan and lifted afterwards to the terrace they stand on (onHill / lift, below).
+ *
+ * Seven outdoor areas of the Castle runtime, in the castle's own coordinates (site.js):
+ *   market 5.9M px   smithrow 5.8M   mill 5.8M   highst 6.0M   quay 5.9M   church 6.1M   green 5.9M
+ * (town_life.js adds an eighth, the inside of the Boar's Regret, on the tavern's own footprint.)
+ *
+ * Village.define() must be called AFTER Site.define().  It registers the areas and opens the gatehouse: a
+ * portal is added to the bailey from here, so hd/castle.html (which does not load this file) keeps its gate.
  *
  * Everything townfolk.js needs to know about the town is plain data, available before anything is baked:
  *   Village.B[id]      buildings: { id, area, kind, name, x, y, w, d, face, door: [x, y], cap, fl }
  *   Village.SPOTS[key] { area, pts: [[x, y, fx, fy], ...], loose }   places to stand out of doors
  *   Village.STALLS     the market stalls: { id, name, kind, keeper: [x, y, fx, fy], cust: [[x, y, fx, fy], ...] }
  *   Village.LINKS      the roads between the areas
+ *   Village.TERR[id]   the hill: outline, terraces, flights of steps      Village.height(id, x, y)
+ *   Village.look       how the realm fares (set by Village.dress in town_life.js); only the smoke is read here
+ *
+ * Note: lift() has to learn which engine primitives a builder made, and engine.js keeps that list private, so
+ * it watches Array.prototype.push for the length of the call and restores it. An E.prims() accessor in
+ * engine.js would let this go.
  */
 const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'smithrow', 'mill', 'highst', 'quay', 'church', 'green'] };
 (function () {

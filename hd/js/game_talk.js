@@ -92,7 +92,7 @@ const Talk = (function () {
       if (ln[0] === '?') { const i = ln.indexOf(':'), c = compile(ln.slice(1, i), ln.slice(i + 1).trim()); ALL.pop(); if (AMB.test(c.text) && name !== 'Ambrose Thistlewood' && !/grief|d>=29|d=3[01]|d=29/.test(ln.slice(1, i))) { /* compile added pre */ } cur.says.push(c); continue; }
       if (ln[0] === '>') { const m = /^>\s*(?:\((\w+)\)\s*)?(?:\[([^\]]*)\]\s*)?(.*?)\s*->\s*([\w-]+)\s*(\{[^}]*\})?\s*((?:\+[\w:]+\s*)*)$/.exec(ln); if (!m) { (T.bad = T.bad || []).push(ln); continue; }
         const c = compile(m[2] || '', m[3]); ALL.pop(); const fx = {}; if (m[5]) m[5].replace(/(\w+)\s*:\s*(-?[\d.]+)/g, (q, k, v) => { fx[k] = +v; });
-        cur.opts.push({ t: m[3], tone: m[1] || null, need: c.need, to: m[4], fx: m[5] ? fx : null, flags: (m[6] || '').trim().split(/\s+/).filter(Boolean).map(f => f.slice(1)) }); } }
+        cur.opts.push({ t: m[3] || 'So.', tone: m[1] || null, need: c.need, to: m[4], fx: m[5] ? fx : null, flags: (m[6] || '').trim().split(/\s+/).filter(Boolean).map(f => f.slice(1)) }); } }
   }
 
   /* ------------------------------------------------ who is this ------------------------------------------------ */
@@ -155,7 +155,7 @@ const Talk = (function () {
     ctx = ctx || {}; const wd = world(ctx), T = new Set(wd.T), s = S(), tk = mem(), b = regard(P, ctx);
     T.add(BANDS[b]); T.add(b >= 3 ? 'hi' : b <= 1 ? 'lo' : 'mid');
     const nrec = tk.n[P.key], times = ctx.times > 0 ? ctx.times : nrec && nrec[0] === wd.day ? nrec[1] : 0;
-    T.add(times <= 0 ? 'first' : times < 3 ? 'again' : 'pester');
+    T.add(times <= 0 ? 'first' : times < 4 ? 'again' : 'pester');
     if (ctx.asleep) T.add('asleep'); if (ctx.hooded) T.add('hooded'); if (ctx.kind === 'passing') T.add('pass'); if (ctx.area) T.add('in:' + ctx.area); if (ctx.work) T.add('work');
     const wth = ctx.with || []; let adv = false; try { adv = !!(W.Advisor && W.Advisor.withKing && W.Advisor.withKing()); } catch (e) { }
     if ((wth.indexOf('ambrose') >= 0 || (ctx.with === undefined && adv)) && !T.has('grief')) T.add('brose');
@@ -186,14 +186,15 @@ const Talk = (function () {
   }
 
   /* ------------------------------------------------ choosing a line ------------------------------------------------ */
+  const LT = {};
   function choose(P, Q, lists, tk, peek) {
-    const recent = tk.last[P.key] || [], cand = []; let tot = 0; const hood = Q.T.has('hooded') && P.town, pass = Q.T.has('pass'), asleep = Q.T.has('asleep'), pest = Q.T.has('pester');
+    const recent = tk.last[P.key] || [], cand = []; let tot = 0; const hood = Q.T.has('hooded') && P.town, pass = Q.T.has('pass'), asleep = Q.T.has('asleep'), d = Q.wd.day, grave = Q.T.has('grief') || d === 2 || d === 8 || d === 15, pest = Q.T.has('pester') && !grave;
     for (let li = 0; li < lists.length; li++) for (const L of lists[li] || []) {
       if (pass !== !!L.isPass) continue; if (asleep && !L.cats.asleep) continue; if (hood && !L.cats.hooded) continue;
-      if (!holds(L.need, Q) || recent.indexOf(L.id) >= 0) continue;
+      if (!holds(L.need, Q) || recent.indexOf(L.id) >= 0 || L.text === LT[P.key] || (grave && L.cats.pester)) continue;
       let w = L.w + (L.own ? 2.5 : 0); if (pest && L.cats.pester) w += 8; w = w * w; cand.push(L, w); tot += w; }
     while (cand.length) { let r = rnd() * tot, i = 0; for (; i < cand.length - 2; i += 2) { r -= cand[i + 1]; if (r <= 0) break; } const L = cand[i], text = L.tok ? fill(L.text, P) : L.text;
-      if (text) { if (!peek) { recent.push(L.id); while (recent.length > 10) recent.shift(); tk.last[P.key] = recent; } return text; } tot -= cand[i + 1]; cand.splice(i, 2); }
+      if (text) { if (!peek) { LT[P.key] = L.text; recent.push(L.id); while (recent.length > 10) recent.shift(); tk.last[P.key] = recent; } return text; } tot -= cand[i + 1]; cand.splice(i, 2); }
     return null;
   }
   function line(person, ctx) {
@@ -280,7 +281,7 @@ const Talk = (function () {
   // a story's person may be found by trade and house in the town
   const treeFor = (test, name) => TREEFOR.push([test, name]);
   // existing stock lines of the household join each person's own (GameData.WHO, written before this layer)
-  let stock = false; const adopt = () => { if (stock) return; const d = W.GameData; if (!d || !d.WHO) return; stock = true; for (const n in d.WHO) for (const t of d.WHO[n] || []) { const L = compile('', t); L.own = n; L.stock = 1; (OWN[n] = OWN[n] || []).push(L); } };
+  let stock = false; const adopt = () => { if (stock) return; const d = W.GameData; if (!d || !d.WHO) return; stock = true; for (const n in d.WHO) for (const t of d.WHO[n] || []) { if ((OWN[n] || []).some(o => o.text.slice(0, 24) === t.slice(0, 24))) continue; const L = compile('', t); L.own = n; L.stock = 1; (OWN[n] = OWN[n] || []).push(L); } };
   const api = { line: (p, c) => { adopt(); return line(p, c); }, tree, between, verbs, react, remember, heard, stats, who,
     say, pool, town, talk, grow, rumour, treeFor, _: { OWN, POOLS, TOWN, EX, TREES, ALL, HEARD, tagsFor, holds, world, GROUP, TEMPERS, regard } };
   return api;
