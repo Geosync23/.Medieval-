@@ -3,7 +3,7 @@
 // keys: mid=file.png (a screenshot in mid-fight)   midAt=seconds (battle time of that screenshot, default 45)
 //       w= h= dpr= (viewport, default 1300x850x1)  phone=1 (390x844x3)   allies=skarn,saltmere,aurenne or allies=none (battle 4, free mode; default all three)
 //       knights=bryn,isolde,wat,corwin (who rides with the king)   idle=1 (the king stands still: does the Host manage alone?)
-//       deploy=file.png (a screenshot of the deployment sheet)   order=advance|hold
+//       intro=file.png deploy=file.png deploy2=file.png (screenshots of the opening card and the two deployment steps)   order=advance|hold
 // Prints page errors, the outcome, the counts, and the average frame time (sim step + draw) measured in headless Chromium.
 const ROOT = 'file://' + require('path').resolve(__dirname, '..') + '/';
 const { chromium } = require('playwright');
@@ -14,9 +14,10 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: vp, deviceScaleFactor: dpr, hasTouch: !!o.phone })).newPage();
   let ne = 0; p.on('pageerror', e => { if (ne++ < 8) console.log('[error]', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | ')); });
   p.on('console', m => { if (m.type() === 'error') console.log('[console]', m.text()); });
-  const t0 = Date.now(); await p.goto(ROOT + 'hd/war.html?free#' + n); await p.waitForFunction(() => window.__ct && window.War && War.ready(), null, { timeout: 120000 });
+  const t0 = Date.now(); await p.goto(ROOT + 'hd/war.html' + (o.campaign ? '' : '?free') + '#' + n); await p.waitForFunction(() => window.__ct && window.War && War.ready(), null, { timeout: 120000 });
   console.log('load+bake ms', Date.now() - t0);
-  if (o.deploy) { await p.evaluate(() => { War.toDeploy(); window.__warCard(); }); await p.waitForTimeout(700); await p.screenshot({ path: o.deploy }); }
+  if (o.intro) { await p.waitForTimeout(500); await p.screenshot({ path: o.intro }); }
+  if (o.deploy) { await p.evaluate(() => { War.toDeploy(); window.__warCard(); }); await p.waitForTimeout(1500); await p.screenshot({ path: o.deploy }); if (o.deploy2) { await p.click('#c_next2'); await p.waitForTimeout(400); await p.screenshot({ path: o.deploy2 }); } }
   await p.evaluate(([wpn, o]) => { let al = null; if (o.allies !== undefined) { al = { skarn: false, saltmere: false, aurenne: false }; for (const k of o.allies.split(',')) if (k in al) al[k] = true; }
     War.quick({ weapon: wpn, knights: o.knights ? o.knights.split(',') : null, allies: al }); if (o.order) War.order(o.order); window.__bot = { dm: 0, nd: 0, sm: 0, ns: 0, peak: 0, peakDraw: 0, i: 0 }; }, [wpn, o]);
   // the bot: sim in chunks of battle time so that screenshots can be taken between them
@@ -26,12 +27,12 @@ const { chromium } = require('playwright');
       if (!idle && K.alive && c.MODES[wpn] && i > 60 * 4) { let en = null, bd = 1e9; if (i % 6 === 0 || !B.en || !B.en.alive) { for (const f of c.F()) if (f.team === 1 && f.alive) { const d = Math.hypot(f.x - K.x, f.y - K.y); if (d < bd) { bd = d; en = f; } } B.en = en; } en = B.en;
         if (en) { const a = Math.atan2(en.y - K.y, en.x - K.x), d = Math.hypot(en.x - K.x, en.y - K.y); K.hold = d > 1.2 ? [en.x, en.y] : null;
           if (d < 3.2 || wpn === 'bow' || wpn === 'pots') { try { if (wpn === 'whirl') { if (i % 25 === 0) M.up({ el: 0.1, dist: 60, wdir: a }); } else if (wpn === 'pots') { if (i % 60 === 0) M.up({ el: 0.1, dist: 60, wdir: a, wx: en.x, wy: en.y, wx0: K.x, wy0: K.y }); } else if (i % 30 === 0 && M.up) M.up({ el: 0.1, dist: 80, wdir: a, wx: en.x, wy: en.y, wx0: K.x, wy0: K.y }); } catch (e) { if (!B.err) { B.err = String(e); console.error('bot weapon', e); } } } } }
-      if (i % 20 === 0) { const t2 = performance.now(); c.draw(); const d = performance.now() - t2; B.dm += d; B.nd++; if (st.field > B.peak) { B.peak = st.field; } if (st.field >= 1000) { B.kDraw = (B.kDraw || 0) + d; B.kN = (B.kN || 0) + 1; } } }
+      if (i % 20 === 0) { const t2 = performance.now(); c.draw(); const d = performance.now() - t2; B.dm += d; B.nd++; if (st.field > B.peak) { B.peak = st.field; } if (st.field >= 1000) { B.kDraw = (B.kDraw || 0) + d; B.kN = (B.kN || 0) + 1; B.kVis = (B.kVis || 0) + (War.drawn || 0); } } }
     for (let k = 0; k < 6; k++) c.draw(); return War.state(); }, [secs, wpn, !!o.idle]);
   let st, mid = false; const midAt = +(o.midAt || 45);
   for (let k = 0; k < 400; k++) { st = await chunk(5); if (!mid && o.mid && (st.t >= midAt || st.phase !== 'fight')) { mid = true; await p.waitForTimeout(300); await p.screenshot({ path: o.mid }); console.log('mid', JSON.stringify(st)); } if (st.phase !== 'fight') break; }
   // real frames: let the page run by itself for a moment and count them
   await p.waitForTimeout(2600);
-  const res = await p.evaluate(() => { const B = window.__bot, r = War.result || {}; return { state: War.state(), outcome: r.outcome, detail: r.detail, simMs: +(B.sm / B.ns).toFixed(2), drawMs: +(B.dm / B.nd).toFixed(1), frameMs: +(B.sm / B.ns + B.dm / B.nd).toFixed(1), peakOnField: B.peak, drawMsOver1000: B.kN ? +(B.kDraw / B.kN).toFixed(1) : null, hp: Math.round(__ct.K().hp), card: (document.getElementById('card') || {}).className, botErr: B.err || null }; });
+  const res = await p.evaluate(() => { const B = window.__bot, r = War.result || {}; return { state: War.state(), outcome: r.outcome, detail: r.detail, simMs: +(B.sm / B.ns).toFixed(2), drawMs: +(B.dm / B.nd).toFixed(1), frameMs: +(B.sm / B.ns + B.dm / B.nd).toFixed(1), peakOnField: B.peak, drawMsOver1000: B.kN ? +(B.kDraw / B.kN).toFixed(1) : null, drawnOver1000: B.kN ? Math.round(B.kVis / B.kN) : null, hp: Math.round(__ct.K().hp), card: (document.getElementById('card') || {}).className, buttons: [...document.querySelectorAll('#card button')].map(b => b.textContent), save: window.Game && !War.free ? { battles: Game.S.battles, flags: Game.S.flags && Object.keys(Game.S.flags).filter(k => /battle|war|ally/.test(k)) } : null, botErr: B.err || null }; });
   console.log(JSON.stringify(res)); await p.screenshot({ path: out }); console.log('errors', ne); await b.close();
 })();

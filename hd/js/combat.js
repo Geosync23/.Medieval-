@@ -953,7 +953,7 @@
     if (Sim.fx) for (const f of Sim.fx) f(time);
     if (ADV) Adventure.drawOver(time);
     // camera: centred on the clearing, leaning toward the king
-    const cw = BATTLE || ADV ? 0 : 0.65, kt = ADV ? Adventure.cam(K) : K, tx = E.sx(C.x, C.y) * cw + E.sx(kt.x, kt.y) * (1 - cw), ty = E.sy(C.x, C.y, 1) * cw + E.sy(kt.x, kt.y, 1) * (1 - cw); camX += (tx - camX) * 0.08; camY += (ty - camY) * 0.08;
+    const cw = BATTLE || ADV ? 0 : 0.65, kt = ADV ? Adventure.cam(K) : WAR ? WAR.cam(K) : K, tx = E.sx(C.x, C.y) * cw + E.sx(kt.x, kt.y) * (1 - cw), ty = E.sy(C.x, C.y, 1) * cw + E.sy(kt.x, kt.y, 1) * (1 - cw); camX += (tx - camX) * 0.08; camY += (ty - camY) * 0.08;
     if (BATTLE || ADV) { const hw = cv.width / zoom / 2, hh = cv.height / zoom / 2; camX = clamp(camX, Math.min(hw, E.W / 2), Math.max(E.W - hw, E.W / 2)); camY = clamp(camY, Math.min(hh, E.H / 2), Math.max(E.H - hh, E.H / 2)); }
     const shx = shake > 0.2 ? (rnd() - 0.5) * shake : 0, shy = shake > 0.2 ? (rnd() - 0.5) * shake : 0; shake *= 0.86;
     const vw = cv.width / zoom, vh = cv.height / zoom, x0 = camX + shx - vw / 2, y0 = camY + shy - vh / 2;
