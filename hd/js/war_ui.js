@@ -32,7 +32,7 @@ const WarUI = {};
     for (const el of $('card').querySelectorAll('[data-w]')) el.onclick = () => { ch.weapon = el.dataset.w; deploy(); };
     for (const el of $('card').querySelectorAll('[data-k]')) el.onclick = () => { War.setRide(el.dataset.k, !ch.ride[el.dataset.k]); deploy(); };
     for (const el of $('card').querySelectorAll('[data-a]')) el.onclick = () => { ch.allies[el.dataset.a] = !ch.allies[el.dataset.a]; deploy(); };
-    $('c_go').onclick = () => { hide(); War.begin(); setTimeout(() => $('help').classList.add('min'), 7000); };
+    $('c_go').onclick = () => { hide(); War.begin(); };
   }
   function outcome() {
     const B = War.texts(), r = War.result, d = r.detail, st = War.state(), t = B[r.outcome];

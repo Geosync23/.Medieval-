@@ -31,14 +31,15 @@ const { chromium } = require('playwright');
   for (let seed = 1; seed <= seeds; seed++) {
     await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(5000); await p.click('#tgo'); await wait(200);
     for (let i = 0; i < 12 && await card(); i++) await p.evaluate(() => { const bs = [...document.querySelectorAll('#card.on .cop:not(.off)')]; bs[0].click(); });
-    await p.evaluate(() => __cs.enter('W1', null)); await wait(4500);
+    await p.evaluate(() => __cs.enter('W1', null)); await p.waitForFunction(() => [...document.querySelectorAll('.slabel')].some(e => e.textContent === 'Hold court'), null, { timeout: 60000 }); await wait(500);
     let r = seed * 7919 + 13; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
     const mode = seed % 3, fav = ['kind', 'stern', 'shrewd', 'fair', 'soldierly'][seed % 5], empty = [], rolls = []; let boxEmpty = 0, mapActs = 0;
     for (let day = 1; day <= 30; day++) {
       await p.evaluate(() => { const n = Game.S.needs; n.hunger = n.rest = n.clean = 90; Game.S.min = 6.5 * 60; });
       const due = await p.evaluate(() => Game.S.day % 7 === 0 && Game.S.day <= 28);
       // court, through the cards
-      await p.evaluate(() => { const d = [...document.querySelectorAll('.slabel')].find(e => e.textContent === 'Hold court'); if (!d) throw new Error('no Hold court tag'); d.click(); const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 4000) c.update(1 / 30); c.update(1 / 30); });
+      await p.waitForFunction(() => [...document.querySelectorAll('.slabel')].some(e => e.textContent === 'Hold court'), null, { timeout: 20000 }).catch(() => {});
+      await p.evaluate(() => { const d = [...document.querySelectorAll('.slabel')].find(e => e.textContent === 'Hold court'); if (!d) throw new Error('no Hold court tag on day ' + Game.S.day + ' in ' + __cs.cur().id + ': ' + [...document.querySelectorAll('.slabel')].map(e => e.textContent).join(' | ')); d.click(); const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 4000) c.update(1 / 30); c.update(1 / 30); });
       await wait(120); let c = await card(), n = 0, cases = 0;
       if (!c || c.title !== 'The court is in session') { problems.add('seed ' + seed + ' day ' + day + ': court did not open (' + (c && c.title) + ')'); }
       while (c && n++ < 60) {

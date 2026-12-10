@@ -16,8 +16,11 @@ from Harrow Keep for thirty days. Every morning you hold court and make decision
 for. The rest of the day is yours: you live in a fully staffed, fully simulated castle (eat, bathe,
 sleep, train, dine with everyone you employ), walk down into the town of Underwall to see what your
 decisions did to people, and ride out with your knights, or alone, to deal with trouble personally.
-Meanwhile the kingdom of Drossen is eating its neighbours, and once a week the story comes to a head
-in a massed battle that you fight in yourself. Three phases, one loop: **rule, live, fight**.
+Harrowmark has kept its own peace for forty years. To the east the great kingdom of Drossen is
+binding its neighbours into a "League of Order" by debt, by threat and by keeping their children,
+and once a week the story comes to a head in a massed battle that you fight in yourself: twice at
+your own wall, then over the border to fetch the children home, then at the gate of Drossen.
+Three phases, one loop: **rule, live, fight**.
 
 ### Pillars
 
@@ -32,15 +35,30 @@ in a massed battle that you fight in yourself. Three phases, one loop: **rule, l
 
 ### Voice
 
-Self-serious on the surface, dry underneath. The world never winks; the people in it are simply
-human. Heralds announce a dispute over a goose with full ceremony. The captain of the guard
-disapproves of everything, including this. Nobody says anything modern, nobody mugs for the camera,
-and the funniest lines are delivered with complete sincerity. When the war arrives it is played
-straight, and the comedy thins out rather than stopping: it is how these people cope.
+A regal storybook, told straight. The story stands on the edge of fairy tale and never steps over:
+there is no magic, but there are old stories, omens half believed, and a white stag that nobody can
+prove they saw. The grand register is kept for the places that earn it, the opening, the eves, the
+battles and the epilogue ("There was a kingdom of wool and barley and bad roads, that had kept its
+own peace for forty years and was proud of it"). Everywhere else the people are simply human.
+
+- **Edric** is humble, plain-spoken, tired, and kind when he can afford to be. He is respected and
+  he is never a fool or an oaf. "Sits a throne like a man waiting for a horse" is how the court saw
+  him in his first month; it is a view he outgrows, and the household and the town should be seen
+  to warm to him as the days go by.
+- **Humour** is dry and affectionate, about one card in three: heralds announcing a goose with full
+  ceremony, a steward and a cook at war over butter. It is delivered with complete sincerity and it
+  never undercuts a moment that matters.
+- **Weight without punchlines** for: the wards (a mother's two children, the thane's sons, the fear
+  for the baby in the nursery), the widow's son, the end of Lord Finch's forty years of peace, the
+  prince's first ride, a death among the named if the player's choices earn it, and the homecoming.
+- **Hope is the keynote.** The story earns its war, and it is fought to bring children home.
+- **Drossen is hateful through cold order, not cruelty for its own sake.** Nobody there enjoys it.
+  Everything is counted, numbered, entered and filed: grey paper against Harrowmark's colour and
+  song. The worst things are said politely, in the passive voice, as "administrative corrections".
 
 Rules of thumb for writers: short sentences; concrete nouns (geese, weirs, salt, boots); titles and
-ceremony taken seriously by everyone except the reader; one joke per card at most; never a joke on a
-card where someone has died.
+ceremony taken seriously by everyone; one joke per card at most and none on a card where someone has
+died or a child is in danger; nobody says anything modern; let the last line of a card be quiet.
 
 ### Realism
 
@@ -56,18 +74,20 @@ only**: three or four things in the last ten days that do not quite add up (sect
 
 | | |
 | --- | --- |
-| Kingdom | **Harrowmark**: small, hilly, wool and barley, good soldiers, bad roads |
+| Kingdom | **Harrowmark**: small, hilly, wool and barley, good soldiers, bad roads. It has kept its own peace for forty years |
 | Castle | **Harrow Keep** (castle layout 3: great tower, north range, west range, barracks, chapel, bath house, court, lower bailey, garden terrace) |
 | Town | **Underwall**, grown up against the east wall; about 150 people |
-| The army | **The Royal Host**, quartered at Camp Hollin, a day's march away. Its soldiers are their own people, not townsfolk, so battles never empty the town |
+| The army | **The Royal Host**, quartered at Camp Hollin, a day's march away: about seven hundred. Its soldiers are their own people, not townsfolk, so battles never empty the town |
+| The river | The **Harrow**, running south past the mill and the weir to Harrowmouth and the sea |
 
 ### The king
 
-**Edric III, "the Soldier King."** Second son. Spent twenty years on campaign as a captain in his
-father's wars and was good at it. His elder brother, King Aldwin, was killed last autumn by a boar he
-had been told not to annoy. Edric has been king for six months, sits a throne like a man waiting for
-a horse, and privately believes most problems can be solved by going there and hitting them. The
-court finds this alarming. The town rather likes it.
+**Edric III, "the Soldier King."** Second son. Harrowmark fought nobody for forty years, so he
+learned his trade abroad: twenty years a captain in other kings' wars, and good at it. His elder
+brother, King Aldwin, was killed last autumn by a boar he had been told not to annoy. Edric has been
+king for six months. In the first week the court still says he sits a throne like a man waiting for
+a horse; he is in fact a careful, tired, decent man who has seen what war costs and would rather not
+spend it. The town liked him first. The household comes round. By the end they are his.
 
 ### The household (named staff; everyone has a bed and a routine, section 5)
 
@@ -75,11 +95,13 @@ Family and court:
 
 | Name | Role | Note |
 | --- | --- | --- |
-| Queen Elinor | The queen | Born in Aurenne, niece of its queen. Cleverer than Edric and both know it. Runs the household's politics |
-| Princess Wren (12), Prince Tam (8) | The children | Wren reads everything; Tam wants a sword |
-| Lord Aldous Finch | Chancellor | Presents the petitions. Thirty years in office under three kings. Thinks in precedents |
-| Ser Humphrey Gault | Treasurer | Says no. The ledger is his whole personality |
-| Lady Sabine Crowe | Keeper of the Seal | Letters, envoys and what people say when they think no one listens |
+| Queen Elinor | The queen, about thirty | Born in Aurenne, niece of Queen Maud. The sharpest advisor he has, and the only one who is not paid. Her arc: her aunt's army has a price, and the price is a daughter |
+| Prince Tam, eleven | The heir | Wants a sword. Follows Ser Wat like a shadow. Rides out for the first time in week three (missions `princes-first-ride`, `the-prince-and-the-boar`); the queen has views |
+| Princess Wren, nine | | Reads everything, including treaties, and corrects them. Queen Maud asks to **foster** her at the court of Aurenne from her tenth birthday (flags `match_*`); Wren writes her own terms |
+| Princess Ada, ten months | The baby | In the nursery with Dame Ottilie. Teething, usually at the worst moment. The hostage Drossen would most like to have, which is what the man in the third cell came for |
+| Lord Aldous Finch | Chancellor | Presents the petitions. Forty years in office under three kings, and the forty years' peace is his life's work. Argues for peace sincerely and well. His arc: the peace ends on his watch; he comes round, or resigns |
+| Ser Humphrey Gault | Treasurer | Says no. Knows the cost of everything. His arc: he finds out what forty-one ransomed children are worth to him, and endows Gault's House |
+| Lady Sabine Crowe | Keeper of the Seal | Letters, envoys and what people say when they think no one listens. Always gloved. Her arc (day 18): she was ward Number 212 of the first Tally House, and reads Drossen's cipher because she was taught to write it |
 | Father Anselm | Chaplain | Kind, vague, surprisingly well informed |
 | Master Lorcan Reed | Physician | Prescribes rest, broth and not doing that again |
 | Rowan Tuck | Herald | Announces everything, including dinner |
@@ -89,10 +111,13 @@ The household knights (adventure companions, battle captains):
 
 | Name | Note |
 | --- | --- |
-| Ser Bryn Oakes | Captain of the guard. Served with Edric for twenty years. Disapproves of everything. Teaches the weapons |
-| Ser Isolde Marrin | Young, brilliant, reckless. Will be the best of them if she lives |
-| Ser Wat Dunmore, "the Wall" | Enormous, carries the shield, takes everything literally |
-| Ser Corwin Hale | Bowman. Sardonic. Keeps count |
+| Ser Bryn Oakes | Captain of the guard. Served with Edric for twenty years abroad. Disapproves of everything. Teaches the weapons. Week four is his: he asks for the post of danger at Vane's Gate, and can fall there (flag `bryn_fell`) only if the king gives it to him and then sends the line at Osric himself. Master Reed warns of it; holding him in reserve or choosing another plan saves him |
+| Ser Isolde Marrin | Twenty-three, brilliant, reckless. Born in Fenwick; her mother went back to keep the house and was in it when the March fell. Week three is hers: the march on Fenwick goes down her own street |
+| Ser Wat Dunmore, "the Wall" | Enormous, carries the shield, takes everything literally, adored by Prince Tam. Week one is his: he carries a wounded Skarn boy off the field and will not be told it was irregular |
+| Ser Corwin Hale | Bowman. Sardonic. Keeps count. Fostered a winter in the Skarn hills. Week two is his: he finds the siege engines, and for once has no remark |
+
+What each knight says, week by week and by what the king did, is in `GameData.KNIGHTS` (read by the
+adventure page).
 
 Service (the people who make the king's day happen):
 
@@ -123,13 +148,28 @@ life sim replaces them with this roster.
 
 | Realm | Ruler | Character | What they want |
 | --- | --- | --- | --- |
-| **Drossen** (north-east, black and red) | King Osric Vane | Disciplined, humourless, expanding. Has swallowed two marches in three years and calls it "restoring order" | Harrowmark's border towns, then Harrowmark |
-| **Aurenne** (west, blue and gold) | Queen Maud | Old, rich, proud. The queen's aunt. Will help, eventually, at a price, after being asked properly | Deference, trade terms, a royal marriage for Wren |
-| **Saltmere** (south, sea-green) | Duchess Ilse | A merchant duchy with a navy and a ledger. Sells to both sides | Money, and to back the winner |
-| **The Skarn clans** (northern hills, undyed wool) | Thane Brannoc, first among several | Raiders and herders. Hold the Greywall passes. Hate Drossen slightly more than they hate Harrowmark | Grazing rights, respect, the return of a stolen standard |
+| **Drossen** (east, black and red over grey) | King Osric Vane | The one great power, and the one hateful one. Everything in it is counted. It has taken the Vale March and the Fen March in three years and is building the **League of Order** out of its smaller neighbours | Harrowmark inside the League: its children on the Tally and its roads on the survey |
+| **Aurenne** (west, blue and gold) | Queen Maud, seventy-one | Old, rich, proud. The queen's aunt. Outside the League and courted by it. Will help, eventually, at a price, after being asked properly | Deference, the wool staple, and Princess Wren fostered at her court |
+| **Saltmere** (south, sea-green) | Duchess Ilse; her factor Master Joris Kemp | A merchant duchy with a navy and a ledger. **Paid** into the League in week two (six hundred crowns): her hired companies carry Drossen's engines to Harrow Keep | Money, and to back the winner. Can be out-bid or shamed |
+| **The Skarn clans** (northern hills, undyed wool) | Thane Brannoc; Dervla speaks for him | Herders and raiders. Hold the Greywall passes. **Coerced** into the League in week one: Drossen holds the thane's sons Ruari (14) and Con (9) as wards | Their sons. Then grazing, salt and plain speech |
+| **The Vale March** (south-east) | Duke Rennick, a puppet | Taken three years ago. Its levies are marched against Harrowmark in week three and would rather not be | To be left alone; given a reason, to change sides |
+| **The Fen March** (east) | none; the Tally House at Fenwick | Under Harrowmark's protection by the Treaty of the Reeds, which the old king let lapse. Where the wards are kept | To be remembered |
 
-Drossen's field commander, and the face of the enemy before Osric appears, is **Marshal Kell
-Varrow**: courteous, precise, and always exactly as cruel as the plan requires.
+**What Drossen does**, so that the player hates it from the first day and by what is seen at court,
+not by being told:
+
+- **The wards of the Tally.** In every town it takes, the children are counted, numbered and taken
+  into a Tally House "for their education and the good conduct of their parents". They are well fed
+  and never beaten. They are hostages, and their numbers are longer than their names.
+- **The brand.** Those who run are marked on the back of the right hand, three strokes and a bar,
+  so that any clerk may return "mislaid property".
+- Granaries burned "to prevent hoarding"; debtors' labour sold to the mines; aldermen hanged as
+  "administrative corrections".
+
+Faces of the enemy: the **Envoy**, Ser Casimir Vey, all courtesy and clauses; **Marshal Kell
+Varrow**, precise, and exactly as hard as the plan requires; and, only at the end, **Osric Vane**,
+who believes every word of it. The final field is **Vane's Gate**, where the Great Tally, the master
+register of every ward, is kept behind a grey lintel.
 
 ---
 
@@ -250,14 +290,14 @@ petition first.
 | --- | --- | --- |
 | **The Weir** | 4 | The miller raised his weir; the fishermen downstream have no fish; the town has no flour if he lowers it. Then it rains. Ends in a flood, a bridge, or a very rich miller |
 | **The Goose in Evidence** | 3 + dinner | A goose claimed by two households is held by the Crown pending judgment and housed in the castle. The staff name her. By the third hearing the cook, the princess and the garrison have positions. One outcome is dinner |
-| **Pell's Ledger** | 5 | The tax collector Osbert Pell is efficient and hated. Complaints, then a counter-ledger, then Gault defending him, then what the money was really for. Corruption, but whose? |
+| **Pell's Ledger** | 5 | The tax collector Osbert Pell is efficient and hated. Complaints, then a counter-ledger, then Gault defending him, then what the money was really for: he has been buying children out of the Tally |
 | **The Widow's Son** | 3 | Agnes Thorne's only son was pressed into the Host illegally. Release him and others ask; refuse and she stands silently in the court every morning |
 | **The Steward and the Cook** | recurring, at dinner | Pike wants economies; Brask wants butter. The king is asked to rule on the status of butter. It escalates |
 | **The Man in the Third Cell** | 4 | A poacher, says the gaoler. He has a Drossen accent and soft hands. What you do with him matters in week three |
-| **The Fenwick Road** | 6, main plot | Refugees, then a delegation, then the plea for help. Section 9 |
-| **The Drossen Envoy** | 5, main plot | Courteous demands that grow by one clause per visit |
+| **The Wards of the Tally** | main plot | Branded refugees, then Maren Dowe and her two numbered children, then the thane's sons, then the road to Fenwick and the carts coming home. Section 9 |
+| **The Drossen Envoy** | 4, main plot | An invitation to the League of Order, then demands that grow by one clause per visit, until the day he looks at the floor |
 | **The Clan Standard** | 3 | A Skarn standard has hung in the great hall for sixty years as a trophy. The clans would like it back. So would nobody at court |
-| **The Aurenne Match** | 4 | Queen Maud proposes a betrothal for Princess Wren. Wren has read the treaty and has notes |
+| **The Aurenne Fostering** | 4 | Queen Maud asks that Princess Wren be fostered at her court. Wren, who is nine, has read the eleven clauses and has notes |
 
 Plus one-off cases to fill the roll: boundary stones, a baker's short loaves, a guild charter, a
 runaway apprentice, a knight's debts, a bell that the chapel wants and the treasury does not, a man
@@ -323,7 +363,7 @@ Fixed and floating events fill the free blocks so that no two days are the same.
 | Day 2 | Market day in Underwall (weekly: days 2, 9, 16, 23, 30). The first weapon lesson |
 | Day 3 | The Saltmere merchant fleet's factor comes to dinner |
 | Day 4 | Prince Tam's name day: a small family feast, a gift to choose |
-| Day 5 | The Aurenne envoy arrives with the marriage proposal; a formal audience and a feast |
+| Day 5 | The Aurenne envoy arrives with Queen Maud's proposal to foster Princess Wren; a formal audience and a feast |
 | Day 6 | War council; eve of Fenwick |
 | Day 8 | The victory (or the retreat) is answered in court; a funeral in the chapel either way |
 | Day 10 | A tourney of the household knights in the bailey; the king may enter |
@@ -460,9 +500,11 @@ chief, press him into the Host, or bring him to court tomorrow for everyone to s
 | 5 | The Tax Chest: fetch Pell's stolen strongbox (and read what is in it) | Old Workings | Pell's Ledger storyline |
 | 9 | The Reliquary: clear Saint Orrin's | Saint Orrin's | Father Anselm at dinner |
 | 11 | The Survey Party: find the lost miners | Old Workings | A widow in court |
-| 15 | The Thane's Hunt: hunt with Brannoc of Skarn, and do not embarrass him | Greywall | The Clan Standard storyline |
+| 15 | The Thane's Hunt (`thanes-hunt`): hunt with Brannoc of Skarn, and do not embarrass him | Greywall | The Clan Standard storyline |
+| 16 | The Prince's First Ride (`princes-first-ride`) | Greenwood | Prince Tam, and the queen |
 | 18 | Foragers: drive a Drossen foraging party off a farm | Greenwood | A messenger |
-| 22 | The Night Road: bring the Fenwick survivors through the pass | Greywall | Main plot |
+| 19 | The Cold Beacon (`cold-beacon`) | Greywall | The keep left with forty men |
+| 23 | The Prince and the Boar (`the-prince-and-the-boar`) | Greenwood | Prince Tam |
 | 24 | The Strange Stone: something the miners found (first hint; section 9.6) | Old Workings | Brother Oswin |
 
 ---
@@ -500,21 +542,37 @@ needs more toys sooner, move the dates, not the names.)
 In the council chamber on N1 stands a painted table of Harrowmark and its four neighbours. Using it
 is the "relationship mini-game": a clear, phone-friendly board, not a strategy layer.
 
-- Each neighbour has a **standing** with Harrowmark (−100 to +100), a **stance** word derived from it
-  (hostile, cold, wary, cordial, allied), and a marker on the table. Drossen also has **reach**: the
-  land it has taken, redrawn on the table each week, creeping toward the castle.
-- **Once a day** (in the 11:00 block, or skipped) the king may take **one action**: send a letter
-  (choose its tone), send a gift (Treasury), send an envoy (a named courtier is away for two days),
-  offer or refuse terms currently on the table, or ask Lady Crowe what she has heard (information
-  instead of movement).
-- **Replies come back through court**, two to four days later, as messengers and envoys: the
-  mini-game and the morning session are one conversation. A letter's effect depends on what else you
-  did meanwhile (Aurenne reads your marriage answer; the clans hear about the standard; Saltmere
-  counts your treasury).
-- **What standing buys**: allies appear on the field. Aurenne's knights, Saltmere's crossbows (hired
-  or loyal), Skarn clansmen at the pass. Battle 4 is fought with whatever the table says on day 27.
-- Drossen's standing is not there to be won. It measures how long Osric bothers to pretend; lowering
-  it early brings battles forward in ferocity, raising it costs concessions that the town notices.
+BUILT, first version (`hd/js/game_map.js`, replacing the report-only table through
+`GameUI.ext.mapTable`).
+
+- The board is drawn in the card: Harrowmark red and gold in the middle, Aurenne, the Skarn,
+  Saltmere, the Vale and Fen Marches round it, Drossen grey in the east. **The League of Order is
+  shown forming**: a member's ground turns grey and hatched and is chained to Drossen (the Marches
+  from the start, the Skarn from day 5, Saltmere from day 9). A realm that has come over to
+  Harrowmark is outlined in gold and tied to the keep instead. `GameStory.league(S)` is the one
+  source for who stands where.
+- Each neighbour has a **standing** with Harrowmark (−100 to +100) and a **stance** word (hostile,
+  cold, wary, cordial, allied).
+- **One act of state a day**: a **letter** (warm, plain or firm: Aurenne wants warmth, Saltmere
+  figures, the Skarn plain speech, and Drossen answers courtesy with time and nothing else); a
+  **gift** (40 or 120 crowns: salt and iron do more in the hills than silver); an **envoy** chosen
+  from the Queen, Lord Finch, Lady Crowe, Father Anselm and Ser Corwin, each good in one place and
+  wrong in another, and away two days; or an **answer to terms** a neighbour has laid on the table
+  (Aurenne's wool staple from day 6, the Skarn's winter grazing from day 8, Saltmere's harbour
+  compact from day 10, Marshal Varrow's truce on days 15 to 20). Asking **Lady Crowe** is free: she
+  says who is in the League and why, what each ruler responds to, and from day 20 who would stand
+  with Harrowmark if the allies were counted tonight.
+- **Replies come back through court** two to four days later (cases `m_*`), and read what else the
+  king did meanwhile. The first letter, gift and envoy to each neighbour are answered; repeats move
+  the meter less each time.
+- **Peeling the League.** Saltmere leaves if out-bid, shamed, or signed to the harbour compact
+  (`saltmere_turned`, `saltmere_paid`). The Skarn come over when the thane's sons are sent home
+  (`sons_home`), or on standing alone. Aurenne comes for kinship, properly asked. The Vale's levies
+  can be turned at Fenwick (`vale_turned`).
+- **What standing buys**: on day 27 the allies are counted (`ally_aurenne`, `ally_saltmere`,
+  `ally_skarn`) and battle 4 is fought with them.
+- Drossen's standing is not there to be won. It measures how long Osric bothers to pretend; raising
+  it costs concessions that the town notices.
 
 ---
 
@@ -522,79 +580,94 @@ is the "relationship mini-game": a clear, phone-friendly board, not a strategy l
 
 ### 9.1 Premise
 
-Drossen has taken the Vale March and the Fen March in three years, each time after a border dispute,
-an offer of "protection" and a quick campaign. Harrowmark's border town of **Fenwick** is next. The
-old king ignored it. The new one is a soldier with a small army, an empty-ish treasury, three
-neighbours who could help and have reasons not to, and a court that would like him to stay on the
-throne and off his horse.
+There was a kingdom of wool and barley and bad roads that had kept its own peace for forty years.
+Its old king let the Fen March go rather than fight for it. Its new king learned soldiering in other
+people's wars and knows exactly what he is being asked to begin. Lord Finch and Ser Humphrey Gault
+argue for peace, sincerely and well, and for six days they are right. **The story must earn the
+war**: the player is shown what Drossen does, one petitioner at a time, until marching is the only
+decent thing left, and then is made to count what it costs.
 
-### 9.2 Week one: the complaint (days 1–7)
+The four battles (the war page reports each through `Game.battleDone(n, 'won'|'held'|'lost')`;
+`battle_due` is set on the morning; if a battle was not played, the first case next morning asks how
+it went):
 
-Learn the castle, the household and the routine. Court is domestic: the weir, the goose, Pell. The
-Drossen envoy's first visit is all courtesy: a border "clarification". Refugees from the Fen March
-appear in the town on day 3; a Fenwick alderman petitions on day 4 and is easy to put off; on day 6
-he returns with the town's seal and the news that Marshal Varrow has invested Fenwick with a
-flying column. The war council (Finch: write to Osric; Gault: we cannot afford it; Bryn: we cannot
-afford not to; the queen: write to my aunt *and* go).
+| | Day | Where | Against | Kind |
+| --- | --- | --- | --- | --- |
+| 1 | 7 | Harrow Keep, the east meadow | The Skarn clans, six hundred, driven down by Drossen with the thane's sons as surety | Defensive |
+| 2 | 14 | Harrow Keep and the river | Saltmere's hired companies with Drossen's engineers and siege engines | Defensive |
+| 3 | 21 | Fenwick, in the occupied Fen March | The Vale levies under Duke Rennick and Marshal Varrow, before the Tally House | The first march in forty years |
+| 4 | 28 | Vane's Gate, Drossen | Osric's own army, a thousand | Offensive, with whatever allies the month has made |
 
-**Battle 1, day 7: the Relief of Fenwick.** About 100 a side. A raiding column strung out around a
-small walled town; the Host arrives at dawn. Open field, haystacks, a stream: the existing
-battlefield. A battle the player should win, which teaches regiments, volleys and where the king is
-useful. Varrow withdraws in perfect order and sends a polite note.
+### 9.2 Week one: the invitation (days 1–7). Ser Wat's week
 
-### 9.3 Week two: the price (days 8–14)
+Learn the castle, the household and the routine. Court is domestic and gentle: the weir, the goose,
+short loaves, Pell. Under it, one thread a day:
 
-Victory costs money and makes the king popular in the town and a problem everywhere else. Osric's
-envoy returns with an indemnity demand. Aurenne's marriage proposal becomes pointed. Pell's Ledger
-breaks open (the missing money went on Fenwick's walls, or into a pocket: the player's earlier
-rulings decide which is true). The tourney, the fair, the stable fire. Drossen's reach on the map
-table jumps: they have gone round Fenwick. Messengers report the Host's scouts driven in at the
-river.
+- Day 1: the Envoy of Drossen invites Harrowmark, with every courtesy, into the League of Order.
+- Day 2: Harrowmark drovers come home "audited": their beasts counted and a tenth entered as owing.
+- Day 3: refugees from the Fen March at the gate, with three strokes and a bar on their hands.
+- Day 4: **Maren Dowe**, weaver of Fenwick, whose children Tib and Annot are numbers 2,208 and 2,209.
+- Day 5: the Envoy returns for the refugees as "mislaid property", and mentions that the Skarn have
+  joined the League. Queen Maud writes about fostering Wren.
+- Day 6: the clans are coming down. The council: Finch can advise defending one's own gate with a
+  clear conscience, "and it may be the last time". The plan (hold the gate, spare them, or parley).
 
-**Battle 2, day 14: Stag Ford.** About 200 a side. Drossen forces the river Harrow at the only ford.
-New field: the river across the middle, the ford a choke point, reeds and a mill. Hold the crossing
-or counter-charge through it. Saltmere crossbows on your side if hired; Drossen's first heavy
-cavalry. The king's weapons matter at the choke. A hard win or an orderly loss: either way Drossen
-is across the river somewhere by nightfall, and the story continues from both.
+**Battle 1.** Six hundred men in undyed wool who do not want to be there, and a dozen riders in
+black and red on a small hill, with a writing desk. Afterwards: Thane Brannoc, the boy Ser Wat
+carried in, and the first of the dead in forty years.
 
-### 9.4 Week three: the hills (days 15–21)
+### 9.3 Week two: the price (days 8–14). Ser Corwin's week
 
-The war is now inside Harrowmark. The clans come to dinner; the standard must be settled; the hunt
-with the thane. The attempt on the king's life (day 19) and what the man in the third cell turns out
-to be. Town approval is under strain: prices, refugees, the levy. The red box is all requisitions.
-Varrow's main body takes the long way round, through the Greywall.
+What defending yourself costs, and who was paid. The funeral and the reckoning of the cost; Pell's
+strongbox opens and the missing money turns out to have bought forty-one children out of the Tally
+at eleven crowns a head; Master Kemp explains, pleasantly, that Saltmere has been hired; Ser Corwin
+finds the engines on the river; the weir matters because it decides where the river runs; the queen
+says what she thinks at breakfast. The tourney, the stable fire, butter. The council chooses how to
+meet a siege (the town, the keep, or a sortie at the engines).
 
-**Battle 3, day 21: Greywall Pass.** About 300 a side, at dusk into night, in the mountains. New
-field: a narrow valley, a walled sheepfold, boulders, torches and watch-fires. The clans join one
-side or neither, according to the map table: with them, they pour down the slopes at the turn; without
-them, the player holds the fold against the odds. Varrow commands in person and can be reached. He
-is captured, killed or escapes (three different week fours).
+**Battle 2.** The companies and the engines before the wall. Saltmere fights as well as it was paid:
+out-bid, two companies find they are needed at sea; shamed, one will not load.
 
-### 9.5 Week four: under the wall (days 22–30)
+### 9.4 Week three: the march (days 15–21). Ser Isolde's week
 
-Osric comes himself with everything. The countryside empties into Underwall; the town the player has
-been walking through all month is crowded, frightened, and exactly as loyal as the month has made it.
-Every open storyline lands: the weir matters because of where the river now runs past the field; the
-widow's son is in the line; Pell's money is, or is not, the wall. The long eve (day 27): the last
-great dinner, everyone in the hall, each with one line that depends on what you did.
+The stones thrown at the nursery windows end the argument. Day 15: the king says they will march,
+and why. **Lord Finch's hour** (day 16): forty years of peace, ended on his watch; he comes round,
+or offers his seal. **Prince Tam's first ride**. Saltmere comes back up the river under a white
+flag. **Lady Crowe** takes off her glove (day 18). **Ser Isolde** asks for the van, because the road
+into Fenwick is her own street. The man in the third cell is named, and what he came for. The clans
+ask what Harrowmark means to do about two boys in a counting-house. Requisitions, prices, deserters,
+the chapel plate: the town under strain and holding. The council chooses how to take Fenwick (the
+Tally House first, the banner in the open, or the Vale levies' conscience).
 
-**Battle 4, day 28: the Field Under the Wall.** 300 and more a side in waves, in front of Harrow
-Keep with the town and castle on the skyline. Allies arrive as the map table earned them, in the
-order the story needs: Aurenne's knights late and magnificent, Saltmere's ships' crews if paid, the
-clans if honoured. The Commons estate sets the steadiness of the town levy on the wall (they are
-figures on the rampart, cheering or silent; they do not fight in the field). Osric Vane takes the
-field with his guard in the last wave. The king and his four knights meet them.
+**Battle 3.** Fenwick. Break the Tally House and bring the wards out. Varrow commands in person and
+is taken, killed or escapes.
 
-**Days 29–30: the reckoning.** The dead are buried; the last court judges the prisoners, the
-traitors and the goose; the map table is redrawn; the ending names the king by his manner and tells
-each estate's verdict, the town's, and the household's. Win or lose the last battle, there is an
-ending: victory, a negotiated peace under the wall, or a king who holds his castle and little else.
+### 9.5 Week four: the gate (days 22–30). Ser Bryn's week
 
-### 9.6 Seeds for the twist (do not pay off inside the thirty days)
+The homecoming: carts of children coming up the east road, Maren Dowe at the gate, the thane's sons
+given back or kept, Gault and the forty-one, Tam and the boar. Duke Rennick; Osric's offers, each
+more reasonable than the last; Aurenne's answer about Wren; a wedding in the kitchen; a white stag
+that three drovers saw and a fourth says was a goat. Day 26: Ser Bryn asks for the post of danger.
+Day 27: the allies are counted, the plan is chosen (the wall, Osric himself, or the Great Tally),
+and the long eve: the last great dinner, everyone in the hall.
+
+**Battle 4.** Vane's Gate. A thousand of Osric's own. The Skarn if their sons came home, Saltmere's
+crews if she was turned, Aurenne's lances if asked properly.
+
+**Days 29–30: the reckoning and the epilogue.** Osric treats or does not; the dead are buried by
+name; the prisoners are judged; the goose is judged; the map is redrawn; the household and the town
+are told over one by one; and Lord Finch reads the last matter on the roll, which concerns the king:
+his name by his manner, what each estate says of him, each kingdom, the wards going home with their
+names written on cards, each of the people the player has come to know. Win, hold or lose at the
+gate, there is an ending, and hope is in all of them.
+
+### 9.6 Seeds for the twist (optional; do not pay off inside the thirty days)
+
+Only the stone (day 24) and Osric's last line are written into the cases so far.
 
 - Day 11: the lost miners in the Old Workings stopped digging and will not say why.
 - Day 19: the assassin did not fear being caught. He seemed surprised to be asked why.
-- Day 21: Drossen's front rank at Greywall does not break when it should. Bryn says so, once, and
+- Day 21: Drossen's own men at Fenwick do not break when they should. Bryn says so, once, and
   does not raise it again.
 - Day 24: the Lodestone. It was in the mine. It is warm. Iron leans toward it across a room.
 - Day 28: Osric, beaten, is relieved. "Then it falls to you. I did try to be in time."
@@ -610,8 +683,9 @@ spearmen and archers, volleys, the king on the field with the twelve weapons.
 
 To become the story battles it needs:
 
-1. **Sides and names.** Harrowmark (red and gold) against Drossen (black and red), not England and
-   France. Named regiments and the four knights as captains.
+1. **Sides and names.** Harrowmark (red and gold) against, in turn, the Skarn (undyed wool),
+   Saltmere's companies (sea-green) with Drossen engineers, the Vale levies under Drossen officers,
+   and Drossen itself (black and red over grey); not England and France. Named regiments and the four knights as captains.
 2. **A deployment phase.** Before the horns: a simple screen to place the six regiments on three
    lines and pick the king's weapon and companions. One meaningful minute, not a strategy game.
 3. **The king matters where he stands.** Regiments near the king hold longer (morale aura); the
@@ -619,9 +693,12 @@ To become the story battles it needs:
    field, the battle continues without him at a penalty.
 4. **Morale and rout.** Regiments break and run rather than dying to the last man; the Host's
    estate value sets starting morale. Charges should have impact (backlog).
-5. **Four fields**: Fenwick (the existing field), Stag Ford (river and ford), Greywall (night,
-   valley), Under the Wall (castle and town behind). Each with one set-piece moment written in
-   section 9.
+5. **Four fields** (section 9.1): the east meadow under Harrow Keep (defend the gate against the
+   clans); the keep and the river (engines, and the plan chosen in council: town, keep or sortie);
+   Fenwick and its Tally House (the first attack); Vane's Gate (a thousand, and the allies). Flags
+   the battles may read: `plan1_gate|mercy|parley`, `plan2_town|keep|sortie`, `engines_burnt`,
+   `weir_flood`, `salt_outbid|salt_shamed`, `plan3_house|banner|vale`, `isolde_van`, `vale_turned`,
+   `plan4_wall|osric|tally`, `bryn_side|bryn_reserve|bryn_keep`, `ally_aurenne|saltmere|skarn`.
 6. **Story in the battle**: an opening card, two or three mid-battle beats (allies arrive, the enemy
    commander appears), an outcome card with consequences. Win, hold or lose all continue the story.
 7. **Balance by hand.** Greatsword is probably still too strong. Watch mode for testing.

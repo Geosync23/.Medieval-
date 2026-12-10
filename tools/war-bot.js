@@ -1,7 +1,7 @@
 // Plays one story battle of hd/war.html with a bot, to its outcome card.
 //   node tools/war-bot.js <n 1..4> out.png [weapon id] [key=value ...]
 // keys: mid=file.png (a screenshot in mid-fight)   midAt=seconds (battle time of that screenshot, default 45)
-//       w= h= dpr= (viewport, default 1300x850x1)  phone=1 (390x844x3)   allies=skarn,saltmere,aurenne (battle 4, free mode)
+//       w= h= dpr= (viewport, default 1300x850x1)  phone=1 (390x844x3)   allies=skarn,saltmere,aurenne or allies=none (battle 4, free mode; default all three)
 //       knights=bryn,isolde,wat,corwin (who rides with the king)   idle=1 (the king stands still: does the Host manage alone?)
 //       deploy=file.png (a screenshot of the deployment sheet)   order=advance|hold
 // Prints page errors, the outcome, the counts, and the average frame time (sim step + draw) measured in headless Chromium.
@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
   const t0 = Date.now(); await p.goto(ROOT + 'hd/war.html?free#' + n); await p.waitForFunction(() => window.__ct && window.War && War.ready(), null, { timeout: 120000 });
   console.log('load+bake ms', Date.now() - t0);
   if (o.deploy) { await p.evaluate(() => { War.toDeploy(); window.__warCard(); }); await p.waitForTimeout(700); await p.screenshot({ path: o.deploy }); }
-  await p.evaluate(([wpn, o]) => { const al = {}; for (const k of (o.allies || '').split(',')) if (k) al[k] = true;
+  await p.evaluate(([wpn, o]) => { let al = null; if (o.allies !== undefined) { al = { skarn: false, saltmere: false, aurenne: false }; for (const k of o.allies.split(',')) if (k in al) al[k] = true; }
     War.quick({ weapon: wpn, knights: o.knights ? o.knights.split(',') : null, allies: al }); if (o.order) War.order(o.order); window.__bot = { dm: 0, nd: 0, sm: 0, ns: 0, peak: 0, peakDraw: 0, i: 0 }; }, [wpn, o]);
   // the bot: sim in chunks of battle time so that screenshots can be taken between them
   const chunk = (secs) => p.evaluate(([secs, wpn, idle]) => { const c = __ct, K = c.K(), M = c.MODES[wpn], B = window.__bot; const BF = War.field;

@@ -132,7 +132,7 @@ const Adventure = (function () {
       brief: 'Men in grey came to Thornby with a clerk and a ledger. They counted the households, and then they counted the children, and they have three of them by the well, to be taken east as "wards of the League". Thornby is in Harrowmark. The clerk has been told this and has written it down.',
       objective: { type: 'rescue', text: 'Take the children back from the Tally patrol and see them to the west road.', at: 'well', n: 3, child: true, who: 'A child of Thornby', short: 'the children', where: 'by the well', home: 'the west road' }, reward: { approval: 9, gold: 0, renown: 6, xp: 36 },
       success: 'Three children slept in their own beds. The clerk\'s ledger was left in the road with its pages blowing about, and nobody in Thornby picked it up.', failure: 'The king was carried home. The grey men went east before dawn, and three households in Thornby are keeping a candle in the window.',
-      enc: [{ at: 'west', aggro: 5, units: [['bandit', 2], ['archer', 1]], bark: 'Halt. This village is under tally.' }, { at: 'green', aggro: 5.6, units: [['shield', 2], ['bandit', 2], ['clerk', 1, { boss: 'Clerk of the Tally' }]], bark: 'Note the time. Armed interference.' }],
+      enc: [{ at: 'west', aggro: 5, units: [['bandit', 2], ['archer', 1]], bark: 'Halt. This village is under tally.' }, { at: 'green', aggro: 5.6, units: [['shield', 2], ['pike', 2], ['clerk', 1, { boss: 'Clerk of the Tally' }]], bark: 'Note the time. Armed interference.' }],
       ambush: [{ at: 'east', units: [['bandit', 3], ['archer', 1]], bark: 'The wards! Recover the wards!' }] },
     { id: 'saltmere-ford', title: 'Sea-Green at the Ford', zone: 'ford', sky: 'rain', day: 10, days: 4, fac: 'salt', from: 'Ser Corwin Hale, who counted them',
       brief: 'A company of Saltmere crossbows has taken the ford in the rain. Mercenaries: somebody is paying them, and it is not us. Ser Corwin observes that a crossbow takes a long count to span, and that it would be as well to arrive between counts.',
@@ -256,11 +256,12 @@ const Adventure = (function () {
       hurt: ['Father, behind you!'], down: ['I am NOT hurt. Put me DOWN.'], win: ['Can I tell Ser Wat? I am going to tell Ser Wat.'], blow: ['For Harrowmark! ...I did it. Father, I did it.'], ready: ['I can do it. Father, let me.'] } };
   const ABOUT_TAM = { wat: ['Elbow in, my prince. As we practised. Good.', 'I am standing between the prince and everything, sire. It is going well.'], bryn: ['He holds it like his grandfather did. Do not tell him I said so.', 'Eyes on the prince, sire. I have mine on both of you.'], isolde: ['He is going to be better than me. I give it six years.'], corwin: ['The pony has more sense than the rest of us. I have said so to the pony.'] };
   const KN = id => id === 'tam' ? PRINCE : KNIGHTS[id];
-  const ESC = { cart: { hp: 240, speed: 1.15, poise: 900, r: 0.55, ai: 1, beast: 'cart', bar: 30, blk: 0.001 }, folk: { hp: 200, speed: 1.0, poise: 900, r: 0.55, ai: 1, beast: 'folk', bar: 30, blk: 0.001 } };
+  const ESC = { cart: { hp: 240, speed: 1.4, poise: 900, r: 0.55, ai: 1, beast: 'cart', bar: 30, blk: 0.001 }, folk: { hp: 200, speed: 1.25, poise: 900, r: 0.55, ai: 1, beast: 'folk', bar: 30, blk: 0.001 } };
   // extra foes, each built on a fighter combat.js already knows how to draw and drive
   const BAT = { wind: 0.5, reach: 1.15, arc: 1.5, dmg: 11, pd: 16, rec: 0.55, cd: 1.5 };
   const EXTRA = {
     shield: { base: 'bandit', spec: { hp: 64, speed: 1.9, poise: 70, r: 0.34, shield: true, atk: BAT } },
+    pike: { base: 'bandit', spec: { hp: 56, speed: 1.75, poise: 120, r: 0.32, pike: true, scale: 1, atk: { wind: 0.4, reach: 2.45, arc: 0.45, dmg: 12, pd: 20, rec: 0.75, cd: 1.9 } } },   // the League's drilled line: outreaches a sword, and a spinning one
     axe: { base: 'bandit', spec: { hp: 60, speed: 2.25, poise: 48, r: 0.34, atk: { wind: 0.46, reach: 1.15, arc: 1.6, dmg: 13, pd: 20, rec: 0.55, cd: 1.45 } } },
     xbow: { base: 'archer', spec: { hp: 40, speed: 1.9, poise: 34, r: 0.32, shot: { aim: 1.2, cd: 3.6, dmg: 16 } } },
     clerk: { base: 'bandit', spec: { hp: 30, speed: 1.7, poise: 20, r: 0.3, clerk: true, atk: { wind: 0.6, reach: 1.0, arc: 1.2, dmg: 4, pd: 6, rec: 0.6, cd: 2.2 } } },
@@ -338,6 +339,10 @@ const Adventure = (function () {
     const slam = f.byK && f.id === undefined && o.slamT === 0.3 && Math.abs(f.x - o.x - o.kx) < 1e-6;
     // the big and the trained are not cut down by a flurry: after one clean blow the next ones inside a breath only glance
     if (mine && !slam && (o.boss || o.spec.duel || o.spec.scale > 1.2)) { const now = S.t, w = o.spec.duel ? 0.9 : 0.75; if (now - (o.cleanAt || -9) < w) m *= o.spec.duel ? 0.22 : 0.42; else o.cleanAt = now; if (o.state === 'stag') m *= 0.75; }
+    // a man who has just been cut by the turning blade is braced for the next pass: for a breath further passes only glance, and do not spoil his swing.
+    // (Without this the Greatsword holds a whole camp helpless and the king is never touched; one clean cut per turn-and-a-half keeps its feel.)
+    if (weapon === 'whirl' && mine && f !== K && !f.byK && spec.push !== undefined && o.spec.beast !== 'dummy') { const now = S.t;
+      if (now - (o.spinAt || -9) < 0.62) { m *= 0.4; o.poise += spec.pd || 0; spec.push *= 0.35; if (o.state === 'wind') o.keep = { st: o.st, atk: o.atk, face: o.face }; } else o.spinAt = now; }
     // beasts do not stand up to what is thrown or shot at them
     if (!slam && f.byK && f.id === undefined && o.spec.beast && o.spec.beast !== 'dummy' && o.spec.beast !== 'stag') m *= 1.35;
     if (slam) { const now = S.t; m *= (o.boss || o.spec.scale || o.spec.duel ? 0.3 : 0.5) * (now - (o.slamAt || -9) < 1.5 ? 0.3 : 1); o.slamAt = now; }
@@ -401,7 +406,7 @@ const Adventure = (function () {
   function dummy(i) {
     const sp = A.zone.spots, far = lesson && (lesson.id === 'bow' || lesson.id === 'pots'), a = rnd() * TAU, r = (far ? 3.6 : 1.8) + rnd() * (sp.R - (far ? 4.4 : 2.8)), K = api.K(); let x = sp.centre[0] + Math.cos(a) * r, y = sp.centre[1] + Math.sin(a) * r;
     if (Math.hypot(x - K.x, y - K.y) < 2.2) { x = sp.centre[0] - (K.x - sp.centre[0]) * 0.7; y = sp.centre[1] - (K.y - sp.centre[1]) * 0.7; }
-    const f = unit('dummy', x, y); f.sleep = false; if (lesson && lesson.id === 'bow') f.hp = f.max = 20; f.look = (i || 0) % 3; api.dust(f.x, f.y, 6); return f;
+    const f = unit('dummy', x, y); f.sleep = false; if (lesson && (lesson.id === 'bow' || lesson.id === 'pots')) f.hp = f.max = 20; f.look = (i || 0) % 3; api.dust(f.x, f.y, 6); return f;
   }
   A.onDeath = function (f, by) {
     const K = api.K();
@@ -446,6 +451,7 @@ const Adventure = (function () {
     if (S.prince && !S.flags.tam && S.t > 9) { S.flags.tam = true; const w = kns.find(k => ABOUT_TAM[k.kid]); if (w) speak(w, pick(ABOUT_TAM[w.kid]), 4, true); }
     if (K.hp < K.max * 0.4 && !S.flags.hurt) { S.flags.hurt = true; if (kns.length) banter(pick(kns), 'hurt', true); }
     // objectives
+    for (const f of F) if (f.keep) { if (f.state === 'idle' && f.alive) { f.state = 'wind'; f.st = f.keep.st; f.atk = f.keep.atk; f.face = f.keep.face; } f.keep = null; }
     const ot = M.objective, near = (p, r) => Math.hypot(K.x - p[0], K.y - p[1]) < r, foes = F.filter(f => f.team === 1 && f.alive), up = foes.filter(f => !f.sleep).length, boss = foes.find(f => f.boss);
     if (ot.type === 'clear') { if (S.groups.filter(g => g.goal).every(g => g.list.every(o => !o.alive))) finish('success'); }
     else if (ot.type === 'leader') {
@@ -592,7 +598,10 @@ const Adventure = (function () {
   function cartAI(c, dt) {
     const K = api.K(), R = A.zone.paths[0], t = R[Math.min(c.wp, R.length - 1)]; if (c.state !== 'idle') return;
     const threat = api.F().some(f => f.team === 1 && f.alive && !f.sleep && Math.hypot(f.x - c.x, f.y - c.y) < 3.4), far = Math.hypot(K.x - c.x, K.y - c.y) > 4.8; c.halt = threat ? 'threat' : far ? 'far' : null; if (c.halt) return;
-    const dx = t[0] - c.x, dy = t[1] - c.y, d = Math.hypot(dx, dy) || 1; if (d < 0.5) { if (c.wp < R.length - 1) c.wp++; return; } c.mx = dx / d * c.spec.speed; c.my = dy / d * c.spec.speed; c.face = Math.atan2(dy, dx);
+    const dx = t[0] - c.x, dy = t[1] - c.y, d = Math.hypot(dx, dy) || 1; c.stk = (c.stk || 0) + dt; if (c.stk > 2.5) { c.stk = 0; const moved = Math.hypot(c.x - (c.sx0 === undefined ? 1e9 : c.sx0), c.y - c.sy0); c.sx0 = c.x; c.sy0 = c.y; if (moved < 0.5 && c.wp < R.length - 1) { c.wp++; return; } }   // a waypoint it cannot stand on: take the next
+    if (d < 0.5 || (d < 1.7 && api.obst.some(o => Math.hypot(o.x - t[0], o.y - t[1]) < o.r + c.r + 0.3))) { if (c.wp < R.length - 1) c.wp++; return; } let ux = dx / d, uy = dy / d;
+    for (const o of api.obst) { const ox = o.x - c.x, oy = o.y - c.y, od = Math.hypot(ox, oy) || 1; if (od < o.r + c.r + 0.45 && ox * ux + oy * uy > 0) { const sd = ux * oy - uy * ox > 0 ? 1 : -1, tx = oy / od * sd, ty = -ox / od * sd; ux = tx - ox / od * 0.25; uy = ty - oy / od * 0.25; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n; break; } }   // go round what is in the road
+    c.mx = ux * c.spec.speed; c.my = uy * c.spec.speed; c.face = Math.atan2(uy, ux);
   }
   function companion(k, dt) {
     const K = api.K(), F = api.F(), kn = k.kn; if (k.state === 'aim' && (!k.tgt || !k.tgt.alive)) k.state = 'idle'; if (k.state !== 'idle' && k.state !== 'aim') return;
@@ -670,6 +679,7 @@ const Adventure = (function () {
       if (f.kind === 'knight' && f.kn) plume(p, f.kn.plume, f.x + f.y);
       else if (f.shield) { const s = (Math.cos(f.face) - Math.sin(f.face)) < 0 ? -9 : 4; R(p.scrX + s, p.scrTop + 15, 6, 9, d, f.fac === 'salt' ? 0x2e7a6e : 0x8a8e98); R(p.scrX + s, p.scrTop + 15, 6, 1, d, 0xc8ccd4); R(p.scrX + s + 2, p.scrTop + 18, 2, 2, d, 0x3a3c44); }
       if (f.torchman) { const fl = Math.floor(t * 12 + f.id) & 1; R(p.scrX + 6, p.scrTop + 4, 1, 9, d, 0x4a3626); R(p.scrX + 5, p.scrTop + 1 - fl, 3, 4, d, 0xff9a2e); R(p.scrX + 6, p.scrTop - fl, 1, 2, d, 0xfff2a8); }
+      if (f.spec.pike) { const c = Math.cos(f.face), sn = Math.sin(f.face), ex = (c - sn) * 16, ey = (c + sn) * 8, th = f.state === 'wind' || f.state === 'atk' ? 1 : 0.55; api.sline(p.scrX - Math.round(ex * 0.25), p.scrTop + 18 - Math.round(ey * 0.25) + (th < 1 ? -6 : 0), p.scrX + Math.round(ex * th * 1.5), p.scrTop + 16 + Math.round(ey * th * 1.5) - (th < 1 ? 16 : 0), d, 0x8a7a5a, 0x5a4a34, 1); }
       if (f.spec.clerk) { R(p.scrX - 6, p.scrTop + 18, 4, 5, d, 0xe8e2d0); R(p.scrX - 6, p.scrTop + 18, 4, 1, d, 0x7a1e22); } }
     if (S.item && S.item.held && K.alive) { const p = K.p; R(p.scrX - 3, p.scrTop - 9, 7, 5, K.x + K.y + 3, 0xb07a34); R(p.scrX - 3, p.scrTop - 8, 7, 1, K.x + K.y + 3, 0xe8c84a); }
     // a bobbing marker over the thing to go to

@@ -12,7 +12,9 @@
  *   1. puts the day's spine cases (KEY) at the front of the queue, so replies from the map table can never
  *      push a battle report or the reckoning off a five-matter roll;
  *   2. refills GameData.WRITS in place with the writs that may be signed today;
- *   3. brings an estate's trouble to court when that estate has fallen below 25.
+ *   3. brings an estate's trouble to court when that estate has fallen below 25;
+ *   3a. lets goodwill above 55 fade a little overnight (an eighth of the excess for commons and Host, a twelfth
+ *      for nobles and church), because the written cases give more than they take;
  *   4. sets the flag battle_due on a battle morning (days 7, 14, 21, 28) and clears it the day after.
  * The war page reports through Game.battleDone(n, outcome).  If a battle was not played, the first case of
  * the next morning (after1..after4) asks how it went and sets battleN and battleN_won | _held | _lost.
@@ -1322,8 +1324,8 @@ const GameStory = (function () {
     22: ['after3', 'home22', 'sons', 'varrow'],
     23: ['wards2', 'gault2', 'tamboar'],                 // varrow2 and cell4 arrive
     24: ['pell5', 'stone', 'match4', 'salt3'],           // butter3 arrives
-    25: ['osric1', 'rennick', 'wedding25'],
-    26: ['osric2', 'bryn4', 'widow3'],
+    25: ['osric1', 'rennick', 'wedding25', 'millers'],
+    26: ['osric2', 'bryn4', 'widow3', 'stag'],
     27: ['allies27', 'council4', 'eve27'],
     28: ['muster4'],
     29: ['after4', 'osric29', 'burial', 'prisoners'],
@@ -1421,6 +1423,8 @@ const GameStory = (function () {
     if (S.dawned === d) return writs();
     S.dawned = d;
     const battleDay = d % 7 === 0 && d <= 28;
+    // yesterday's gratitude is not today's: goodwill above 55 fades a little every night, so it has to be kept earning
+    if (d > 1) for (const k in S.est) if (S.est[k] > 55) S.est[k] -= (S.est[k] - 55) / (k === 'commons' || k === 'host' ? 8 : 12);
     if (battleDay && !S.flags['battle' + d / 7]) S.flags.battle_due = true; else delete S.flags.battle_due;
     const today = (D.DAYS[d] || []).filter(id => C[id] && !S.seen[id] && (!C[id].when || C[id].when(S)));
     if (d >= 30) S.queue = [];                                              // the last court: nothing but the reckoning
