@@ -100,3 +100,8 @@ Code: `hd/js/castle.js` (areas, portals, height-aware pathfinding, staff), `hd/j
 walls, partitions, stairs, curtain walls, towers), `hd/js/furnish.js` (115 pieces of furniture and
 decoration; `hd/furnish-demo.html` is a gallery), `hd/js/castle_ext.js` (courtyards and throne room),
 `hd/js/castle_int.js` (the nine interiors).
+
+## Handoff and tools
+
+`CLAUDE.md` holds the project brief, the conventions, the state of each test and the backlog.
+`tools/` holds the Playwright scripts used to render and walk-test the pages.

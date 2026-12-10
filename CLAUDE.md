@@ -1,0 +1,127 @@
+# King Simulator — handoff notes
+
+This file is the handoff from the Claude sessions that built everything here. Read it before changing
+anything; `README.md` describes each page in more detail.
+
+## What this is
+
+Art and mechanics **tests** for a planned "king simulator": an isometric pixel-art life sim. The player
+is a king with a large explorable castle connected to a village, populated by agent-simulated people.
+It is meant to be played in phases: holding court and hearing advisors; ARPG-style adventures; and
+massed battles against other kingdoms. A later story twist: the real enemies turn out to be magical,
+and the king gains a magic weapon then. Early phases must feel different (no magic).
+
+Nothing here is a game yet. Each page is a self-contained mock-up the owner looks at on a phone.
+
+## Hard rules of the project
+
+- **No image assets and no build step.** Every pixel is generated in code. Plain `<script>` tags, no
+  modules, no dependencies. Pages must open from `file://`.
+- **Touch first.** Hold a direction to move, tap to walk, smooth pinch zoom (never stepped zoom).
+- **Keep old work.** When a design is replaced, store the old one under a new file name (see the castle
+  layouts) rather than deleting it. Do not rename or drop features the owner liked without being asked.
+- Do not open a pull request unless asked. Commit and push finished work.
+
+## The owner's taste (learned the hard way)
+
+- Wants the high-detail look of `hd/` (the low-res set at the repo root is "a great look, keep it in
+  mind", but HD is the direction).
+- Trees must have tapered trunks, not stacked cylinders.
+- No auto-hit combat. Liked the physical, kinetic weapons; asked to keep **Momentum, Hammer throw,
+  Horde, War drum, Ball & chain, Chain hook, Longbow, Greatsword, Fire pots, Lodestone, Leap maul,
+  Launcher**. Renaming weapons caused confusion: keep these names.
+- Castle: must not be "a big box" (wanted an L shape, sprawling); interiors must **physically match the
+  exterior** ("Euclidean"); wants it large, tiered and vertical, with climbable towers, walkable walls,
+  quarters for all staff, prison, dining hall, rec rooms, training room, royal bedrooms, gardens and
+  courtyards, always richly decorated. Liked the interior furnishing and the courtyards.
+- The old 3D battle prototype the owner once shared (`battle-test-4.html`, not in this repo) is context
+  only. Do not port its code or its handoff notes.
+
+## Map of the repo
+
+| Path | What |
+| --- | --- |
+| `index.html`, `js/` | First low-res set: Town Square, Castle, Throne Room |
+| `hd/index.html` | HD scenes: Market Square, Forest Trail, Clifftop Path, Deepwood Trail |
+| `hd/combat.html` | Combat sandbox: twelve weapons plus six other control tests (`hd/js/combat.js`) |
+| `hd/battle.html` | Massed battle using the same weapons (`BATTLE` flag in `combat.js`, `battlefield.js`, `troops.js`) |
+| `hd/castle.html` | **Current castle, layout 3 (Euclidean)** |
+| `hd/castle_v2.html`, `hd/castle_v1.html` | Stored earlier castle layouts (share `castle_int.js`, `castle_throne.js`) |
+| `hd/furnish-demo.html` | Gallery of the 115-prop furniture library (`hd/js/furnish.js`, global `Fz`) |
+| `previews/` | Screenshots of each milestone |
+| `tools/` | Playwright test scripts (see below) |
+
+### HD engine (`hd/js/`)
+
+- `engine.js` (`E`): software deferred renderer. A scene is built from textured quads, baked once into
+  a G-buffer (albedo, depth, normal, flags) with a sun shadow map, banded and dithered lighting, point
+  lights, AO and outlines. Each frame copies the bake and depth-tests moving pixels on top.
+  Projection: `E.sx(x,y)`, `E.sy(x,y,z)`; depth is `x+y+z`; **only +x, +y and +z faces are ever
+  visible**, so tall things belong against back walls and partitions across the view must be low.
+  32 px per world unit horizontally, 40 px per unit of height.
+- `tex.js` (`T`): procedural textures. Facade features are `{k:'win'|'awin'|'door'|'open'|'gothic'|'shop'|'glass', x:0..1, y, w, h}` in texels.
+- `build.js` (`B`): boxes, gables, cylinders, cones, houses, trees, props; `B.block` registers nav obstacles.
+- `sim.js` (`Sim`): people sprites and effects. `forest.js`: flora and the trail scenes.
+- `kit.js` (`Kit`): castle building blocks — floors, walls, stubs, stairs, stairwells, portals, people,
+  curtain walls with wall-walks, towers.
+- `castle.js` (`Castle`): area runtime — bakes an area, height-aware nav grid, portals, staff routines.
+  Test hooks on `window.__cs`.
+
+### Castle layout 3
+
+One master plan in one coordinate system, in `hd/js/site.js`:
+
+- `Site.BLD`: footprints and storey heights of the six buildings (great tower T, north range N, west
+  range W, barracks BK, chapel CH, bath house RC).
+- `Site.DOORS` and `Site.STAIRS`: every connection, at one world position used by both sides.
+- An "area" is a window onto the plan plus, optionally, one building cut open at one storey
+  (`T0..T3`, `N0..N2`, `W-1`, `W0`, `W1`, `BK0`, `CH0`, `RC0`); outdoor areas are `court`, `bailey`, `garden`.
+- Room contents: `Rooms[key] = { name, blurb, wallX, wallY, build(c) }` in `rooms.js` (twelve storeys)
+  and `room_throne.js` (`W1`). Rooms add floors, partitions, furniture and staff only; site.js owns
+  outer walls, portals and stairs.
+- Grounds (walls, towers, court, bailey, garden, outdoor people): `site_out.js`.
+
+To add a room or building: add it to `BLD`/`KEYS`, list its doors and stairs, register a window in
+`Site.define`, then write `Rooms[key]`. Keep ~1.4 units clear at every door and stair arrival.
+
+## Testing
+
+Chromium and Playwright are expected to be installed globally (`require('playwright')`). From the repo root:
+
+```
+node tools/castle-overview.js <area> out.png [wait ms]    # render a whole area, print page errors
+node tools/castle-links.js                                # every portal has a partner and is reachable
+node tools/castle-route.js '["d0","d3","s0"]'             # walk the king through named portals from the court
+node tools/castle-walk.js <area> '[[x,y,z],...]' out.png  # walk to points inside one area
+node tools/castle-nav.js <keys…>                          # flood-fill reachability per interior
+node tools/castle-arrivals.js                             # arrival spots are clear of furniture
+node tools/shot.js out.png [scene] [time] [w] [h] [zoom]  # screenshot an hd/index.html scene
+node tools/battle-bot.js [weapon] out.png                 # run the battle with a bot
+```
+
+In `castle-links.js` the tower-roof stair (`s3`) is reported unreachable from the court's ground
+portals; that is expected.
+
+Always look at a screenshot after a visual change: errors-free bakes have still hidden things behind
+roofs, put doors inside buildings and buried arrival points in furniture.
+
+## State and backlog
+
+Done and verified by script, not yet played by hand on a phone: castle layout 3.
+
+Known gaps:
+
+- The village inside the outer walls is not built; the east gatehouse is a closed placeholder.
+- The west range's flat roof is walkable but nothing leads up to it.
+- Tower cutaways slice both ranges at the king's floor, leaving large plain surfaces; tower rooms are small.
+- The king cannot sit on the throne; no court/advisor gameplay exists.
+- The court view is the heaviest bake (~5.8M pixels); may be slow on phones.
+- Battle test: no deployment phase, no watch mode, no charge impacts; balance is untested by hand.
+  Greatsword is probably still too strong.
+- Combat and castle are separate pages; nothing joins the phases together yet.
+
+## Publishing
+
+Earlier sessions published each page as a private Claude artifact for the owner to open on a phone.
+Those links belong to the previous account and do not transfer. To republish a page, upload its HTML
+as `index.html` together with the `js/` files it loads, keeping the `js/` folder.
