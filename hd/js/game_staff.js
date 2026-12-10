@@ -291,6 +291,7 @@ const GameStaff = (function () {
     const GB = typeof window !== 'undefined' && window.GameBeds;
     if (GB) for (const R of ROS) { const g = GB[R.name]; if (!g || !Castle.areas[g.area] || typeof g.x !== 'number') continue; const d = dirOf(g.dir), z = g.z || 0;
       R.bed = 'gb.' + R.i; bed(R.bed, g.area, g.x, g.y, z, g.lie === undefined ? z + (g.roll ? 0.03 : 0.3) : g.lie, d[0], d[1], !!g.roll);
+      if (g.ownChair && R.name === 'Ambrose Thistlewood') { const c = g.ownChair; seat('amb.chair', g.area, c[0], c[1], c[2], c[2] + 0.32, -1, 0, c[0] + 0.52, c[1]); R.raw = R.raw.replace('rc.fire by the games hall fire, with his boots off', 'amb.chair by his own fire, with his boots off'); for (const q of R.sched || []) if (q.k === 'rc.fire') { q.k = 'amb.chair'; q.act = 'by his own fire, with his boots off'; } }
       if (g.desk) { const k = R.name === 'Ambrose Thistlewood' ? 'amb.desk' : 'gd.' + R.i; at(k, g.deskArea || g.area, g.desk[0], g.desk[1], g.desk[2] === undefined ? z : g.desk[2], 0, -1); R.desk = k; } }
     for (const R of ROS) {
       const sc = R.raw.split('|').map(s => { const m = s.trim().match(/^(\S+)\s+(\S+)\s+(.*)$/); if (!m) throw new Error('GameStaff: bad timetable entry "' + s + '" for ' + R.name); const by = m[1].slice(-1) === '!', k = m[2] === '@' ? R.bed : m[2]; if (!PL[k]) throw new Error('GameStaff: no place ' + k + ' (' + R.name + ')'); return { t: parseFloat(m[1]), k, act: m[3], by }; });
@@ -620,7 +621,7 @@ const GameStaff = (function () {
     where: (name, h) => { init(); const R = BY[name]; if (!R) return null; if (AWAY[name]) return { a: 'away', k: null, act: 'away', moving: false }; if (h === undefined) { h = hourNow(); evCheck(h); } const st = state(R, h); return R.err && h === hourNow() ? { a: api().cur().id, k: null, act: R.err.act, follow: true, moving: true } : { a: st.a, k: st.k, act: st.act, moving: !!st.leg }; },
     sprite: name => BY[name] && BY[name].on ? BY[name].m : null, event: () => EV, route,
     over: (name, o) => { if (o) OV[name] = Object.assign({ day: S().day }, o); else delete OV[name]; },
-    tap, attach, detach: name => { const R = BY[name]; if (R && R.err && R.err.keep) recall(R); }, errand: name => (BY[name] && BY[name].err) || null, tonight, ask, privy,
+    breakfast, tap, attach, detach: name => { const R = BY[name]; if (R && R.err && R.err.keep) recall(R); }, errand: name => (BY[name] && BY[name].err) || null, tonight, ask, privy,
     away: (name, on) => { if (!!AWAY[name] === !!on) return; if (on) AWAY[name] = true; else delete AWAY[name]; lastDay = -1; }, prop: (name, k, v) => { const R = BY[name]; if (!R) return; R.look[k] = v; if (R.m) R.m.p[k] = v; },
     adj: () => { if (!ADJ) graph(); return ADJ; }, say: (name, text, secs) => { const R = BY[name]; if (R && R.on) say(R.m, text, secs || 4); return !!(R && R.on); },
   };

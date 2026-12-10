@@ -109,7 +109,12 @@ const Advisor = (function () {
     BK0: 'The barracks. Ser Bryn keeps the training room at the far end; he has been wanting you in it.', CH0: 'The chapel. Father Anselm sings vespers at five, and never counts who comes. I do.',
     RC0: 'The bath house, and the games hall next door. The only two rooms in the keep where nobody may petition you.', market: 'Underwall. Your town, sire. Walk slowly; they have waited six months to look at you properly.',
   };
-  const L = k => { const o = D.AMBROSE && D.AMBROSE[k]; return Array.isArray(o) && o.length ? o : typeof o === 'string' ? [o] : LINES[k] || ['']; };
+  // the story's words come first (GameData.AMBROSE, by its own names), then anything set under my key, then the lists above
+  const ALIAS = { dismiss: 'dismissed', courtdone: 'after.court', eventdone: 'after.event', missionback: 'after.mission_success', missionfail: 'after.mission_fail', battleback: 'after.battle_won', battleheld: 'after.battle_held', battlelost: 'after.battle_lost', personal: 'smalltalk', wit: 'smalltalk' };
+  const TEACHKEY = { box: 'redbox', mission: 'missions', dinner: 'dinners', level: 'skills', night: 'bed', train: 'training', lowfood: 'meals', lowclean: 'bath' };
+  const INTRO = { N2: 'bedchamber', W0: 'hall', W1: 'throne', N1: 'council', bailey: 'bailey', market: 'gate' };
+  const dig = k => { let o = D.AMBROSE; for (const part of k.split('.')) o = o && o[part]; return Array.isArray(o) && o.length ? o : typeof o === 'string' && o ? [o] : null; };
+  const L = k => dig(k) || (ALIAS[k] && dig(ALIAS[k])) || LINES[k] || LINES[{ missionfail: 'missionback', battleheld: 'battleback', battlelost: 'battleback' }[k]] || [''];
   const line = k => { const a = AD(), list = L(k), i = (a.i[k] = ((a.i[k] === undefined ? Math.floor(Math.random() * list.length) : a.i[k] + 1) % list.length)); return list[i]; };
 
   /* ---------- speaking: a bubble at him when he is beside the king, a note on the strip when he is not ---------- */
@@ -121,7 +126,7 @@ const Advisor = (function () {
     const m = him(); if (!gone() && m && dist(m) < 8) { const s = api().toScreen(m.x, m.y, m.z + 1); if (s[0] > -20 && s[0] < innerWidth + 20 && s[1] > 40 && s[1] < innerHeight) { UI.speak(m, { name: 'Ambrose', line: text, cls: 'amb', verbs: o.verbs, secs: o.secs }); return; } }
     note(text, o.from);
   }
-  function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; s.tips[k] = 1; say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || TEACH[k], { secs: 9 }); }
+  function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; s.tips[k] = 1; const st = dig('teach.' + (TEACHKEY[k] || k)); say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || (st && st[0]) || TEACH[k], { secs: 9 }); }
 
   /* =====================================================================================
    * The plan of the place as a graph of areas, for the bell and for the way
@@ -229,30 +234,35 @@ const Advisor = (function () {
   /* =====================================================================================
    * The opening: soft objectives for the first days (GameData.OPENING replaces this list)
    * ===================================================================================== */
+  const has = id => !!(D.SCENES && D.SCENES[id]);
+  const SICK = () => has('sickroom') ? 'sickroom' : 'wren_sickroom', REED = 'Master Lorcan Reed';
   const OPENING = [
     { id: 'd1_word', day: 1, say: 'Ambrose is at your chamber door with the day', goal: { scene: 'amb_intro' } },
-    { id: 'd1_breakfast', day: 1, say: 'Breakfast with the family first. Nobody rules well empty · great hall', goal: { spot: 'table' }, until: 10.4 },
-    { id: 'd1_pike', day: 1, optional: true, say: 'Master Pike would like to be met. He has practised · steward\'s office, staff quarters', goal: { person: 'Master Godwin Pike' }, from: 8, until: 10.8 },
-    { id: 'd1_court', day: 1, say: 'A short court this morning: three matters and you are free · throne room', goal: { today: 'court' }, until: 13 },
+    { id: 'd1_breakfast', day: 1, say: () => has('breakfast1') ? 'Breakfast with the family. It is laid in the solar · through the tower door' : 'Breakfast with the family first. Nobody rules well empty · great hall', goal: { scene: 'breakfast1', spot: 'table' }, to: () => has('breakfast1') ? 'sc:breakfast1' : 'table', until: 10.4 },
+    { id: 'd1_court', day: 1, say: 'A short court this morning: two small matters and you are free · throne room', goal: { today: 'court' }, until: 13 },
     { id: 'd1_box', day: 1, say: 'The red box: three small writs for your hand · tap here', goal: { today: 'box' }, need: s => s.today.court },
-    { id: 'd1_town', day: 1, optional: true, say: 'Your town would like a look at you. No hurry about it · east gate, lower bailey', goal: { area: 'market' }, need: s => s.today.court, until: 14.6 },
-    { id: 'd1_event', day: 1, say: 'The household presents itself at three. All forty-nine of us; Pike has had us practising · great court', goal: { event: 1 }, from: 14.6, until: 17 },
+    { id: 'd1_council', day: 1, optional: true, say: 'Let me show you the house. The council chamber and the map first · north range', goal: { area: 'N1' }, need: s => s.today.court, until: 13.2 },
+    { id: 'd1_bailey', day: 1, optional: true, say: 'The lower bailey next: stables, smithy, and Ser Bryn · through the court', goal: { area: 'bailey' }, need: s => s.today.court, until: 14 },
+    { id: 'd1_town', day: 1, optional: true, say: 'And then your town. Six months a king and never shown it · east gate, lower bailey', goal: { area: 'market' }, need: s => s.today.court, until: 14.8 },
+    { id: 'd1_pike', day: 1, optional: true, say: 'Master Pike would like to be met. He has practised · staff quarters', goal: { person: 'Master Godwin Pike' }, need: s => s.today.court, from: 14, until: 14.6 },
+    { id: 'd1_event', day: 1, say: 'The household presents itself at three. Pike has had us practising · great court', goal: { event: 1 }, from: 14.6, until: 17 },
     { id: 'd1_dinner', day: 1, say: 'The great dinner: choose the fare, and who sits at your right hand · great hall', goal: { dined: 1 }, from: 17.5, until: 21 },
     { id: 'd1_bath', day: 1, optional: true, say: 'A bath would crown the day. Greta has had a feeling · bath house, garden terrace', goal: { today: 'bath' }, from: 17.5, until: 21.4 },
     { id: 'd1_bed', day: 1, say: 'To bed, sire. I shall see the keep locked · royal apartments, top of the north range', goal: { never: 1 }, from: 20 },
-    { id: 'd2_night', day: 2, say: 'Ambrose is at your door, and it is barely light', goal: { scene: 'wren_night' } },
-    { id: 'd2_sick', day: 2, say: 'The nursery, sire. Master Reed is with her · east end of your own floor', goal: { scene: 'wren_sickroom', person: 'Master Lorcan Reed' } },
-    { id: 'd2_ride', day: 2, say: 'Feverwort from the Greywood, and nobody rides faster than a father · bailey gate', goal: { mission: 'wrens-fever' }, need: s => s.open.indexOf('wrens-fever') >= 0 || s.missions['wrens-fever'] },
-    { id: 'd2_back', day: 2, say: 'Take it up to her yourself, sire · the nursery, royal apartments', goal: { scene: 'wren_remedy', person: 'Master Lorcan Reed' }, need: s => !!s.missions['wrens-fever'] },
-    { id: 'd2_court', day: 2, optional: true, say: 'Finch has kept the court waiting as gently as he knows how · throne room', goal: { today: 'court' }, until: 13 },
-    { id: 'd2_dinner', day: 2, say: 'Eat something, sire. You have not stopped since before dawn · great hall', goal: { dined: 1 }, from: 17.5, until: 21 },
+    { id: 'd2_night', day: 2, say: 'Ambrose is at your door, and it is barely light', goal: { scene: 'wren_night' }, need: () => !has('sickroom') },
+    { id: 'd2_sick', day: 2, say: 'The nursery. Now. The Queen is with her, and Master Reed · east end of your own floor', goal: { scene: SICK, person: REED } },
+    { id: 'd2_court', day: 2, say: 'Two small matters, and the horses want that long. Hear them · throne room', goal: { today: 'court' }, until: 12.5 },
+    { id: 'd2_ride', day: 2, say: 'White feverwort, from the stones by the Broken Watch. Nobody rides faster than a father · bailey gate', goal: { mission: 'wrens-fever' }, need: s => s.open.indexOf('wrens-fever') >= 0 || s.missions['wrens-fever'] },
+    { id: 'd2_back', day: 2, say: 'Take it up to her yourself · the nursery, royal apartments', goal: { scene: 'wren_remedy', person: REED }, need: s => !!s.missions['wrens-fever'] },
+    { id: 'd2_dinner', day: 2, say: 'Eat something. You have not stopped since before dawn · great hall', goal: { dined: 1 }, from: 17.5, until: 21 },
     { id: 'd2_bed', day: 2, say: 'Bed. She is sleeping; so should you · royal apartments', goal: { never: 1 }, from: 20 },
+    { id: 'd3_fever', day: 3, say: 'The nursery, before anything else. Reed has not left her · east end of your own floor', goal: { scene: 'feverbreaks', person: REED }, need: () => has('feverbreaks'), until: 9.5 },
   ];
   const mine = () => !Array.isArray(D.OPENING);
   const objs = () => (Array.isArray(D.OPENING) ? D.OPENING : OPENING);
   function objDone(o) {
-    const g = o.goal || {}, s = S(), a = AD(); if (typeof o.done === 'function') return !!o.done(s); if (g.never) return false;
-    if (g.scene) return !!s.seen['sc:' + g.scene] || !(D.SCENES && D.SCENES[g.scene]); if (g.flag) return !!s.flags[g.flag]; if (g.mission) return !!s.missions[g.mission];
+    const g = o.goal || {}, s = S(), a = AD(), gs = typeof g.scene === 'function' ? g.scene() : g.scene; if (typeof o.done === 'function') return !!o.done(s); if (g.never) return false;
+    if (gs && has(gs)) return UI.sceneSeen(gs); if (gs && !g.spot) return true; if (g.flag) return !!s.flags[g.flag]; if (g.mission) return !!s.missions[g.mission];
     if (g.today) return !!s.today[g.today]; if (g.event) return !!s.seen['ev:' + s.day]; if (g.dined) return a.dined === s.day;
     if (g.spot) return a.used[g.spot] === s.day; if (g.person) return a.met[g.person] === s.day; if (g.area) return a.vis[g.area] === s.day; return false;
   }
@@ -262,11 +272,17 @@ const Advisor = (function () {
       if (o.optional && list.slice(i + 1).some(q => !q.optional && !(q.goal && q.goal.never) && objDone(q))) continue; return o; }
     return null;
   }
-  const objTarget = o => { const g = o.goal || {}; return o.to || (g.person ? 'person:' + g.person : g.spot ? g.spot : g.area ? 'area:' + g.area : g.mission ? 'gate' : g.event ? 'event' : g.today === 'court' ? 'throne' : g.today === 'bath' ? 'bath' : g.dined ? 'table' : g.never ? 'bed' : g.scene && !gone() ? 'person:' + AMB : null); };
+  const gscene = o => { const g = (o && o.goal) || {}; return typeof g.scene === 'function' ? g.scene() : g.scene; }, osay = o => typeof o.say === 'function' ? o.say() : o.say;
+  const objTarget = o => { const g = o.goal || {}; return (typeof o.to === 'function' ? o.to() : o.to) || (g.person ? 'person:' + g.person : g.spot ? g.spot : g.area ? 'area:' + g.area : g.mission ? 'gate' : g.event ? 'event' : g.today === 'court' ? 'throne' : g.today === 'bath' ? 'bath' : g.dined ? 'table' : g.never ? 'bed' : g.scene && !gone() ? 'person:' + AMB : null); };
+  // scenes of the roll that do not happen at the throne are staged where they happen (and stay on the roll in case the king never goes)
+  const STAGED = { breakfast1: { day: 1, solar: 1, to: 10.4, label: 'Breakfast with the family' }, sickroom: { day: 2, person: REED }, feverbreaks: { day: 3, person: REED, to: 11 }, chapel24: { day: 24, person: AMB, area: 'CH0', k: 'ch.lectern', act: 'waiting in the chapel, with the doors open', to: 13 }, chair29: { day: 29, person: 'Wilf', area: 'W0', k: 'amb.dine', act: 'standing by an empty chair, with the ledger', to: 13 } };
   // the default second day is staged here until the story's own is written: the princess keeps her bed and the physician sits by her
   function stage() {
-    if (!mine() || typeof GameStaff === 'undefined' || !GameStaff.over) return; const s = S();
-    if (s.day === 2) { GameStaff.over('Princess Wren', { t0: 0, t1: 24, k: 'b.wren', act: s.seen['sc:wren_remedy'] ? 'asleep, and cooler' : 'in bed with a fever' }); GameStaff.over('Master Lorcan Reed', s.seen['sc:wren_remedy'] ? null : { t0: 5.5, t1: 22, k: 'n2.sick', act: 'at the princess\'s bedside' }); }
+    if (typeof GameStaff === 'undefined' || !GameStaff.over) return; const s = S(), d = s.day, seen = id => UI.sceneSeen(id);
+    if (d === 2) { const well = seen('wren_remedy'); GameStaff.over('Princess Wren', { t0: 0, t1: 24, k: 'b.wren', act: well ? 'asleep, and cooler' : 'in bed with a fever' }); GameStaff.over(REED, well ? null : { t0: 0, t1: 22, k: 'n2.sick', act: 'at the princess\'s bedside' }); }
+    if (d === 3 && has('feverbreaks')) { const well = seen('feverbreaks'); GameStaff.over('Princess Wren', well ? null : { t0: 0, t1: 11, k: 'b.wren', act: 'asleep, and cooler' }); GameStaff.over(REED, well ? null : { t0: 0, t1: 11, k: 'n2.sick', act: 'at the princess\'s bedside' }); }
+    for (const id in STAGED) { const q = STAGED[id]; if (q.k && q.day === d && has(id)) GameStaff.over(q.person, seen(id) || AD().with && q.person === AMB ? null : { t0: 0, t1: q.to || 24, k: q.k, act: q.act }); }
+    if (d === 1 && has('breakfast1') && GameStaff.breakfast) GameStaff.breakfast(!seen('breakfast1'));
   }
 
   /* ---------- what now: the line under the clock, always in his voice ---------- */
@@ -281,7 +297,7 @@ const Advisor = (function () {
     if (summoning && summoning.eta > summoning.t) return { t: 'Ambrose is coming' + (summoning.from ? ' from ' + summoning.from.replace(/^The /, 'the ') : '') + ' · ' + Math.max(1, Math.ceil(summoning.eta - summoning.t)) + ' s' };
     if (GD) return { t: 'To ' + (GD.t.label || aname(GD.t.a)).replace(/^The /, 'the ') + (GD.wp && GD.wp.portal ? ' · ' + (/[↑↓]/.test(GD.wp.label || '') ? (GD.wp.label.indexOf('↑') >= 0 ? 'up' : 'down') + ' the stair' : GD.wp.name === 'gate' ? 'by the east gate' : town() ? 'by the road to ' + GD.wp.label : 'by the ' + (GD.wp.label || '').replace(/^The /, '').toLowerCase() + ' door') : '') + ' · tap to stop', act: () => stopGuide() };
     if (UI.battleDue()) { teach('battle'); return { t: 'The Host is drawn up and wants its king · arm at the bailey gate', to: 'gate' }; }
-    const o = objective(); if (o) { if (o.id !== a.obj) { a.obj = o.id; a.objT = 0; } const tg = objTarget(o); return o.goal && o.goal.today === 'box' ? { t: o.say, act: UI.redBox } : { t: o.say, to: tg }; }
+    const o = objective(); if (o) { if (o.id !== a.obj) { a.obj = o.id; a.objT = 0; } const tg = objTarget(o); return o.goal && o.goal.today === 'box' ? { t: osay(o), act: UI.redBox } : { t: osay(o), to: tg }; }
     if (a.due === s.day && a.word !== s.day && h < 9.5) return g ? { t: 'The queen has the morning word', act: giveWord } : { t: 'Ambrose has the morning word for you · he is ' + whereText(), to: 'person:' + AMB };
     for (const q of UI.scenesDue()) { const who = (D.SCENES[q.id] || {}).who || q.person || 'Someone'; return { t: who + ' would have a word with you' + (q.area ? ' · ' + aname(q.area) : ''), to: q.person ? 'person:' + q.person : q.area ? { a: q.area, x: q.x, y: q.y, z: q.z, label: who } : null }; }
     if (s.points > 0 && h > 7) return { t: 'A skill point to spend, when you have a moment · tap here', act: UI.skills };
@@ -302,9 +318,10 @@ const Advisor = (function () {
   }
   // the line that follows a big thing and points at the next
   function lead(kind) {
-    const key = { court: 'courtdone', box: 'boxdone', meal: 'mealdone', bath: 'bathdone', event: 'eventdone', mission: 'missionback', battle: 'battleback' }[kind] || kind, s = S();
+    const s = S(), lastM = Object.keys(s.missions).pop(), nb = Game.battleNo(), bres = ['won', 'held', 'lost'].find(r => s.flags['battle' + nb + '_' + r]);
+    const key = { court: 'courtdone', box: 'boxdone', meal: 'mealdone', bath: 'bathdone', event: 'eventdone', mission: lastM && s.missions[lastM] !== 'success' ? 'missionfail' : 'missionback', battle: bres === 'held' ? 'battleheld' : bres === 'lost' ? 'battlelost' : 'battleback' }[kind] || kind;
     let next = ''; if (['court', 'box', 'meal', 'bath', 'event', 'mission', 'battle'].indexOf(kind) >= 0) { const n = now(); if (n && n.t && !/tap to stop|is coming/.test(n.t)) next = ' Next: ' + n.t.replace(/ · tap here$/, '').replace(/^Your time is your own\. /, 'nothing at all. ') + '.'; }
-    if (gone()) return ['Wilf, with the ledger', (kind === 'night' ? 'He\'d written it for every night, Your Grace: "Sleep. I will have the day ready at six."' : 'It\'s ticked off, Your Grace.') + next];
+    if (gone()) { const AF = D.AFTER_AMBROSE || {}, w = AF.wilf || [], p = AF.pike || [], i = (AD().i._af = ((AD().i._af | 0) + 1)); if (kind === 'meal' && p.length) return ['Master Pike', p[i % p.length] + next]; return ['Wilf, with the ledger', (w.length ? w[i % w.length] : kind === 'night' ? 'He\'d written it for every night, Your Grace: "Sleep. I will have the day ready at six."' : 'It\'s ticked off, Your Grace.') + next]; }
     return ['Ambrose', line(key) + next];
   }
 
@@ -438,6 +455,7 @@ const Advisor = (function () {
     if (summoning) { summoning.t += dt; const m = him(); if (m && dist(m) < 2.4) { summoning = null; say(line('summon')); UI.hud(); } else if (summoning.t > summoning.eta + 25) summoning = null; }
     if (GD) { gdT -= dt; if (gdT <= 0) { gdT = 0.45; refreshGuide(); } }
     clock -= dt; if (clock > 0) return; clock = 0.5; company();
+    if (sat && !UI.isOpen()) { const K = api().K(); if (K.p.sit) { K.p.sit = false; K.x = sat.x; K.y = sat.y; K.z = sat.z; } sat = null; }
     const e = GameStaff.errand(AMB), m = him(), K = a.K();
     if (e && e.kind === 'adv' && e.zone && e.wait && privSaid !== e.zone && m) { privSaid = e.zone; if (!(ad.due === s.day && ad.word !== s.day)) say(line(e.zone.name === 'bath' ? 'bathwait' : 'bedwait')); } else if (e && !e.zone) privSaid = null;
     // the morning word, at the chamber door or at breakfast
@@ -451,7 +469,8 @@ const Advisor = (function () {
     if (!shown && !UI.isOpen() && !gone()) { const ad = AD(), o = objective(), m = him(); if (m && ((ad.due === S().day && ad.word !== S().day && Game.hour() < 11) || (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area))) { const p = api().toScreen(m.x, m.y, m.z + 2.1); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; } }
     sw.style.display = shown ? 'block' : 'none'; });
   UI.hook('enter', area => { const a = AD(), s = S(); a.vis[area.id] = s.day; stage(); company(); if (GD) { gdT = 0.3; GD.wp = null; GD.pts = []; }
-    const k = area.id[0] === 'T' && Castle.areas.T0 && !UI.isTown(area.id) && area.id.length === 2 ? 'T0' : area.id; if (PLACE[k] && !a.told['p:' + k] && !gone() && a.with && s.day <= 7) setTimeout(() => { if (api().cur() === area && beside() && !UI.isOpen() && !a.told['p:' + k] && (!GD || GD.t.a !== area.id)) { a.told['p:' + k] = 1; say((D.AMBROSE && D.AMBROSE['place_' + k]) || PLACE[k], { secs: 8 }); } }, 2600); });
+    const k = area.id[0] === 'T' && Castle.areas.T0 && !UI.isTown(area.id) && area.id.length === 2 ? 'T0' : area.id; const tour = dig('intro.' + (INTRO[k] || '-')) || [], nT = Math.max(1, tour.length), seenP = a.told['p:' + k] | 0;
+    if ((PLACE[k] || tour.length) && seenP < nT && !gone() && a.with && s.day <= 7) setTimeout(() => { if (api().cur() === area && beside() && !UI.isOpen() && (a.told['p:' + k] | 0) === seenP && (!GD || GD.t.a !== area.id || tour.length)) { a.told['p:' + k] = seenP + 1; say(tour[seenP] || (D.AMBROSE && D.AMBROSE['place_' + k]) || PLACE[k], { secs: 11 }); } }, 2600); });
   UI.hook('used', sp => { const a = AD(); if (sp.id) a.used[sp.id] = S().day; if (sp.id === 'table' && Game.hour() >= 17.5) a.dined = S().day; if (GD && GD.t.spot === sp) { GD = null; lead_(null); } });
   UI.hook('met', name => { AD().met[name] = S().day; });
   UI.hook('whatnow', now);
@@ -463,7 +482,17 @@ const Advisor = (function () {
     const a = AD(), s = S(), nm = Object.keys(s.missions).length, nb = [1, 2, 3, 4].filter(n => s.flags['battle' + n]).length; stage();
     setTimeout(() => { company(); if (a.nm !== undefined && nm > a.nm) { teach('needs'); say(lead('mission')[1], { secs: 9, from: lead('mission')[0] }); } else if (a.nb !== undefined && nb > a.nb) say(lead('battle')[1], { secs: 9, from: lead('battle')[0] }); a.nm = nm; a.nb = nb; }, 2500);
   }
+  // the king's chair by the Chamberlain's fire (GameBeds publishes it): sit, and talk
+  let sat = null;
+  function fireside() {
+    const g = window.GameBeds && window.GameBeds[AMB], ks = g && g.kingSeat; if (!ks || !Castle.areas[g.area]) return;
+    UI.addSpot({ id: 'ambfire', name: 'The Chamberlain\'s fire', where: 'his chamber, first door inside the tower door, royal floor', why: 'There is a chair kept for you by his fire. Nobody may petition you in it.', a: g.area, x: ks.ax === undefined ? ks.x : ks.ax, y: ks.ay === undefined ? ks.y : ks.ay, z: ks.z, r: 1.3,
+      label: () => gone() ? 'His fire' : 'Sit by his fire', go: () => { const K = api().K(); K.path = null; K.hold = null; sat = { x: K.x, y: K.y, z: K.z }; K.x = ks.x; K.y = ks.y; K.z = ks.sit === undefined ? ks.z + 0.32 : ks.sit; K.p.sit = true; K.p.fx = ks.fx || 0; K.p.fy = ks.fy || 0; K.p.moving = false;
+        if (gone()) { const idle = (D.AFTER_AMBROSE || {}).idle || ['His chair is empty. Nobody has moved it.']; return UI.card({ kicker: 'The Chamberlain\'s chamber', title: 'His fire', cls: 'ledger', body: [esc(idle[S().day % idle.length]), 'Someone has kept the fire in.'], moved: Game.apply({ spirits: AD().told.fire === S().day ? 0 : 3 }), options: [{ t: 'Sit a while', on: () => { AD().told.fire = S().day; Game.pass(15); } }] }); }
+        const m = him(); if (m && dist(m) < 6) secTalk(); else { UI.card({ kicker: 'The Chamberlain\'s chamber', title: 'His fire', body: ['The chair on the left is yours; it has been since the day he moved in. The other has the shape of him in it.', 'He is ' + esc(whereText()) + '.'], options: [{ t: 'Ring for him', on: () => summon() }, { t: 'Sit a while alone', on: () => { Game.pass(15); Game.apply({ spirits: 2 }); } }] }); } } });
+  }
   function init() {
+    try { fireside(); } catch (e) { console.error(e); }
     const b = $('bell'); if (b) b.onclick = e => { e.stopPropagation(); bell(); };
     for (const k of ['gmark', 'garrow']) { const d = $(k); if (d) d.onclick = e => { e.stopPropagation(); stopGuide(); }; }
     const n = $('hnote'); if (n) n.onclick = e => { e.stopPropagation(); n.style.display = 'none'; noteT = 0; };

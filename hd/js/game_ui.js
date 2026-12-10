@@ -84,12 +84,16 @@ const GameUI = (function () {
    * Game.choose; `remember` is kept in Game.S.said[sceneId + '.' + nodeKey] (or under remember.key) for later quoting.
    * The panel sits at the bottom of the screen: speaker, one paragraph at a time (tap to go on), then the options. */
   let sceneOn = false, SC = null;
+  // a scene's id as the roll has it ('scene:<id>', { scene: id }, or a bare id that is a scene and not a case)
+  const sceneId = it => { if (it && typeof it === 'object') return it.scene || null; if (typeof it !== 'string') return null; const k = it.indexOf('scene:') === 0 ? it.slice(6) : D.C[it] && D.C[it].scene ? D.C[it].scene : D.C[it] ? null : it; return k && D.SCENES && D.SCENES[k] ? k : null; };
+  const sceneSeen = id => { const s = S(); return !!(s.seen['sc:' + id] || s.seen['scene:' + id]); };
+  const TONE = { wry: 'shrewd', warm: 'kind', blunt: 'soldierly', just: 'fair', hard: 'stern' };      // tones Game.manner() does not know are counted as their nearest
   function scene(id, done, def) {
     const sc = def || (D.SCENES && D.SCENES[id]); if (!sc) { if (done) done(false); return false; }
     closePrompt(); const nodes = sc.nodes || { start: sc }, host = $('scene'); sceneOn = true; Castle.paused = true; snd('page');
     SC = { id, sc, nodes, key: sc.start || 'start', node: null, i: 0, done, mark: null };
-    const finish = () => { host.classList.remove('on'); sceneOn = false; Castle.paused = cardOpen; const s = SC; SC = null; $('scmark').style.display = 'none'; if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
-    const goTo = to => { if (!to) return finish(); if (typeof to === 'object') { SC.key = (SC.key + '>').slice(0, 60); SC.node = to; } else { if (!nodes[to]) { console.error('GameUI.scene: no node ' + to + ' in ' + id); return finish(); } SC.key = to; SC.node = nodes[to]; } SC.i = 0; show(); };
+    const finish = () => { host.classList.remove('on'); sceneOn = false; Castle.paused = cardOpen; const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
+    const goTo = to => { if (!to || to === 'end' && !nodes.end) return finish(); if (typeof to === 'object') { SC.key = (SC.key + '>').slice(0, 60); SC.node = to; } else { if (!nodes[to]) { console.error('GameUI.scene: no node ' + to + ' in ' + id); return finish(); } SC.key = to; SC.node = nodes[to]; } SC.i = 0; show(); };
     const show = () => {
       const n = SC.node, say = Array.isArray(n.say) ? n.say : n.say ? [n.say] : [], who = n.speaker || sc.who || '', aside = /Ambrose/.test(who) && sc.who !== who || n.aside, last = SC.i >= say.length - 1, ops = n.options || [];
       host.className = 'on' + (aside ? ' aside' : '') + (/^(the king|edric|you)/i.test(who) ? ' self' : '');
@@ -100,14 +104,14 @@ const GameUI = (function () {
       host.onclick = null;
       if (!ops.length) { const b = el('button', 'sop go', n.to || n.next ? 'Go on' : 'So.'); b.onclick = e => { e.stopPropagation(); snd('click'); goTo(n.to || n.next); }; host.appendChild(b); return; }
       for (const o of ops) { const b = el('button', 'sop', esc(o.t) + (o.mission ? '<small>you will see to it yourself</small>' : '')); b.onclick = e => { e.stopPropagation(); snd('click');
-        if (o.fx || o.flags || o.tone || o.later || o.mission) Game.choose({ fx: o.fx, flags: o.flags, tone: o.tone, later: o.later, mission: o.mission });
+        if (o.fx || o.flags || o.tone || o.later || o.mission) Game.choose({ fx: o.fx, flags: o.flags, tone: TONE[o.tone] || o.tone, later: o.later, mission: o.mission });
         const rm = o.remember || o.memory; if (rm) { const s = S(); s.said = s.said || {}; if (typeof rm === 'object') s.said[rm.key || (id + '.' + SC.key)] = rm.text || rm.t || o.t; else s.said[id + '.' + SC.key] = rm; if (T() && T().remember) T().remember(sc.who, rm); }
         goTo(o.to || o.next || (o.end ? null : n.to)); }; host.appendChild(b); }
     };
     SC.node = nodes[SC.key] || nodes[Object.keys(nodes)[0]]; show(); return true;
   }
   // scenes that wait for the king somewhere: GameData.SCENE_AT = [{ id, day, from, to, area, person, x, y, z, when(S) }]
-  const sceneLive = q => { const s = S(), h = Game.hour(); return D.SCENES && D.SCENES[q.id] && !s.seen['sc:' + q.id] && (q.day === undefined || q.day === s.day) && h >= (q.from || 0) && h < (q.to || 24) && (!q.when || q.when(s)); };
+  const sceneLive = q => { const s = S(), h = Game.hour(); return D.SCENES && D.SCENES[q.id] && !sceneSeen(q.id) && (q.day === undefined || q.day === s.day) && h >= (q.from || 0) && h < (q.to || 24) && (!q.when || q.when(s)); };
   const scenesDue = () => (D.SCENE_AT || []).filter(sceneLive).concat(all('scenes')).reduce((a, b) => a.concat(b), []);
   const sceneFor = m => scenesDue().find(q => q.person && q.person === (m.canon || m.p.name) && (!q.area || q.area === api().cur().id)) || null;
 
@@ -159,11 +163,11 @@ const GameUI = (function () {
 
   /* ---------------- court ---------------- */
   let docket = [], di = 0;
-  const isScene = id => typeof id === 'object' ? id && id.scene : D.SCENES && D.SCENES[id] && !D.C[id] ? id : null;
   function buildDocket() {
-    const s = S(), ids = [], ok = id => D.C[id] && ids.indexOf(id) < 0 && (!D.C[id].when || D.C[id].when(s));
-    for (const id of Game.due()) if (ok(id) && ids.length < 5) ids.push(id);
-    for (const it of D.DAYS[s.day] || []) { const sc = isScene(it); if (sc) { if (D.SCENES && D.SCENES[sc] && !s.seen['sc:' + sc] && ids.length < 6) ids.push({ scene: sc }); } else if (ok(it) && !s.seen[it] && ids.length < 5) ids.push(it); }
+    const s = S(), ids = [], has = k => ids.some(q => q && q.scene === k), ok = id => D.C[id] && ids.indexOf(id) < 0 && (!D.C[id].when || D.C[id].when(s));
+    const put = (it, max, again) => { const sc = sceneId(it); if (sc) { if (!sceneSeen(sc) && !has(sc) && ids.length < max + 1) ids.push({ scene: sc }); } else if (ok(it) && (again || !s.seen[it]) && ids.length < max) ids.push(it); };
+    for (const id of Game.due()) put(id, 5, true);
+    for (const it of D.DAYS[s.day] || []) put(it, 5);
     for (const id of D.FILL) if (ids.length < 3 && ok(id) && !s.seen[id]) ids.push(id);
     return ids;
   }
@@ -278,10 +282,12 @@ const GameUI = (function () {
   function gate() {
     const s = S(), body = [], n = Game.battleNo(), a = A();
     if (battleDue()) body.push('<b>The enemy is in the field.</b> The Host is drawn up and waiting for its king. <a class="clink" href="war.html#' + n + '">Take the field</a>');
-    for (const id of s.open) body.push('<b>' + esc(missionName(id)) + '</b>, as you undertook · <a class="clink" href="adventure.html#' + Game.missionPage(id) + '">Ride out</a>');
+    const why = id => { const w = D.MISSION_WHY && D.MISSION_WHY[id]; return w && w.why ? '<br><i>' + esc(w.why) + '</i>' : ''; }, ops = [];
+    for (const id of s.open) { body.push('<b>' + esc(missionName(id)) + '</b>, as you undertook · <a class="clink" href="adventure.html#' + Game.missionPage(id) + '">Ride out</a>' + why(id));
+      const told = run('rideTold', id); if (told) ops.push({ t: 'Have the ride told: ' + missionName(id), note: 'the afternoon passes; no fighting', on: told }); }
     body.push('Ser Bryn keeps a list of everything in the kingdom that wants a sword taken to it. There is something new on it most days. <a class="clink" href="adventure.html">See what is asked</a>');
     body.push('<i>A ride takes the afternoon. You will come home tired and filthy, and better at it.</i>');
-    card({ kicker: 'The bailey gate', title: 'Dunstan has the horses', body, advice: a ? [a.lead('ride')] : [] });
+    card({ kicker: 'The bailey gate', title: 'Dunstan has the horses', body, advice: a ? [a.lead('ride')] : [], options: ops.concat([{ t: ops.length ? 'Not yet' : 'Close', quiet: !!ops.length }]) });
   }
 
   /* ---------------- places ---------------- */
@@ -407,6 +413,6 @@ const GameUI = (function () {
     $('tnew').style.display = isNew ? 'none' : ''; $('tnew').onclick = () => { if ($('tnew').dataset.sure) begin(true); else { $('tnew').dataset.sure = 1; $('tnew').textContent = 'Erase the saved reign? Tap again'; } };
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
-  return { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
+  return { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
     isOpen: () => cardOpen || sceneOn, inScene: () => sceneOn, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id] };
 })();

@@ -349,7 +349,8 @@ const Realm = (function () {
         { t: 'Twenty-four stand; but no man patrols his first month without an old hand.', tone: 'shrewd', fx: { order: 2, spirit: 2 }, out: 'It is the serjeant\'s own idea, which he had been waiting to be ordered to have.' },
         { t: 'The watch is not on trial. The boy should mind his tongue.', tone: 'stern', fx: { order: 1, spirit: -5, commons: -2 }, out: 'The boy minds his tongue. So, after that, does most of Underwall, which is not the same as quiet.' }], when: s => s.realm && s.realm.ord && s.realm.ord.watch === 2 },
   ];
-  const cases = day => { const s = S(); day = day || s.day; return s.queue.filter(q => q.day <= day && /^r_/.test(q.id)).map(q => CASES.find(c => c.id === q.id)).filter(Boolean); };
+  const mine = id => CASES.some(c => c.id === id);
+  const cases = day => { const s = S(); day = day || s.day; return s.queue.filter(q => q.day <= day && mine(q.id)).map(q => CASES.find(c => c.id === q.id)).filter(Boolean); };
   const toCourt = (id, inDays) => { const s = S(), r = R(); if (r.did[id] || s.queue.some(q => q.id === id) || s.seen[id]) return false; r.did[id] = s.day; s.queue.push({ day: s.day + (inDays || 1), id }); return true; };
 
   /* ---------------- story flags the town feels, once each: flag -> [levels, line] ---------------- */
@@ -435,7 +436,7 @@ const Realm = (function () {
       if (c) r.pend = { id: c.id, day: d + 1 };
     }
     // matters for the court roll: at most one a night, and none on a battle morning or at the reckoning
-    if (unlocked('crises') && (d + 1) % 7 !== 0 && d + 1 < 28 && s.queue.filter(q => /^r_/.test(q.id)).length === 0 && rnd() < 0.5) {
+    if (unlocked('crises') && (d + 1) % 7 !== 0 && d + 1 < 28 && s.queue.filter(q => mine(q.id)).length === 0 && rnd() < 0.5) {
       const o = r.ord, can = [];
       if (o.curfew > 0 && d - (r.ordDay.curfew || 0) >= 2) can.push('r_curfew'); if (o.tolls === 2 && d - (r.ordDay.tolls || 0) >= 2) can.push('r_tolls'); if (o.levy === 2 && d - (r.ordDay.levy || 0) >= 2) can.push('r_levy'); if (o.watch === 2 && d - (r.ordDay.watch || 0) >= 3) can.push('r_watch');
       if (building().length && d >= 6) can.push('r_works'); if (mean() >= 64 && d >= 10) can.push('r_thrive'); if (lv.bread < 42 && d >= 6) can.push('r_bread');
@@ -739,6 +740,10 @@ const Realm = (function () {
   }
   // the realm's cases join the written ones, so `later` and the docket find them
   if (typeof GameData !== 'undefined' && GameData.C) for (const c of CASES) { if (typeof c.text === 'function') { const f = c.text; Object.defineProperty(c, 'text', { get: f, enumerable: true }); } GameData.C[c.id] = c; }
+  // a seat on the roll: the docket takes five matters in queue order, and the story's own come first.  When the
+  // day's written cases leave the fifth seat to leftovers, a realm case that is due is moved up into it.
+  G.on('day', () => { try { const s = S(), d = s.day, q = s.queue, i = q.findIndex(x => x.day <= d && mine(x.id)); if (i < 4 || d % 7 === 0 || d >= 28 || typeof GameData === 'undefined') return;
+    const today = (GameData.DAYS && GameData.DAYS[d] || []).filter(id => q.some(x => x.id === id)).length; if (today > 4) return; const x = q.splice(i, 1)[0]; let n = 0, at = q.length; for (let j = 0; j < q.length; j++) if (q[j].day <= d && ++n === 4) { at = j + 1; break; } q.splice(at, 0, x); } catch (er) { console.error(er); } });
   if (typeof Townfolk !== 'undefined' && Townfolk.on) Townfolk.on('line', c => { if (!c || !unlocked('ledger') || Math.random() > 0.3) return null; return say(c.job === 'child' || c.age === 'child' ? 'child' : c.job || c.area); });
   R(); publish();
   return API;

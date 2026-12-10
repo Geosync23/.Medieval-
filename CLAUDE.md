@@ -177,3 +177,9 @@ as `index.html` together with the `js/` files it loads, keeping the `js/` folder
 - Known: Greatsword still strongest; 11 people sleep on bedrolls (a lodging building is wanted); the red box is
   empty about 8 days in 30; `castle-arrivals.js` reports three old BLOCKED spots (T1 s1, T3 s3, W-1 s4).
 - Never `git stash` while workers are editing the tree.
+- **The Lodgings (`LG`, areas `LG0`, `LG1`)**: an L-shaped two-storey building in the bailey against the north wall
+  behind the barracks; door `d13`, stair `s5`. LG0: servants' dormitory, three knights' bays, common room; LG1: chambers
+  for Gault, Crowe, Oswin, Finch and a guest. Brothers' cell in the chapel. On N2 the Chamberlain (Ambrose Thistlewood)
+  has the first chamber inside the tower door and the king has a wardrobe room; family supper table in T2.
+  `hd/js/game_beds.js` (`GameBeds`, loaded before `game_staff.js`) publishes beds, `spare`, `wardrobe`, `solar`.
+- The story is now one fixed 31-day plot (`docs/DESIGN.md` sections 2 and 9): dialogue options change manner, not events.
