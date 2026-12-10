@@ -477,7 +477,7 @@ const Life = (function () {
     if (l.specs && l.specs < s.day && here() === 'W1' && once('specsline')) UI.toast('Lord Aldous Finch', 'Chancellor', 'Forgive me, Your Grace, I am reading at arm\'s length today. My spectacles have gone on a progress of their own.');
   });
   Castle.on('draw', t => { drawWorld(t);
-    for (const q of shown) if (q.el) { const p = api().toScreen(q.it.x, q.it.y, q.it.z + (q.it.cls ? 1.75 : 1.25)); q.el.style.left = p[0] + 'px'; q.el.style.top = p[1] + 'px'; } });
+    { const put = []; for (const q of shown) if (q.el) { const p = api().toScreen(q.it.x, q.it.y, q.it.z + (q.it.cls ? 1.75 : 1.25)); let y = p[1], g = 0; while (g++ < 4 && put.some(o => Math.abs(o[0] - p[0]) < 120 && Math.abs(o[1] - y) < 30)) y -= 30; put.push([p[0], y]); q.el.style.left = p[0] + 'px'; q.el.style.top = y + 'px'; } } });      // tags that would sit on each other are stacked upward, a thumb apart
   Castle.on('enter', a => { pending = null; posed = null; shown = []; host.innerHTML = ''; dog = null; W.refresh(); const K = api().K(); K.p.lie = null;
     if (morning && morning.dark && a.id === 'N2' && morning.stage === 0) { const B = (STAFF && STAFF.places['b.king']) || { x: 22.08, y: 5.69, lie: 6.82 }; K.x = B.x; K.y = B.y; K.z = B.lie; K.p.lie = { hx: 0, hy: -1, c: 0x8a1e2a }; }
     if (UI.isTown && UI.isTown(a.id)) { const n = W.noticed('town'); if (n) setTimeout(() => { if (!UI.isOpen()) UI.toast('Underwall', W.describe(), n.line); }, 900); } });

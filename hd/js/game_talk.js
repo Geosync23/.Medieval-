@@ -43,6 +43,9 @@
 const Talk = (function () {
   const W = typeof window !== 'undefined' ? window : globalThis;
   const G = () => W.Game || null;
+  // the other layers are top-level consts, not window properties: reach them by name, and by window for tools
+  const X = { get GameStaff() { return typeof GameStaff !== 'undefined' ? GameStaff : W.GameStaff; }, get Townfolk() { return typeof Townfolk !== 'undefined' ? Townfolk : W.Townfolk; }, get Wardrobe() { return typeof Wardrobe !== 'undefined' ? Wardrobe : W.Wardrobe; },
+    get Realm() { return typeof Realm !== 'undefined' ? Realm : W.Realm; }, get Advisor() { return typeof Advisor !== 'undefined' ? Advisor : W.Advisor; }, get GameData() { return typeof GameData !== 'undefined' ? GameData : W.GameData; }, get GameUI() { return typeof GameUI !== 'undefined' ? GameUI : W.GameUI; } };
   const STUB = { day: 1, min: 600, flags: {}, tones: {}, needs: { hunger: 60, rest: 80, clean: 70, spirits: 60 }, est: { commons: 55, nobles: 55, church: 55, host: 60 } };
   const S = () => { const g = G(); return (g && g.S) || STUB; };
   const mem = () => { const s = S(); if (!s.talk || !s.talk.last) s.talk = { last: {}, n: {}, mem: {}, ex: [], ev: [] }; return s.talk; };
@@ -109,10 +112,10 @@ const Talk = (function () {
     poor: 'beggar beggar2 ragpicker gongfarmer ratcatcher', learned: 'scribe clerk reeve guildmaster apothecary herbalist barber crier' })) for (const j of js.split(' ')) GROUP[j] = g;
   const TEMPERS = ['merry', 'dour', 'pious', 'shrewd', 'timid', 'blunt', 'gossip', 'dreamy'];
   const TAVERN = { market: 'the Boar\'s Regret', smithrow: 'the Boar\'s Regret', mill: 'the Boar\'s Regret', highst: 'the Packhorse', church: 'the Packhorse', green: 'the Packhorse', quay: 'the Eel Pot' };
-  const roster = name => { try { const gs = W.GameStaff; if (!gs || !gs.roster) return null; return gs.roster.find(r => r.name === name) || null; } catch (e) { return null; } };
+  const roster = name => { try { const gs = X.GameStaff; if (!gs || !gs.roster) return null; return gs.roster.find(r => r.name === name) || null; } catch (e) { return null; } };
   function who(p) {
     if (!p) return null; let name = null, cit = null, m = null;
-    if (typeof p === 'string') { name = p; const tf = W.Townfolk; if (tf && tf.list && !OWN[name] && !roster(name)) cit = tf.list.find(c => c.name === name || c.id === name) || null; }
+    if (typeof p === 'string') { name = p; const tf = X.Townfolk; if (tf && tf.list && !OWN[name] && !roster(name)) cit = tf.list.find(c => c.name === name || c.id === name) || null; }
     else if (p.cit) { cit = p.cit; m = p; } else if (p.idx !== undefined && p.job && p.home) cit = p; else { m = p; name = (p.rost && p.rost.name) || p.canon || (p.p && p.p.name) || p.name || null; }
     if (cit) { const g = cit.age === 'child' ? 'kid' : cit.age === 'elder' ? 'old' : GROUP[cit.job] || 'home';
       return { name: cit.name, key: cit.id || cit.name, cit, town: true, group: g, temper: TEMPERS[Math.floor(hash(cit.idx || 0, 17) * TEMPERS.length)], kinds: [] }; }
@@ -138,15 +141,15 @@ const Talk = (function () {
     for (const k in fl) if (fl[k]) T.add('f:' + k);
     if (n.clean < 25) T.add('dirty'); if (n.hunger < 25) T.add('starved'); if (n.rest < 25) T.add('tired'); if (n.spirits < 25) T.add('glum'); if (n.spirits > 75) T.add('merry');
     let best = null, bn = 1; for (const k in s.tones || {}) if (s.tones[k] > bn) { bn = s.tones[k]; best = k; } if (best) T.add('m:' + (best === 'merciful' ? 'kind' : best));
-    try { const wr = W.Wardrobe; if (wr && wr.tags) { let t = wr.tags(); if (typeof t === 'string') t = t.split(/[ ,]+/); else if (t && !Array.isArray(t)) t = Object.keys(t).filter(k => t[k]); for (const x of t || []) { T.add('o:' + x); if (x === 'hooded') T.add('hooded'); } } } catch (e) { }
+    try { const wr = X.Wardrobe; if (wr && wr.tags) { let t = wr.tags(); if (typeof t === 'string') t = t.split(/[ ,]+/); else if (t && !Array.isArray(t)) t = Object.keys(t).filter(k => t[k]); for (const x of t || []) { T.add('o:' + x); if (x === 'hooded') T.add('hooded'); } } } catch (e) { }
     if (fl.incognito) T.add('hooded');
-    try { const r = W.Realm; if (r && r.look) { const L = r.look(); if (L && L.mood) T.add('r:' + L.mood); } } catch (e) { }
+    try { const r = X.Realm; if (r && r.look) { const L = r.look(); if (L && L.mood) T.add('r:' + L.mood); } } catch (e) { }
     return wc = { T, day, hour };
   }
   function regard(P, ctx) {       // 0 hostile .. 4 adoring
     const g = G(), s = S(), tk = mem(), pm = tk.mem[P.key] || {};
     let own = (pm.kindness ? 6 : 0) + (pm.gift ? 4 : 0) - (pm.insult ? 10 : 0);
-    if (P.town) { let t; const tf = W.Townfolk; if (ctx && typeof ctx.tier === 'string') t = Math.max(0, ['hostile', 'sour', 'civil', 'warm', 'adoring'].indexOf(ctx.tier)); else if (tf && tf.tier) t = tf.tier(P.cit); else { const a = (g ? g.approval : 55) + (P.cit.bias || 0); t = a >= 80 ? 4 : a >= 60 ? 3 : a >= 40 ? 2 : a >= 20 ? 1 : 0; }
+    if (P.town) { let t; const tf = X.Townfolk; if (ctx && typeof ctx.tier === 'string') t = Math.max(0, ['hostile', 'sour', 'civil', 'warm', 'adoring'].indexOf(ctx.tier)); else if (tf && tf.tier) t = tf.tier(P.cit); else { const a = (g ? g.approval : 55) + (P.cit.bias || 0); t = a >= 80 ? 4 : a >= 60 ? 3 : a >= 40 ? 2 : a >= 20 ? 1 : 0; }
       return Math.max(0, Math.min(4, t + (own >= 6 ? 1 : own <= -6 ? -1 : 0))); }
     const ap = g ? g.approval : 55, est = (s.est || STUB.est)[ESTATE[P.role] || 'commons'] || 55, v = ap * 0.4 + est * 0.6 + (LEAN[P.name] || 0) + own + Math.min(12, (s.day || 1) * 0.45);
     let b = v >= 82 ? 4 : v >= 62 ? 3 : v >= 42 ? 2 : v >= 25 ? 1 : 0; if ((P.kinds[0] === 'family' || LEAN[P.name] >= 20) && b < 1) b = 1; return b;
@@ -157,7 +160,7 @@ const Talk = (function () {
     const nrec = tk.n[P.key], times = ctx.times > 0 ? ctx.times : nrec && nrec[0] === wd.day ? nrec[1] : 0;
     T.add(times <= 0 ? 'first' : times < 4 ? 'again' : 'pester');
     if (ctx.asleep) T.add('asleep'); if (ctx.hooded) T.add('hooded'); if (ctx.kind === 'passing') T.add('pass'); if (ctx.area) T.add('in:' + ctx.area); if (ctx.work) T.add('work');
-    const wth = ctx.with || []; let adv = false; try { adv = !!(W.Advisor && W.Advisor.withKing && W.Advisor.withKing()); } catch (e) { }
+    const wth = ctx.with || []; let adv = false; try { adv = !!(X.Advisor && X.Advisor.withKing && X.Advisor.withKing()); } catch (e) { }
     if ((wth.indexOf('ambrose') >= 0 || (ctx.with === undefined && adv)) && !T.has('grief')) T.add('brose');
     const esc = ctx.escort !== undefined ? ctx.escort : (G() && G().escort) || 0; if (wth.indexOf('knights') >= 0 || esc > 0) T.add('knights'); if (!T.has('brose') && !T.has('knights')) T.add('alone');
     const pm = tk.mem[P.key]; if (pm) for (const k in pm) T.add('mem:' + k);
@@ -169,7 +172,7 @@ const Talk = (function () {
 
   /* ------------------------------------------------ blanks ------------------------------------------------ */
   function fill(text, P) {
-    const g = G(), tf = W.Townfolk, c = P.cit; let bad = false;
+    const g = G(), tf = X.Townfolk, c = P.cit; let bad = false;
     const kin = f => { if (!c || !tf || !tf.list) return null; const hs = tf.list.filter(o => o.home === c.home && o !== c && f(o)); return hs.length ? hs[(c.idx + S().day) % hs.length] : null; };
     const out = text.replace(/\{(\w+)\}/g, (q, k) => {
       let v = null;
@@ -249,7 +252,7 @@ const Talk = (function () {
 
   /* ------------------------------------------------ verbs, memory, the digest ------------------------------------------------ */
   function verbs(person, ctx) {
-    const P = who(person); if (!P || (ctx && ctx.asleep)) return []; const ui = W.GameUI; if (!ui || !ui.toast) return [];
+    const P = who(person); if (!P || (ctx && ctx.asleep)) return []; const ui = X.GameUI; if (!ui || !ui.toast) return [];
     return [{ t: 'What news?', on: () => { const t = line(person, Object.assign({}, ctx, { times: 0, news: 1 })); if (t) ui.toast(P.name, P.job || '', t); } }];
   }
   function remember(name, key) { const P = who(name); if (!P) return; const tk = mem(), k = typeof key === 'object' ? key.key || 'said' : String(key); (tk.mem[P.key] = tk.mem[P.key] || {})[k.replace(/[^\w]/g, '').slice(0, 24)] = S().day || 1; }
@@ -282,7 +285,7 @@ const Talk = (function () {
   // a story's person may be found by trade and house in the town
   const treeFor = (test, name) => TREEFOR.push([test, name]);
   // existing stock lines of the household join each person's own (GameData.WHO, written before this layer)
-  let stock = false; const adopt = () => { if (stock) return; const d = W.GameData; if (!d || !d.WHO) return; stock = true; for (const n in d.WHO) for (const t of d.WHO[n] || []) { if ((OWN[n] || []).some(o => o.text.slice(0, 24) === t.slice(0, 24))) continue; const L = compile('', t); L.own = n; L.stock = 1; (OWN[n] = OWN[n] || []).push(L); } };
+  let stock = false; const adopt = () => { if (stock) return; const d = X.GameData; if (!d || !d.WHO) return; stock = true; for (const n in d.WHO) for (const t of d.WHO[n] || []) { if ((OWN[n] || []).some(o => o.text.slice(0, 24) === t.slice(0, 24))) continue; const L = compile('', t); L.own = n; L.stock = 1; (OWN[n] = OWN[n] || []).push(L); } };
   const api = { line: (p, c) => { adopt(); return line(p, c); }, tree, between, verbs, react, remember, heard, stats, who,
     say, pool, town, talk, grow, rumour, treeFor, _: { OWN, POOLS, TOWN, EX, TREES, ALL, HEARD, tagsFor, holds, world, GROUP, TEMPERS, regard } };
   return api;
