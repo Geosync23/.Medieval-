@@ -9,6 +9,7 @@ const GameUI = (function () {
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const pick = a => a[(Math.random() * a.length) | 0];
+  const ext = {};      // other files may replace a place's behaviour: GameUI.ext.mapTable = fn
   let cardOpen = false, pending = null, spotEls = [], toastT = 0;
 
   /* ---------------- cards ---------------- */
@@ -163,7 +164,7 @@ const GameUI = (function () {
   function morning() {
     const s = S(), n = buildDocket().length; let extra = '';
     if (s.day === 7 && s.flags.march_fenwick) extra = 'You wake in a tent. The Host lies before Fenwick, and it is not yet light.';
-    else if (s.day > 7) extra = '<i>The written story currently ends with the first week. Court will go on drawing from what remains, and everything else still works.</i>';
+    else if (s.day > (D.WRITTEN || 7)) extra = '<i>The written story currently ends with day ' + (D.WRITTEN || 7) + '. Court will go on drawing from what remains, and everything else still works.</i>';
     card({ kicker: 'Day ' + s.day + ' of 30 · ' + Game.weekday(), title: 'Six o\'clock',
       body: [extra || 'Alys opens the shutters. "Six o\'clock, Your Grace, and a fair one. Lord Finch has ' + (n ? n + ' on the roll' : 'nothing on the roll, and is looking for something') + '."', s.needs.clean < 40 ? '"And the bath house says the water is hot whenever you are, Your Grace. They were very particular I should mention it."' : ''] });
   }
@@ -195,7 +196,7 @@ const GameUI = (function () {
     { a: 'W0', x: 7.0, y: 21.8, z: 0.2, r: 1.6, label: () => { const h = Game.hour(); return h < 10.5 ? 'Breakfast' : h >= 17.5 && h < 21.5 ? 'The great dinner' : h >= 11 && h < 15.5 ? 'Midday meal' : 'Ask for food'; }, go: table },
     { a: 'RC0', x: 23.6, y: 51.6, z: 0, r: 1.6, label: () => 'Bathe', go: bath },
     { a: 'N2', x: 22.3, y: 7.3, z: 6.4, r: 1.6, label: () => Game.hour() >= 20 ? 'To bed' : 'Rest', go: bed },
-    { a: 'N1', x: 21.2, y: 10.9, z: 3.4, r: 1.6, label: () => 'The map table', go: mapTable },
+    { a: 'N1', x: 21.2, y: 10.9, z: 3.4, r: 1.6, label: () => 'The map table', go: () => (ext.mapTable || mapTable)() },
     { a: 'BK0', x: 68.5, y: 20.2, z: 0, r: 1.6, label: () => 'Training', go: training },
     { a: 'bailey', x: 52, y: 29.5, z: 0, r: 1.8, label: () => S().open.length || (S().day === 7 && S().flags.march_fenwick && !S().flags.battle1) ? 'Ride out' : null, go: gate },
   ];
@@ -252,5 +253,5 @@ const GameUI = (function () {
         '<i>Hold a finger down to walk · tap to walk there · tap a person to speak · tap a yellow tag for doors, a white tag to use a place · tap the strip at the top for the state of the realm.</i>'],
       options: [{ t: 'Rise' }] });
   }
-  return { start, card, toast, close };
+  return { start, card, toast, close, ext, esc, hud, isOpen: () => cardOpen };
 })();
