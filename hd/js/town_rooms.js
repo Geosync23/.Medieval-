@@ -106,6 +106,7 @@ const TownRooms = (() => {
     const free = c => { const up = new Set(occ.map(o => o.post)), us = new Set(occ.map(o => o.seat)); if (ksit) us.add(ksit); let post = c ? R.posts.find(q => !up.has(q) && q.job && q.job.test(c.job)) : null, seat = null; if (!post) { const fs = S.filter(s => !us.has(s) && s !== R.kpew); seat = fs.length ? fs[Math.floor(h2(c ? c.idx : 1, 7) * fs.length)] : null; if (!seat) post = R.posts.find(q => !up.has(q) && !q.job); } return post || seat ? { post, seat } : null; };
     for (const c of want) { if (have.has(c) || occ.length >= 14) continue; const f = free(c); if (!f) break; const t = f.post ? f.post.at : [f.seat.x, f.seat.y];
       const o = { c, post: f.post, seat: f.seat, st: 'walk', m: sprite(c, first ? t[0] : R.in[0], first ? t[1] : R.in[1], R.Z) }; if (first || !walk(o.m, t[0], t[1], R.Z)) put(o); occ.push(o); }
+    for (const o of occ) if (o.c && o.st === 'leave' && !o.gone && want.indexOf(o.c) >= 0) { const t = o.post ? o.post.at : [o.seat.x, o.seat.y]; o.st = 'walk'; if (!walk(o.m, t[0], t[1], R.Z)) put(o); }      // changed his mind at the door
     for (const o of occ) if (o.c && want.indexOf(o.c) < 0 && o.st !== 'leave') { o.st = 'leave'; if (!walk(o.m, R.in[0], R.in[1], R.Z)) o.gone = true; }
     if (first) for (const q of R.cast || []) { if (q.hours ? h < q.hours[0] || h >= q.hours[1] : !open) continue; const post = q.post !== undefined ? R.posts[q.post] : null, seat = q.seat !== undefined ? S[q.seat % Math.max(1, S.length)] : null; if (post ? occ.some(o => o.post === post) : !seat || occ.some(o => o.seat === seat)) continue;
       const at = post ? post.at : [seat.x, seat.y], m = api().mkStaff(Object.assign({ role: q.role, name: q.name, at: [at[0], at[1], R.Z] }, q.o || {}), 700 + occ.length); m.ctl = true; m.inn = true; m.doing = ''; st.push(m); const o = { c: null, m, post, seat }; put(o); occ.push(o); }
@@ -185,7 +186,7 @@ const TownRooms = (() => {
   };
   // [shop id, part of the item's name, shape, where]: where = 'front' (a board under the shop window), 'side' (a trestle by the place where the king stands; awnings hide a stall's own top), or [x, y, height above the ground]; then the district if it is not the shop's own, and an offset for the trestle
   const LIST = [
-    ['bakery', 'loaf', 'loaf', 'front', 'market'], ['bakery', 'gingerbread', 'ginger', 'front', 'market'], ['smithy', 'hunting knife', 'knife', 'front', 'smithrow'],
+    ['bakery', 'loaf', 'loaf', [115.85, 14.25, 0.52], 'bakehouse'], ['bakery', 'gingerbread', 'ginger', [116.5, 14.25, 0.52], 'bakehouse'], ['smithy', 'hunting knife', 'knife', [141.9, 8.15, 0.62, 'b'], 'smithy'],
     ['carpenter', 'wooden sword', 'sword', 'front'], ['carpenter', 'rattle', 'rattle', 'front'], ['hatter', 'felt hat', 'felt', 'front'], ['hatter', 'straw hat', 'straw', 'front'], ['hatter', 'wool cap', 'cap', 'front'],
     ['cobbler', 'Riding boots', 'boots', 'front'], ['cobbler', 'Town shoes', 'shoes', 'front'], ['tailor', 'plain hood', 'hood', 'front'], ['draper', 'length of the blue', 'bolt', 'front'], ['draper', 'russet tunic', 'tunic', 'front'],
     ['apoth', 'cordial', 'bottle', 'front'], ['apoth', 'soap', 'soap', 'front'], ['goldsmith', 'pen-case', 'silver', 'front'], ['shambles', 'sausage', 'sausage', 'front'], ['chandler', 'wax tablet', 'tablet', 'front'],
@@ -195,15 +196,17 @@ const TownRooms = (() => {
   ];
   const GOODS = []; let goodsFor = null, boards = [];
   function setGoods(a) {
-    GOODS.length = 0; boards = []; goodsFor = a.id; if (typeof TownShops === 'undefined' || !a._tg) return; const perShop = {};
+    GOODS.length = 0; boards = []; goodsFor = a.id; if (typeof TownShops === 'undefined' || !(a._tg || a.room)) return; const perShop = {}, H = (x, y) => (a._tg ? Village.height(a.id, x, y) : a.z0 || 0);
     for (const L of LIST) { const p = TownShops.PLACES.find(q => q.id === L[0]); if (!p) continue; const b = VB[p.b || p.id], area = L[4] || p.a; if (area !== a.id) continue;
       const it = () => TownShops.things(p).find(q => q.t.indexOf(L[1]) >= 0); if (!it()) continue; const k = perShop[L[0]] = (perShop[L[0]] || 0) + 1; let x, y, z, zo = 0.6;
       if (L[3] === 'front') { if (!b || !b.door) continue; const alongX = Math.abs(b.door[3] || 0) > Math.abs(b.door[2] || 0), n = LIST.filter(q => q[0] === L[0] && q[3] === 'front').length;
-        let c = (alongX ? b.door[0] : b.door[1])- 1.8; const lo = (alongX ? b.x : b.y) + 0.6; if (c < lo) c = (alongX ? b.door[0] : b.door[1]) + 1.8; const off = (k - (n + 1) / 2) * 0.5, wl = alongX ? b.y + b.d : b.x + b.w;
-        x = alongX ? c + off : wl + 0.18; y = alongX ? wl + 0.18 : c + off; z = Village.height(a.id, b.door[0], b.door[1]);
-        if (k === 1) boards.push(alongX ? [c - n * 0.25 - 0.1, wl, z + zo - 0.05, n * 0.5 + 0.2, 0.36] : [wl, c - n * 0.25 - 0.1, z + zo - 0.05, 0.36, n * 0.5 + 0.2]); }
+        // to the right of the door as the king sees it: up and to the left is where the shop's own label hangs
+        const c = (alongX ? b.door[0] : b.door[1]) + 1.2 + n * 0.25;
+        const off = (k - (n + 1) / 2) * 0.5, wl = alongX ? b.y + b.d : b.x + b.w;
+        x = alongX ? c + off : wl + 0.18; y = alongX ? wl + 0.18 : c + off; z = H(b.door[0], b.door[1]);
+        if (k === 1) boards.push(alongX ? [c - n * 0.25 - 0.1, wl, z + zo - 0.05, n * 0.5 + 0.2, 0.36, 1] : [wl, c - n * 0.25 - 0.1, z + zo - 0.05, 0.36, n * 0.5 + 0.2, 1]); }
       else if (L[3] === 'side') { const q = TownShops.pos(p); x = q[0] + (L[5] === undefined ? 0.75 : L[5]) + (k - 1) * 0.5; y = q[1] + (L[6] === undefined ? -0.75 : L[6]); z = q[2]; zo = 0.62; if (k === 1) boards.push([x - 0.25, y - 0.18, z + zo - 0.05, 1.0, 0.36, 1]); }
-      else { x = L[3][0]; y = L[3][1]; z = Village.height(a.id, x, y); zo = L[3][2]; }
+      else { x = L[3][0]; y = L[3][1]; z = H(x, y); zo = L[3][2]; if (L[3][3]) boards.push([x - 0.3, y - 0.18, z + zo - 0.05, 0.6, 0.36, 1]); }
       GOODS.push({ p, it, x, y, z: z + zo, sh: SH[L[2]], key: L[0] + ':' + L[1] }); }
   }
   let pend = null, down = null, own = null, ownEl = null;
@@ -211,7 +214,7 @@ const TownRooms = (() => {
   function drawGoods(a, t) {
     if (goodsFor !== a.id) setGoods(a); if (!GOODS.length) return; const K = api().K(); const openB = {};
     for (const g of GOODS) if (TownShops.isOpenNow(g.p)) openB[g.p.id] = 1;
-    for (const b of boards) { box(b[0], b[1], b[2], b[3], b[4], 0.05, 0x8a6a44); if (b[5]) { line([b[0] + 0.05, b[1] + 0.16, b[2] - 0.55], [b[0] + 0.05, b[1] + 0.16, b[2]], 0x6a4a2a, 2); line([b[0] + b[3] - 0.05, b[1] + 0.16, b[2] - 0.55], [b[0] + b[3] - 0.05, b[1] + 0.16, b[2]], 0x6a4a2a, 2); } }
+    for (const b of boards) { box(b[0], b[1], b[2], b[3], b[4], 0.05, 0x8a6a44); if (b[5]) { const ax = b[3] >= b[4]; for (const u of [0.06, (ax ? b[3] : b[4]) - 0.06]) { const lx = ax ? b[0] + u : b[0] + b[3] - 0.06, ly = ax ? b[1] + b[4] - 0.06 : b[1] + u; line([lx, ly, b[2] - 0.55], [lx, ly, b[2]], 0x6a4a2a, 2); } } }
     for (const g of GOODS) { if (gone(g)) continue; GO = [g.x, g.y, g.z]; g.sh(g.x, g.y, g.z); if (Math.hypot(K.x - g.x, K.y - g.y) < 7) { const bob = Math.sin(t * 3 + g.x * 5) * 0.04; dot(g.x, g.y, g.z + 0.62 + bob, 0xffd040, 3, true); dot(g.x, g.y, g.z + 0.64 + bob, 0xfff6c0, 1, true); } }
   }
   const KEEP = { hi: ['Thank you, sire. Tell the castle where you had it.', 'God keep Your Majesty. And his custom.', 'It was made for you, sire. We did not know it at the time.'], lo: ['Sire.', 'It is paid for. That is all I ask of anyone.'], hood: ['Thank you, master.', 'Mind how you go.', 'You have an honest face, what I can see of it.'] };
@@ -236,8 +239,12 @@ const TownRooms = (() => {
   }
   function hit(e) { let best = null, bd = 30; for (const g of GOODS) { if (gone(g)) continue; const s = api().toScreen(g.x, g.y, g.z + 0.08), d = Math.hypot(s[0] - e.clientX, s[1] - e.clientY); if (d < bd) { bd = d; best = g; } } return best; }
   addEventListener('pointerdown', e => { down = e.target && e.target.tagName === 'CANVAS' ? [e.clientX, e.clientY, performance.now()] : null; }, true);
+  let claim = 0;      // a tap that lands on a good belongs to the good, whoever is standing next to it
+  addEventListener('pointerup', e => { claim = 0; if (!down || !api() || !api().cur() || !GOODS.length || goodsFor !== api().cur().id || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return; if (TownShops.isOpen() || (GUI() && GUI().isOpen())) return; const g = hit(e); if (!g) return; const sc = api().toScreen(g.x, g.y, g.z + 0.08); if (Math.hypot(sc[0] - e.clientX, sc[1] - e.clientY) < 17) claim = performance.now(); }, true);
   addEventListener('pointerup', e => { const d = down; down = null; if (!d || !api() || !api().cur() || !GOODS.length || goodsFor !== api().cur().id) return; if (Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 12 || performance.now() - d[2] > 600) return;
-    if (TownShops.isOpen() || (GUI() && GUI().isOpen())) return; const g = hit(e); if (g) setTimeout(() => { if (GUI() && GUI().speaking && GUI().speaking()) return; pend = { g, t: 0 }; }, 0); else pend = null; });
+    if (TownShops.isOpen() || (GUI() && GUI().isOpen())) return; const g = hit(e); if (!g) { pend = null; return; } const sc = api().toScreen(g.x, g.y, g.z + 0.08), close = Math.hypot(sc[0] - e.clientX, sc[1] - e.clientY) < 17;
+    setTimeout(() => { const K = api().K(), talking = GUI() && GUI().speaking && GUI().speaking(); if (talking && !close) return;      // somebody standing by the board was meant, and has answered
+      if (talking && GUI().closePrompt) GUI().closePrompt(); pend = { g, t: 0 }; if (!K.path && Math.hypot(K.x - g.x, K.y - g.y) > 3.4) api().walkTo(g.x, g.y, g.z - 0.6); }, 0); });
   function goodsUpdate(dt) {
     if (own) { const K = api().K(); own.t -= dt; if (own.t <= 0 || Math.hypot(K.x - own.kx, K.y - own.ky) > 3.2) { own = null; ownEl.style.display = 'none'; } else { const s = api().toScreen(own.anchor.x, own.anchor.y, own.anchor.z + 1.2); ownEl.style.left = Math.max(110, Math.min(innerWidth - 110, s[0])) + 'px'; ownEl.style.top = Math.max(90, s[1]) + 'px'; } }
     if (!pend) return; const K = api().K(); pend.t += dt; if (K.path || pend.t < 0.08) { if (pend.t > 25) pend = null; return; }
@@ -271,9 +278,9 @@ const TownRooms = (() => {
 
   /* ---------------- wiring ---------------- */
   Castle.on('update', dt => { const a = api() && api().cur(); if (!a || !a.village) return; if (cur && a.id === cur.id) roomUpdate(dt); else if (a._tg) streetTalk(dt, a); goodsUpdate(dt); });
-  Castle.on('draw', () => { const a = api() && api().cur(); if (!a || !a.village) return; const t = api().time(); if (cur && a.id === cur.id) roomDraw(t); else if (a._tg) drawGoods(a, t); });
+  Castle.on('draw', () => { const a = api() && api().cur(); if (!a || !a.village) return; const t = api().time(); if (cur && a.id === cur.id) roomDraw(t); if (a._tg || a.room) drawGoods(a, t); });
   Castle.on('enter', a => { cur = byId[a.id] || null; occ = []; rq = []; first = true; rclock = 0; ksit = null; greetT = cur ? 0.8 : -1; rchat = 5; pend = null; stQ = []; stT = 6; goodsFor = null; GOODS.length = 0; if (own) { own = null; ownEl.style.display = 'none'; } });
   const vd = Village.define; Village.define = function () { vd.apply(this, arguments); defineRooms(); };
 
-  return { ROOMS, GOODS, LIST, offer, bought, state: () => ({ room: cur ? cur.id : null, people: occ.length, at: occ.filter(o => o.st === 'at').length, acts: occ.filter(o => o.st === 'at' && o.post && o.post.act).map(o => o.post.act), seats: cur ? seatsOf(cur).length : 0, kingSits: !!ksit, candles, goods: GOODS.length, shown: GOODS.filter(g => !gone(g)).length, pending: !!pend, talk: last, queue: stQ.length }), streetNow: () => { stT = 0; } };
+  return { ROOMS, GOODS, LIST, offer, bought, claimed: () => performance.now() - claim < 80, state: () => ({ room: cur ? cur.id : null, people: occ.length, at: occ.filter(o => o.st === 'at').length, acts: occ.filter(o => o.st === 'at' && o.post && o.post.act).map(o => o.post.act), who: occ.map(o => (o.c ? o.c.job : 'cast') + ':' + o.st + ':' + (o.post ? o.post.act || 'idle' : 'seat')), seats: cur ? seatsOf(cur).length : 0, kingSits: !!ksit, candles, goods: GOODS.length, shown: GOODS.filter(g => !gone(g)).length, pending: !!pend, talk: last, queue: stQ.length }), streetNow: () => { stT = 0; } };
 })();

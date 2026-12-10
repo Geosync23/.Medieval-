@@ -155,8 +155,8 @@ t:blunt| That ruling of yours. I thought it was wrong. I've changed my mind sinc
 t:blunt| You're shorter than the coin makes out.
 t:blunt| I pay my tax and I say what I think. One of them's a duty. I'll let you guess which I enjoy.
 t:blunt,lo| I'll tell you what nobody else will, Your Grace. You've lost this town a little. You can have it back. But you'll have to come and fetch it.
-t:gossip| I'm not one to talk, Your Grace. But the draper's been seen twice at the widow Thorne's gate with a cabbage. A man doesn't carry a cabbage twice by chance.
-t:gossip| You didn't hear this from me. In fact you didn't hear it. But the goldsmith's wife has a new ring, and he didn't make it.
+t:gossip| I'm not one to talk, Your Grace. But the goldsmith's been seen twice at the chandler's stall, buying candles. A goldsmith works by daylight. A man doesn't buy candles twice by chance.
+t:gossip| You didn't hear this from me. In fact you didn't hear it. But the saddler's wife has a new ring, and the goldsmith swears he never made it.
 t:gossip| I know what you had for breakfast, Your Grace. The whole town does. The castle egg-woman's my cousin.
 t:gossip,hi| They say only good things of you, Your Grace. It's very dull. I've had to go back to talking about the miller.
 t:gossip,at:well| You've come to the right place. There's nothing happens in this town that the well doesn't know by ten.

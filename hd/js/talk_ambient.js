@@ -4,81 +4,106 @@
  * spec is 'town', a kind of castle person (house guard servant monk knight court family) or a name. */
 
 Talk.mutter('town', `
+# every trade has something under its breath
+j:poor| Mind where you tread, there.
+j:poor| ...that'll fetch a farthing.
+job:ragpicker| Rags! Old rags and bones!
+job:gongfarmer| Stand upwind, friend.
+job:barber| Next! Shave or tooth?
+job:barber| Hold STILL.
+job:goldsmith| ...a hair finer. There.
+job:saddler/job:cobbler/job:currier| Wax the thread. Always wax it.
+job:potter| Centre it. Centre it...
+job:thatcher| Mind below!
+job:ropemaker| Walk it back! Keep the twist!
+job:tanner/job:tanhand| You stop smelling it after a year.
+job:beekeeper| Gently, ladies. Gently.
+job:woodcutter/job:charcoal| Stand clear!
+job:windmiller| Wind's backing. Reef her.
+job:tollkeeper/job:gatekeeper| Ha'penny a wheel!
+job:widow| ...he'd have liked this weather.
+job:scribe| Letters written! A penny the page!
+job:guildmaster| There are RULES, you know.
+job:minstrel/job:player| Mi, mi, mi... no.
+job:netmaker| Knot, and knot, and through.
+job:warden/job:bedesman| ...and for our founder. Amen.
+job:seamstress/job:tailor| Stand straight. Arms out.
+
 # cries of the trades
 j:baker| Hot loaves! Hot from the oven!
 j:baker| Wheaten, barley, and the dark!
 j:baker,dawn| First batch! First batch!
 j:baker,eve| Last of the day! Half price!
-j:baker,market| Fairings! Gingerbread castles!
+job:gingerbread| Fairings! Gingerbread castles!
 j:baker| ...twelve, and one for the dozen.
 j:butcher| Fresh mutton! Who'll buy?
 j:butcher| Chops, chine and trotters!
-j:butcher| Mind the dog. MIND the dog!
+job:butcher/job:butcherboy| Mind the dog. MIND the dog!
 j:butcher| It was walking yesterday!
-j:fish| Eels alive! Eels alive-o!
-j:fish| Bream! Fresh off the Harrow!
-j:fish| Smoked or wet! Penny the pair!
-j:fish,eve| Going cheap before the cat has it!
-j:stall| Fine cheese! Taste before you buy!
-j:stall| Candles! Rushlights! Penny the bundle!
-j:stall| Ribbons, laces, pins and needles!
-j:stall| Eggs! New-laid this morning!
-j:stall| Onions! Leeks! Winter greens!
-j:stall| Hot pies! Mutton pies!
+job:eelwife/job:fisher/job:fisher2| Eels alive! Eels alive-o!
+job:fishmonger/job:fisher/job:fisher2| Bream! Fresh off the Harrow!
+job:fishmonger/job:smoker| Smoked or wet! Penny the pair!
+job:fishmonger,eve| Going cheap before the cat has it!
+job:cheesemonger/job:dairymaid| Fine cheese! Taste before you buy!
+job:chandler/job:candlemaker| Candles! Rushlights! Penny the bundle!
+job:pedlar/job:cheapjack| Ribbons, laces, pins and needles!
+job:poulterer/job:henwife| Eggs! New-laid this morning!
+job:greengrocer| Onions! Leeks! Winter greens!
+job:pieman| Hot pies! Mutton pies!
 j:stall,market| What d'you lack? What d'you lack?
 j:stall| ...and a farthing makes four.
 j:stall,eve| Packing up! Last chance!
-j:inn| Mind your heads! Barrel coming!
+job:potboy/job:innkeeper/job:landlord| Mind your heads! Barrel coming!
 j:inn| Who's for another?
 j:inn| That's on the slate, mind.
-j:inn| Jankin! The cups!
-j:inn,night| Time, gentlemen! Time!
+job:innkeeper/job:alewife/job:barmaid| Jankin! The cups!
+job:innkeeper/job:landlord/job:alewife,night| Time, gentlemen! Time!
 j:show| ...fa la, and the miller's daughter...
 j:show| One, two... no. Again.
 j:show| A penny for a song!
 j:church| ...world without end. Amen.
 j:church| Bless you. And you. Mind the step.
-j:church| ...dust to dust. Aye.
+job:gravedigger/job:sexton| ...dust to dust. Aye.
 j:watch| Move along. Move along, there.
 j:watch| All's well!
-j:watch,night| Ten o'clock, and all's well!
+job:nightwatch/job:watch/job:watch2,night| Ten o'clock, and all's well!
 j:watch| Whose cart is this?
-j:cloth| ...over, under. Over, under.
+job:weaver| ...over, under. Over, under.
 j:cloth| Good Harrowmark wool!
-j:cloth| That's madder, that is. Not red. Madder.
+job:dyer/job:draper| That's madder, that is. Not red. Madder.
 j:craft| Measure twice. Measure twice.
 j:craft| Hold it steady. STEADY.
 j:craft| ...that'll never fit. It'll fit.
-j:craft| Where's my good chisel?
+job:carpenter/job:joiner/job:mason/job:cooper| Where's my good chisel?
 j:smith| Strike! ...Strike! ...Strike!
 j:smith| More heat! Lean on it, lad!
-j:smith| Stand still, you great lump.
+job:blacksmith| Stand still, you great lump.
 j:smith| ...and quench.
 j:mill| Mind the stones!
 j:mill| Next sack! Whose is next?
-j:mill| A sixteenth. It's the law.
-j:land| Come by! Come by! Away!
-j:land| Hup. Hup, there. Walk on.
-j:land| Sooo, girl. Sooo.
+job:miller| A sixteenth. It's the law.
+job:shepherd/job:shepherd2| Come by! Come by! Away!
+job:ploughman/job:farmhand/job:yeoman/job:carter| Hup. Hup, there. Walk on.
+job:dairymaid/job:yeoman2/job:farmhand| Sooo, girl. Sooo.
 j:land| It'll rain before dark.
-j:land| ...thirty-nine. Where's forty?
-j:water| Mind your backs! Cart!
-j:water| Water! Fresh water!
-j:water| Easy. Easy on the rope.
-j:water| ...slap, wring, and on the bush.
+job:shepherd/job:shepherd2/job:hayward| ...thirty-nine. Where's forty?
+job:carter| Mind your backs! Cart!
+job:watercarrier| Water! Fresh water!
+job:boatman/job:wharfinger| Easy. Easy on the rope.
+job:washer/job:washer2| ...slap, wring, and on the bush.
 j:home| Wipe your FEET.
 j:home| Where's that child got to?
 j:home| ...salt. I forgot the salt.
-j:home| Tibby! Tibby, come in!
+j:home| In! Come in, the lot of you!
 j:home,eve| Supper! I'll not call twice!
 j:home,dawn| Up! The lot of you! Up!
-j:poor| A farthing, for the love of God.
-j:poor| Spare a crust, goodwife?
-j:poor| Rats! Any rats to catch?
+job:beggar/job:beggar2| A farthing, for the love of God.
+job:beggar/job:beggar2| Spare a crust, goodwife?
+job:ratcatcher| Rats! Any rats to catch?
 j:poor| Bless you. Bless you kindly.
-j:learned| Oyez! Hear ye, good people!
-j:learned| ...carry the four...
-j:learned| Feverfew, willow, a pinch of... hm.
+job:crier| Oyez! Hear ye, good people!
+job:clerk/job:reeve/job:scribe/job:guildmaster| ...carry the four...
+job:apothecary/job:herbalist| Feverfew, willow, a pinch of... hm.
 j:learned| That's not what the charter says.
 # children and elders
 kid| Can't catch me!
@@ -99,22 +124,22 @@ old| I knew his grandfather. A fool.
 old| My knees say rain.
 old| Mind that step. It had my sister.
 # tempers
-t:merry| Hey nonny, hey nonny...
-t:merry| Ha! That's a good one. Ha!
-t:dour| It'll end in tears.
-t:dour| Nobody listens. Nobody.
-t:pious| ...pray for us sinners...
-t:pious| God willing. God willing.
-t:shrewd| ...a penny saved, and three owing.
-t:shrewd| He paid that? More fool him.
-t:timid| Oh dear. Oh dear, oh dear.
-t:timid| Is somebody there?
-t:blunt| Rubbish. I said, rubbish.
-t:blunt| Out of the road, then.
-t:gossip| ...and you'll never guess who with.
-t:gossip| I shouldn't say. But.
-t:dreamy| ...look at that cloud. A ship.
-t:dreamy| Hm? Oh. I was miles off.
+t:merry,!kid| Hey nonny, hey nonny...
+t:merry,!kid| Ha! That's a good one. Ha!
+t:dour,!kid| It'll end in tears.
+t:dour,!kid| Nobody listens. Nobody.
+t:pious,!kid| ...pray for us sinners...
+t:pious,!kid| God willing. God willing.
+t:shrewd,!kid| ...a penny saved, and three owing.
+t:shrewd,!kid| He paid that? More fool him.
+t:timid,!kid| Oh dear. Oh dear, oh dear.
+t:timid,!kid| Is somebody there?
+t:blunt,!kid| Rubbish. I said, rubbish.
+t:blunt,!kid| Out of the road, then.
+t:gossip,!kid| ...and you'll never guess who with.
+t:gossip,!kid| I shouldn't say. But.
+t:dreamy,!kid| ...look at that cloud. A ship.
+t:dreamy,!kid| Hm? Oh. I was miles off.
 # hours, days of the week
 dawn| Cold this morning.
 dawn| Another one. Up we get.
@@ -139,12 +164,12 @@ drunk| Sing it! The one about the mill!
 # places
 at:well| Mind the bucket.
 at:well| ...forty turns, and it's up.
-at:market| Fresh today! Fresh today!
-at:church| ...deliver us. Amen.
-at:smithy| Hold his head, will you?
-at:quay| Haul! ...Haul! ...Make fast!
+at:market,j:stall/j:fish/j:butcher| Fresh today! Fresh today!
+at:church| ...and deliver us. Amen.
+at:smithy,j:smith| Hold his head, will you?
+at:quay,j:water/j:fish| Haul! ...Haul! ...Make fast!
 at:quay| Tide's turning.
-at:green| Loose! ...Wide. Again.
+at:green,man| Loose! ...Wide. Again.
 # the state of things
 f:realm_hungry| It'll have to stretch. It'll stretch.
 f:realm_hungry| Half a loaf. Half's something.
@@ -203,24 +228,21 @@ grief,d=31| It's over. It's really over.
 Talk.mutter('house', `
 Mind the stair.
 Where's that boy with the wood?
-...and then the linen, and then the lamps.
 Bell's gone. I'm late.
 Master Pike'll want it written down.
-If the cook asks, I've not been seen.
-dawn| Fires first. Fires first.
-night| Last lamp. Then bed.
 d=2| Hush on the stair. Hush.
 d=3| She's mended. Thank God.
-d=7| Sand at every door. Water at every stair.
 d=8| Eleven hooks empty.
-d=14| Sweep the glass. Mind your hands.
-d=22| More bowls! More blankets!
 d=25| A wedding! In the KITCHEN!
 d=27| Nobody's eating tonight.
-d=28| Keep the fires in. Keep them in.
 grief| His chair's still by the fire.
 grief| Sixty-two lamps. Who knew?
 grief| Hush. The family's within.
+d=7| God keep them on the meadow.
+d=14| Is the wall holding?
+d=22| Four hundred. On carts.
+d=28| No word yet?
+...is that the supper bell?
 `);
 
 Talk.mutter('servant', `
@@ -436,4 +458,58 @@ Talk.mutter('Ser Bryn Oakes', `
 Strap. Third man. I saw.
 Adequate. Barely.
 Every door. Every night.
+`);
+
+Talk.mutter('Queen Elinor', `
+Wren, shoes. Tam, down.
+Seventeen letters, and one of them honest.
+Who taught the baby that word?
+The east rooms want airing.
+Flour, salt, lamp oil. Always lamp oil.
+Tam! That is a tapestry, not a ladder.
+Hm. Saltmere writes too warmly.
+Where has that child put my seal?
+A quiet hour. I distrust it.
+Roses want cutting back.
+morn| Is he up? Has he eaten?
+eve,night| Candles. And the nursery door.
+d=2| Her forehead. Feel her forehead.
+d=3| Cool. She is cool. Thank God.
+d4-6| Blankets for the gate. All of them.
+d=7/d=14/d=21/d=28| Come home. Only come home.
+d=10| Ribbons. He will want a ribbon.
+d=13| Forty candles. Hm.
+d14-15| Under the nursery. Under it.
+d=16| Home, and the same size. Thank God.
+d19-20| My mother always knocks twice.
+d=20| Every door. I want every door tried.
+d=23| Bo. She said Bo. Of all the words.
+d=25| A kitchen wedding. Good. We need one.
+d=26| So that is Osric. Smaller than his letters.
+d=27| Eat something. Both of you.
+grief| He kept a list of what I liked.
+grief| Twenty years. And never once late.
+grief| Somebody must tell the baby gently.
+grief| The green ledger. Put it where Wilf can reach.
+d=31| A goose. After all this, a goose.
+f:realm_hungry| We can spare from our own table.
+f:realm_fever| Boil it. All of it. Twice.
+f:work_school| A school. Wren will want to inspect it.
+`);
+
+Talk.mutter('family', `
+Not on the stairs!
+Whose boot is this?
+Has anyone seen the cat?
+`);
+
+Talk.mutter('servant', `
+...and then the linen, and then the lamps.
+If the cook asks, I've not been seen.
+dawn| Fires first. Fires first.
+night| Last lamp. Then bed.
+d=7| Sand at every door. Water at every stair.
+d=14| Sweep the glass. Mind your hands.
+d=22| More bowls! More blankets!
+d=28| Keep the fires in. Keep them in.
 `);

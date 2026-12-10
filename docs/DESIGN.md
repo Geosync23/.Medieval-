@@ -1093,3 +1093,26 @@ Chamberlain, council, knights), `talk_house.js` (service, chapel, garrison, and 
 - The contract with the other layers (`Talk.line / tree / between / verbs / react / remember / heard`) is at the top
   of `game_talk.js`. To add lines, append to the blocks in the `talk_*.js` files: one line each, `tags| text`.
 
+
+### 20.1 Second tranche: personal threads, ambient talk and running pairs
+
+- **Threads** (`Talk.thread`, files `talk_threads_*.js`): seventy-five ordinary people (thirty-four of the household,
+  forty-one of the town) each have a small story of their own told in three to five visits across the month: a
+  beginning, a turn and an end by day 31. A visit is one phone screen of telling, two or three answers and a short
+  reply. Visits open on fixed days that follow the spine, one a day at most, and a king who comes late hears the
+  earlier parts in order. Each answer sets `tv_<key>_<n>`; a remembered answer sets `tm_<name>` (later visits and
+  tap lines read it); the last visit sets `th_<key>` and usually a named flag for the pay-off. Threads never move
+  the plot. `Talk.threads(ctx)` lists who has something new today (for a mark over the head and for the
+  Chamberlain's menu); `Talk.tree(person, ctx)` returns the visit when one is due, with `thread, title, visit, of`.
+- **Ambient lines** (`Talk.mutter`, `talk_ambient.js`): one short line to float over a head, under fifty characters,
+  never addressed to the king: street cries by exact trade, children, elders, tempers, hours, places, the story's
+  days, grief; castle kinds and named people. `Talk.ambient(person, ctx)` returns one or null, never the line that
+  person or a neighbour has just said.
+- **Exchanges** now run in pairs who know each other: `wed` (man and wife of one house), `kin` (two of one house),
+  `job:<trade>` for an exact trade on either side, and `at:<place>` for the well, market, church, smithy, quay,
+  green and tavern. The household's own life runs through them day by day: Gil and Clary, the kitchen wedding,
+  the butter war, Jess's letters, the fool's song, the chapel's third voice, the children's escapes.
+- The household's small plots are consistent across lines, exchanges, threads and trees; the list of them, with
+  their days, is the comment at the head of `talk_threads_house.js`. New writing should keep to those days.
+- `tools/talk-check.js` plays every thread through the month three ways and from a late start, checks that each
+  begins on its day, advances and ends, that ambient lines fit a bubble and keep the secrets, and prints the counts.

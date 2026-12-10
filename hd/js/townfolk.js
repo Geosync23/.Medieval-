@@ -721,13 +721,14 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     if (!api) return; const st = api.staff();
     for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= 1 / 60; if (b.t <= 0 || st.indexOf(b.m) < 0) { b.el.remove(); bubbles.splice(i, 1); continue; } const p = api.toScreen(b.m.x, b.m.y, b.m.z + (b.m.p.child ? 1.0 : 1.35)); b.sx = p[0]; b.sy = p[1]; b.el.style.opacity = b.t < 0.3 ? 0 : 1; }
     // no two on top of each other: a later one is lifted clear of an earlier one it would cover
-    for (let i = 0; i < bubbles.length; i++) { const b = bubbles[i]; b.h = b.el.offsetHeight || 22; b.w = b.el.offsetWidth || 120; for (let k = 0; k < 3; k++) for (let j = 0; j < i; j++) { const o = bubbles[j]; if (Math.abs(b.sx - o.sx) < (b.w + o.w) / 2 + 4 && b.sy > o.sy - o.h - 4 && b.sy - b.h < o.sy + 4) b.sy = o.sy - o.h - 6; } b.el.style.left = b.sx + 'px'; b.el.style.top = Math.max(b.h + 4, b.sy) + 'px'; }
+    for (let i = 0; i < bubbles.length; i++) { const b = bubbles[i]; b.h = b.el.offsetHeight || 22; b.w = b.el.offsetWidth || 120; b.sx = Math.max(b.w / 2 + 4, Math.min(innerWidth - b.w / 2 - 4, b.sx)); for (let k = 0; k < 3; k++) for (let j = 0; j < i; j++) { const o = bubbles[j]; if (Math.abs(b.sx - o.sx) < (b.w + o.w) / 2 + 4 && b.sy > o.sy - o.h - 4 && b.sy - b.h < o.sy + 4) b.sy = o.sy - o.h - 6; } b.el.style.left = b.sx + 'px'; b.el.style.top = Math.max(b.h + 4, b.sy) + 'px'; }
     if (cardFor && st.indexOf(cardFor) < 0) hideCard();
   }
   TF.atWork = c => { const s = c.seg; if (!s || c.route.length) return false; if (s.at) return !!s.work || s.at.indexOf('stall:') === 0 && c.routine === 'stall' || ['forge', 'woodyard', 'cooper', 'weave', 'dye', 'cobbler', 'potter', 'millyard', 'barber', 'tavern_serve', 'bakery_front'].indexOf(s.at) >= 0; return false; };
   const HOOD = ['Do I know you? No. Well, mind the cart.', "Stranger, are you? The Regret's that way and the church is that way. It depends what you've done.", "If you're after work, ask the reeve. If you're after the king, so is everyone.", "You've a soldier's walk. We've a soldier for a king, they say. I've never seen him close.", 'Fine hood. Keep a hand on your purse in the Shambles.', "They say the king walks the town on his own. I'd know him anywhere, me."];
   function tapped(m) {
     const a = api && api.cur(); if (!a) return false; const K = api.K();
+    if (typeof TownRooms !== 'undefined' && TownRooms.claimed && TownRooms.claimed()) return true;      // the tap was on a thing for sale beside this person, not on the person
     const face = () => { const dx = K.x - m.x, dy = K.y - m.y, d = Math.hypot(dx, dy) || 1; if (!m.path) { m.p.fx = dx / d; m.p.fy = dy / d; } };
     if (m.cit) {
       const c = m.cit, t = TF.tier(c), text = talkLine(c, 'tap') || (TF.hooded() ? HOOD[Math.floor(hash(c.idx, c.talk++) * HOOD.length)] : TF.line(c)), w = TF.where(c), home = VB[c.home];

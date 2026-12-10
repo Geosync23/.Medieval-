@@ -2,7 +2,20 @@
 /* Small stories in the household, told over three to five visits across the month.  Talk.thread(key, who, title, block):
  *   "@ 5" or "@ 5 ; tags"   a visit, open from that day          "? tags : what they say // a second paragraph"
  *   "> (tone) the king's answer => their reply  +remembered {fx} !flag"
- * Every visit is one screen: what they say, two or three answers, one reply.  The last visit sets th_<key>. */
+ * Every visit is one screen: what they say, two or three answers, one reply.  The last visit sets th_<key>.
+ *
+ * The household's own calendar, which lines, exchanges, threads and trees all keep to:
+ *   day 11  Gil Wainwright asks Clary on the east wall (no ring yet); the chamberlain orders one from the goldsmith in
+ *           the week before the Gate; it comes on day 29 with his note; they wed at Michaelmas
+ *   day 12  the stable fire: Rafe's lantern, a rusted hook, Ser Corwin's spark; Kit gets the grey out
+ *   day 16  the Prince rides out on old Merrylegs, Ser Wat at his stirrup; everything right except the gate
+ *   day 19  Tobin asks Marta over burnt onions; day 25 the kitchen wedding (Brask hid the cake a week)
+ *   day 22  the butter war ends: Master Pike, once a scullion here, carries the trays up
+ *   day 27  Jess, taught her letters by Wilf, writes her name in the household book
+ *   all month: Tom Hackett's debt to his dead brother Hal (a penny a watch); Simm and the dark; Mun's coin;
+ *   Nan Rudd's ninth step (the Princess's way to the library); Bess's Jem on the Sea-Mew; Hugh Fenner's lantern
+ *   for Reedmere; Edd Marsh and the dairymaid Muriel Mudd; Ned Hallow's boots ("Complaint entered. Now find
+ *   another. A.T."); Will Garth's one true line; Brother Luke's third voice, a Fen boy from the chapel steps. */
 
 Talk.thread('rafe_lantern', 'Rafe', 'The lantern in the hay', `
 @ 12
@@ -97,7 +110,7 @@ Talk.thread('gil_clary', 'Gil Wainwright', 'A question on the east wall', `
 > (kind) A hand with nothing in it is the honest offer. => "That's what she said! Nearly. She said, 'It'll do till there's something in it.'" He cannot stand still. "Michaelmas, we think."
 > (wry) You will need a ring before Michaelmas. => "The chamberlain says he knows a man." Gil beams. "He wrote it down. When he writes a thing down, it happens."
 @ 29 ; grief
-? grief : Gil Wainwright is holding something in a twist of ruled paper. He has not unwrapped it. "It came this morning, Your Grace. From a goldsmith in the High Street. Paid for. Ordered on the twenty-seventh." // "He remembered. The night before. With everything else he had to count."
+? grief : Gil Wainwright is holding something in a twist of ruled paper. He has not unwrapped it. "It came this morning, Your Grace. From a goldsmith in the High Street. Paid for. Ordered the week before the Gate." // "He remembered. With a march to count, and everything else."
 > (kind) Then she shall wear it, and he will have been at the wedding. => Gil nods. He cannot speak. For once nobody on the gate teases him for it. {spirits:2}
 > (soldierly) Open it, Gil. He meant it to be opened. => He does. It is a plain band, a little too large. Inside, very small, the goldsmith has cut two words. Gil reads them twice and puts the ring away without saying what they are.
 `);
@@ -171,11 +184,11 @@ Talk.thread('pike_scullion', 'Master Godwin Pike', 'What the steward does not me
 > (shrewd) You watch that corner a good deal, Master Pike. => "I watch every corner, Your Grace. It is my office." A pause that he does not mean to make. "The copper has a seam on the left side that cuts the hand. It always did."
 > (kind) She works hard. => "She does. Sand and the heel of the hand." He says it like something learned by heart, a long time ago. "It is not noticed, as a rule. I notice it."
 @ 27
-? : "I am told Your Grace knows that I began in that scullery." Master Pike's back could be used to rule lines. "I do not conceal it. I simply do not mention it. One does not get obeyed by footmen who have seen one in an apron." // "The girl has written her name in the household book. Crookedly."
+? : "I am told Your Grace knows that I began in that scullery." Master Pike's back could be used to rule lines. // "I do not conceal it. I simply do not mention it. One does not get obeyed by footmen who have seen one in an apron." // "The girl has written her name in the household book. Crookedly."
 > (kind) And what did the steward say to that? => "That the S was well formed." He clears his throat. "It was. I could not write at her age. I learned from the backs of bills, at night. Nobody held the page for me."
 > (fair) A house is the better for a steward who knows it from the bottom. => "It is the better for a steward who has forgotten nothing," says Master Pike. "That is not the same as a steward who forgives nothing. I am attempting to learn the difference. Late."
 @ 30 ; grief
-? grief : "I have placed the scullion in the line for the Honours, Your Grace. By name. And the page Wilf at the front." Master Pike looks at the list in his hand. // "Master Thistlewood knew I began below stairs. He never once used it. He would only say, 'You will know how long that takes, Godwin,' and I did. It was the only time in forty years that it was of use to have been small."
+? grief : "I have placed the scullion in the line for the Honours, Your Grace. By name. And the page Wilf at the front." Master Pike looks at the list in his hand. // "Master Thistlewood knew I began below stairs. He never once used it. He would only say, 'You will know how long that takes, Godwin,' and I did. // "It was the only time in forty years that it was of use to have been small."
 > (kind) He saw all of you, and thought the more of you. => "Quite so, Your Grace." It is his usual phrase. It has never before taken him three attempts. {spirits:2} !pike_line
 > (fair) Then the line stands as you have set it. For good. => "I shall enter it as the custom of the house," says Master Pike. "Customs are harder to repeal than orders. I have always found." !pike_line
 `);
@@ -190,7 +203,7 @@ Talk.thread('perrin_bottle', 'Old Perrin', 'The bottle Perrin is keeping', `
 > (shrewd) Then you are closer to knowing who it is for. => "I am," he says, surprised. "It is not for a great day at all. It is for a person. I had the question the wrong way up for fifty years."
 > (wry) Lying to a queen. Perrin, I am shocked. => "So was I, Your Grace. I did it very smoothly. I think I may have a gift."
 @ 27
-? : Old Perrin has a bottle in both hands, grey with fifty years of dust, and he is carrying it as one carries a sleeping child. // "It is for tonight, Your Grace. For the hall. Everybody. Thimbles, it will only run to; but everybody. I had thought I was waiting for a great day. I was waiting for a night when the whole house was in one room and wished to be."
+? : Old Perrin has a bottle in both hands, grey with fifty years of dust, and he is carrying it as one carries a sleeping child. // "It is for tonight, Your Grace. For the hall. Everybody. Thimbles, it will only run to; but everybody. // "I had thought I was waiting for a great day. I was waiting for a night when the whole house was in one room and wished to be."
 > (kind) Then pour it, Perrin, and take the first thimble yourself. => "The last, Your Grace. A butler takes the last." But he is smiling. "The chamberlain has already asked how many it will serve. Sixty-one. I said, pour for sixty-two." {spirits:3} !perrin_bottle
 > (soldierly) A good choice. A thing saved for afterwards is a wager; a thing shared before is a gift. => "That is very well put, Your Grace." He considers. "I shall say it was mine." !perrin_bottle
 `);
@@ -205,14 +218,14 @@ Talk.thread('alys_lining', 'Alys Fenn', 'What Alys sews into the lining', `
 > (kind) I will bring it back to you. => "You will bring back whatever comes back." She is brisk. "I have packed a clean shirt at the bottom, for coming home in. See that it is used."
 > (soldierly) Every soldier carries something. I never had one sewn in before. => "No. You had a quartermaster." The corner of her mouth moves. "He carries a spare button of yours in his pocket. Since Harkness, he says. I supply him."
 @ 31 ; grief
-? grief : Alys Fenn has the campaign coat over her arm. There is a small neat slit in the lining, left side, low down. // "I took it out, Your Grace. The thimble. It did its work. It has gone in with him: I asked Master Pike, and he asked nobody." Her voice does not change. "He had your spare button in his pocket. I have sewn that into your coat instead. You will not feel it."
+? grief : Alys Fenn has the campaign coat over her arm. There is a small neat slit in the lining, left side, low down. // "I took it out, Your Grace. The thimble. It did its work. It has gone in with him: I asked Master Pike, and he asked nobody." // Her voice does not change. "He had your spare button in his pocket. I have sewn that into your coat instead. You will not feel it."
 > (kind) Then I shall be wearing both of you. => "You will be properly buttoned," says Alys Fenn. "That is all I ever undertook." She turns away to the press, and stays turned for some time. {spirits:2} !alys_button
 > (fair) It was your mother's, Alys. => "It was. It has never been in a house that lost." She folds the coat. "It still has not. I thought it should stay with the one who made sure." !alys_button
 `);
 
 Talk.thread('ninth_step', 'Nan Rudd', 'The ninth step', `
 @ 4
-? : "I don't hold with ghosts, Your Grace. I've forty rooms and no time for them." Nan Rudd holds up a dead candle. "But there's a draught on the north stair that blows a candle out at the ninth step. Always the ninth. Only after midnight. Never by day." // "The girls won't go up. I go up. I don't like it."
+? : "I don't hold with ghosts, Your Grace. I've forty rooms and no time for them." Nan Rudd holds up a dead candle. // "But there's a draught on the north stair that blows a candle out at the ninth step. Always the ninth. Only after midnight. Never by day." // "The girls won't go up. I go up. I don't like it."
 > (wry) A ghost that keeps to one stair and regular hours. I have had worse lodgers. => "That's as may be." She is not amused, quite. "The late king's mother died on that stair. I'd sooner you hadn't made me say so."
 > (shrewd) A draught comes from somewhere. Which way does the flame lean? => She stops. "...Toward the wall. Not from it. TOWARD it." She looks at the candle. "That's not how a draught from a window goes."
 @ 11
@@ -220,7 +233,7 @@ Talk.thread('ninth_step', 'Nan Rudd', 'The ninth step', `
 > (wry) And what did the ghost say? => "'Good evening, Mistress Rudd. This passage goes to the library. It is in the builder's accounts.' Cool as you please." A snort. "Nine years old. She'd found it in a LEDGER."
 > (kind) What did you do? => "Wrapped my shawl round her and walked her back to bed. She'd bare feet, on stone." A pause. "And then I went and looked at the passage. It's filthy. Forty rooms I thought I had. I've forty-one."
 @ 19
-? : "I've swept it, Your Grace. The passage. And I've put a lamp on a hook at the turn, and a pair of felt slippers on the ninth step." Nan Rudd lifts her chin. "Dame Ottilie is not to know. The princess is not to know I know she's still at it." // "A child that'll get out of a warm bed at one in the morning for a BOOK. You don't stop that. You see she doesn't catch cold."
+? : "I've swept it, Your Grace. The passage. And I've put a lamp on a hook at the turn, and a pair of felt slippers on the ninth step." // Nan Rudd lifts her chin. "Dame Ottilie is not to know. The princess is not to know I know she's still at it." // "A child that'll get out of a warm bed at one in the morning for a BOOK. You don't stop that. You see she doesn't catch cold."
 > (kind) You are a good ghost, Mistress Rudd. => "I'm a housekeeper." But she is pleased. "She left me a note on the step. 'Thank you for the slippers. They are a size too large, which is prudent.' Prudent!" {spirits:2} !ninth_step
 > (wry) So the castle is haunted after all. By felt slippers. => "And you'll tell no one," says Nan Rudd, "king or no king. I've my name to think of. I'm known for not holding with nonsense." !ninth_step
 `);
@@ -250,7 +263,7 @@ Talk.thread('wilf_sums', 'Wilf', 'Sums on the windowsill', `
 > (kind) What would you want him to do, if it were your sum? => A long pause. "Tell me. Quietly. So I could mend it before anybody else saw." He looks up. "Oh."
 > (soldierly) A wrong count gets men killed, Wilf. You say. Always. => "Even to him?" He swallows. "...I think that is what he is teaching. Not the adding. The saying." +wilf_say
 @ 27
-? : "He showed me the green ledger tonight, Your Grace. All of it. How the stores go, and the wages, and the column he keeps for what people need and have not asked for." Wilf is holding his hands as though the book were still in them. // "I found an error on the last page. I said. Out loud. He said, 'Good. I put it there. That is the last one I shall put there, Wilf. After this they will all be real.'"
+? : "He showed me the green ledger tonight, Your Grace. All of it. How the stores go, and the wages, and the column he keeps for what people need and have not asked for." // Wilf is holding his hands as though the book were still in them. // "I found an error on the last page. I said. Out loud. He said, 'Good. I put it there. That is the last one I shall put there, Wilf. After this they will all be real.'"
 > (kind) He trusts you with it. That is what he was telling you. => "I know." Very small. "I wish he had not told me tonight. He said it was in case of rain."
 > (soldierly) Then you are his second. Carry it well. => "I can add, Your Grace." It is the first time he has said it to anyone. "I have always been able to. I am going to stop hiding it."
 @ 30 ; grief
@@ -300,8 +313,8 @@ Talk.thread('oswin_margin', 'Brother Tam Oswin', 'What goes in the margin', `
 > (kind) You shall write it again. That is what all this is for. => "Is that a promise or a hope, Your Grace?" He picks up the pen. "No matter. I shall put it in the margin either way. 'The king said so.' Margins are for what cannot yet be proved."
 > (soldierly) Write their names large. The quiet days can be small. => "Just so." He nods slowly. "A chronicle is mostly a matter of knowing what to write large. I have had it backward. Kings large, and men small."
 @ 31 ; grief
-? grief : "I have reached the end of the volume, Your Grace. The last leaf. I have written the Gate, and the Honours, and him." Brother Oswin turns the book toward you. Under the last entry there is a hand's breadth of blank vellum. // "I should like you to say what goes there. Not what happened. I have that. What it was for."
-> (kind) 'So that there should be days of which nothing need be written.' => He writes it. His hand is entirely steady. Then, in the margin, very small, in red: 'The king said so.' "And tomorrow," says Brother Oswin, "I shall begin a new volume. I have ruled the first page. It says, 'Nothing of note.'" {spirits:3} !chronicle_closed
+? grief : "I have reached the end of the volume, Your Grace. The last leaf. I have written the Gate, and the Honours, and him." // Brother Oswin turns the book toward you. Under the last entry there is a hand's breadth of blank vellum. // "I should like you to say what goes there. Not what happened. I have that. What it was for."
+> (kind) 'So that there should be days of which nothing need be written.' => He writes it. His hand is entirely steady. Then, in the margin, very small, in red: 'The king said so.' // "And tomorrow," says Brother Oswin, "I shall begin a new volume. I have ruled the first page. It says, 'Nothing of note.'" {spirits:3} !chronicle_closed
 > (fair) Leave it blank, Brother. Whoever reads it will know. => "A blank, in a chronicle." He considers it for a long time. "Yes. It is the one honest thing I have never written." He closes the book without blotting it. {spirits:2} !chronicle_closed
 `);
 
@@ -393,12 +406,12 @@ Talk.thread('luke_third', 'Brother Luke', 'The empty stall', `
 @ 23
 ? : There are three in the chapel stalls. The third is a boy of about eleven, in a coat with the number picked out of it, standing on a hassock to see over the desk. // "He has been on the chapel steps with the Fen folk since the first week," Brother Luke says softly. "It was he who hummed, on the fourteenth. He cannot read a note. He only knows where the middle is."
 > (kind) Then your chord is whole. => "It is." Brother Luke's eyes are wet and he does not trouble to hide it. "We sang vespers tonight in three parts. Benet lost his place twice, from joy. The founder will have to forgive us." {spirits:3} !third_voice
-> (fair) Does the boy wish to stay? => "He has a mother in the tents on the Green, and a village to go back to when the road is open. We have him until then." A breath. "A chord does not have to last for ever to have been whole, Your Grace. I am learning that as well." {spirits:2} !third_voice
+> (fair) Does the boy wish to stay? => "He has a mother in the tents on the Green, and a village to go back to when the road is open. We have him until then." // A breath. "A chord does not have to last for ever to have been whole, Your Grace. I am learning that as well." {spirits:2} !third_voice
 `);
 
 Talk.thread('maud_blankets', 'Maud Kettle', 'Blankets that are not entered', `
 @ 4
-? : "I'll tell you a thing, Your Grace, since you've come down, and you can do as you like with it." Maud Kettle jerks her head at the cells. "There's eleven blankets in there that aren't on Master Pike's list. They're mine. From home." // "The Crown allows a prisoner straw. Straw! In a stone room, in October."
+? : "I'll tell you a thing, Your Grace, since you've come down, and you can do as you like with it." // Maud Kettle jerks her head at the cells. "There's eleven blankets in there that aren't on Master Pike's list. They're mine. From home." // "The Crown allows a prisoner straw. Straw! In a stone room, in October."
 > (kind) Then the Crown's allowance is wrong, and I will have it mended. => "Will you?" She looks at you a long moment, as she must look at everyone, weighing. "I'd sooner you did it quiet. If it's cried about, there's some'll say you're soft on thieves."
 > (fair) You should not be paying for it out of your own house. => "No. But I've to sleep, Your Grace, and I can't with somebody shivering under me. It's cheaper than not sleeping."
 @ 12
@@ -414,7 +427,7 @@ Talk.thread('maud_blankets', 'Maud Kettle', 'Blankets that are not entered', `
 Talk.thread('hob_roll', 'Serjeant Hob Carter', 'The roll the serjeant cannot read', `
 @ 8
 ? : Serjeant Hob Carter has the garrison roll in his hand, and he is looking at it the way a man looks at a locked door. "Eleven to strike off, Your Grace. I've to mark them." // "I can't read. Thirty years. I know each man's line by the shape of it. I know which are the eleven. I'd only sooner somebody said the names while I did it. So it's not just a mark."
-> (kind) Give me the roll. I will read; you mark. => You read them. He makes each mark slowly, a small square cross, and after each one he says, "Present," very low, as if answering for the man. At the eleventh his hand is quite steady. It is the rest of him that is not. +hob_read
+> (kind) Give me the roll. I will read; you mark. => You read them. He makes each mark slowly, a small square cross, and after each one he says, "Present," very low, as if answering for the man. // At the eleventh his hand is quite steady. It is the rest of him that is not. +hob_read
 > (soldierly) You know them better than the paper does, Serjeant. Say them yourself. => He looks at you. Then he says them, all eleven, without the paper, with each man's village after it. It takes a long time. He marks nothing until he has finished.
 @ 14
 ? : "Nineteen this time, Your Grace." The serjeant has the roll out again. His face is grey. // "The little page came by. Wilf. Never says a word. He stood at my elbow and he put his finger on the first name, and he waited. Then the next. He never read one aloud. He only showed me where they were."
@@ -422,14 +435,14 @@ Talk.thread('hob_roll', 'Serjeant Hob Carter', 'The roll the serjeant cannot rea
 > (soldierly) Then you have a clerk, Serjeant. Every good one needs one. => "A clerk, at my age." He huffs. "He's asked nothing for it. I've had the armourer make him a little knife. For pens. He looked at it like it was a sword."
 @ 30 ; grief
 ? grief,f:tm_hob_read : "I'm calling the roll on the meadow, Your Grace. All of it. Out of my head, the way I did for you on the eighth, when you read and I marked." The serjeant has no paper in his hand at all. // "Wilf's at my elbow with the book, in case. He'll not need to open it. And when I come to the chamberlain's name, the whole Host answers. I've told them. He's on my roll. I put the mark myself."
-? grief : "I'm calling the roll on the meadow, Your Grace. Out of my head." The serjeant has no paper in his hand. "Wilf's at my elbow with the book, in case. And when I come to the chamberlain's name, the whole Host answers. He's on my roll. I put the mark myself."
+? grief : "I'm calling the roll on the meadow, Your Grace. Out of my head." The serjeant has no paper in his hand. // "Wilf's at my elbow with the book, in case. And when I come to the chamberlain's name, the whole Host answers. He's on my roll. I put the mark myself."
 > (kind) There is no man I would sooner hear it from. => "I'll get through it." He sets his jaw. "I've been shouting at men for thirty years so I'd have the voice for one day. I see that now. This is the day." {host:1} !hob_roll
 > (soldierly) Carry on, Serjeant. => "Sir." It is the first time he has called you that. It is what he called you when you were a captain, before either of you was anything else. !hob_roll
 `);
 
 Talk.thread('adam_wicket', 'Adam Thorn', 'The wicket at dawn', `
 @ 5
-? : "There's a woman at my gate every dawn, Your Grace. A weaver. Fen-born, by her walk. Maren Dowe." Adam Thorn shifts on his bad knee. // "She comes before light and she stands. She's waiting on word of two children. I've no orders about her. I've took to opening the wicket early, so she's not waiting in the dark. That's all. I thought you should know I'd done it without leave."
+? : "There's a woman at my gate every dawn, Your Grace. A weaver. Fen-born, by her walk. Maren Dowe." Adam Thorn shifts on his bad knee. // "She comes before light and she stands. She's waiting on word of two children. I've no orders about her. // "I've took to opening the wicket early, so she's not waiting in the dark. That's all. I thought you should know I'd done it without leave."
 > (kind) You have my leave, Adam. And my thanks. => "It's only a wicket." But he stands a little straighter. "I put a stool out, as well. She's not sat on it. She says she'll sit when she knows."
 > (fair) Does she ask for anything? => "Never. Not bread, not a word." He shakes his head. "She said once, 'I am not begging. I am being here, so that if they come I am not somewhere else.' I've stood a gate thirty years. I understood that."
 @ 8
@@ -437,7 +450,7 @@ Talk.thread('adam_wicket', 'Adam Thorn', 'The wicket at dawn', `
 > (soldierly) Then she is of the gate's company. See that she eats with it. => "I'd already..." He coughs. "That is, there's a bowl goes spare of a morning. It's been going spare since Tewsday."
 > (kind) What are the children's names? => "Tib and Annot." At once. "Seven and nine, now. They were five and seven. She says the ages every day, so she'll know them. I've got so I say them too."
 @ 23
-? : The stool by the wicket is empty. Adam Thorn is looking at it. "They're found, Your Grace. Both. On the ninth cart. The girl knew her. The boy didn't, at first; he was small when they took him. She said the ages. He said, 'I'm seven.' And she sat down on my stool." // "First time. She sat down."
+? : The stool by the wicket is empty. Adam Thorn is looking at it. "They're found, Your Grace. Both. On the ninth cart. The girl knew her. // "The boy didn't, at first; he was small when they took him. She said the ages. He said, 'I'm seven.' And she sat down on my stool." // "First time. She sat down."
 > (kind) You kept that stool for her nineteen days, Adam. => "I'm keeping it there." Gruff. "Somebody else'll want it. There's always somebody waiting on something at a gate." He blows his nose. "She's given me a scarf. Her own weave. I'm to wear it Sundays." {spirits:3} !adam_stool
 > (fair) Open the wicket at dawn all the same. As a custom. => "I'd meant to." He nods at the gate. "A gate ought to open a bit before it has to. I never knew that till this month. Thirty years." {spirits:2} !adam_stool
 `);
@@ -467,7 +480,7 @@ Talk.thread('edd_shouts', 'Edd Marsh', 'That one who shouts', `
 > (wry) A soldier does not hide behind the Wall, Edd. He hides in front. => "There's more room behind." He croaks with laughter. "She knows somebody shouts for her. She doesn't know it's me. That's the best way. I can go on doing it."
 > (kind) She was glad of it. A rider hears one voice in a crowd. => "Does she?" He goes quite still. "Then I'll shout every time. Whatever she rides at. I'll be the one voice. Somebody has to be."
 @ 19
-? : Edd Marsh is standing as if he has been struck by lightning and enjoyed it. "Ser Isolde's asked for the van at Fenwick. She picked six men. She came down the line, and she pointed, and she said, 'And that one who shouts.'" // "That's ME, Your Grace. She knew. She knew all along it was me."
+? : Edd Marsh is standing as if he has been struck by lightning and enjoyed it. // "Ser Isolde's asked for the van at Fenwick. She picked six men. She came down the line, and she pointed, and she said, 'And that one who shouts.'" // "That's ME, Your Grace. She knew. She knew all along it was me."
 > (soldierly) Then shout when she tells you, and not before. The van is no place for noise. => "No, Your Grace. Silent as a post. Till she says." He nods hard. "And then I'll bring the roof down."
 > (kind) She chose you for more than the noise, Edd. => "Did she?" He thinks about it with his whole face. "...I'm quick. And I don't quit. Serjeant says so, when he thinks I'm not there."
 @ 22
@@ -478,7 +491,7 @@ Talk.thread('edd_shouts', 'Edd Marsh', 'That one who shouts', `
 
 Talk.thread('garth_verse', 'Will Garth', 'The verse that will not go', `
 @ 4
-? : "I've eleven hundred verses, Your Grace, and not a good one." Will Garth says it without self-pity, leaning on the parapet. "They rhyme. They scan, near enough. They're about the moon. But they're none of them TRUE, if you follow. They're only neat." // "I'd give the lot for one line that was true."
+? : "I've eleven hundred verses, Your Grace, and not a good one." Will Garth says it without self-pity, leaning on the parapet. // "They rhyme. They scan, near enough. They're about the moon. But they're none of them TRUE, if you follow. They're only neat." // "I'd give the lot for one line that was true."
 > (kind) What would a true one be about? => "That's it. I don't know." He looks out at the dark town. "Something you can't say any other way. I've never had a thing like that to say. I've had a quiet life."
 > (wry) A soldier-poet with a quiet life. No wonder it is all moons. => He laughs. "Moons and owls. And one about the pottage, which Ned says is my best. He may be right. It had feeling."
 @ 14
@@ -497,7 +510,7 @@ Talk.thread('garth_verse', 'Will Garth', 'The verse that will not go', `
 
 Talk.thread('hallow_complaint', 'Ned Hallow', 'A formal complaint', `
 @ 3
-? : "I wish to lodge a complaint, Your Grace. Formally." Ned Hallow has clearly rehearsed. "It concerns my boots. They are another man's. They were issued to me in error at Michaelmas and I have been walking in a stranger's feet ever since." // "I have raised it with the serjeant. He laughed. I have raised it with Master Pike. He asked for the chit."
+? : "I wish to lodge a complaint, Your Grace. Formally." Ned Hallow has clearly rehearsed. // "It concerns my boots. They are another man's. They were issued to me in error at Michaelmas and I have been walking in a stranger's feet ever since." // "I have raised it with the serjeant. He laughed. I have raised it with Master Pike. He asked for the chit."
 > (wry) I shall treat it with the gravity it deserves. => "That is what the serjeant said, and then he laughed." Deep suspicion. "I have a blister, Your Grace, the size of a groat. It has been with me longer than some of my friends."
 > (fair) Take it to the chamberlain. He attends to that sort of thing. => "The chamberlain? For BOOTS?" He is taken aback. "...I had not thought to trouble anybody who might actually do something. It is not how one complains."
 @ 12
@@ -505,18 +518,18 @@ Talk.thread('hallow_complaint', 'Ned Hallow', 'A formal complaint', `
 > (wry) You will find another, Ned. I have faith in you. => "The pottage," he says at once, and then stops. "No. That is an old one. He means a NEW one. I shall have to look about me." He seems almost cheerful. It does not suit his face.
 > (kind) It is hard to lose a thing one has carried a long while. Even a blister. => "It is." He looks at you sharply, to see whether he is being mocked, and decides not. "I walked the whole wall last night with nothing hurting. I did not know what to think about."
 @ 27
-? : "I could not find one, Your Grace." Ned Hallow sounds genuinely shaken. "A complaint. Tonight of all nights. The men are fed. The boots are sound. The arrows are counted. The chamberlain has been down the whole line." // "I went to him and said, 'There is nothing wrong.' He said, 'Then I have done my work, Hallow, and you have done yours. Somebody has to look for the hole.' He SHOOK MY HAND."
+? : "I could not find one, Your Grace." Ned Hallow sounds genuinely shaken. // "A complaint. Tonight of all nights. The men are fed. The boots are sound. The arrows are counted. The chamberlain has been down the whole line." // "I went to him and said, 'There is nothing wrong.' He said, 'Then I have done my work, Hallow, and you have done yours. Somebody has to look for the hole.' He SHOOK MY HAND."
 > (kind) He was right. An army needs one man who looks for what is wrong. => "It does," says Ned, slowly. "I thought I was only sour. He says I am an inspector, unpaid." He straightens. "I shall look again at dawn. There will be something."
 > (wry) Enjoy it, Ned. It will not last. => "It never does." He almost smiles. "That is the one thing I have always been able to rely on."
 @ 30 ; grief
-? grief : "I have a complaint, Your Grace." Ned Hallow stands at attention to make it. "I have carried it all day. It is that there is nobody to take it to." // "He wrote them down. Every one. Boots, pottage, the leak over my bed. He never laughed. He would say, 'Entered,' and by dusk it was mended. I was the most listened-to man in the garrison and I never knew it till there was nobody listening."
+? grief : "I have a complaint, Your Grace." Ned Hallow stands at attention to make it. "I have carried it all day. It is that there is nobody to take it to." // "He wrote them down. Every one. Boots, pottage, the leak over my bed. He never laughed. He would say, 'Entered,' and by dusk it was mended. // "I was the most listened-to man in the garrison and I never knew it till there was nobody listening."
 > (kind) Bring them to Wilf. He has the ledger, and he was taught by the same man. => "The page?" A long pause. "...He never says a word. He would only write it down, and see to it." Ned breathes out. "Yes. That is the right clerk for a complaint. I shall start him on something small." {spirits:2} !hallow_entered
 > (soldierly) Then bring them to me, Ned. => "To the KING?" He is appalled. "I could not. It would have to be a very good one." He thinks. "I shall save them up. One a year. The best." !hallow_entered
 `);
 
 Talk.thread('dyer_hare', 'Bran Dyer', 'The hare under the wall', `
 @ 3
-? : "There's a hare lives under the east wall, Your Grace. In the old drain. I leave her a crust." Bran Dyer lowers his voice. "My grandmother said, so long as a hare keeps house by your wall, the wall stands. I don't say it's so. I say I leave the crust." // "The lads say I'm cracked. But not one of them'll walk past that drain without a nod."
+? : "There's a hare lives under the east wall, Your Grace. In the old drain. I leave her a crust." Bran Dyer lowers his voice. // "My grandmother said, so long as a hare keeps house by your wall, the wall stands. I don't say it's so. I say I leave the crust." // "The lads say I'm cracked. But not one of them'll walk past that drain without a nod."
 > (wry) Then she is on the strength. What does she draw in rations? => "A crust, and a carrot Sundays." Entirely serious. "She's cheaper than a mason. And she's never been wrong yet."
 > (kind) It does no harm to have something to look after on a wall. => "That's what I say." He is grateful. "A man gets strange up here with only stone to mind. A hare keeps you decent."
 @ 14
@@ -531,11 +544,11 @@ Talk.thread('dyer_hare', 'Bran Dyer', 'The hare under the wall', `
 
 Talk.thread('sutter_letters', 'Jon Sutter', 'Jon Sutter and the letter D', `
 @ 9
-? : "I've the psalms by ear, Your Grace. All hundred and fifty. I can't read one." Jon Sutter turns his helmet in his hands. "When they wrote up the eleven in the chapel, I stood before the board a long time. I knew they were there. I couldn't have told you which was which." // "I'd not thought it mattered, reading. Till it was names."
+? : "I've the psalms by ear, Your Grace. All hundred and fifty. I can't read one." Jon Sutter turns his helmet in his hands. // "When they wrote up the eleven in the chapel, I stood before the board a long time. I knew they were there. I couldn't have told you which was which." // "I'd not thought it mattered, reading. Till it was names."
 > (kind) It is not too late to learn, Jon. => "At twenty-six? With these hands?" He looks at them. "...Brother Luke says the same. He says God made the alphabet short on purpose."
 > (soldierly) You learned the pike drill. Letters are fewer. => "Twenty-six of them. And I've twenty-six years. One apiece." A slow grin. "That's a sign, that is. I'll tell Bran. He'll have a fit."
 @ 21
-? : "I'm on D, Your Grace. A, B, C, D. I've had them off Brother Benet, a letter a week, on a slate." Jon Sutter draws a careful D in the dust with his spear-butt. // "In Fenwick there was a house, the Tally House, with words over the door. I could read one of them. It said 'A'. Just 'A'. And then a great deal more I couldn't. I'd like to know what a place like that says over its door."
+? : "I'm on D, Your Grace. A, B, C, D. I've had them off Brother Benet, a letter a week, on a slate." Jon Sutter draws a careful D in the dust with his spear-butt. // "In Fenwick there was a house, the Tally House, with words over the door. I could read one of them. It said 'A'. // "Just 'A'. And then a great deal more I couldn't. I'd like to know what a place like that says over its door."
 > (fair) It said 'A House of Order'. => He is silent a while. "Order. That's a good word. That's a church word." He rubs the D out with his foot. "They'd no right to it."
 > (kind) You will read every word of it, by spring. => "I mean to. I'll go back and read it. And then I'll have it took down." He says it mildly, as he says everything. "And put up something I can spell."
 @ 30 ; grief
