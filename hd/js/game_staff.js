@@ -44,7 +44,7 @@ const GameStaff = (function () {
       if (m) m.off = !here; }
     for (const m of st) if (VIP[m.canon] && !m.job_set) { m.job = VIP[m.canon].job; m.job_set = true; }
   }
-  const TOWN = { market: 1, smithrow: 1, mill: 1 };      // the town runs its own people (townfolk.js)
+  const TOWN = new Proxy({}, { get: (o, k) => Castle.areas[k] && !Site.KEYS[k] && ['court', 'bailey', 'garden'].indexOf(k) < 0 ? 1 : undefined });      // the town runs its own people (townfolk.js)
   Castle.on('enter', a => { last = block(Game.hour()); if (!TOWN[a.id]) apply(a); });
   Castle.on('update', () => { const b = block(Game.hour()); if (b !== last && api().cur()) { last = b; if (!TOWN[api().cur().id]) apply(api().cur()); } });
   return { block: () => BLOCKS[block(Game.hour())], VIP };

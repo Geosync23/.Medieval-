@@ -12,7 +12,8 @@ const { chromium } = require('playwright');
   const go = async (area, label) => { await p.evaluate(a => __cs.enter(a, null), area); await wait(4500); await p.evaluate(l => { const d = [...document.querySelectorAll('.slabel')].find(e => e.textContent === l); if (!d) throw new Error('no place tagged ' + l); d.click(); }, label);
     await p.evaluate(async () => { const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 4000) c.update(1 / 30); c.update(1 / 30); }); await wait(300); };
   await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await wait(6000);
-  console.log('start', await title(), 'area', await p.evaluate(() => __cs.cur().id)); await shot('1-intro'); await press(0); await wait(400); await shot('2-chamber');
+  await shot('0-title'); await p.click('#tgo'); await wait(300);
+  console.log('start', await title(), 'area', await p.evaluate(() => __cs.cur().id)); await shot('1-intro'); for (let i = 0; i < 4; i++) await press(0); await wait(400); await shot('2-chamber');
   await go('W1', 'Hold court'); console.log('court', await title()); await press(0); await shot('3-case');
   let n = 0; while (n++ < 30) { const t = await title(); if (!t || t === 'The court has risen') break; if (n === 2) await shot('4-ruling'); await press(0); }
   console.log('after court', await title(), JSON.stringify(await p.evaluate(() => ({ clock: Game.clock(), approval: Game.approval, est: Game.S.est, treasury: Game.S.treasury, queue: Game.S.queue, open: Game.S.open }))));
