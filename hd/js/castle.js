@@ -182,7 +182,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
   cv.addEventListener('contextmenu', e => e.preventDefault());
 
   /* ---------- shell ---------- */
-  function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); if (!resize.done) { zoom = clamp(Math.min(cv.width / 760, cv.height / 620), 0.8, 6); resize.done = true; } }
+  function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); if (!resize.done) { zoom = clamp(Math.min(cv.width / 760, cv.height / 620) * (innerWidth < 600 && document.getElementById('titlescreen') ? 1.6 : 1), 0.8, 6); resize.done = true; } }
   addEventListener('resize', resize); resize();
   function menu() {
     const t = $('times'); t.innerHTML = ''; for (const k of ['day', 'dusk', 'night']) { const b = document.createElement('button'); b.textContent = k; if (k === tod) b.className = 'on'; b.onclick = () => { tod = k; cache.clear(); menu(); enter(cur.id, arrived ? arrived.name : null); }; t.appendChild(b); }

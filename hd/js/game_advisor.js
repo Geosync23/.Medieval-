@@ -301,10 +301,10 @@ const Advisor = (function () {
     if (UI.battleDue()) { teach('battle'); return { t: 'The Host is drawn up and wants its king · arm at the bailey gate', to: 'gate' }; }
     const o = objective(); if (o) { if (o.id !== a.obj) { a.obj = o.id; a.objT = 0; } const tg = objTarget(o); return o.goal && o.goal.today === 'box' ? { t: osay(o), act: UI.redBox } : { t: osay(o), to: tg }; }
     if (a.due === s.day && a.word !== s.day && h < 9.5) return g ? { t: 'The queen has the morning word', act: giveWord } : { t: 'Ambrose has the morning word for you · he is ' + whereText(), to: 'person:' + AMB };
-    for (const q of UI.scenesDue()) { const who = (D.SCENES[q.id] || {}).who || q.person || 'Someone'; return { t: who + ' would have a word with you' + (q.area ? ' · ' + aname(q.area) : ''), to: q.person ? 'person:' + q.person : q.area ? { a: q.area, x: q.x, y: q.y, z: q.z, label: who } : null }; }
-    if (s.points > 0 && h > 7) return { t: 'A skill point to spend, when you have a moment · tap here', act: UI.skills };
+    for (const q of UI.scenesDue()) { let who = q.person || q.label || (D.SCENES[q.id] || {}).who || 'Someone'; if (who.length > 34) who = 'Someone'; return { t: who + ' would have a word with you' + (q.area ? ' · ' + aname(q.area) : ''), to: q.person ? 'person:' + q.person : q.area ? { a: q.area, x: q.x, y: q.y, z: q.z, label: who } : null }; }
+    if (s.points > 0 && h > 7) return { t: g ? 'A skill point to spend · tap here' : 'A skill point to spend, when you have a moment · tap here', act: UI.skills };
     if (!t.court && h < 13) return { t: (h < 8 ? 'Court sits from eight until one; Finch has the roll' : 'The court is waiting on you, comfortably') + ' · throne room', to: 'throne' };
-    if (t.court && !t.box && h < 21) return { t: 'The red box wants three signatures · tap here', act: UI.redBox };
+    if (t.court && !t.box && h < 21) return { t: 'The red box wants your hand · tap here', act: UI.redBox };
     if (h < 10.5 && t.meals === 0) return { t: 'Breakfast is still laid, and Brask is still watching the door · great hall', to: 'table' };
     if (s.open.length && h < 15.5) return { t: (s.open.length > 1 ? s.open.length + ' matters you' : 'A matter you') + ' promised to settle in person: ' + UI.missionName(s.open[0]) + ' · bailey gate', to: 'gate' };
     if (h >= 17.5 && h < 21 && a.dined !== s.day) return { t: 'The household is at dinner, and there is a chair with your name on it · great hall', to: 'table' };
@@ -375,7 +375,7 @@ const Advisor = (function () {
     const ops = [];
     if (n && (n.to || n.act) && !GD) ops.push({ t: 'First: ' + n.t, on: () => { if (n.act) n.act(); else guide(n.to, { lead: true }); } });
     ops.push({ t: tick(t.court) + 'Hold court', note: t.court ? 'done for today' : h < 13 ? 'your duty · until one · throne room' : 'missed today: the petitioners went home', off: t.court || h >= 13, on: go('throne') });
-    ops.push({ t: tick(t.box) + 'Sign the red box', note: t.box ? 'done' : t.court ? 'your duty · three writs · open it here' : 'your duty · comes after court', off: t.box || !t.court, on: UI.redBox });
+    ops.push({ t: tick(t.box) + 'Sign the red box', note: t.box ? 'done' : t.court ? 'your duty · open it here' : 'your duty · comes after court', off: t.box || !t.court, on: UI.redBox });
     ops.push({ t: tick(t.meals >= 2) + 'Eat', note: 'your duty to yourself · ' + t.meals + ' meal' + (t.meals === 1 ? '' : 's') + ' today · great hall', on: go('table') });
     ops.push({ t: tick(t.bath || s.needs.clean > 60) + 'Bathe', note: s.needs.clean > 60 ? 'not needed yet' : 'for all our sakes · bath house', on: go('bath') });
     if (UI.battleDue()) ops.push({ t: '⚔ Take the field', note: 'the Host is waiting · bailey gate', on: go('gate') });
@@ -419,6 +419,7 @@ const Advisor = (function () {
         .concat([{ t: 'No knights', off: k === 0, on: () => { setKnights(0); } }, { t: 'Ser Bryn and Ser Isolde', off: k === 2, on: () => { setKnights(2); } }, { t: 'All four knights', off: k === 4, on: () => { setKnights(4); } }, back]) });
   }
   function secTalk() {
+    if (UI.inScene && UI.inScene()) return;   // never a second conversation over a scene that has already begun
     const s = S(), a = AD(), g = gone();
     if (g) return UI.card({ kicker: 'In his hand', title: 'His last pages', cls: 'ledger', body: [esc(line('lastpages'))], options: [{ t: 'Turn the page', on: secTalk }, back] });
     const pool = ['family', 'soldier', 'wit', 'wise', 'personal']; a.tk = ((a.tk | 0) + 1) % pool.length; let k = pool[a.tk];
@@ -507,7 +508,7 @@ const Advisor = (function () {
   function init() {
     try { fireside(); } catch (e) { console.error(e); }
     const b = $('bell'); if (b) b.onclick = e => { e.stopPropagation(); bell(); };
-    for (const k of ['gmark', 'garrow']) { const d = $(k); if (d) d.onclick = e => { e.stopPropagation(); stopGuide(); }; }
+    for (const k of ['gmark', 'garrow']) { const d = $(k); if (d) d.style.pointerEvents = 'none'; }   // the marker points; it must never swallow the tap on the door beneath it
     const n = $('hnote'); if (n) n.onclick = e => { e.stopPropagation(); if (n.className === 'more') { n.className = 'open'; noteT = Math.max(noteT, 14); } else { n.style.display = 'none'; noteT = 0; } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -268,7 +268,7 @@ const Life = (function () {
   let shown = [], pending = null, scanT = 0;
   const labelOf = it => { try { return typeof it.label === 'function' ? it.label() : it.label; } catch (e) { return null; } };
   const busyUI = () => UI.isOpen() || game || morning || (document.querySelector('.wprompt') && true) || api().busy();
-  function near() { const K = api().K(), id = here(), out = []; for (const it of LIST) { if (it.a !== id) continue; const d = Math.hypot(it.x - K.x, it.y - K.y); if (d > (it.r || 2.3) + 0.6 || Math.abs(it.z - K.z) > 1.3) continue; const t = labelOf(it); if (t) out.push({ it, d, t }); } out.sort((p, q) => p.d - q.d); return out.slice(0, 3); }
+  function near() { const K = api().K(), id = here(), out = []; try { if (UI.scenesDue && UI.scenesDue().some(q => q.area === id || (q.person && api().staff().some(m => !m.off && (m.canon || m.p.name) === q.person && Math.hypot(m.x - K.x, m.y - K.y) < 9)))) return out; } catch (e) { } for (const it of LIST) { if (it.a !== id) continue; const d = Math.hypot(it.x - K.x, it.y - K.y); if (d > (it.r || 2.3) + 0.6 || Math.abs(it.z - K.z) > 1.3) continue; const t = labelOf(it); if (t) out.push({ it, d, t }); } out.sort((p, q) => p.d - q.d); return out.slice(0, 3); }
   function scan() {
     const list = busyUI() ? [] : near(); if (list.length === shown.length && list.every((q, i) => shown[i].it === q.it && shown[i].t === q.t)) return;
     host.innerHTML = ''; shown = list; for (const q of list) { const d = document.createElement('div'); d.className = 'llabel' + (q.it.cls ? ' ' + q.it.cls : ''); d.textContent = q.t; d.onclick = e => { e.stopPropagation(); use(q.it); }; host.appendChild(d); q.el = d; }

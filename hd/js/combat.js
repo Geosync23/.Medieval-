@@ -199,7 +199,8 @@
     const loud = !BATTLE || f === K || f.byK || o === K;
     if (loud) { pop(o, fin && (f === K || f.byK) ? 'FINISHER ' + dmg : '' + dmg, o.team === 0 ? 'hurt' : fin ? 'good' : ''); sparks(o.x, o.y, 0.9, o.team === 0 ? 0xff6a5a : 0xffe9a0, fin ? 14 : 7); sfx(o === K ? 'hurt' : 'hit'); }
     else if (rnd() < 0.3) sparks(o.x, o.y, 0.9, 0xffe9a0, 2);
-    if (f === K || f.byK || o === K) { shake = Math.max(shake, o === K ? 5 : fin ? 6 : 2.5); if (f === K || f.byK) hitStop = Math.max(hitStop, fin ? 0.13 : 0.05); }
+    if (f === K || f.byK || o === K) { shake = Math.max(shake, o === K ? 5 : fin ? 6 : 2.5); if (BATTLE) { if (f === K && time - (hit.stopAt || -9) > 0.6) { hit.stopAt = time; hitStop = Math.max(hitStop, fin ? 0.07 : 0.035); } }   /* a massed field: only the king's own blow holds the frame, and not often, or the clock stands still */
+      else if (f === K || f.byK) hitStop = Math.max(hitStop, fin ? 0.13 : 0.05); }
     if (o.kind === 'knight') allies();
     if (o.hp <= 0) die(o, f);
     else if (o.poise <= 0 && o.state !== 'stag') { stagger(o, o.kind === 'brute' ? 1.2 : o === K ? 1.0 : 1.6); if (mode.id === 'duel') pop(o, 'OFF BALANCE', o === K ? 'hurt' : 'good'); }
@@ -1018,7 +1019,8 @@
     const raw = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
     if (ADV && Adventure.paused) { time += raw; draw(); return; }
     slow += ((K.aim ? 0.28 : mode.ts ? mode.ts() : 1) - slow) * 0.3;
-    if (hitStop > 0) hitStop -= raw; else { const dt = raw * slow; sim(dt); }
+    const TK = window.__tk || (window.__tk = { real: 0, sim: 0, stop: 0 }); TK.real += raw;
+    if (hitStop > 0) { hitStop -= raw; TK.stop += raw; } else { const dt = raw * slow; TK.sim += dt; sim(dt); }
     draw();
   }
   if (ADV) {        // adventure.js decides when to bake a zone and which weapon the king carries

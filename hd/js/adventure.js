@@ -923,8 +923,8 @@ const Adventure = (function () {
       '<a class="row feat" data-v="' + feat.id + '" href="#' + feat.id + '"><b>' + esc(feat.title) + '</b><i>today</i><small>' + esc(w ? w.asks : feat.from) + '</small><span class="why">' + esc(w ? w.why : feat.brief) + '</span><small>' + esc(place(feat)) + ' · ' + OBJ[feat.objective.type] + '</small><em>Hear it, and ride</em></a>'; }
     else h += '<p class="sub">' + (day > 28 ? 'The war is over. Nothing beyond the walls needs a sword today.' : 'Nothing beyond the walls needs the king today.') + (tm ? ' ' + esc(tm) : '') + '</p>';
     if (rest.length) h += '<p class="dayh">' + (feat ? 'Also waiting' : 'Seen to') + '</p>' + rest.map(m => small(m, m.day < day ? 'since day ' + m.day : '')).join('');
-    show(h + yard + '<a class="row all" data-v="?all" href="#"><small>The whole month: every ride, by day</small></a>', true);
-    on('.row', v => { if (v === '?all') showList(true); else location.hash = v; });
+    show(h + yard + (G ? '<a class="row yard" data-v="?keep" href="#"><b>Back to the keep</b><small>Harrow Keep · leave the rides for now</small></a>' : '') + '<a class="row all" data-v="?all" href="#"><small>The whole month: every ride, by day</small></a>', true);
+    on('.row', v => { if (v === '?all') showList(true); else if (v === '?keep') { if (G && typeof G.leaveAdventure === 'function') notify('leaveAdventure', {}); else location.href = 'king.html'; } else location.hash = v; });
   }
   A.open = function (hash) {
     const id = (hash || '').replace(/^#/, '').split('?')[0];

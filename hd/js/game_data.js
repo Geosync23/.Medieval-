@@ -170,7 +170,7 @@ const GameData = (function () {
     ] });
   add({ id: 'muster1', who: 'No petitioners. The clans are on the east meadow, and the court of Harrowmark has come up onto its own wall to look at them.',
     text: ['Six hundred men in undyed wool, standing in the wet grass, not shouting. Behind them, on a small hill, are a dozen riders in black and red who have not come to fight. They have come with a writing desk.',
-      'The town is inside the bailey. Prince Tam has been found on the wall-walk twice and removed twice. One matter only: the word to be given before it begins.'],
+      'The town is inside the bailey. Prince Tam has been found on the wall-walk twice and removed twice. First of all, the word to be given before it begins.'],
     advice: [['Ser Wat Dunmore', 'I am to stand in the gate, Your Grace. Ser Bryn said, "until told otherwise". I should like to know who is allowed to tell me otherwise. I would not want to move for the wrong person.'], ['Ser Bryn Oakes', 'Forty years since anyone came at this wall. It\'s a good wall. Keep it short, they\'re cold.']],
     options: [
       { t: '"They do not want to be here. Neither do we. Hold the wall, and remember who sent them."', tone: 'fair', fx: { host: 3, skarn: 2 }, out: 'It goes along the wall-walk from mouth to mouth. Down in the meadow, a few of the clansmen look up, as if they had heard it too.' },
@@ -453,7 +453,7 @@ const GameData = (function () {
         `The white tag on the ground is where today's event is held. An hour of your time, and they talk about it for a year. I have never found a cheaper way to be loved.`],
       skills: [`You have learned something, and there is a point to spend. Tap the strip at the top and choose: arm, wind, command, habits, presence, purse. I would say habits, but then I am a quartermaster, and we always say habits.`,
         `A king gets better at it by doing it. I did not believe that either, six months ago. I am keeping a tally of the evidence. It is longer than it was.`],
-      battle: [`When it comes to a battle, the Host forms outside the gate and the roll that morning is one matter long. Stand where the line is thinnest. They hold longer where they can see you. They always did, even when you were only a captain with a borrowed horse.`,
+      battle: [`When it comes to a battle, the Host forms outside the gate and the roll that morning is kept short. Stand where the line is thinnest. They hold longer where they can see you. They always did, even when you were only a captain with a borrowed horse.`,
         `I shall be with the baggage, counting things, which is where a quartermaster belongs. Win if you can. Hold if you cannot. And if it is lost, come back anyway. Everything else in my ledger can be replaced.`],
       realm: [`Tap the strip at the top for the state of the realm: the four estates, the treasury, the granary, the neighbours. Commons, lords, church and Host. No king has ever pleased all four in one day, and you need not be the first. Only do not lose the same one twice running.`,
         `The granary is counted in weeks and the treasury in crowns, and both leak. Taxes come in every seventh day. Between you and me, it is the granary that topples kings. Nobody ever stormed a castle over the rate of interest.`],

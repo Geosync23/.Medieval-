@@ -64,7 +64,7 @@ const GameUI = (function () {
     if (o.name) d.appendChild(el('div', 'wname', esc(o.name) + (o.sub ? ' <i>' + esc(o.sub) + '</i>' : '')));
     if (o.text) d.appendChild(el('div', 'wtext', esc(o.text)));
     if (verbs.length) { const row = el('div', 'wverbs'); for (const v of verbs) { const b = el('button', 'wverb' + (v.off ? ' off' : ''), esc(v.t)); if (!v.off) b.onclick = e => { e.stopPropagation(); snd('click'); if (!v.keep) closePrompt(); if (v.on) v.on(); }; row.appendChild(b); } d.appendChild(row); }
-    d.onclick = e => { e.stopPropagation(); if (!verbs.length) closePrompt(); };
+    if (verbs.length) d.onclick = e => { e.stopPropagation(); }; else d.style.pointerEvents = 'none';   // a bare line of speech never takes the tap meant for the door or the person behind it
     document.body.appendChild(d);
     PR = { d, anchor, h: o.h === undefined ? (anchor.p ? (anchor.p.child ? 1.45 : 1.85) : 1.2) : o.h, kx: K.x, ky: K.y, t: o.secs || (verbs.length ? 14 : 2.6 + String(o.text || '').length * 0.05), area: api().cur().id, onClose: o.onClose };
     placePrompt(); return PR;
@@ -200,7 +200,7 @@ const GameUI = (function () {
   }
   function riseCourt() {
     const s = S(); s.today.court = true; Game.until(11 * 60); seat(false); Game.apply({ xp: 15 }); Game.save(); music(); if (s.open.length) tip('mission'); react('court', { cases: docket.length });
-    const body = ['The court rises at eleven. A page is waiting with the red box: three writs for your hand.'], a = A();
+    const body = ['The court rises at eleven. A page is waiting with the red box, for your hand.'], a = A();
     if (s.open.length) body.push('You have undertaken to settle in person: <b>' + s.open.map(missionName).join('; ') + '</b>. The horses can be at the bailey gate after noon.');
     card({ kicker: 'Day ' + s.day + ' · ' + Game.clock(), title: 'The court has risen', body, advice: a ? [a.lead('court')] : [], options: [{ t: 'Open the red box', on: redBox }, { t: 'Later' }] });
   }
@@ -284,6 +284,8 @@ const GameUI = (function () {
     const s = S(), body = [], n = Game.battleNo(), a = A();
     if (battleDue()) body.push('<b>The enemy is in the field.</b> The Host is drawn up and waiting for its king. <a class="clink" href="war.html#' + n + '">Take the field</a>');
     const why = id => { const w = D.MISSION_WHY && D.MISSION_WHY[id]; return w && w.why ? '<br><i>' + esc(w.why) + '</i>' : ''; }, ops = [];
+    if (battleDue()) ops.push({ t: '⚔ Take the field', note: 'the Host is waiting for its king', on: () => { location.href = 'war.html#' + n; } });
+    for (const id of s.open) ops.push({ t: 'Ride out: ' + missionName(id), note: 'you go yourself · it takes the afternoon', on: () => { location.href = 'adventure.html#' + Game.missionPage(id); } });
     for (const id of s.open) { body.push('<b>' + esc(missionName(id)) + '</b>, as you undertook · <a class="clink" href="adventure.html#' + Game.missionPage(id) + '">Ride out</a>' + why(id));
       const told = run('rideTold', id); if (told) ops.push({ t: 'Have the ride told: ' + missionName(id), note: 'the afternoon passes; no fighting', on: told }); }
     body.push('Ser Bryn keeps a list of everything in the kingdom that wants a sword taken to it. There is something new on it most days. <a class="clink" href="adventure.html">See what is asked</a>');

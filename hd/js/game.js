@@ -122,7 +122,7 @@ const Game = (function () {
     battleDone(n, outcome, detail) {      // called by the war page: outcome is won | held | lost
       S.flags['battle' + n] = true; S.flags['battle' + n + '_' + outcome] = true; delete S.flags.battle_due;
       G.apply(outcome === 'won' ? { host: 6, commons: 6, nobles: 3, renown: 10, spirits: 15, xp: 120 } : outcome === 'held' ? { host: 2, commons: 2, renown: 5, xp: 80 } : { host: -6, commons: -6, nobles: -4, spirits: -15, xp: 50 });
-      G.until(18 * 60); S.needs.clean = Math.min(S.needs.clean, 15); S.needs.rest = clamp(S.needs.rest - 30, 0, 100); G.save();
+      G.until(18 * 60); S.needs.clean = Math.min(S.needs.clean, 15); S.needs.rest = clamp(S.needs.rest - 30, 30, 100); S.needs.hunger = Math.max(S.needs.hunger, 45); G.save();   // the Host eats on the field, and so does its king
     },
     battleNo: () => Math.max(1, Math.min(4, Math.ceil(S.day / 7))),
 
