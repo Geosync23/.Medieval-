@@ -89,7 +89,7 @@ const TownRooms = (() => {
       cast: [{ post: 0, role: 'villager', name: 'The landlord', o: { top: 0x6a4a34, apron: 1 } }],
       furnish(Z, X0, Y0) { Kit.wallX(X0, Y0, Y0 + 7, Z, this.H, plaster(291, [F.win(0.75)], 0xe2d6b8), {}); Kit.wallY(Y0, X0, X0 + 7, Z, this.H, plaster(293, [F.win(0.12)], 0xe2d6b8), {});
         use('fireplace', 200.9, Y0, Z, { w: 1.9 }); use('cask', 196.55, 11.1, Z); use('wineRack', 197.75, 11.05, Z, { w: 1.1 }); use('barCounter', 197.35, 12.4, Z, { len: 2.7, face: 'x', stools: false });
-        use('feastTable', 199.5, 14.0, Z, { len: 2.5, food: true }); use('roundTable', 198.2, 16.9, Z, { r: 0.42, stools: true }); use('roundTable', 202.3, 16.7, Z, { r: 0.42, stools: true }); use('chest', 202.6, 11.9, Z, { face: '-x' }); use('stagHead', 198.9, Y0, Z, { h: 1.9 });
+        use('feastTable', 199.6, 13.0, Z, { len: 2.4, food: true }); use('roundTable', 198.2, 16.9, Z, { r: 0.42, stools: true }); use('roundTable', 202.3, 16.7, Z, { r: 0.42, stools: true }); use('chest', 202.6, 11.9, Z, { face: '-x' }); use('stagHead', 198.9, Y0, Z, { h: 1.9 });
         use('chandelier', 200.0, 14.6, Z, { h: 2.5, r: 0.5 }); E.addLight(200.9, 11.9, Z + 0.8, 6.5, [1, 0.6, 0.3], 1.3); E.addLight(197.2, 13.4, Z + 1.6, 3.5, [1, 0.72, 0.4], 0.7); },
       amb(t, Z) { if (Math.random() < 0.1) puff(200.9, 11.45, Z + 0.5, 1, 0xffb040, { up: 1.2, g: 0.2, life: 0.6, sp: 0.5, raw: true }); },
       shop: { id: 'packhorse', xyz: [198.15, 13.8], name: 'The Packhorse counter' }, greet: ['The king! Clear the good table. Clear it, I said.', 'Sire. What is your pleasure?', 'Evening.'],

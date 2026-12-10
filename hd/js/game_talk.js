@@ -292,7 +292,7 @@ const Talk = (function () {
     for (let ln of String(block).split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '#') continue;
       if (ln[0] === '@') { const m = /^@\s*(\d+)\s*(?:;\s*(.*))?$/.exec(ln); if (!m) { th.bad.push(ln); continue; } const c = compile(m[2] || '', ''); ALL.pop(); cur = { day: +m[1], need: c.need, says: [], opts: [] }; th.visits.push(cur); continue; }
       if (!cur) { th.bad.push(ln); continue; }
-      if (ln[0] === '?') { const q = /^\?\s*(.*?)\s*:\s+(.*)$/.exec(ln); if (!q) { th.bad.push(ln); continue; } const c = compile(q[1], q[2]); ALL.pop(); cur.says.push(c); continue; }
+      if (ln[0] === '?') { const q = /^\?\s*(.*?)\s*:\s+(.*)$/.exec(ln); if (!q) { th.bad.push(ln); continue; } const c = compile(q[1], ''); ALL.pop(); c.text = q[2]; c.tok = /\{/.test(q[2]); cur.says.push(c); continue; }      // a thread's telling is never withheld: a late visitor hears it as a thing that happened
       if (ln[0] === '>') { const m = /^>\s*(?:\((\w+)\)\s*)?(.*?)\s*=>\s*(.*?)\s*((?:(?:\+\w+|!\w+|\{[^}]*\})\s*)*)$/.exec(ln); if (!m) { th.bad.push(ln); continue; }
         const o = { t: m[2], tone: m[1] || null, reply: m[3], mem: [], flags: [], fx: null };
         (m[4] || '').replace(/\+(\w+)|!(\w+)|\{([^}]*)\}/g, (q, a, b, c) => { if (a) o.mem.push(a); else if (b) o.flags.push(b); else { o.fx = {}; c.replace(/(\w+)\s*:\s*(-?[\d.]+)/g, (q2, k, v) => { o.fx[k] = +v; }); } });

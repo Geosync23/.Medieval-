@@ -708,7 +708,7 @@ day), `retry` (shown if the field is lost: it is fought again and not reported),
 ### 9.5 The realm's troubles
 
 Twelve cases wait on the realm sheet: `GameStory.REALM` maps `realm_hungry`, `realm_fever`,
-`realm_thriving`, `realm_lawless`, `realm_poor`, `realm_rich` to two cases each; one is brought to
+`realm_thriving`, `realm_unruly`, `realm_poor`, `realm_rich` to two cases each; one is brought to
 court on a morning when its flag is set.
 
 ### 9.6 Seeds for the twist (optional; do not pay off inside the thirty days)
@@ -725,6 +725,67 @@ Only the stone (day 24) and Osric's last line are written into the cases so far.
 The sequel hook: Drossen was not conquering its neighbours. It was gathering them.
 
 ---
+
+### 9.7 The court serials (BUILT)
+
+Twenty small stories that come back to court, three hearings each, some days apart
+(`serial(key, first day, gap, hearings)` in `game_story.js`; ids `<key>1..3`; `GameStory.SERIALS`).
+They may be ruled either way, with effects on the estates and the realm meters, and none of them
+touches the fixed plot. Ambrose has an aside on every hearing.
+
+| Key | The story |
+| --- | --- |
+| `will` | A chandler leaves all to his housemaid; the witness died two years before; the forgery is his plain wish |
+| `finger` | Two villages and one saint's finger; then eleven fingers; they end by draining a pond together |
+| `drummer` | A deserter who is fourteen, with three sisters; he ran home to see that they were alive |
+| `midwife` | A physician accuses a midwife; the count is on her side; they open a lying-in house together |
+| `toll` | Black Meg's unlawful farthing toll has been mending the King's bridge and raising an orphan |
+| `twins` | Each twin swears the other is the elder: the farm carries a ruinous Saltmere bond |
+| `clerk` | A Tally clerk asks asylum; he lied about why; he entered his own daughter as number 2,731 |
+| `poacher` | Nine deer and a thin poacher: he has been feeding the eleven households of Ling |
+| `mason` | A lord's daughter found setting stone on the east curtain; her father ends by carrying her drawing |
+| `oldsoldier` | The King's first serjeant remembers the ford at Estre differently, and has nine names to give |
+| `count` | Gault wants to count the town; the Fen people pack; they are counted by name, in their own hand |
+| `hedge` | A Pell teaching letters under a hedge; a boy who writes his number after his name; the guild gives a roof |
+| `horse` | The King's old warhorse between the shafts of a dung cart, and the lame girl he belongs to now |
+| `herald` | The herald petitions to marry; the mercer costs her own defiance; he cannot say her name for joy |
+| `debt` | A dead soldier's bond; the Treasurer with an order he cannot sign; the factor brings back the tools |
+| `ghost` | A ghost in the undercroft that eats the stalest loaf: a ward of six who hid where nobody counted |
+| `clock` | The town clock runs slow on purpose: its keeper is stealing time for his dying wife |
+| `portrait` | The lords commission a portrait; it looks like somebody's father; the household wants it where it can see it |
+| `bees` | A swarm over a hedge, two fathers at law, and the answer standing behind them holding hands |
+| `stone` | A boundary stone that walks: the hill is sliding, and two villages become one |
+
+**The order of the roll** (`dawn()`): the day's own first two cases and any the story cannot spare;
+then one serial hearing; then one other matter that is due (a reply from abroad, a follow-up); then
+more of each while there is room; then the day's lesser matters, and last a scene set down on the
+roll (a sixth matter). A serial already begun is always heard before a new one begins; none begins
+after day 18; later hearings are brought forward so that every story which starts has ended by day
+27. With five matters a day there is room for seven to ten serials in a month; which ones begin
+differs from one reign to the next (`S.sseed`). Raising the cap in `buildDocket` shows more of them.
+
+### 9.8 A long scene for every day (BUILT)
+
+`GameData.SCENES` holds 29 conversations. Those not on the roll wait about the castle, staged with
+`GameData.SCENE_AT` beside a named person. Days 21 and 28 have none: the Host is abroad.
+
+| Day | Scene | Day | Scene |
+| --- | --- | --- | --- |
+| 1 | `breakfast1` the family at breakfast | 16 | `varrow16` |
+| 2 | `sickroom` Wren's fever | 17 | `butter17` the cook, the steward and fifty pounds of butter |
+| 3 | `feverbreaks` | 18 | `ilse18` |
+| 4 | `supper4` supper, the brand explained to the children, "one more spoon" | 19 | `maud19` |
+| 5 | `reed5` Master Reed washing his hands | 20 | `lady20` the Aurenne lady-in-waiting who spies openly |
+| 6 | `wall6` Ser Bryn on the wall by night | 22 | `tallyman22` the under-warden who thought he had a school |
+| 7 | `tam7` Prince Tam on the wall stair before the battle | 23 | `wilf23` Wilf caught auditing the ledger |
+| 8 | `alys8` Alys Fenn speaks | 24 | `chapel24` |
+| 9 | `anselm9` Father Anselm asks a question (before) | 25 | `anselm25` Father Anselm at the hymn board (after) |
+| 10 | `kemp10` the Saltmere factor reads the books | 26 | `osric26` |
+| 11 | `skarnboy11` the Skarn boy and Ser Wat | 27 | `eve_ambrose` |
+| 12 | `council12` Finch, Gault and Crowe disagree well | 29 | `chair29` |
+| 13 | `isolde13` Ser Isolde at the smithy | 30 | `pike30` the steward and the forty-first key |
+| 14 | `corwin14` Ser Corwin and his tally | 31 | `wall31` the Queen on the wall |
+| 15 | `elinor15` the Queen's unsent letter | | |
 
 ## 10. Phase three: battles
 

@@ -166,8 +166,8 @@ const GameUI = (function () {
   function buildDocket() {
     const s = S(), ids = [], has = k => ids.some(q => q && q.scene === k), ok = id => D.C[id] && ids.indexOf(id) < 0 && (!D.C[id].when || D.C[id].when(s));
     const put = (it, max, again) => { const sc = sceneId(it); if (sc) { if (!sceneSeen(sc) && !has(sc) && ids.length < max + 1) ids.push({ scene: sc }); } else if (ok(it) && (again || !s.seen[it]) && ids.length < max) ids.push(it); };
-    for (const id of Game.due()) put(id, 5, true);
-    for (const it of D.DAYS[s.day] || []) put(it, 5);
+    for (const id of Game.due()) put(id, 7, true);
+    for (const it of D.DAYS[s.day] || []) put(it, 7);
     for (const id of D.FILL) if (ids.length < 3 && ok(id) && !s.seen[id]) ids.push(id);
     return ids;
   }

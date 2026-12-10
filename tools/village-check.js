@@ -121,14 +121,45 @@ const out = process.argv[2] || '.', quick = process.argv[3] === 'quick';
   }
   const fl = await p.evaluate(() => { const need = ['gift_elinor', 'gift_tam', 'gift_wren', 'gift_ada', 'keen_edge'], has = {}; for (const q of TownShops.PLACES) for (const it of q.items) if (it.flag) has[it.flag] = 1; return need.filter(k => !has[k]); });
   console.log('shops:', places.length, 'places,', bought, 'bought from', fl.length ? '| NO SHOP SELLS ' + fl : '| gifts for Elinor, Tam, Wren and Ada and the keen edge are all on sale'); if (fl.length || places.length < 8) bad++;
-  // once a day, and by walking: tap the bakery's label from across the square, walk there, buy the buns twice
-  await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); TownShops.local.treasury = 300; const K = __cs.K(), n = Castle.api.nearest(117.2, 19.5, 0, 3); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; }); await p.waitForTimeout(500);
-  const lb = await p.evaluate(() => { const d = [...document.querySelectorAll('.ts-spot')].find(e => e.textContent === 'The bakery' && e.style.display !== 'none'); if (!d) return null; const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
-  if (!lb) { console.log('NO BAKERY LABEL ON SCREEN'); bad++; } else {
-    await p.mouse.click(lb[0], lb[1]); await p.waitForTimeout(100); const walked = await p.evaluate(() => { const c = __cs, K = c.K(), z0 = K.z; let n = 0; while (!TownShops.isOpen() && n++ < 4000) c.update(1 / 30); return { open: TownShops.isOpen(), z0, z: K.z, secs: (n / 30).toFixed(0) }; });
-    const pick = async t => { const hs = await p.$$(sel + ' .cop'); for (const h of hs) if ((await h.textContent()).indexOf(t) === 0) { const off = await h.evaluate(e => e.classList.contains('off')); if (!off) await h.click(); return off ? 'off' : 'bought'; } return 'missing'; };
-    const first = walked.open ? await pick('A tray of buns') : 'no card'; if (first === 'bought') await pick('Something else'); const second = first === 'bought' ? await pick('A tray of buns') : '-'; await p.evaluate(() => { const b = [...document.querySelectorAll('#ts-card .cop')].pop(); if (b && TownShops.isOpen()) b.click(); });
-    console.log('  by tapping the label: walked', walked.secs, 's from z', walked.z0.toFixed(1), 'to z', walked.z.toFixed(1), '| buns:', first, '| again the same day:', second); if (first !== 'bought' || second !== 'off' || walked.z < 1 || walked.z0 > 0.5) bad++; }
+  // once a day, and by walking: from the foot of the square up the steps and in at the bakery door, tap the counter's label, buy the buns twice
+  await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); TownShops.local.treasury = 300; const K = __cs.K(), n = Castle.api.nearest(117.2, 19.5, 0, 3); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; }); await p.waitForTimeout(300);
+  const inb = await p.evaluate(() => { const c = __cs, K = c.K(), z0 = K.z, q = c.cur().portals.find(x => x.to === 'bakehouse'); if (!q) return null; const ok = c.walkTo(q.x, q.y, q.z); let n = 0; while (K.path && n++ < 4000 && !c.busy()) c.update(1 / 30); for (let j = 0; j < 30 && !c.busy(); j++) c.update(1 / 30); return { ok, z0, secs: (n / 30).toFixed(0) }; });
+  if (!inb || !inb.ok) { console.log('NO WAY IN AT THE BAKERY DOOR'); bad++; } else {
+    await p.waitForFunction(() => __cs.cur() && __cs.cur().id === 'bakehouse' && !__cs.busy(), null, { timeout: 60000 }); await p.evaluate(() => { for (let i = 0; i < 60; i++) __cs.update(0.05); }); await p.waitForTimeout(500);
+    const room = await p.evaluate(() => TownRooms.state());
+    const lb = await p.evaluate(() => { const d = [...document.querySelectorAll('.ts-spot')].find(e => e.textContent === 'The bakery counter' && e.style.display !== 'none'); if (!d) return null; const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    if (!lb) { console.log('NO BAKERY COUNTER LABEL ON SCREEN'); bad++; } else {
+      await p.mouse.click(lb[0], lb[1]); await p.waitForTimeout(100); const walked = await p.evaluate(() => { const c = __cs, K = c.K(); let n = 0; while (!TownShops.isOpen() && n++ < 2000) c.update(1 / 30); return { open: TownShops.isOpen(), z: K.z }; });
+      const pick = async t => { const hs = await p.$$(sel + ' .cop'); for (const h of hs) if ((await h.textContent()).indexOf(t) === 0) { const off = await h.evaluate(e => e.classList.contains('off')); if (!off) await h.click(); return off ? 'off' : 'bought'; } return 'missing'; };
+      const first = walked.open ? await pick('A tray of buns') : 'no card'; if (first === 'bought') await pick('Something else'); const second = first === 'bought' ? await pick('A tray of buns') : '-'; await p.evaluate(() => { const b = [...document.querySelectorAll('#ts-card .cop')].pop(); if (b && TownShops.isOpen()) b.click(); });
+      console.log('  in at the bakery door: walked', inb.secs, 's from z', inb.z0.toFixed(1), 'to z', walked.z.toFixed(1), '| inside:', room.people, 'people,', room.acts.join('/'), '| buns:', first, '| again the same day:', second); if (first !== 'bought' || second !== 'off' || walked.z < 1 || inb.z0 > 0.5 || room.people < 1) bad++; } }
+
+  /* ---- the rooms of the town: each is entered by its door, has people at work in it, and lets the king out again ---- */
+  for (const [room, parent, hour] of [['smithy', 'smithrow', 10], ['hallows', 'church', 7.5], ['packhorse', 'highst', 20], ['boar', 'market', 20]]) {
+    await enter(parent); await p.evaluate(h => { Townfolk.setHour(h); for (let i = 0; i < 60; i++) __cs.update(0.05); }, hour);
+    const w = await p.evaluate(room => { const c = __cs, K = c.K(), q = c.cur().portals.find(x => x.to === room); if (!q) return null; const n = Castle.api.nearest(q.x, q.y + 2.2, q.z, 2.5); if (!n) return null; K.x = n[0]; K.y = n[1]; K.z = n[2]; const ok = c.walkTo(q.x, q.y, q.z); let i = 0; while (K.path && i++ < 2000 && !c.busy()) c.update(1 / 30); for (let j = 0; j < 30 && !c.busy(); j++) c.update(1 / 30); return ok; }, room);
+    if (!w) { console.log('NO DOOR INTO', room); bad++; continue; }
+    await p.waitForFunction(room => __cs.cur() && __cs.cur().id === room && !__cs.busy(), room, { timeout: 60000 }); await p.evaluate(() => { for (let i = 0; i < 200; i++) __cs.update(0.05); }); await p.waitForTimeout(300);
+    const st = await p.evaluate(() => { const a = __cs.cur(), s = TownRooms.state(), inn = a.inn ? TownLife.inn() : null, sp = Castle.api.nearest(a.spawn[0], a.spawn[1], a.spawn[2], 2), shop = TownShops.PLACES.find(q => q.a === a.id), q = shop && TownShops.pos(shop), n = q && Castle.api.nearest(q[0], q[1], q[2], 2.5);
+      return { px: (E.W * E.H / 1e6).toFixed(2), people: inn ? inn.patrons + (inn.server ? 1 : 0) : s.people, acts: inn ? ['patrons seated ' + inn.seated, 'mugs ' + inn.mugs] : s.acts, counter: !!(n && __cs.findPath(sp[0], sp[1], n[0], n[1])), sprites: __cs.staff().length }; });
+    if (!quick) await p.screenshot({ path: out + '/village-room-' + room + '.png' });
+    const back = await p.evaluate(() => { const c = __cs, K = c.K(), q = c.cur().portals[0]; const ok = c.walkTo(q.x, q.y, q.z); let i = 0; while (K.path && i++ < 2000 && !c.busy()) c.update(1 / 30); for (let j = 0; j < 30 && !c.busy(); j++) c.update(1 / 30); return ok; });
+    await p.waitForFunction(() => __cs.cur() && !__cs.busy(), null, { timeout: 60000 }); const outId = await p.evaluate(() => __cs.cur().id);
+    console.log('  room ' + room.padEnd(10), st.px + 'M |', st.people, 'people |', st.acts.join(', '), '| counter reachable', st.counter, '| out again into', outId); if (st.people < 1 || !st.counter || !back || outId !== parent) bad++;
+  }
+
+  /* ---- goods in the world: a real tap on a thing on a shop front shows a price and Buy at the thing ---- */
+  await enter('smithrow'); await p.evaluate(() => { Townfolk.setHour(11); TownShops.local.treasury = 300; for (let i = 0; i < 20; i++) __cs.update(0.05); }); await p.waitForTimeout(300);
+  const goods = await p.evaluate(() => { const n = {}; for (const L of TownRooms.LIST) n[L[0]] = 1; return { shops: Object.keys(n).length, things: TownRooms.LIST.length, here: TownRooms.GOODS.length }; });
+  const gd = await p.evaluate(() => { const g = TownRooms.GOODS.find(q => q.key.indexOf('hatter:wool') === 0); if (!g) return null; const K = __cs.K(), n = Castle.api.nearest(g.x + 0.2, g.y + 1.5, g.z - 0.6, 0.8); if (!n) return null; K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; for (let i = 0; i < 20; i++) __cs.update(0.05); return { x: g.x, y: g.y, z: g.z }; });
+  if (!gd) { console.log('NO CAP ON THE HATTER\'S BOARD'); bad++; } else {
+    await p.waitForTimeout(1500); const s = await p.evaluate(g => Castle.api.toScreen(g.x, g.y, g.z + 0.08), gd), before = await p.evaluate(() => TownShops.purse());
+    await p.mouse.click(s[0], s[1]); await p.waitForTimeout(150); await p.evaluate(() => { const K = __cs.K(); let i = 0; while (K.path && i++ < 600) __cs.update(1 / 30); for (let j = 0; j < 8; j++) __cs.update(1 / 30); }); await p.waitForTimeout(300);
+    const bub = await p.evaluate(() => { const e = document.querySelector('.tr-pr'); return e && e.style.display !== 'none' ? e.innerText.replace(/\n/g, ' | ') : null; });
+    if (!quick) await p.screenshot({ path: out + '/village-goods-hat.png' });
+    const btn = bub && await p.$('.tr-pr button:not(.off)'); if (btn) await btn.click(); await p.waitForTimeout(300);
+    const after = await p.evaluate(() => ({ purse: TownShops.purse(), own: /wool cap/.test((TownShops.log[TownShops.log.length - 1] || {}).t || ''), card: TownShops.isOpen(), shown: TownRooms.state().shown }));
+    console.log('goods:', goods.things, 'things at', goods.shops, 'shops,', goods.here, "on Smith's Row | tapped the wool cap:", bub || 'NO BUBBLE', '| purse', before, '->', after.purse, '| it was the cap that was sold', after.own, '| no card opened', !after.card); if (!bub || !/wool cap/.test(bub) || after.purse >= before || !after.own || after.card || goods.shops < 10) bad++; }
 
   /* ---- a town event gathers a crowd ---- */
   await enter('market'); await p.evaluate(() => { Townfolk.setHour(10); }); await run(3);
