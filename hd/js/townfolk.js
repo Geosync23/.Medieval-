@@ -268,8 +268,30 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
   // stall spots are groups too: "stall:bread" = [keeper, customer...]
   for (const s of Village.STALLS) SP['stall:' + s.id] = { area: 'market', pts: [s.keeper].concat(s.cust) };
   function planFor(c, day) { if (c.pday !== day) { c.pday = day; c.plan = plan(c, day); } return c.plan; }
-  function segAt(c, hour, day) { const pl = planFor(c, day); let s = pl[0]; for (const q of pl) { if (q.t <= hour) s = q; else break; } return s; }
+  /* ---------------- gatherings: a crowd walks to a place and stands round it ----------------
+   * Townfolk.gather(areaId, from, to, spot, o) adds one for today (spot [x, y], default the area's spawn; o: { day, name, share }).
+   * The town events of game_events.js (GameEvents.EVENTS with a town area) are read as gatherings without being asked. */
+  const GATHER = TF.gathers = [];
+  TF.gather = function (areaId, from, to, spot, o) { o = o || {}; const g = { area: areaId, from, to, spot: spot || null, day: o.day === undefined ? TF.day() : o.day, name: o.name || 'the gathering', share: o.share || 0.42 }; GATHER.push(g); return g; };
+  TF.ungather = g => { const i = GATHER.indexOf(g); if (i >= 0) GATHER.splice(i, 1); else GATHER.length = 0; };
+  let evRead = false;
+  function gatherNow(hour, day) {
+    if (!evRead && typeof GameEvents !== 'undefined' && GameEvents.EVENTS) { evRead = true; for (const e of GameEvents.EVENTS) if (Village.AREAS.indexOf(e.area) >= 0) GATHER.push({ area: e.area, from: e.from, to: e.to, spot: null, day: e.day, name: e.name, share: 0.42, ev: true }); }
+    for (const g of GATHER) if ((g.day === null || g.day === day) && hour >= g.from - 0.4 && hour < g.to) return g;
+    return null;
+  }
+  TF.gathering = () => gatherNow(TF.hour(), TF.day());
+  TF.crowd = g => TF.list.filter(c => c.seg && c.seg.gat === g);
+  const goes = (c, g, s) => !s.work && c.routine !== 'watch' && c.routine !== 'stall' && !(s.at && s.at.indexOf('stall:') === 0) && !(s.in && VB[s.in].kind === 'out') && hash(c.idx, 91 + g.from) < g.share;
+  function gseg(c, g) { if (!c.gseg || c.gseg.gat !== g) { let k = 0; for (const q of TF.list) { if (q === c) break; if (hash(q.idx, 91 + g.from) < g.share) k++; } c.gseg = { t: g.from, gat: g, k, act: 'At ' + g.name.replace(/^The /, 'the ') }; } return c.gseg; }
+  function gpos(g, k) {      // rings round the place, the first well clear of whatever stands in the middle
+    const a = Castle.areas[g.area], sp = g.spot || (a && a.spawn) || [0, 0]; let ring = 0, n = 9, i = k; while (i >= n) { i -= n; ring++; n = 9 + ring * 5; }
+    const r = 2.5 + ring * 0.95, th = (i + (ring & 1) * 0.5) / n * Math.PI * 2 + k * 0.07; return { area: g.area, x: sp[0] + Math.cos(th) * r, y: sp[1] + Math.sin(th) * r * 0.92, in: false, fx: -Math.cos(th), fy: -Math.sin(th), group: 'gather' };
+  }
+  function segAt(c, hour, day) { const s = segAt0(c, hour, day), g = gatherNow(hour, day); return g && goes(c, g, s) ? gseg(c, g) : s; }
+  function segAt0(c, hour, day) { const pl = planFor(c, day); let s = pl[0]; for (const q of pl) { if (q.t <= hour) s = q; else break; } return s; }
   function resolve(c, s, day) {
+    if (s.gat) return gpos(s.gat, s.k);
     if (s.in) { const b = VB[s.in]; return { area: b.area, x: b.door[0], y: b.door[1], in: true, place: s.in, fx: 0, fy: 1 }; }
     const g = SP[s.at]; if (!g) { console.error('Townfolk: no spot group ' + s.at); return resolve(c, { in: c.home, t: s.t }, day); }
     const n = g.pts.length, stallKeeper = s.at.indexOf('stall:') === 0 && s.idx === undefined;
@@ -299,9 +321,10 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     if (a !== d.area) { const via = wayTo(a, d.area); for (const nx of via) { const l = link(a, nx); if (!l) break; legs.push({ area: a, x: l.px[0], y: l.px[1], hop: { area: nx, x: l.to[0], y: l.to[1] } }); a = nx; } }
     legs.push({ area: d.area, x: d.x, y: d.y, fin: d }); c.route = legs; c.walking = false; c.dest = d; if (c.m) c.m.path = null;
   }
+  const hz = (x, y) => (Village.height ? Village.height(curId, x, y) : 0);      // the terrace a point stands on
   function mat(c) {
     if (c.m || !api || c.at.area !== curId || c.at.in) return;
-    const L = c.look, m = api.mkStaff({ role: L.role || 'villager', name: c.name, at: [c.at.x, c.at.y, 0], top: c.top, fem: c.fem, hat: L.hat, apron: !!L.apron }, c.idx + 11);
+    const L = c.look, m = api.mkStaff({ role: L.role || 'villager', name: c.name, at: [c.at.x, c.at.y, hz(c.at.x, c.at.y)], top: c.top, fem: c.fem, hat: L.hat, apron: !!L.apron }, c.idx + 11);
     m.ctl = true; m.cit = c; m.speed = c.speed; m.p.child = c.age === 'child'; m.p.skin = c.skin; m.p.hair = c.hair; m.p.bot = c.bot; m.p.hat = c.hat; m.p.hatc = c.hatc; m.p.phase = c.idx * 0.37; m.doing = ''; c.m = m; api.staff().push(m);
     if (c.dest && !c.route.length) { m.p.fx = c.dest.fx; m.p.fy = c.dest.fy; }
   }
@@ -320,7 +343,7 @@ const Townfolk = { list: [], byId: {}, own: { hour: 9, day: 1, approval: 60, esc
     if (leg.area === curId && api) {
       mat(c); const m = c.m;
       if (c.busy > 0) return;
-      if (!c.walking) { const n = api.nearest(leg.x, leg.y, 0, 1.4), p = n && api.findPath(m.x, m.y, n[0], n[1]); if (p && p.length) { m.path = p; c.walking = true; m.p.sit = false; } else { if (n && !p) { m.x = n[0]; m.y = n[1]; } arrive(c, leg); return; } }
+      if (!c.walking) { const n = api.nearest(leg.x, leg.y, hz(leg.x, leg.y), 1.4), p = n && api.findPath(m.x, m.y, n[0], n[1]); if (p && p.length) { m.path = p; c.walking = true; m.p.sit = false; } else { if (n && !p) { m.x = n[0]; m.y = n[1]; } arrive(c, leg); return; } }
       else if (!m.path) { arrive(c, leg); return; }
       c.at.x = m.x; c.at.y = m.y;
     } else {

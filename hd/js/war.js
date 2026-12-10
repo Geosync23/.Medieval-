@@ -111,7 +111,7 @@ const War = {};
       held: ['Night on the Black Field', 'Neither line has broken. The fires of two armies burn a bowshot apart, and heralds ride between them. Harrowmark is still on the field.'],
       lost: ['The Host is broken', 'What is left of it goes home by the Greywall road, in order, with its banners. Osric does not pursue.'] },
   };
-  const BT = BATTLES[N]; War.def = BT;
+  const BT = BATTLES[N]; War.def = BT; const SCALE = +((/[?&]scale=([\d.]+)/.exec(Q) || [])[1] || 1);   // ?scale=2 doubles every regiment (a test switch)
   const HPX = { 1: 1, 2: 1.1, 3: 1.4, 4: 1.65 }[N];      // soldiers are hardier on the bigger fields (see PACE)
   const OWN_NAMES = { sword: ['The King\'s Own', 'Hollin Blades', 'The Red Company', 'The Gate Wardens'], spear: ['Greywall Spears', 'The Harrow Hedge', 'The Barley Pikes', 'The Weir Men'], bow: ['The Long Yews', 'Corwin\'s Marks', 'The Fletchers'] };
 
@@ -136,7 +136,7 @@ const War = {};
       if (snapTo) { u.x = R.ax + R.fw[0] * u.ox + R.sd[0] * u.oy; u.y = R.ay + R.fw[1] * u.ox + R.sd[1] * u.oy; u.face = Math.atan2(R.fw[1], R.fw[0]); u.kx = u.ky = 0; } }
   }
   function mkReg(team, ty, n, a, c, files, o) {
-    o = o || {}; const t = TY[ty], s = side(team), p = BF.P(a, c), fw = [BF.ax[0] * s, BF.ax[1] * s];
+    o = o || {}; if (SCALE !== 1) { n = Math.round(n * SCALE); files = Math.round(files * Math.sqrt(SCALE)); } const t = TY[ty], s = side(team), p = BF.P(a, c), fw = [BF.ax[0] * s, BF.ax[1] * s];
     const R = { team, kind: t.base, ty, units: [], ax: p[0], ay: p[1], fw, sd: [-fw[1], fw[0]], tgt: null, t: rnd() * 0.5, n, cx: p[0], cy: p[1], inRange: false, freeFrac: 0,
       name: o.name || ty, liv: o.liv || t.liv, cols: COLS[o.cols || t.cols], dev: o.dev === undefined ? t.dev : o.dev, files, loose: !!t.loose, n0: n, mor: (t.mor + (o.mor || 0)) * (team ? 1 : CB.morale), k: t.k, adv: t.adv || 1.45,
       stance: o.stance || (team ? 'advance' : order), trig: o.trig || 7.5, home: [p[0], p[1]], wait: o.wait || 0, goal: o.goal || null, salvo: t.salvo || 0, salvoT: 2 + rnd() * 3, pav: !!t.pav, planted: false,

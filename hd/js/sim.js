@@ -136,6 +136,9 @@ const Sim = {};
   const rect = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) sp(x, y, c); };
   const dk = (c, f) => T.mul(c, f);
   const STEEL = 0x9aa0ac, STEELL = 0xc8ced8, GOLDC = 0xe8c84a, SHOE = 0x2e2420, EYE = 0x2a2026, WHITE = 0xf4efe0;
+  /* Additive hook (wardrobe.js): a person with p.outfit set is painted by Sim.dress(p, DRESS, state) into the same sprite buffer
+   * instead of the built-in look; it returns the height of the top of the head. Nobody else has p.outfit, so nothing else changes. */
+  const DRESS = { G, W: GWd, H: GHt, sp, rect };
   function drawPerson(p, time) {
     G.fill(-1);
     const cx = 15, role = p.role, kingly = role === 'king', fem = p.fem, ch = p.child;
@@ -200,7 +203,7 @@ const Sim = {};
       if (fem && role !== 'noble') { rect(cx - 5, hb - 2, cx - 4, hTop - 1, hair); rect(cx + 2, hb - 2, cx + 3, hTop - 2, hd); sp(cx - 5, hb - 2, hl); }
       if (beard) { rect(cx - 3, hb, cx + 1, hb + 1, hair); sp(cx - 4, hb + 1, hair); sp(cx - 4, hb + 2, hair); sp(cx - 3, hb + 2, hair); sp(cx + 1, hb + 2, hd); sp(cx - 1, hb - 1, hair); sp(cx, hb - 1, hd); sp(cx - 1, hb + 2, dk(skin, 0.62)); }
     }
-    const ht = hTop + 2;
+    let ht = hTop + 2;
     if (kingly) { rect(cx - 4, ht - 2, cx + 2, ht - 1, GOLDC); rect(cx - 4, ht - 2, cx + 2, ht - 2, 0xc9a030); for (const x of [cx - 4, cx - 1, cx + 2]) { sp(x, ht, 0xf4dc6a); sp(x, ht + 1, 0xf4dc6a); } sp(cx - 1, ht + 2, 0xf4dc6a); sp(cx - 3, ht - 1, 0xd93a3a); sp(cx, ht - 1, 0x3a8ad9); sp(cx - 2, ht, GOLDC); sp(cx, ht, GOLDC); sp(cx + 1, ht, 0xc9a030); }
     else if (role === 'guard') { rect(cx - 5, ht - 4, cx + 3, ht - 1, STEEL); rect(cx - 4, ht, cx + 2, ht, STEEL); rect(cx - 3, ht + 1, cx + 1, ht + 1, STEELL); rect(cx - 4, ht - 2, cx - 2, ht, STEELL); for (let y = ht - 4; y <= ht; y++) sp(cx + 3 - (y === ht ? 1 : 0), y, 0x6a707c); rect(cx - 5, ht - 4, cx + 3, ht - 4, 0x6a707c); if (!back) { sp(cx - 1, ht - 5, STEEL); sp(cx - 1, ht - 6, STEEL); }
       for (let y = 1; y < ht + 9; y++) { sp(cx + 9, y, 0x6a4a34); sp(cx + 10, y, 0x54382a); } for (let i = 0; i < 6; i++) rect(cx + 9 - (i < 3 ? 1 : 0), ht + 9 + i, cx + 10 + (i < 2 ? 1 : 0), ht + 9 + i, i < 3 ? STEEL : STEELL); sp(cx + 9, ht + 15, STEELL); rect(cx + 8, ht + 8, cx + 11, ht + 8, 0xb23a3a); }
@@ -210,6 +213,7 @@ const Sim = {};
     else if (p.hat === 1) { rect(cx - 7, ht - 2, cx + 5, ht - 2, 0xb89a50); rect(cx - 6, ht - 1, cx + 4, ht - 1, 0xd9c070); rect(cx - 3, ht, cx + 1, ht + 2, 0xd9c070); rect(cx - 3, ht, cx + 1, ht, 0x8a5a3a); rect(cx - 2, ht + 2, cx, ht + 2, 0xecd88a); sp(cx + 1, ht + 1, 0xb89a50); }
     else if (p.hat === 2) { rect(cx - 4, ht - 3, cx + 2, ht - 1, p.hatc); rect(cx - 3, ht, cx + 1, ht, dk(p.hatc, 1.2)); rect(cx - 4, ht - 3, cx + 2, ht - 3, dk(p.hatc, 0.7)); rect(cx + 3, ht - 4, cx + 3, ht - 2, dk(p.hatc, 0.8)); sp(cx + 4, ht - 5, dk(p.hatc, 0.8)); }
     else if (p.hat === 3) { const hc = fem ? 0xf0ece0 : p.hatc; rect(cx - 5, hb + 1, cx - 4, ht - 1, hc); rect(cx - 4, ht - 3, cx + 2, ht - 1, hc); rect(cx - 3, ht, cx + 1, ht, dk(hc, 1.1)); rect(cx + 2, hb + 1, cx + 3, ht - 2, dk(hc, 0.8)); if (!back) { sp(cx - 2, ht - 3, skin); sp(cx - 1, ht - 3, skin); sp(cx, ht - 3, skin); } }
+    if (p.outfit && Sim.dress) { const r = Sim.dress(p, DRESS, { fr, bob, s, back, sit, time }); if (r) ht = r; }
     // --- blit with outline + lighting ---
     const zs = p.z || 0, sc = p.scale || 1, ox = Math.round((flip ? -cx : cx) * sc), fl = p.flash || 0, fade = p.fade || 0;
     const sx = Math.round(E.sx(p.x, p.y)) - ox, sy = Math.round(E.sy(p.x, p.y, zs)), d0 = p.x + p.y + zs + 0.08;

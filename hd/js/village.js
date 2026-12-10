@@ -1041,7 +1041,7 @@ const Village = { B: {}, SPOTS: {}, STALLS: [], LINKS: [], AREAS: ['market', 'sm
     Village.settle();
     const add = (id, name, short, blurb, bounds, spawn, fn) => { const g = terrGrid(id, bounds), ks = cellAt(g, spawn[0], spawn[1]); bounds[4] += g.zmax; spawn[2] = ks >= 0 ? g.z[ks] : 0;
       Castle.add(id, { name, short, blurb, bounds, spawn, village: true, noFringe: true, open: null, light: null, shadow: { sms: 20 }, _tg: g, build: a => { TG = g; depth = 0; try { fn(a); } finally { TG = null; } } }); };
-    add('market', 'Underwall · Market Square', 'Market Square', 'The town under the east wall of Harrow Keep. Stalls round the market cross, the Boar\'s Regret, the bakery and St Osric\'s shrine.', [88.4, 6, 132, 52, 12.4], [95, 28, 0], market);
+    add('market', 'Underwall · Market Square', 'Market Square', 'The town under the east wall of Harrow Keep. Stalls round the market cross, the Boar\'s Regret, the bakery and St Osric\'s shrine.', [88.4, 6, 132, 52, 12.4], [MX + 2.4, MY + 2.6, 0], market);
     add('smithrow', "Underwall · Smith's Row", "Smith's Row", 'Where things get made: the smithy, the carpenter and cooper, the weavers, and the green with its oak and its stocks.', [126.6, 4, 172, 50, 9.4], [132, 28, 0], smithrow);
     add('mill', 'Underwall · Mill Lane', 'Mill Lane', 'The tithe barn, the mill on the Harrow brook, the washing place, the orchard, and the wheat strips over the bridge.', [86, 46.6, 132, 92, 9.4], [107.5, 52, 0], mill);
     add('highst', 'Underwall · High Street', 'High Street', 'The Guildhall, the apothecary, the draper and the Packhorse inn; the conduit; and the East Gate, where the Harrow road leaves over the bridge.', [168, 4, 214, 50, 9.4], [173, 27.4, 0], highst);
