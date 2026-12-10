@@ -28,7 +28,7 @@ const Game = (function () {
   let S = fresh(); const subs = {};
   const emit = (e, a) => { for (const f of subs[e] || []) try { f(a); } catch (er) { console.error(er); } };
   const NEED_PER_HOUR = { hunger: -5, rest: -5.2, clean: -2.4, spirits: -1.2 };
-  const LABEL = { commons: 'Commons', nobles: 'Nobles', church: 'Church', host: 'The Host', treasury: 'Treasury', granary: 'Granary', renown: 'Renown', drossen: 'Drossen', aurenne: 'Aurenne', saltmere: 'Saltmere', skarn: 'The clans', hunger: 'Hunger', rest: 'Rest', clean: 'Cleanliness', spirits: 'Spirits' };
+  const LABEL = { commons: 'Commons', nobles: 'Nobles', church: 'Church', host: 'The Host', treasury: 'Treasury', granary: 'Granary', renown: 'Renown', drossen: 'Drossen', aurenne: 'Aurenne', saltmere: 'Saltmere', skarn: 'The clans', hunger: 'Food', rest: 'Rest', clean: 'Cleanliness', spirits: 'Spirits' };
 
   const G = {
     LABEL, DAY0, DAY1,

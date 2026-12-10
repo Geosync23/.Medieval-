@@ -303,5 +303,33 @@ const GameData = (function () {
     { t: 'Good: roast mutton, pease, a pie, wine', fx: { hunger: 65, spirits: 6 }, cost: 6, out: 'A good table. The hall is loud and warm, and for an hour nobody asks you for anything.' },
     { t: 'Feast: venison, swan, subtleties, the Aurenne red', fx: { hunger: 80, spirits: 14, nobles: 2 }, cost: 28, out: 'Three removes and a sugar castle. Ser Humphrey eats heartily, in order to recover some of the cost.' },
   ];
-  return { C, DAYS, FILL, WRITS, NAMES, POOL, SAY, WHO, MENUS };
+
+  /* the great dinner: who sits at the king's right hand, and what the hall is saying */
+  const SEATS = [
+    { name: 'Queen Elinor', fx: { spirits: 5 }, lines: ['"You ruled well this morning. Don\'t look so surprised; I am allowed to say so once a week."', '"My aunt will have heard everything by now. She employs a man for it. I think it is the harpist."'] },
+    { name: 'Ser Bryn Oakes', fx: { host: 1, spirits: 2 }, lines: ['"The men like a king who eats what they eat. Don\'t tell the cook I said it was the same."', '"Drossen drills at dawn and at dusk. We drill at dawn and complain at dusk. I\'d not swap."'] },
+    { name: 'Ser Humphrey Gault', fx: { nobles: 1, spirits: -2 }, lines: ['He tells you the price of everything on the table, in the order you eat it.', '"I merely observe, Your Grace, that a swan is a goose with ideas."'] },
+    { name: 'Father Anselm', fx: { church: 2 }, lines: ['"People tell a priest the truth, Your Grace, and the truth in Underwall this week is the price of flour."', '"I buried a man from the Fen March today. He had walked forty miles to do it here. I thought you should know there are people who think this is somewhere worth reaching."'] },
+    { name: 'Lady Sabine Crowe', fx: { nobles: 1 }, lines: ['"The Saltmere factor has been asking what your garrison is paid. People only ask that for two reasons, and he is not hiring."', '"Marshal Varrow reads poetry, I am told. I would not let it comfort you."'] },
+    { name: 'Pip', fx: { spirits: 6, nobles: -1 }, lines: ['"Nuncle, a king is a man everybody agrees with until he has left the room. I, on the other hand, am paid."', 'He performs the morning\'s court with two spoons and a salt cellar. The salt cellar is you. It is uncomfortably accurate.'] },
+    { name: 'Princess Wren', fx: { spirits: 4 }, lines: ['"If the miller\'s charter says sufficient water, you could just define sufficient. Nobody ever has. I looked."', '"Father, when you were a soldier, did people tell you the truth more? You seem to have to work it out now."'] },
+    { name: 'Prince Tam', fx: { spirits: 4 }, lines: ['He wants to know how many men you have killed, whether any were kings, and whether he may have your pudding.', '"Ser Wat let me hold his shield. I fell over. He said that was correct."'] },
+  ];
+  const GOSSIP = [      // said down the table when the flag is set; each is heard once
+    ['weir_high', 'From the lower tables: "...and the miller\'s wife has a new gown, and the fishwives say they know what colour it is: river."'],
+    ['weir_low', 'From the lower tables: "...bread\'s up a farthing and the fish is cheap. So we\'re eating fish, and the miller\'s eating his words."'],
+    ['goose_held', 'A commotion at the hall door: Lady Margery has got in. Three pages fail to arrest her.'],
+    ['goose_dinner', 'The goose is served. Nobody at the high table takes any. Princess Wren is not at dinner.'],
+    ['pell_gone', 'Ser Humphrey, to nobody: "And who collects now? I ask merely for information. Nobody collects now."'],
+    ['pell_backed', 'A server, not quite quietly enough: "...took her wedding chest, and the king said the law\'s the law. Well. So it is."'],
+    ['wat_home', 'Down the hall they are drinking to Agnes Thorne\'s boy, who is home, and to the king, who sent him.'],
+    ['widow_silent', 'Someone has left a place empty at the lowest table, with a cup turned down. Nobody will say who it is for.'],
+    ['refugees_out', 'Father Anselm\'s place is empty. He has taken his dinner out to the east road in a basket.'],
+    ['refugees_in', 'There are Fen children at the kitchen door being fed by Mistress Brask, who denies it.'],
+    ['spy_dined', 'The man from the third cell eats neatly, compliments the mutton, and counts the doors. Lady Crowe counts him counting.'],
+    ['envoy_refused', 'The Drossen hounds have been given the run of the hall. They sit in a row and watch you eat. They are very well trained.'],
+    ['match_agreed', 'The harpist from Aurenne plays something long. Princess Wren applauds exactly twice.'],
+    ['march_fenwick', 'Nobody lingers tonight. The smithy can be heard from the hall: hammer, hammer, hammer.'],
+  ];
+  return { SEATS, GOSSIP, C, DAYS, FILL, WRITS, NAMES, POOL, SAY, WHO, MENUS };
 })();

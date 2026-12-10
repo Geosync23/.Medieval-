@@ -131,9 +131,18 @@ const GameUI = (function () {
     if (h >= 11 && h < 15.5) return fed({ hunger: 25 }, 20, 'The midday meal', 'Bread, hard cheese and an apple, brought by Wilf, who stays to see it eaten. He has orders.');
     if (h >= 17.5 && h < 21.5) return card({ kicker: 'The great hall · ' + Game.clock(), title: 'The great dinner',
       body: ['The household is assembling by rank. Mistress Brask sends up the bill of fare with Tobin, who recites it at speed and from memory.', s.granary <= 4 ? '<i>"And Mistress Brask says to say the stores are thin, Your Grace, and she can\'t make swan out of barley."</i>' : ''],
-      options: D.MENUS.map((m, i) => ({ t: m.t, note: m.cost ? m.cost + ' crowns' : 'from the stores', off: (i === 2 && s.granary <= 4) || s.treasury < m.cost, on: () => fed(m.fx, 75, 'Dinner is served', m.out, m.cost) })).concat([{ t: 'Not yet' }]) });
+      options: D.MENUS.map((m, i) => ({ t: m.t, note: m.cost ? m.cost + ' crowns' : 'from the stores', off: (i === 2 && s.granary <= 4) || s.treasury < m.cost, on: () => seating(m, fed) })).concat([{ t: 'Not yet' }]) });
     const moved = Game.apply({ hunger: 12 }); Game.pass(10);
     card({ kicker: 'The great hall · ' + Game.clock(), title: 'Between meals', body: ['The kitchen is between meals and says so. Tobin brings bread and a heel of cheese anyway, and a look from Mistress Brask goes with it.'], moved });
+  }
+  function seating(m, fed) {
+    const s = S(), n = D.SEATS.length, four = [0, 1, 2, 3].map(i => D.SEATS[(s.day * 3 + i * 2 + (i > 1 ? 1 : 0)) % n]).filter((x, i, a) => a.indexOf(x) === i);
+    card({ kicker: 'The high table', title: 'Who sits at your right hand?', body: ['The queen has the left. The other chair is yours to give, and the hall will notice who gets it.'],
+      options: four.map(g => ({ t: g.name, on: () => {
+        let gossip = ''; for (const [flag, text] of D.GOSSIP) if (s.flags[flag] && !s.seen['g:' + flag]) { s.seen['g:' + flag] = s.day; gossip = esc(text); break; }
+        const fx = Object.assign({}, m.fx); for (const k in g.fx) fx[k] = (fx[k] || 0) + g.fx[k];
+        fed(fx, 75, 'Dinner is served', esc(m.out) + '</p><p class="cp"><b>' + esc(g.name) + '</b>, at your right: ' + esc(g.lines[s.day % g.lines.length]) + (gossip ? '</p><p class="cp">' + gossip : ''), m.cost);
+      } })) });
   }
   function bath() {
     const s = S(); s.today.bath = true; s.needs.clean = 100; const moved = Game.apply({ spirits: 5 }); Game.pass(45); Game.save();
