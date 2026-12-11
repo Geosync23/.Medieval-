@@ -26,6 +26,27 @@
       for (const f of [0.19, 0.37, 0.55, 0.73]) { const y = 38 - f * 23; use('banner', X0 + 0.02, y, Z, { h: 4.6, face: 'x', c: (f * 10 | 0) & 1 ? BLUE : RED, len: 2.0 }); use('torch', X0 + 0.02, y - 0.75, Z, { h: 1.9, face: 'x' }); use('torch', X0 + 0.02, y + 0.75, Z, { h: 1.9, face: 'x' }); }
       for (const p of [[CX - 3.9, DY + 4.9], [CX + 3.9, DY + 4.9], [X0 + 2.2, Y1 - 1.2], [X1 - 2.2, Y1 - 1.2]]) if (!use('brazier', p[0], p[1], Z, {})) E.addLight(p[0], p[1], Z + 1.2, 5, [1, 0.6, 0.25], 1.2);
       for (const p of [[X0 + 0.7, Y0 + 0.8], [X1 - 0.7, Y0 + 0.8], [X0 + 0.7, Y1 - 0.8]]) use('plant', p[0], p[1], Z, { kind: 'tree', s: 1.1 });
+      // cloth of state: a gilt canopy over both chairs, on two posts, with a hanging valance
+      { const cz = zt + 2.95, cx0 = kx - 1.75, cw = 3.0, cy0 = ky - 0.12, cd = 1.35, val = velvet(0x8a1f26);
+        for (const px of [cx0 + 0.08, cx0 + cw - 0.2]) B.box(px, cy0 + 0.02, zt, 0.12, 0.12, 2.95, { side: gold, top: gold });
+        B.box(cx0, cy0, cz, cw, cd, 0.14, { side: gold, top: T.flat(0x7a1c22) });
+        B.box(cx0, cy0 + cd - 0.05, cz - 0.42, cw, 0.05, 0.42, { side: val, top: gold }); B.box(cx0 + cw - 0.05, cy0, cz - 0.42, 0.05, cd, 0.42, { side: val, top: gold });
+        B.box(cx0 + cw / 2 - 0.22, cy0 + cd / 2 - 0.22, cz + 0.14, 0.44, 0.44, 0.3, { side: gold, top: gold }); }
+      for (const p of [[CX - 3.05, DY + 0.45], [CX + 3.05, DY + 0.45], [CX - 3.05, DY + 3.9], [CX + 3.05, DY + 3.9]]) use('candelabra', p[0], p[1], Z + 0.2, { n: 5, h: 1.7 });
+      // the bar of the court: a low gilt rail before the dais, open in the middle where the petitioner stands
+      { const by = DY + 5.5, rail = T.flat(0x6a4a2a);
+        for (const seg of [[CX - 3.3, CX - 1.25], [CX + 1.25, CX + 3.3]]) { B.box(seg[0], by, Z, seg[1] - seg[0], 0.12, 0.5, { side: rail, top: gold }); B.block(seg[0], by, seg[1] - seg[0], 0.14, Z);
+          for (const px of [seg[0], seg[1] - 0.16]) B.box(px - 0.02, by - 0.03, Z, 0.2, 0.18, 0.72, { side: gold, top: gold }); } }
+      // the clerk's desk and the herald's lectern at the foot of the dais
+      use('desk', CX + 1.9, DY + 4.5, Z, { chair: false }); use('lectern', CX - 2.5, DY + 4.55, Z, {});
+      // benches for those who wait, in ranks either side of the carpet; ropes on gilt posts keep the aisle
+      for (let i = 0; i < 4; i++) { const y = Y0 + 9.3 + i * 2.2; use('bench', X0 + 2.0, y, Z, { len: 1.7, back: true, face: 'x' }); use('bench', X0 + 3.0, y, Z, { len: 1.7, face: 'x' }); if (Math.abs(y + 0.85 - 31.2) > 2.2) { use('bench', X1 - 2.5, y, Z, { len: 1.7, face: 'x' }); use('bench', X1 - 3.5, y, Z, { len: 1.7, face: 'x' }); } }
+      for (const x of [CX - 1.32, CX + 1.2]) { for (let y = Y0 + 8.6; y < Y1 - 1.2; y += 2.2) { B.box(x, y, Z, 0.12, 0.12, 0.62, { side: gold, top: gold }); B.box(x + 0.03, y - 0.14, Z + 0.62, 0.06, 0.06, 0.06, { side: gold, top: gold });
+          if (y + 2.2 < Y1 - 1.2 && (Math.round((y - Y0) / 2.2) & 1)) B.box(x + 0.04, y + 0.12, Z + 0.46, 0.04, 2.08, 0.07, { side: T.flat(0x8a1f26), top: T.flat(0xa82a2e), noShadow: true }); } }
+      // the old kings along the west wall, in their armour; the arms of Harrowmark over the south end
+      for (const y of [Y0 + 9.2, Y0 + 12.8, Y0 + 16.4, Y0 + 19.6]) use('armour', X0 + 0.55, y, Z, { plume: true, weapon: (y | 0) & 1 ? 'halberd' : 'sword' });
+      use('statue', X0 + 2.3, Y1 - 2.6, Z, { kind: 'king', gilt: true }); use('statue', X1 - 2.3, Y1 - 2.6, Z, { kind: 'knight', gilt: true });
+      use('tapestry', X0 + 0.02, Y0 + 3.2, Z, { face: 'x', scene: 'arms', w: 2.6, h: 1.4 }); use('shieldWall', X0 + 0.02, Y0 + 5.9, Z, { face: 'x', n: 3, h: 1.9, spears: true });
       // the court
       Kit.person({ role: 'noble', fem: true, name: 'The Queen', at: [kx - 1.15, ky + 0.83, zt + 0.42], sit: zt + 0.42, fixed: [0.3, 1] });
       Kit.person({ role: 'monk', name: 'The Chancellor', at: [CX + 1.6, DY + 2.6, zt], fixed: [-0.2, 1] });
