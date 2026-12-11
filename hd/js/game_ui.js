@@ -89,28 +89,90 @@ const GameUI = (function () {
   const sceneId = it => { if (it && typeof it === 'object') return it.scene || null; if (typeof it !== 'string') return null; const k = it.indexOf('scene:') === 0 ? it.slice(6) : D.C[it] && D.C[it].scene ? D.C[it].scene : D.C[it] ? null : it; return k && D.SCENES && D.SCENES[k] ? k : null; };
   const sceneSeen = id => { const s = S(); return !!(s.seen['sc:' + id] || s.seen['scene:' + id]); };
   const TONE = { wry: 'shrewd', warm: 'kind', blunt: 'soldierly', just: 'fair', hard: 'stern' };      // tones Game.manner() does not know are counted as their nearest
+  /* ---- speech bubbles in a scene (docs/DESIGN.md 12, "Who speaks where") ----
+   * THE RULE.  A line goes in a BUBBLE over the speaker when all of this is true: somebody says it (the node has a speaker),
+   * that person is a figure in the area and near the king, the line is short (BUB_MAX characters) and it is plain speech
+   * (no quotation marks, so no "he said" prose mixed in).  Everything else goes in the LOWER PANEL: narration that nobody
+   * says, long readings (letters, the herald's announcement), prose with quoted speech in it, and anyone who is not there.
+   * The king's choices are two to four compact buttons at the bottom of the screen, never a parchment.
+   * A tap anywhere goes on.  The camera eases to the speaker (Castle.look) and the people nearby turn to face him.
+   * A node may force it either way with `mode: 'panel' | 'bubble'`, name its figure with `at` (a sprite or a name),
+   * and run something when it is shown with `on()`.  window.SCENE_PLAIN = 1 (or GameUI.plainScenes = true) keeps
+   * every line in the panel. */
+  const BUB_MAX = 190, KING = /^(the king|edric|you|king edric)\b/i;
+  { const st = el('style'); st.textContent =
+    '.sbub{position:fixed;z-index:9;transform:translate(-50%,-100%);box-sizing:border-box;width:max-content;max-width:min(292px,80vw);background:#fff8e6;color:#2a1c10;border:2px solid #1b1520;border-radius:9px;box-shadow:0 3px 0 #0b090e;padding:7px 10px 8px;font-size:14px;line-height:1.4;pointer-events:none;display:none}' +
+    '.sbub.on{display:block}.sbub::after{content:"";position:absolute;left:calc(50% + var(--tx,0px));bottom:-10px;margin-left:-7px;border:7px solid transparent;border-top:9px solid #1b1520;border-bottom-width:0}.sbub::before{content:"";position:absolute;z-index:1;left:calc(50% + var(--tx,0px));bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top:7px solid #fff8e6;border-bottom-width:0}' +
+    '.sbub .wname{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#8a5a2a;margin-bottom:2px}.sbub.amb{background:#f4ecd2;box-shadow:inset 0 0 0 2px #c9a04a,0 3px 0 #0b090e}.sbub.amb::before{border-top-color:#f4ecd2}.sbub.amb .wname{color:#2f5a52}' +
+    '.sbub.self{background:#3b2f3f;color:#f1e6c8}.sbub.self::before{border-top-color:#3b2f3f}.sbub.self .wname{color:#c9a04a}.sbub .bmore{float:right;margin:2px -2px -3px 8px;font-size:10px;color:#8a5a2a}.sbub.loud{font-size:15.5px;font-weight:700;letter-spacing:.2px}' +
+    '#sctap{position:fixed;inset:0;z-index:8;display:none}#sctap.on{display:block}' +
+    '#scene.pick{background:none;border:0;box-shadow:none;padding:6px 10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));max-height:none;overflow:visible}#scene.pick .sop{margin-top:6px;padding:9px 12px;font-size:13.5px;line-height:1.28;border:2px solid #1b1520;box-shadow:inset 0 2px 0 #5a4a5c,inset 0 -3px 0 #2a2030,0 3px 0 #0b090e}' +
+    '#scene.strip{padding:9px 14px 11px}#scene.strip .ssay{min-height:0;font-size:14px;line-height:1.42}#scene.gone{display:none}' +
+    'body.inscene #bell,body.inscene #spots,body.inscene #labels,body.inscene #llabels,body.inscene #gmark,body.inscene #garrow,body.inscene #scwait,body.inscene .bar{visibility:hidden}body.inscene.showbell #bell{visibility:visible;animation:bellp .7s ease-in-out infinite alternate}@keyframes bellp{from{transform:scale(1)}to{transform:scale(1.18);box-shadow:inset 0 3px 0 #f0d480,inset 0 -4px 0 #96702a,0 3px 0 #0b090e,0 0 0 5px rgba(240,212,128,.75)}}';
+    document.head.appendChild(st); }
+  const figOf = who => {
+    if (!who) return null; if (typeof who === 'object') return who; if (KING.test(who)) return api().K();
+    const st = api().staff().filter(m => !m.off), nm = m => m.canon || m.p.name || ''; let m = st.find(q => nm(q) === who); if (m) return m;
+    const w = who.split(' '), first = w[0], last = w[w.length - 1]; if (w.length < 2) return null;
+    return st.find(q => { const t = nm(q).split(' '); return t.length > 1 && t[0] === first && t[t.length - 1] === last; }) || null;
+  };
+  const near = m => { const K = api().K(); return m === K || (Math.hypot(K.x - m.x, K.y - m.y) < 12 && Math.abs(K.z - m.z) < 3); };
+  let BUB = null, bubEl = null, tapEl = null, myLook = false, faced = null;
+  function bubDom() { if (bubEl) return; bubEl = el('div', 'sbub'); document.body.appendChild(bubEl); tapEl = el('div'); tapEl.id = 'sctap'; document.body.appendChild(tapEl); tapEl.addEventListener('click', e => { e.stopPropagation(); if (SC && SC.tap && !(e.isTrusted && performance.now() - SC.t0 < 220)) SC.tap(); }); }
+  function faceTo(m) {      // the room turns to whoever is speaking; he speaks to the king
+    const K = api().K(); faced = faced || new Map();
+    const turn = (q, x, y) => { if (q.p.lie) return; const d = Math.hypot(x - q.x, y - q.y); if (d < 0.05) return; if (!faced.has(q)) faced.set(q, [q.p.fx, q.p.fy]); q.p.fx = (x - q.x) / d; q.p.fy = (y - q.y) / d; };
+    for (const q of api().staff()) if (!q.off && q !== m && !q.path && Math.hypot(q.x - m.x, q.y - m.y) < 6.5 && Math.abs(q.z - m.z) < 1.5) turn(q, m.x, m.y);
+    if (m !== K) { if (!K.path) turn(K, m.x, m.y); turn(m, K.x, K.y); }
+  }
+  function unface() { if (!faced) return; for (const [q, f] of faced) if (q.p.sit) { q.p.fx = f[0]; q.p.fy = f[1]; } faced = null; }
+  function bubble(m, name, text, o) {
+    bubDom(); o = o || {}; const K = api().K();
+    bubEl.className = 'sbub on' + (/Ambrose/.test(name || '') ? ' amb' : '') + (m === K ? ' self' : '') + (o.loud ? ' loud' : '');
+    bubEl.innerHTML = (name ? '<div class="wname">' + esc(name) + '</div>' : '') + '<span class="bmore">&#9662;</span><div class="wtext">' + esc(text) + '</div>';
+    BUB = { m, h: m.p.child ? 1.55 : m.p.sit ? 1.65 : 2.0 }; faceTo(m);
+    if (!courtOn()) { const L = Castle.look && myLook ? Castle.look : (Castle.look = {}); myLook = true; L.x = m.x * 0.7 + K.x * 0.3; L.y = m.y * 0.7 + K.y * 0.3; L.z = (m.z * 0.7 + K.z * 0.3) + 1.1; L.oy = 30; }
+    placeBub();
+  }
+  function placeBub() {
+    if (!BUB || !bubEl) return; const m = BUB.m, s = api().toScreen(m.x, m.y, m.z + BUB.h), w = bubEl.offsetWidth / 2 + 6, hud = $('hud') ? $('hud').getBoundingClientRect().bottom : 0, h = bubEl.offsetHeight;
+    const x = Math.max(w, Math.min(innerWidth - w, s[0])), y = Math.max(hud + h + 8, Math.min(innerHeight - 150, s[1] - 6));
+    bubEl.style.left = x + 'px'; bubEl.style.top = y + 'px'; bubEl.style.setProperty('--tx', Math.max(-(w - 22), Math.min(w - 22, s[0] - x)) + 'px');
+  }
+  function hideBub() { BUB = null; if (bubEl) bubEl.className = 'sbub'; }
   function scene(id, done, def) {
     const sc = def || (D.SCENES && D.SCENES[id]); if (!sc) { if (done) done(false); return false; }
-    closePrompt(); const nodes = sc.nodes || { start: sc }, host = $('scene'); sceneOn = true; Castle.paused = true; snd('page');
-    SC = { id, sc, nodes, key: sc.start || 'start', node: null, i: 0, done, mark: null };
-    const finish = () => { host.classList.remove('on'); sceneOn = false; Castle.paused = cardOpen || courtOn(); const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
-    const goTo = to => { if (!to || to === 'end' && !nodes.end) return finish(); if (typeof to === 'object') { SC.key = (SC.key + '>').slice(0, 60); SC.node = to; } else { if (!nodes[to]) { console.error('GameUI.scene: no node ' + to + ' in ' + id); return finish(); } SC.key = to; SC.node = nodes[to]; } SC.i = 0; show(); };
+    closePrompt(); bubDom(); const nodes = sc.nodes || { start: sc }, host = $('scene'), plain = !!(window.SCENE_PLAIN || G_.plainScenes || sc.plain); sceneOn = true; Castle.paused = true; snd('page'); document.body.classList.add('inscene');
+    SC = { id, sc, nodes, key: sc.start || 'start', node: null, i: 0, done, mark: null, tap: null, t0: 0 };
+    const finish = () => { host.className = ''; host.onclick = null; tapEl.className = ''; hideBub(); unface(); document.body.classList.remove('inscene'); document.body.classList.remove('showbell'); if (myLook) { myLook = false; if (!courtOn()) Castle.look = null; } sceneOn = false; Castle.paused = cardOpen || courtOn(); const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
+    const goTo = to => { if (!to || to === 'end' && !nodes.end) return finish(); if (typeof to === 'object') { SC.key = (SC.key + '>').slice(0, 60); SC.node = to; } else { if (!nodes[to]) { console.error('GameUI.scene: no node ' + to + ' in ' + id); return finish(); } SC.key = to; SC.node = nodes[to]; } SC.i = 0; if (SC.node.on) try { SC.node.on(); } catch (e) { console.error(e); } if (!SC) return; show(); };
+    const choose = (o, n) => { snd('click');
+      if (o.fx || o.flags || o.tone || o.later || o.mission) Game.choose({ fx: o.fx, flags: o.flags, tone: TONE[o.tone] || o.tone, later: o.later, mission: o.mission });
+      const rm = o.remember || o.memory; if (rm) { const s = S(); s.said = s.said || {}; if (typeof rm === 'object') s.said[rm.key || (id + '.' + SC.key)] = rm.text || rm.t || o.t; else s.said[id + '.' + SC.key] = rm; if (T() && T().remember) T().remember(sc.who, rm); }
+      if (o.on) try { o.on(); } catch (e) { console.error(e); } if (!SC) return;
+      goTo(o.to || o.next || (o.end ? null : n.to)); };
     const show = () => {
-      const n = SC.node, say = Array.isArray(n.say) ? n.say : n.say ? [n.say] : [], who = n.speaker || (n.speaker === '' ? '' : sc.who || ''), place = sc.where && !Castle.areas[sc.where] && !TOWN[sc.where] ? sc.where : '', aside = /Ambrose/.test(who) && sc.who !== who || n.aside, last = SC.i >= say.length - 1, ops = n.options || [];
-      host.className = 'on' + (aside ? ' aside' : '') + (/^(the king|edric|you)/i.test(who) ? ' self' : '');
-      host.innerHTML = ''; if (!who) host.className += ' tell'; if (who || place) host.appendChild(el('div', 'swho', esc(who) + (place && SC.key === (sc.start || 'start') && SC.i === 0 ? ' <i>' + esc(place) + '</i>' : '')));
-      host.appendChild(el('div', 'ssay', esc(say[SC.i] || '')));
-      SC.mark = api().staff().find(m => !m.off && (m.canon === who || m.p.name === who)) || null;
-      if (!last) { host.appendChild(el('div', 'smore', '&#9662; tap')); host.onclick = () => { snd('click'); SC.i++; show(); }; return; }
-      host.onclick = null;
-      if (!ops.length) { const b = el('button', 'sop go', n.to || n.next ? 'Go on' : 'So.'); b.onclick = e => { e.stopPropagation(); snd('click'); goTo(n.to || n.next); }; host.appendChild(b); return; }
-      for (const o of ops) { const b = el('button', 'sop', esc(o.t) + (o.mission ? '<small>you will see to it yourself</small>' : '')); b.onclick = e => { e.stopPropagation(); snd('click');
-        if (o.fx || o.flags || o.tone || o.later || o.mission) Game.choose({ fx: o.fx, flags: o.flags, tone: TONE[o.tone] || o.tone, later: o.later, mission: o.mission });
-        const rm = o.remember || o.memory; if (rm) { const s = S(); s.said = s.said || {}; if (typeof rm === 'object') s.said[rm.key || (id + '.' + SC.key)] = rm.text || rm.t || o.t; else s.said[id + '.' + SC.key] = rm; if (T() && T().remember) T().remember(sc.who, rm); }
-        goTo(o.to || o.next || (o.end ? null : n.to)); }; host.appendChild(b); }
+      const n = SC.node, say = Array.isArray(n.say) ? n.say : n.say ? [n.say] : [], who = n.speaker || (n.speaker === '' ? '' : sc.who || ''), place = sc.where && !Castle.areas[sc.where] && !TOWN[sc.where] ? sc.where : '', aside = /Ambrose/.test(who) && sc.who !== who || n.aside, last = SC.i >= say.length - 1, ops = n.options || [], text = String(say[SC.i] || '');
+      const fig = n.speaker || n.at ? figOf(n.at || who) : null, bub = !plain && n.mode !== 'panel' && !!fig && !!text && near(fig) && (n.mode === 'bubble' || (text.length <= BUB_MAX && !/["“”]/.test(text)));
+      const next = () => { if (!last) { snd('click'); SC.i++; show(); } else if (!ops.length) { snd('click'); goTo(n.to || n.next); } };
+      SC.t0 = performance.now(); SC.tap = next; SC.mark = bub ? null : n.speaker ? figOf(who) : null; host.innerHTML = '';
+      if (bub) { bubble(fig, n.name || (fig === api().K() ? '' : who), text, { loud: n.loud }); host.onclick = next;
+        if (last && ops.length) { host.className = 'on pick'; tapEl.className = ''; for (const o of ops) addOp(o, n); } else { host.className = 'gone'; tapEl.className = 'on'; }
+        return; }
+      hideBub(); if (n.speaker && SC.mark) faceTo(SC.mark);
+      host.className = 'on' + (aside ? ' aside' : '') + (KING.test(who) ? ' self' : '') + (!plain && text.length < 150 && !(last && ops.length) ? ' strip' : '');
+      if (!who) host.className += ' tell'; if (who || place) host.appendChild(el('div', 'swho', esc(who) + (place && SC.key === (sc.start || 'start') && SC.i === 0 ? ' <i>' + esc(place) + '</i>' : '')));
+      host.appendChild(el('div', 'ssay', esc(text)));
+      if (!last) { host.appendChild(el('div', 'smore', '&#9662; tap')); host.onclick = () => { snd('click'); SC.i++; show(); }; tapEl.className = plain ? '' : 'on'; return; }
+      host.onclick = null; tapEl.className = '';
+      if (!ops.length) { if (plain) { const b = el('button', 'sop go', n.to || n.next ? 'Go on' : 'So.'); b.onclick = e => { e.stopPropagation(); snd('click'); goTo(n.to || n.next); }; host.appendChild(b); } else { host.appendChild(el('div', 'smore', '&#9662; tap')); host.onclick = () => { snd('click'); goTo(n.to || n.next); }; tapEl.className = 'on'; } return; }
+      for (const o of ops) addOp(o, n);
     };
-    SC.node = nodes[SC.key] || nodes[Object.keys(nodes)[0]]; show(); return true;
+    const addOp = (o, n) => { const b = el('button', 'sop', esc(o.t) + (o.mission ? '<small>you will see to it yourself</small>' : '') + (o.note ? '<small>' + esc(o.note) + '</small>' : '')); b.onclick = e => { e.stopPropagation(); if (e.isTrusted && performance.now() - SC.t0 < 220) return; choose(o, n); }; host.appendChild(b); };
+    SC.node = nodes[SC.key] || nodes[Object.keys(nodes)[0]]; if (SC.node.on) try { SC.node.on(); } catch (e) { console.error(e); } if (SC) show(); return true;
   }
+  // a short exchange written as a list: GameUI.lines(id, [[who, text | [texts], { options, on, mode, loud, at }], ...], done)
+  function lines(id, list, done, head) { const nodes = {}; list.forEach((q, i) => { nodes[i ? 'l' + i : 'start'] = Object.assign({ speaker: q[0] || '', say: q[1], to: i + 1 < list.length ? 'l' + (i + 1) : undefined }, q[2] || {}); }); return scene(id, done, Object.assign({ who: (list[0] && list[0][0]) || '', nodes }, head || {})); }
   // scenes that wait for the king somewhere: GameData.SCENE_AT = [{ id, day, from, to, area, person, x, y, z, when(S) }]
   const sceneLive = q => { const s = S(), h = Game.hour(); return D.SCENES && D.SCENES[q.id] && !sceneSeen(q.id) && (q.day === undefined || q.day === s.day) && h >= (q.from || 0) && h < (q.to || 24) && (!q.when || q.when(s)); };
   const scenesDue = () => (D.SCENE_AT || []).filter(sceneLive).concat(all('scenes')).reduce((a, b) => a.concat(b), []);
@@ -375,7 +437,7 @@ const GameUI = (function () {
   });
   Castle.on('draw', () => {
     for (const [sp, d] of spotEls) { const t = sp.label(); if (!t) { d.style.display = 'none'; continue; } if (d.textContent !== t) d.textContent = t; d.style.display = ''; const p = api().toScreen(sp.x, sp.y, sp.z + 1.9); d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; }
-    if (PR) placePrompt();
+    if (PR) placePrompt(); if (BUB) placeBub();
     if (SC) { const mk = $('scmark'), m = SC.mark; if (m && !m.off) { const p = api().toScreen(m.x, m.y, m.z + (m.p.child ? 1.5 : 1.95)); mk.style.display = 'block'; mk.style.left = p[0] + 'px'; mk.style.top = p[1] + 'px'; } else mk.style.display = 'none'; }
   });
   const inTown = () => !!(api().cur() && TOWN[api().cur().id]);
@@ -419,6 +481,7 @@ const GameUI = (function () {
     $('tnew').style.display = isNew ? 'none' : ''; $('tnew').onclick = () => { if ($('tnew').dataset.sure) begin(true); else { $('tnew').dataset.sure = 1; $('tnew').textContent = 'Erase the saved reign? Tap again'; } };
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
-  return { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
-    isOpen: () => cardOpen || sceneOn || courtOn(), inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id] };
+  const G_ = { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
+    isOpen: () => cardOpen || sceneOn || courtOn(), inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id], lines, figOf, plainScenes: false, bubbleOn: () => !!BUB };
+  return G_;
 })();
