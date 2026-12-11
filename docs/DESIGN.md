@@ -312,6 +312,10 @@ up, and the household assembles by rank.
 
 ### 4.3 Court (every morning, the core of phase one)
 
+**Built (staged):** court is now played in the hall itself (`hd/js/game_court.js`): the hall fills from 07:30, the king
+may wait for eight on the throne, each party walks to the bar and speaks in a lower panel, advisers answer from their
+places, and there are three views (Hall, Close, Inset). The card version below is kept as the fallback (`COURT_PLAIN`).
+
 **Where:** the throne room (W1). The king sits (new: he can sit on the throne). Lord Finch stands at
 his right with the roll, Rowan Tuck announces, guards at the door, petitioners queue down the hall.
 

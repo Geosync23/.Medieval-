@@ -5,6 +5,7 @@ const { chromium } = require('playwright');
 (async () => {
   const out = process.argv[2] || '.', b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage(); let ne = 0;
+  await p.addInitScript(() => { window.COURT_PLAIN = 1; });      // court through the parchment cards here; the staged sitting (game_court.js) is played by tools/court-check.js
   p.on('pageerror', e => { if (ne++ < 8) console.log('[error]', e.message, (e.stack || '').split('\n')[1]); });
   const shot = n => p.screenshot({ path: out + '/king-' + n + '.png' }), wait = ms => p.waitForTimeout(ms);
   const title = () => p.evaluate(() => { const t = document.querySelector('#card.on .ctitle'); return t ? t.textContent : null; });

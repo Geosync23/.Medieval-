@@ -201,3 +201,20 @@ as `index.html` together with the `js/` files it loads, keeping the `js/` folder
   day 7 court says "short" but can carry follow-ups, realm ledger wording, Maren Dowe and baby Ada have lines but no figure.
 - Published as one artifact (slug `06567cb1-f332-4820-b3e4-dc1deebdb9f5`): `index.html` (copy of king.html), `king.html`,
   `war.html`, `adventure.html` and every `js/` file those three load.
+
+## Update: the staged court
+
+- `hd/js/game_court.js` (`Court`, loaded last in `king.html`): holding court is played in the hall, not on cards. From 07:30
+  townsfolk, courtiers and the day's petitioners walk in (crowd grows with Approval); sitting on the throne before eight
+  offers a wait; each matter is called by the herald, the parties walk to the bar, speak a paragraph at a time in the lower
+  panel `#cpanel`, advisers answer from their places, the ruling is a choice. Rulings go through the same
+  `Game.choose` / `Game.take` / `GameUI.react('ruling')` as the cards. `GameUI.court()` hands over with `Court.sit(ctx)`.
+- The old cards are kept: `window.COURT_PLAIN = 1` before load (or `Court.plain = true`) uses them; `tools/king-day.js` and
+  `tools/king-month.js` set it. The sitting runs with `Castle.paused = true` and animates its own figures from the draw hook.
+- Three views (Hall, Close with zoom out/in, Inset picture-in-picture), remembered in `Game.S.seen.courtView`.
+- Who stands at the bar is derived from `c.who` (`Court.castOf(id)`); the `CAST` table in the file overrides by hand and
+  `PEOPLE` keeps recurring petitioners looking the same.
+- `castle.js` additions: `Castle.look = { x, y, z, w, oy }` (camera override, eased; a pinch releases the width) and
+  `Castle.api.canvas()`. Court also re-marks the W1 places in `GameStaff.places` and hides the room's generic court figures.
+- `node tools/court-check.js [outdir] [days "1,5"] [views "hall,close,inset"]`: plays sittings by taps in each view and
+  compares the save with the same rulings through the cards. Slow (about three minutes a run); run it in the background.

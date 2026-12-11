@@ -49,7 +49,8 @@ const GameUI = (function () {
     }
     box.appendChild(ops); host.appendChild(box); host.classList.add('on'); box.scrollTop = 0;
   }
-  function close() { $('card').classList.remove('on'); cardOpen = false; Castle.paused = sceneOn; hud(); }
+  const courtOn = () => !!(window.Court && Court.active);      // the staged sitting (game_court.js) holds the clock as a card does
+  function close() { $('card').classList.remove('on'); cardOpen = false; Castle.paused = sceneOn || courtOn(); hud(); }
   function toast(name, sub, line) {
     const t = $('toast'); t.innerHTML = '<b>' + esc(name) + '</b>' + (sub ? ' <i>' + esc(sub) + '</i>' : '') + '<br>' + esc(line); t.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 5200);
@@ -92,7 +93,7 @@ const GameUI = (function () {
     const sc = def || (D.SCENES && D.SCENES[id]); if (!sc) { if (done) done(false); return false; }
     closePrompt(); const nodes = sc.nodes || { start: sc }, host = $('scene'); sceneOn = true; Castle.paused = true; snd('page');
     SC = { id, sc, nodes, key: sc.start || 'start', node: null, i: 0, done, mark: null };
-    const finish = () => { host.classList.remove('on'); sceneOn = false; Castle.paused = cardOpen; const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
+    const finish = () => { host.classList.remove('on'); sceneOn = false; Castle.paused = cardOpen || courtOn(); const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
     const goTo = to => { if (!to || to === 'end' && !nodes.end) return finish(); if (typeof to === 'object') { SC.key = (SC.key + '>').slice(0, 60); SC.node = to; } else { if (!nodes[to]) { console.error('GameUI.scene: no node ' + to + ' in ' + id); return finish(); } SC.key = to; SC.node = nodes[to]; } SC.i = 0; show(); };
     const show = () => {
       const n = SC.node, say = Array.isArray(n.say) ? n.say : n.say ? [n.say] : [], who = n.speaker || (n.speaker === '' ? '' : sc.who || ''), place = sc.where && !Castle.areas[sc.where] && !TOWN[sc.where] ? sc.where : '', aside = /Ambrose/.test(who) && sc.who !== who || n.aside, last = SC.i >= say.length - 1, ops = n.options || [];
@@ -180,7 +181,9 @@ const GameUI = (function () {
     const s = S(), h = Game.hour();
     if (s.today.court) return toast('Lord Aldous Finch', 'Chancellor', 'The court has risen for today, Your Grace. The roll will keep until morning. It always does.');
     if (h >= 13) return toast('Lord Aldous Finch', 'Chancellor', 'It is past noon, Your Grace. The petitioners have gone home to be aggrieved in comfort.');
-    docket = buildDocket(); di = 0; seat(true); if (window.Snd) { Snd.music('court'); } tip('court');
+    docket = buildDocket(); di = 0;
+    if (window.Court && Court.sit && Court.sit({ docket, seat, rise: riseCourt })) return;      // staged in the hall (game_court.js); the cards below are the fallback
+    seat(true); if (window.Snd) { Snd.music('court'); } tip('court');
     const n = docket.length;
     card({ kicker: 'The throne room · ' + Game.clock(), title: 'The court is in session',
       body: ['Rowan Tuck strikes the floor three times with his staff. The hall settles.', n ? 'Lord Finch has <b>' + n + '</b> matter' + (n > 1 ? 's' : '') + ' on the roll this morning.' : 'The roll is empty. Lord Finch looks faintly ashamed of it.',
@@ -417,5 +420,5 @@ const GameUI = (function () {
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
   return { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
-    isOpen: () => cardOpen || sceneOn, inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id] };
+    isOpen: () => cardOpen || sceneOn || courtOn(), inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id] };
 })();

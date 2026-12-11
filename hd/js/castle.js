@@ -5,7 +5,7 @@
  * Walking is height-aware: every floor and stair registers its height, and a step is only allowed
  * between neighbouring cells whose heights nearly match, so ledges and walls need no extra colliders.
  */
-const Castle = { areas: {}, start: ['ward', null], hooks: {}, paused: false };
+const Castle = { areas: {}, start: ['ward', null], hooks: {}, paused: false, look: null };
 /* Optional hooks for a game layer (all may be absent): hooks.update(dt), hooks.draw(time), hooks.enter(area),
  * hooks.tapPerson(m) -> true to consume the tap, hooks.portal(p) -> true to veto using a portal.
  * A staff member with .ctl set is not wandered by the runtime: the game layer sets its .path; one with .off set is absent (not drawn, moved or tappable). See Castle.api. */
@@ -159,7 +159,8 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     for (const m of list) { m.p.x = m.x; m.p.y = m.y; m.p.z = m.z; Sim.drawPerson(m.p, time); }
     if (Sim.fx) for (const f of Sim.fx) f(time);
     if (Castle.hooks.draw) Castle.hooks.draw(time);
-    const tx = E.sx(K.x, K.y), ty = E.sy(K.x, K.y, K.z + 0.6); camX += (tx - camX) * 0.1; camY += (ty - camY) * 0.1;
+    const L = Castle.look, Lp = L && L.x !== undefined, tx = Lp ? E.sx(L.x, L.y) : E.sx(K.x, K.y), ty = Lp ? E.sy(L.x, L.y, L.z || 0) - (L.oy || 0) * dpr / zoom : E.sy(K.x, K.y, K.z + 0.6); camX += (tx - camX) * 0.1; camY += (ty - camY) * 0.1;
+    if (L && L.w) zoom += (clamp(cv.width / L.w, 0.6, 8) - zoom) * 0.09;      // Castle.look = { x, y, z, w (scene pixels across the screen), oy (css px) }: a game layer may hold the camera; null gives it back to the king
     const vw = cv.width / zoom, vh = cv.height / zoom, x0 = camX - vw / 2, y0 = camY - vh / 2;
     const dx0 = Math.max(0, Math.floor(x0)), dy0 = Math.max(0, Math.floor(y0)), dw = Math.min(E.W, Math.ceil(x0 + vw) + 1) - dx0, dh = Math.min(E.H, Math.ceil(y0 + vh) + 1) - dy0;
     if (dw > 0 && dh > 0) octx.putImageData(img, 0, 0, dx0, dy0, dw, dh);
@@ -171,7 +172,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
   /* ---------- input ---------- */
   const ptr = new Map(); let G = null, pinch0 = 0, zoom0 = 1;
   const toWorld = (cx, cy, z) => { const lx = camX + (cx * dpr - cv.width / 2) / zoom, ly = camY + (cy * dpr - cv.height / 2) / zoom + z * ZS, a = (lx - E.OX) / HW, b = (ly - E.OY) / HH; return [(b + a) / 2, (b - a) / 2, lx, ly - z * ZS]; };
-  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (er) { } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const a = [...ptr.values()]; pinch0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1; zoom0 = zoom; G = null; K.hold = null; return; } G = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), x: e.clientX, y: e.clientY, held: false }; });
+  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (er) { } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const a = [...ptr.values()]; pinch0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1; zoom0 = zoom; G = null; if (Castle.look) Castle.look.w = 0; K.hold = null; return; } G = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), x: e.clientX, y: e.clientY, held: false }; });
   cv.addEventListener('pointermove', e => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const a = [...ptr.values()]; zoom = clamp(zoom0 * Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) / pinch0, 0.6, 8); return; } if (G && e.pointerId === G.id) { G.x = e.clientX; G.y = e.clientY; } });
   const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (!G || e.pointerId !== G.id) return; const g = G; G = null; K.hold = null; if (busyN || !cur) return;
     if (!g.held && Math.hypot(g.x - g.x0, g.y - g.y0) < 14) { const w = toWorld(g.x, g.y, 0);
@@ -201,6 +202,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     menu(); const h = (location.hash || '').slice(1); enter(Castle.areas[h] ? h : Castle.start[0], Castle.areas[h] ? null : Castle.start[1]); requestAnimationFrame(tick);
     Castle.api = { K: () => K, cur: () => cur, staff: () => staff, time: () => time, tod: () => tod, zoom: () => zoom, busy: () => busyN, enter, walkTo, nearest, findPath, zAt, mkStaff, look,
       setTod: k => { if (k === tod || !OUT[k]) return; tod = k; cache.clear(); menu(); if (cur) enter(cur.id, arrived ? arrived.name : null); },
+      canvas: () => off,
       toScreen: (x, y, z) => [((E.sx(x, y) - camX) * zoom + cv.width / 2) / dpr, ((E.sy(x, y, z || 0) - camY) * zoom + cv.height / 2) / dpr] };
     window.__cs = { K: () => K, cur: () => cur, nav: () => nav, enter, walkTo, update, draw, staff: () => staff, zAt, findPath, busy: () => busyN };
   };
