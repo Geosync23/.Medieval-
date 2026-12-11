@@ -263,7 +263,7 @@ window.Court = (function () {
   const P = { box: null, mark: null, t0: 0, tap: null, bar: null, inset: null, ictx: null };
   {
     const st = el('style'); st.textContent = '#cpanel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:7;display:none;width:min(560px,100vw);max-height:46vh;overflow-y:auto;box-sizing:border-box;background:#e9dcb8;color:#2a1c10;border:2px solid #1b1520;border-bottom:0;box-shadow:inset 0 0 0 2px #c9b684,0 -3px 0 #0b090e;padding:10px 14px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));cursor:pointer;-webkit-user-select:none;user-select:none}' +
-      '#cpanel.on{display:block}#cpanel.tell .ssay{font-style:italic}#cpanel.aside{background:#f4ecd2;border-left:6px solid #2f5a52}#cpanel.aside .swho{color:#2f5a52}#cpanel .ssay{font-size:14.5px;line-height:1.45;min-height:62px}#cpanel .sop{padding:9px 11px;margin-top:6px;font-size:13.5px}#cpanel .sop.off{opacity:.45}#cpanel .sop.quiet{background:#5a4a5c;width:auto;display:inline-block;font-size:11px;padding:6px 9px;text-transform:uppercase;letter-spacing:.5px}' +
+      '#cpanel.on{display:block}#cpanel.on.bub{display:none}#cpanel.tell .ssay{font-style:italic}#cpanel.aside{background:#f4ecd2;border-left:6px solid #2f5a52}#cpanel.aside .swho{color:#2f5a52}#cpanel .ssay{font-size:14.5px;line-height:1.45;min-height:62px}#cpanel .sop{padding:9px 11px;margin-top:6px;font-size:13.5px}#cpanel .sop.off{opacity:.45}#cpanel .sop.quiet{background:#5a4a5c;width:auto;display:inline-block;font-size:11px;padding:6px 9px;text-transform:uppercase;letter-spacing:.5px}' +
       '#cpanel .cruled{font-weight:700;font-size:14px;margin:0 0 5px}#cpanel .cfx{margin:6px 0 0}#cpanel .crow{display:flex;justify-content:space-between;align-items:center;gap:8px}#cpanel .crow .sop.go{margin-left:auto}' +
       '#cbar{position:fixed;right:6px;z-index:7;display:none;gap:5px}#cbar.on{display:flex}#cbar button{font-size:10px;padding:6px 8px;border-left-width:2px;background:#3b2f3f;color:#f1e6c8;letter-spacing:.5px}' +
       'body.sitting #tf-layer,body.sitting .cbub,body.sitting #moment{display:none!important}' +
@@ -281,8 +281,28 @@ window.Court = (function () {
     $('view').addEventListener('pointerup', () => { if (!C.active || performance.now() - P.t0 < 160) return; if (P.tap) { const f = P.tap; P.tap = null; snd('click'); f(); } });
   }
   // show({ who, sub, text, tell, aside, mark, ruled, moved, ops: [{ t, note, off, on, go, quiet }], keep }): with no ops a tap anywhere goes on
+  /* Short quoted speech from somebody standing in the hall goes over that person's head as a bubble; the herald's call, narration,
+   * anything long and every choice stay in the panel. The panel is still filled (hidden) so that what is being said can be read from it. */
+  const BUB_MAX = 190;
+  function speech(o) {
+    if (C.noBubbles || window.SCENE_PLAIN || o.tell || o.ops || o.ruled || !o.who || !o.mark || o.text == null || o.mark === api().K() || /^Matter /.test(o.sub || '')) return null;
+    let t = String(o.text).trim(); const m = t.match(/^[^"“]{0,48}:\s*(["“][\s\S]*)$/); if (m) t = m[1];
+    if (o.sub !== 'advises' && !(/^["“]/.test(t) && /["”]$/.test(t))) return null;
+    t = t.replace(/^["“]/, '').replace(/["”]$/, ''); if (/["“”]/.test(t) || t.length > BUB_MAX) return null; return t;
+  }
+  function placeBub() {
+    const q = P.bub; if (!q || !P.bubEl) return; const m = q.m, e = P.bubEl, sc = api().toScreen(m.x, m.y, m.z + (m.p.sit ? 1.65 : 2.0)), w = e.offsetWidth / 2 + 6, h = e.offsetHeight, hud = $('hud') ? $('hud').getBoundingClientRect().bottom : 0, bar = $('cbar') ? $('cbar').getBoundingClientRect() : null;
+    const top = Math.max(hud, bar && bar.height && bar.top < 200 ? bar.bottom : 0) + h + 8, x = Math.max(w, Math.min(innerWidth - w, sc[0])), y = Math.max(top, Math.min(innerHeight - 120, sc[1] - 6));
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.setProperty('--tx', Math.max(-(w - 22), Math.min(w - 22, sc[0] - x)) + 'px');
+  }
+  function bubble(o, t) {
+    if (!P.bubEl) { P.bubEl = el('div'); P.bubEl.id = 'cbub'; document.body.appendChild(P.bubEl); }
+    P.bubEl.className = 'sbub on' + (o.aside ? ' amb' : ''); P.bubEl.innerHTML = '<div class="wname">' + esc(o.who) + (o.sub === 'advises' ? ' · advises' : '') + '</div><span class="bmore">&#9662;</span><div class="wtext">' + esc(t) + '</div>';
+    P.bub = { m: o.mark }; placeBub();
+  }
+  function noBub() { P.bub = null; if (P.bubEl) P.bubEl.className = 'sbub'; }
   function show(o, done) {
-    dom(); const b = P.box; b.className = 'on' + (o.tell ? ' tell' : '') + (o.aside ? ' aside' : ''); b.innerHTML = ''; P.t0 = performance.now(); P.mark = o.mark || null; P.tap = null;
+    dom(); const b = P.box, sp = speech(o); if (sp) bubble(o, sp); else noBub(); b.className = 'on' + (sp ? ' bub' : '') + (o.tell ? ' tell' : '') + (o.aside ? ' aside' : ''); b.innerHTML = ''; P.t0 = performance.now(); P.mark = o.mark || null; P.tap = null;
     if (o.who) b.appendChild(el('div', 'swho', esc(o.who) + (o.sub ? ' <i>' + esc(o.sub) + '</i>' : '')));
     if (o.ruled) b.appendChild(el('div', 'cruled', esc(o.ruled)));
     if (o.text !== null) b.appendChild(el('div', 'ssay', esc(o.text || '')));
@@ -295,7 +315,7 @@ window.Court = (function () {
       if (op.go || op.quiet) { if (!row) { row = el('div', 'crow'); b.appendChild(row); } row.appendChild(bt); } else b.appendChild(bt); }
     b.scrollTop = 0;
   }
-  function hide() { if (P.box) { P.box.className = ''; P.tap = null; P.mark = null; } }
+  function hide() { noBub(); if (P.box) { P.box.className = ''; P.tap = null; P.mark = null; } }
   const say = o => new Promise(r => show(o, r));
 
   /* =====================================================================================
@@ -489,7 +509,8 @@ window.Court = (function () {
     if (!H || !api().cur() || api().cur().id !== HALL) return;
     poses(dt);
     if (H.props && H.props.length) { H.props = H.props.filter(p => !p.gone); for (const p of H.props) drawProp(p, dt); }
-    if ((C.active || waiting) && P.mark) drawMark(P.mark);
+    if ((C.active || waiting) && P.mark && !P.bub) drawMark(P.mark);
+    if (P.bub) placeBub();
   });
   // a tap while people are still walking hurries them along
   document.addEventListener('pointerdown', () => { if (C.active) hurry = Math.min(6, hurry < 2 ? 3 : 6); }, true);
@@ -502,7 +523,7 @@ window.Court = (function () {
     return begin(c);
   };
   C.castOf = castOf; C.setView = setView; C.hall = () => H; C.house = house; C.lines = lines;
-  C.state = () => ({ active: C.active, waiting: !!waiting, view, wide, people: H ? H.actors.filter(a => a.m).length : 0, waitingOut: H ? H.actors.filter(a => a.state === 'wait').length : 0, crowd: H ? H.actors.filter(a => a.kind === 'crowd' && a.m).length : 0, pets: H ? H.actors.filter(a => a.kind === 'pet' && a.m).length : 0, panel: !!(P.box && P.box.className), ops: P.box ? P.box.querySelectorAll('.sop:not(.off):not(.quiet)').length : 0 });
+  C.state = () => ({ active: C.active, waiting: !!waiting, view, wide, people: H ? H.actors.filter(a => a.m).length : 0, waitingOut: H ? H.actors.filter(a => a.state === 'wait').length : 0, crowd: H ? H.actors.filter(a => a.kind === 'crowd' && a.m).length : 0, pets: H ? H.actors.filter(a => a.kind === 'pet' && a.m).length : 0, panel: !!(P.box && P.box.className), bubble: !!P.bub, ops: P.box ? P.box.querySelectorAll('.sop:not(.off):not(.quiet)').length : 0 });
   marks();
   return C;
 })();

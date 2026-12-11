@@ -484,6 +484,6 @@ const GameUI = (function () {
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
   const G_ = { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
-    isOpen: () => cardOpen || sceneOn || courtOn(), inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id], lines, figOf, plainScenes: false, bubbleOn: () => !!BUB };
+    isOpen: () => cardOpen || sceneOn || courtOn(), inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id], lines, figOf, plainScenes: false, bubbleOn: () => !!BUB, bubbleAt: () => BUB ? api().toScreen(BUB.m.x, BUB.m.y, BUB.m.z + 0.9) : null };
   return G_;
 })();
