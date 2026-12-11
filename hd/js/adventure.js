@@ -370,7 +370,7 @@ const Adventure = (function () {
 
   const A = { zones: AdvZones, missions, knights: KNIGHTS, prince: PRINCE, weapons: WEAPONS.map(w => WNAMES[w]), unlocked: WEAPONS.map(w => WNAMES[w]), learned: [], results: {}, paused: true, zone: null };
   try { const s = JSON.parse(localStorage.getItem('harrowmark.learned') || '[]'); if (Array.isArray(s)) A.learned = s.filter(n => A.weapons.includes(n)); } catch (e) { }
-  let api = null, KINDS = null, M = null, S = null, party = [], weapon = 'moment', training = false, lesson = null, says = [], torch = null, tick = 0, withAmb = false, CM = { dmg: 1, hp: 1, knights: 1, morale: 1 };
+  let api = null, KINDS = null, M = null, S = null, party = [], weapon = 'moment', training = false, lesson = null, drill = null, says = [], torch = null, tick = 0, withAmb = false, CM = { dmg: 1, hp: 1, knights: 1, morale: 1 };
 
   function game() { try { return window.Game || (window.parent && window.parent !== window && window.parent.Game) || null; } catch (e) { return null; } }
   function notify(fn) { const args = [].slice.call(arguments, 1), G = game(); try { if (G && typeof G[fn] === 'function') G[fn].apply(G, args); } catch (e) { console.warn('Game.' + fn, e); } try { if (window.parent && window.parent !== window) window.parent.postMessage({ source: 'adventure', type: fn, args }, '*'); } catch (e) { } }
@@ -389,7 +389,7 @@ const Adventure = (function () {
     KINDS.hog = { hp: 58, speed: 2.4, poise: 60, r: 0.38, scale: 0.85, beast: 'boar', ai: 1, bar: 18, atk: { wind: 0.42, reach: 1.0, arc: 1.6, dmg: 8, pd: 14, rec: 0.55, cd: 1.8 }, charge: { dmg: 12, pd: 26, rec: 1.1 }, run: 4.5 };
     KINDS.dummy = { hp: 30, speed: 0, poise: 30, r: 0.34, beast: 'dummy', ai: 1, bar: 16 };
     $('restart').onclick = () => { if (!A.paused && (M || lesson)) api.reset(); };
-    $('leave').onclick = () => { if (training && lesson) { lesson = null; A.paused = true; yardCard(); } else { location.hash = ''; showList(); } };
+    $('leave').onclick = () => { if (drill) return drillHome(false); if (training && lesson) { lesson = null; A.paused = true; yardCard(); } else { location.hash = ''; showList(); } };
     addEventListener('hashchange', () => A.open(location.hash));
     A.open(location.hash);
   };
@@ -541,7 +541,7 @@ const Adventure = (function () {
     if (M.nofail && K.alive && K.hp < K.max * 0.24) {      // the first ride cannot be lost: Ser Wat hauls him up and they go on
       K.hp = Math.round(K.max * 0.65); K.ifr = Math.max(K.ifr || 0, 1.6); api.pop(K, 'hauled up', 'good'); api.sfx('block'); if (M.objective.light) S.left = Math.max(12, S.left - 10);
       for (const f of F) if (f.team === 1 && f.alive) { const dx = f.x - K.x, dy = f.y - K.y, d = Math.hypot(dx, dy) || 1; if (d < 3) { f.kx += dx / d * 7; f.ky += dy / d * 7; api.stagger(f, 1.2); } }
-      sayAs('wat', pick(['Up, Your Grace. I have you. There is nothing wrong with you that standing will not mend.', 'I have picked you up, Your Grace. I shall put myself in front again. It is where I was meant to be.']), 4); }
+      sayAs(M.with && M.with[0] || 'wat', pick(['Up, Your Grace. I have you. There is nothing wrong with you that standing will not mend.', 'I have picked you up, Your Grace. I shall put myself in front again. It is where I was meant to be.']), 4); }
     for (const k in S.npc) { const n = S.npc[k], p = n.p; let tx = n.x, ty = n.y, sp = 0;
       if (n.follow) { let foe = null, fd = 5.2; for (const f of F) if (f.team === 1 && f.alive && !f.sleep && f.spec.beast !== 'stag') { const d = Math.hypot(f.x - n.x, f.y - n.y); if (d < fd) { fd = d; foe = f; } }
         if (foe) { tx = n.x + (n.x - foe.x) / fd * 2; ty = n.y + (n.y - foe.y) / fd * 2; sp = 2.9; } else { tx = K.x - Math.cos(K.face) * 2.3 + (k === 'ambrose' ? 0.7 : -0.7); ty = K.y - Math.sin(K.face) * 2.3 + 0.5; const d = Math.hypot(tx - n.x, ty - n.y); sp = d > 1.1 ? Math.min(3.3, d * 1.6) : 0; } }
@@ -657,7 +657,7 @@ const Adventure = (function () {
     lesson.passed = true; const name = WNAMES[lesson.id]; if (!A.learned.includes(name)) A.learned.push(name);
     try { localStorage.setItem('harrowmark.learned', JSON.stringify(A.learned)); } catch (e) { }
     api.sfx('wave'); snd('success'); api.say(name, 'learned', 2000); speak(S.bryn, pick(['Acceptable.', 'That will do, sire.', 'Good. Do it like that when it matters.']), 3, true); notify('weaponLearned', name);
-    const id = lesson.id; setTimeout(() => { if (lesson && lesson.id === id && lesson.passed) { A.paused = true; yardCard(name); } }, 2200);
+    const id = lesson.id; setTimeout(() => { if (drill) return drillHome(true); if (lesson && lesson.id === id && lesson.passed) { A.paused = true; yardCard(name); } }, 2200);
   }
 
   /* ---------- AI for everything combat.js does not know ---------- */
@@ -926,9 +926,12 @@ const Adventure = (function () {
     show(h + yard + (G ? '<a class="row yard" data-v="?keep" href="#"><b>Back to the keep</b><small>Harrow Keep · leave the rides for now</small></a>' : '') + '<a class="row all" data-v="?all" href="#"><small>The whole month: every ride, by day</small></a>', true);
     on('.row', v => { if (v === '?all') showList(true); else if (v === '?keep') { if (G && typeof G.leaveAdventure === 'function') notify('leaveAdventure', {}); else location.href = 'king.html'; } else location.hash = v; });
   }
+  function gentleDay() { const G = game(), e = missions.find(x => x.id === 'orchard-boar'), d1 = !!(G && G.S && G.S.day === 1); if (e && !!e.gentle !== d1) { e.gentle = d1; e.nofail = d1 || undefined; e.with = d1 ? ['bryn'] : undefined; } }      // the first day's ride cannot be lost, and Ser Bryn comes
   A.open = function (hash) {
     const id = (hash || '').replace(/^#/, '').split('?')[0];
-    if (id === 'training') return openYard();
+    if (id === 'training') { drill = null; return openYard(); }
+    if (/^drill-/.test(id) && LESSONS[id.slice(6)]) return openDrill(id.slice(6));      // a lesson begun at the rack in the castle's training room: no list, no card
+    drill = null; gentleDay();
     const m = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); if (!m) return showList();
     M = m; training = false; lesson = null; A.paused = true; party = party.filter(k => KNIGHTS[k]); document.title = m.title + ' — Harrowmark'; $('title').textContent = m.title;
     hide(); load(skyZone(AdvZones[m.zone], m.sky), () => briefCard());
@@ -938,7 +941,7 @@ const Adventure = (function () {
   function briefCard() {
     const m = M, fixed = m.solo || m.with, w = whyOf(m), one = fixed && usable().length === 1, G = game(), day = G && G.S && G.S.day || m.day;
     show('<h2>' + esc(m.title) + '</h2><p class="sub"><b>Day ' + day + '.</b> ' + esc(w ? w.asks : 'Brought before the court by ' + m.from) + '</p>' + (w && !m.first ? '<p class="whyp">' + esc(w.why) + '</p>' : '') + '<p>' + esc(m.brief) + '</p><p class="obj"><b>' + OBJ[m.objective.type] + '.</b> ' + esc(m.objective.text) + '</p>' +
-      (fixed ? '<p class="sub">' + esc(m.solo ? 'The king goes into this one alone.' : m.first ? KNIGHTS[m.with[0]].name + ' rides with the king. He has saddled both horses and asked no questions.' : KNIGHTS[m.with[0]].name + ' is already there. Nobody else is coming.') + '</p>' : m.prince ? '<p class="sub">Prince Tam rides with the king. Up to two knights may come as well.</p>' : m.npc === 'brannoc' ? '<p class="sub">Thane Brannoc rides beside the king, and watches.</p>' : '') + '<p class="where">' + esc(place(m)) + ' &nbsp; ' + rew(m.reward) + '</p>' +
+      (fixed ? '<p class="sub">' + esc(m.solo ? 'The king goes into this one alone.' : m.first ? KNIGHTS[m.with[0]].name + ' rides with the king. He has saddled both horses and asked no questions.' : m.gentle ? KNIGHTS[m.with[0]].name + ' rides with the king, under orders to bring him home in one piece.' : KNIGHTS[m.with[0]].name + ' is already there. Nobody else is coming.') + '</p>' : m.prince ? '<p class="sub">Prince Tam rides with the king. Up to two knights may come as well.</p>' : m.npc === 'brannoc' ? '<p class="sub">Thane Brannoc rides beside the king, and watches.</p>' : '') + '<p class="where">' + esc(place(m)) + ' &nbsp; ' + rew(m.reward) + '</p>' +
       '<div class="btns"><button data-v="back">Not yet</button><button class="go" data-v="go">' + (one ? 'Ride out' : fixed ? 'Choose a weapon' : 'Who rides with him?') + '</button></div>');
     snd('card'); on('button', v => { if (v === 'back') { location.hash = ''; showList(); } else if (one) { weapon = usable()[0]; begin(); } else if (fixed) weaponCard(); else partyCard(); });
   }
@@ -986,20 +989,33 @@ const Adventure = (function () {
       '<div class="btns"><button data-v="back">Leave the yard</button></div>');
     on('button.w', v => startLesson(v)); on('.btns button', () => { location.hash = ''; showList(); });
   }
+  /* a lesson handed over from king.html: straight onto the straw, the master's words carried over, and straight back to the training room */
+  function openDrill(id) {
+    let carry = null; try { carry = JSON.parse(localStorage.getItem('harrowmark.drill') || 'null'); } catch (e) { }
+    drill = { id, carry: carry && carry.id === id ? carry : null }; M = null; training = true; lesson = null; A.paused = true; document.title = WNAMES[id] + ' — Harrowmark'; $('title').textContent = WNAMES[id]; hide();
+    load(AdvZones.yard, () => { startLesson(id); $('leave').textContent = 'Back to the castle'; if (drill.carry && drill.carry.shout) api.say(WNAMES[id], drill.carry.shout, 3400); });
+  }
+  function drillHome(passed) {
+    const d = drill, G = game(); drill = null; A.paused = true;
+    try { if (G && G.S) { G.S.seen = G.S.seen || {}; G.S.seen.drillBack = { id: d.id, name: WNAMES[d.id], passed: !!passed, day: G.S.day }; if (passed) { G.S.seen.drill1 = G.S.seen.drill1 || G.S.day; if (G.pass) G.pass(45); } if (G.save) G.save(); } } catch (e) { console.warn(e); }
+    try { localStorage.removeItem('harrowmark.drill'); } catch (e) { }
+    if (window.parent && window.parent !== window) { notify('drillDone', d.id, !!passed); return; } location.href = 'king.html#BK0';
+  }
   function startLesson(id) {
     lesson = { id, need: LESSONS[id].need, broken: 0, passed: false }; weapon = usable(id) ? id : weapon; hide(); api.setMode(id); A.paused = false;
     const md = api.MODES[id], h = $('help'); h.className = ''; h.innerHTML = '<b>' + WNAMES[id] + '</b> <i>(tap to hide)</i><p>' + LESSONS[id].how + '</p><p class="pass">Break ' + lesson.need + ' straw men to pass.</p>';
-    hud(); setTimeout(() => { if (lesson && lesson.id === id && S && S.bryn) speak(S.bryn, LESSONS[id].say, 4.5, true); }, 700);
+    hud(); setTimeout(() => { if (lesson && lesson.id === id && S && S.bryn) speak(S.bryn, drill && drill.carry && drill.carry.say || LESSONS[id].say, 4.5, true); }, 700);
   }
 
   /* ---------- for tools and for the game shell ---------- */
   A.quick = function (id, opt) {       // skip the cards: Adventure.quick('bandit-camp', { party: ['bryn'], weapon: 'whirl' })
     opt = opt || {}; withAmb = !!opt.ambrose || (opt.party || []).includes('ambrose'); party = (opt.party || []).filter(k => KNIGHTS[k]); if (opt.weapon) { const w = String(opt.weapon).toLowerCase(), k = WNAMES[opt.weapon] ? opt.weapon : Object.keys(WNAMES).find(k => WNAMES[k].toLowerCase() === w || k.startsWith(w) || WNAMES[k].toLowerCase().startsWith(w)); if (k) weapon = k; else console.warn('Adventure.quick: unknown weapon ' + opt.weapon); }
     return new Promise(res => { if (id === 'training') { M = null; training = true; lesson = null; hide(); load(AdvZones.yard, () => { startLesson(weapon); res(); }); return; }
-      M = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); training = false; lesson = null; hide(); load(skyZone(AdvZones[M.zone], M.sky), () => { begin(); res(); }); });
+      gentleDay(); M = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); training = false; lesson = null; hide(); load(skyZone(AdvZones[M.zone], M.sky), () => { begin(); res(); }); });
   };
   A.preview = function (zone, sky) { M = null; training = false; lesson = null; hide(); A.paused = true; return new Promise(res => load(skyZone(AdvZones[zone], sky), res)); };
   A.state = () => ({ mission: M && M.id, zone: A.zone && A.zone.id, phase: S && S.phase, done: S && S.done, paused: A.paused, lesson: lesson && Object.assign({}, lesson), party: partyFor(), weapon, left: S && S.left, houses: S ? S.houses.map(h => h.lost ? 'lost' : h.lit ? 'lit' : 'ok') : [], hp: api && api.K() ? api.K().hp : 0, groups: S ? S.groups.map(g => ({ awake: g.awake, alive: g.list.filter(o => o.alive).length })) : [] });
+  A.lessons = LESSONS; A.names = WNAMES; A.drill = () => drill && drill.id;
   A.party = () => party; A.setParty = p => { party = p.filter(k => KNIGHTS[k]).slice(0, 3); };
   return A;
 })();

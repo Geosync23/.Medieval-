@@ -1724,84 +1724,91 @@ const GameStory = (function () {
    * Each scene is on the roll as 'scene:<id>'.  Until the scene player takes those, the same id is also an
    * ordinary case that tells the scene straight through (the first reply at each turn) and asks the last question.
    * ========================================================================================================= */
+  // A reply (the fourth item of an option) may be a line, a list of lines for the one speaker, or a list of
+  // [speaker, line | lines] pairs, when a spoken line is followed by a line of telling ('' is the narrator).
+  // Lines that are plain speech and short are given in a bubble over the speaker; see game_ui.js, scene().
   const scene = (id, head, beats) => {
     const nodes = {}, key = i => i === 0 ? 'start' : 'b' + i, text = []; let last = null;
+    const chain = r => Array.isArray(r) && Array.isArray(r[0]), flat = (sp, r) => chain(r) ? r.map(q => (q[0] ? q[0] + ': ' : '') + [].concat(q[1]).join(' ')) : [].concat(r).map((p, j) => sp && !j ? sp + ': ' + p : p);
     beats.forEach((b, i) => { const speaker = b[0], say = [].concat(b[1]), opts = b[2], nxt = i + 1 < beats.length ? key(i + 1) : 'end';
       const n = nodes[key(i)] = { speaker, say };
       say.forEach((p, j) => text.push(speaker && !j ? speaker + ': ' + p : p));
       if (!opts) { n.next = nxt; return; }
-      n.options = opts.map((o, j) => { let to = nxt; if (o[3]) { to = key(i) + 'r' + j; nodes[to] = { speaker: o[2], say: [].concat(o[3]), next: nxt }; } return Object.assign({ t: o[1], tone: o[0], to }, o[4] || {}); });
-      if (i + 1 < beats.length) { text.push(`The King: ` + opts[0][1]); if (opts[0][3]) [].concat(opts[0][3]).forEach((p, j) => text.push(opts[0][2] && !j ? opts[0][2] + ': ' + p : p)); } else last = opts; });
+      n.options = opts.map((o, j) => { let to = nxt; if (o[3]) { to = key(i) + 'r' + j; if (chain(o[3])) o[3].forEach((q, k) => { nodes[to + (k ? '_' + k : '')] = { speaker: q[0], say: [].concat(q[1]), next: k + 1 < o[3].length ? to + '_' + (k + 1) : nxt }; }); else nodes[to] = { speaker: o[2], say: [].concat(o[3]), next: nxt }; } return Object.assign({ t: o[1], tone: o[0], to }, o[4] || {}); });
+      if (i + 1 < beats.length) { text.push(`The King: ` + opts[0][1]); if (opts[0][3]) flat(opts[0][2], opts[0][3]).forEach(p => text.push(p)); } else last = opts; });
     D.SCENES[id] = Object.assign({ id, nodes }, head);
     add({ id: 'scene:' + id, scene: id, who: head.who, mourn: false, text,
-      options: (last || [['fair', `Go on.`, '', ``]]).map(o => Object.assign({ t: o[1], tone: o[0] === 'wry' ? 'shrewd' : o[0], fx: { spirits: 2, xp: 5 }, out: [].concat(o[3] || ``).join(' ') }, o[4] || {}, { flags: ((o[4] || {}).flags || []).concat(head.flags || []), mission: head.mission })) });
+      options: (last || [['fair', `Go on.`, '', ``]]).map(o => Object.assign({ t: o[1], tone: o[0] === 'wry' ? 'shrewd' : o[0], fx: { spirits: 2, xp: 5 }, out: flat(o[2], o[3] || ``).join(' ') }, o[4] || {}, { flags: ((o[4] || {}).flags || []).concat(head.flags || []), mission: head.mission })) });
   };
   const EL = `Queen Elinor`, TAM = `Prince Tam`, WREN = `Princess Wren`, REED = `Master Reed`;
 
-  scene('breakfast1', { who: `Breakfast in the solar, on an ordinary morning. Nobody has come to petition. It is only the family, and the Chamberlain, who does not count as company.`, where: 'N2', flags: ['met_family'] }, [
-    ['', [`There was a kingdom of wool and barley and bad roads, that had kept its own peace for forty years. On this particular morning the sun was on the east wall, the swallows were back under the chapel eaves, and the King of it was being told to sit down and eat.`,
-      `Alys Fenn has dressed you, and has got the collar straight at the second attempt. The table in the solar is laid for five and a half.`]],
-    [EL, [`Good morning, Edric. I have read your letters. There are four. Two want money, one wants a bridge, and one is from my aunt, who wants to know whether you have learned to sit still yet.`], [
-      ['wry', `Tell her that I am practising. I have managed a whole breakfast.`, EL, `"You have managed a third of one. I shall tell her that you are showing promise." She pushes the bread toward you without looking up.`],
-      ['kind', `What would I do without you reading them first?`, EL, `"Answer them wrongly, and very promptly. Eat. I married a soldier, and I know that he will not if he is not told."`],
-      ['soldierly', `A bridge is the only one of those I understand. Where?`, EL, `"I knew that you would ask about the bridge. It is why I put it second. Eat first. The river will wait."`]]],
-    [TAM, [`Father. Ser Wat says that when he was eleven he could lift a man. I am eleven. I should like a sword. A real one. I have a list of reasons, and I can say them in any order.`], [
-      ['kind', `Say the best one.`, TAM, `"Because you had one." He has plainly been saving it. The Queen looks at you over her cup, and you find that you have no answer ready, and that he has seen it.`],
-      ['stern', `You may have a sword when you can tell me what one is for.`, TAM, `"Fighting," he says, and then, seeing your face, more slowly: "Not fighting?" He goes quiet. He will be thinking about it all day, and he will ask Ser Wat, who will not know either.`],
-      ['wry', `Reasons in any order. That is more than my council can manage.`, TAM, `He grins. He has your grin, which nobody warned you about, and which you are still not used to seeing from outside.`]]],
-    [WREN, [`The grace was wrong this morning. Father Anselm said "bless this bread to us", and it is "bless us to this bread". I looked it up. I think that he does it on purpose, to see whether anybody is listening. I am always listening.`,
-      `She is nine. She has a book open under the table, where she believes that it cannot be seen.`], [
-      ['kind', `What is the book, Wren?`, WREN, `"The Treaty of the Reeds. It is about the Fen March. There is a mistake in the fourth clause, and I do not think that anybody has noticed for forty years." She says it as another child might report a wasp.`],
-      ['fair', `Books on the table, not under it. In this house we read in the open.`, WREN, `She puts it on the table. It is the Treaty of the Reeds, in Latin. "I thought that you would mind," she says. "Grandfather minded." She moves a little nearer to you along the bench.`],
-      ['wry', `Do not tell Father Anselm. He has so few pleasures.`, WREN, `"I already told him. He gave me an apple." She considers. "I think that it was a bribe."`]]],
-    ['', [`The door opens without a knock, which only one man in the castle is allowed. He is about fifty, round-shouldered, with ink on his cuffs, a ring of keys at his belt and a ledger under his arm, and both children are out of their seats before he has shut it.`]],
-    [AMB, [`Sit, sit. I am not an event. Good morning, Your Grace. Good morning, Edric. Tam, your points are undone. Wren, I had your answer under my door, and it was right, and tomorrow's is harder. No, I shall not hold the baby. I held her yesterday and she has still got one of my keys.`,
-      `He is holding the baby. The Princess Ada, ten months, regards him with entire satisfaction.`,
-      `"Now. It is an easy day. A short court, two small matters, and then I thought that we might walk down to the market, you and I, since it is a fair morning and you have been king six months without once being shown your own town. Unless you have a better plan. You never have."`], [
-      ['kind', `I have no better plan, Brose. I never have. Lead on.`, AMB, `"Brose. He has been listening to the children." He hands the baby to the Queen, with regret on both sides. "Finish the bread first. I can wait. I have had twenty years of practice."`, { flags: ['r_brose'], remember: 'brose' }],
-      ['soldierly', `Twenty years you have told me where to be and when. I see that a crown has changed nothing.`, AMB, `"It has changed the quality of the bread," says Ambrose. "Otherwise, no. Eat it. Then the throne room. I shall be at your shoulder, saying nothing, audibly."`],
-      ['wry', `One day I shall have a better plan, and you will not know what to do.`, AMB, `"I shall enter it in the ledger," he says, "under Acts of God." The Queen laughs. It is a good sound to start a day on, and you notice, not for the first time, that he has arranged it.`]]],
+  // Day 1.  The king has been a fortnight in bed with the river fever and is up today for the first time: the family
+  // each get a moment, and the day is laid out (court, Garrick and Bryn in the training room, the pigs at Appleby).
+  scene('breakfast1', { who: `Breakfast in the solar. Nobody has come to petition. It is only the family, and the Chamberlain, who does not count as company.`, where: 'N2', flags: ['met_family'], mission: 'orchard-boar' }, [
+    ['', [`The solar. Bread, honey, and a table laid for five and a half. Every one of them is pretending not to watch you sit down.`]],
+    [EL, [`Sit. Eat. Lorcan says you may get up. He did not say you may skip breakfast.`,
+      `I read your letters while you slept. Two want money and one wants a bridge. All three can wait for an egg.`], [
+      ['wry', `A fortnight in bed, and the kingdom still wants money.`, EL, `It wanted money the whole fortnight. You simply could not hear it. Eat.`],
+      ['kind', `What would I do without you reading them first?`, EL, `Answer them wrongly, and very promptly. Bread. Now. I married a soldier; he eats when told.`],
+      ['soldierly', `A bridge is the only one of those I understand. Where?`, EL, `I knew you would ask about the bridge. That is why I put it second. Eat first. The river will wait.`]]],
+    [TAM, [`Father! Ser Wat could lift a man when he was eleven. I am eleven. I should like a sword. A real one.`, `I have a list of reasons. I can say them in any order.`], [
+      ['kind', `Say the best one.`, TAM, [`Because you had one.`, `...I was saving that.`]],
+      ['stern', `You may have a sword when you can tell me what one is for.`, TAM, [`Fighting! ...Not fighting?`, `I shall ask Ser Wat. He won't know either.`]],
+      ['wry', `Reasons in any order. That is more than my council can manage.`, TAM, `Backwards, even. Wren timed me. She says I should be on the council.`]]],
+    [WREN, [`Father Anselm said the grace wrong. It is 'bless us to this bread'. I looked it up.`, `I think he does it to see whether anybody is listening. I am always listening.`], [
+      ['kind', `What is the book under the table, Wren?`, WREN, `The Treaty of the Reeds. There is a mistake in the fourth clause. Nobody has noticed for forty years. I noticed.`],
+      ['fair', `Books on the table, not under it. In this house we read in the open.`, WREN, [`Grandfather minded. ...You don't mind?`, `Then it is the Treaty of the Reeds, in Latin, and the fourth clause is wrong.`]],
+      ['wry', `Do not tell Father Anselm. He has so few pleasures.`, WREN, `I already told him. He gave me an apple. I think it was a bribe.`]]],
+    ['', [`Ada, ten months old, says nothing at all. She looks you over, gravely, and then takes a key off the Chamberlain's belt. Nobody stops her. Nobody could.`]],
+    [AMB, [`Forty-one keys, sire, and she has the one for the wine. Now, the day. Court at eight: three small quarrels. Then Garrick wants your sword arm in the training room.`]],
+    [EL, [`And after that you will ride out to Appleby. Goodwife Annet has pigs in her orchard, and Lorcan has prescribed you fresh air.`,
+      `Then home, and supper with us. That part is not a prescription. That part is an order.`], [
+      ['kind', `Court, sword, pigs, supper. I have no better plan, Brose. Lead on.`, AMB, [`Brose! He has been listening to the children.`, `Finish the bread first, sire. I can wait. I have had twenty years of practice.`], { flags: ['r_brose'], remember: 'brose' }],
+      ['soldierly', `Twenty years a soldier, and my first orders are pigs.`, AMB, `Small pigs, sire. Mostly. We thought we would start you gently.`],
+      ['wry', `My physician prescribes pigs?`, AMB, `He prescribed air. Her Grace found the pigs. Between them it is a treatment.`]]],
   ]);
 
   scene('sickroom', { who: `The nursery, before dawn on the second day. Nobody has been announced. Dame Ottilie came for the Queen at three, and the Queen came for you.`, where: 'N2', flags: ['wren_fever', 'r_fever'], mission: 'wrens-fever' }, [
-    ['', [`The Princess Wren has a fever. It came on in the night, between one hour and the next, as they do. She is very hot and very polite, and she has stopped correcting people, which has frightened the nursery more than the heat.`,
-      `Master Reed has been with her since three. He has his sleeves rolled. The Queen is on the bed with the child's head in her lap. Prince Tam is in the doorway in his nightshirt, and has been told twice to go back to bed, and is not going.`]],
-    [REED, [`It is the river fever, Your Grace. The sweating kind. It comes up off the low ground in a warm spring. I have given her willow bark, and it has not held. I shall not dress it up for you. In a grown man I should not be troubled. She is nine, and small for it.`,
-      `"There is one thing that breaks it. Feverwort: the white kind, with the bitter leaf. I had a jar. I used the last of it in Tanners' Row at Candlemas, and it does not keep in any case. It wants to be picked and steeped the same day."`], [
-      ['soldierly', `Where does it grow?`, REED, `"On the high moor, among the stones by the Broken Watch, and so far as I know nowhere nearer. Three hours' ride. Old Hob the shepherd knows the place. I should send for it, but my boy would not know it from chickweed, and I cannot leave her."`],
-      ['kind', `Tell me what you need, Lorcan. All of it. I shall not ask you to promise anything.`, REED, `He looks at you with some surprise, and then with something else. "Feverwort," he says. "The white kind. It grows among the stones by the Broken Watch, on the high moor. A hatful, picked today. That is all of it. I am obliged to you for not asking the other thing."`],
-      ['stern', `You are telling me that my daughter's life is growing on a moor and nobody has gone for it.`, REED, `"I am telling you at the first moment that I was sure," says the physician, steadily. "It is the white feverwort, by the Broken Watch. I have no one to send who would know the leaf. I thought that you would rather hear it from me than be spared."`]]],
-    [WREN, [`"Papa." Her eyes are too bright. "I had a dream about the Treaty. The fourth clause got up and walked about. Is Brose here? I have not done his cipher. It is under my pillow. I could not make the letters keep still."`], [
-      ['kind', `He is here. The cipher will keep. So will the Treaty. Lie still, little bird.`, AMB, `"I am here, Princess," says a voice from the corner. He has been sitting on the nursery stool, in the dark, for you do not know how long. "And I shall make you an easier one for today. It will have only one word in it. You will have it out by supper."`],
-      ['wry', `If the fourth clause is walking about, we shall have Lord Finch arrest it.`, WREN, `She very nearly smiles. "He would have to find a precedent," she says, and shuts her eyes. From the corner, where he has been sitting in the dark on the nursery stool, Ambrose says quietly that he will see to the warrant himself.`]]],
-    [EL, [`She does not raise her voice. She has not, since three. "You are going to go yourself. I can see it. I was going to tell you all the reasons that a king does not ride out alone for a hatful of leaves. I find that I cannot remember one of them. Go, Edric. Bring it back before dark."`]],
-    [AMB, [`He is already at the door with a saddlebag. It is packed. You did not see him pack it.`,
-      `"Bread, cheese, a flask, a lantern, flint, and a clean linen bag for the leaf, because it bruises. Old Hob pens his ewes at the watchtower, and will know the place. There have been wolves on that moor at dusk, so do not be there at dusk, and since you will be there at dusk, I have told Ser Wat to saddle. He is the best of them with a child's errand. He does not think that it is beneath him."`,
-      `"Lord Finch has cut the roll to two small matters. Hear them. It is an hour, and the horses want that long. A king who shuts his court for his own child teaches the town that their troubles wait on his. I may be wrong about that. I am not wrong about the saddlebag."`], [
-      ['kind', `Stay with them, Brose. Outside the door. So that I need not choose between two places.`, AMB, `"I have my stool," he says. "I shall be on it when you come home." And then, lower: "She is the cleverest person I ever met, Edric. I include the Queen, and I should not say it in front of her. Ride fast."`, { flags: ['r_stool'], remember: 'stool' }],
-      ['soldierly', `You packed that before I had decided.`, AMB, `"I packed it when Reed said 'moor'," says Ambrose. "I have known you twenty years. Go on. I shall be outside this door on a stool until you are back, and I shall count her breathing, since I must count something."`, { flags: ['r_stool'], remember: 'stool' }],
-      ['stern', `Two matters, then. And if either of them is about a goose, I shall not answer for it.`, AMB, `"One of them is about a goose," says Ambrose. "I am sorry. I did try." He holds the door. "I shall be outside hers, on a stool, until you are home."`, { flags: ['r_stool'], remember: 'stool' }]]],
+    ['', [`Wren has a fever. It came on in the night, the way they do. She is very hot and very polite, and she has stopped correcting people.`,
+      `That last part has frightened the nursery more than the heat.`,
+      `The Queen has the child's head in her lap. Tam is in the doorway in his nightshirt. He has been sent to bed twice, and is not going.`]],
+    [REED, [`River fever, Your Grace. The sweating kind. The same that had you a fortnight in bed. Willow bark has not held.`,
+      `In a grown man I should not be troubled. She is nine, and small for it. I shall not dress it up for you.`,
+      `One thing breaks it: white feverwort, picked and steeped the same day. I used my last jar in Tanners' Row at Candlemas.`], [
+      ['soldierly', `Where does it grow?`, REED, [`On the high moor, in the stones by the Broken Watch. Three hours' ride. Old Hob the shepherd knows the place.`, `I should send my boy, but he would not know it from chickweed. And I cannot leave her.`]],
+      ['kind', `Tell me what you need, Lorcan. All of it. I shall not ask you to promise anything.`, REED, [`Feverwort. The white kind, from the stones by the Broken Watch, on the high moor. A hatful, picked today.`, `That is all of it. I am obliged to you for not asking the other thing.`]],
+      ['stern', `You are telling me that my daughter's life is growing on a moor and nobody has gone for it.`, REED, [`I am telling you at the first moment I was sure. White feverwort, by the Broken Watch. I have nobody to send who knows the leaf.`, `I thought that you would rather hear it from me than be spared.`]]]],
+    [WREN, [`Papa. I had a dream about the Treaty. The fourth clause got up and walked about.`, `Is Brose here? I have not done his cipher. I could not make the letters keep still.`], [
+      ['kind', `He is here. The cipher will keep. So will the Treaty. Lie still, little bird.`, AMB, [`I am here, Princess. On the nursery stool, in the corner. I have been here a while.`, `I shall make you an easier one for today. Only one word in it. You will have it out by supper.`]],
+      ['wry', `If the fourth clause is walking about, we shall have Lord Finch arrest it.`, WREN, [[WREN, `He would have to find a precedent.`], [AMB, `I shall see to the warrant myself, Princess.`]]]]],
+    [EL, [`You are going yourself. I can see it. I had all the reasons that a king does not ride out alone for a hatful of leaves.`,
+      `I find that I cannot remember one of them. Go, Edric. Bring it back before dark.`]],
+    [AMB, [`The saddlebag is packed, sire. Bread, a flask, a lantern, and a clean linen bag for the leaf, because it bruises.`,
+      `There are wolves on that moor at dusk, and you will be there at dusk. So Ser Wat is saddling. He does not think a child's errand beneath him.`,
+      `Finch has cut the roll short. Hear it; the horses want that long. I may be wrong about that. I am not wrong about the saddlebag.`], [
+      ['kind', `Stay with them, Brose. Outside the door. So that I need not choose between two places.`, AMB, [`I have my stool. I shall be on it when you come home.`, `She is the cleverest person I ever met, Edric. I include the Queen. Ride fast.`], { flags: ['r_stool'], remember: 'stool' }],
+      ['soldierly', `You packed that before I had decided.`, AMB, [`I packed it when Reed said 'moor'. I have known you twenty years.`, `I shall be outside this door on a stool until you are back, counting her breathing. I must count something.`], { flags: ['r_stool'], remember: 'stool' }],
+      ['stern', `Two matters, then. And if either of them is about a goose, I shall not answer for it.`, AMB, [`One of them is about a goose. I am sorry. I did try.`, `I shall be outside her door, on a stool, until you are home.`], { flags: ['r_stool'], remember: 'stool' }]]],
   ]);
 
   scene('feverbreaks', { who: `The nursery, at first light on the third day. Nobody has slept except the patient.`, where: 'N2', flags: ['wren_well'] }, [
-    ['', [`You came in after dark with the moor still on your boots and a linen bag inside your coat. Master Reed had the kettle on before you were off the horse. She took the cup at nine, and again at midnight, and fought the second one, which he said was a good sign.`,
-      `The fever broke a little after four. It broke as they do: between one breath and the next she was only a child asleep, damp and cool, with her mouth open. The Queen put her face down on the blanket then, and stayed there.`,
-      `It is light now. There is a stool outside the door with a ledger on it. The Chamberlain is asleep against the wall beside it, sitting up, with his keys in his lap.`]],
-    [WREN, [`"I am hungry," says the Princess Wren, to the ceiling, in a tone of mild complaint. "And somebody has put me in the wrong nightgown. And it is 'bless us to this bread'. I thought of it in the night. I was right."`], [
-      ['kind', `You were right. You are usually right. Do not ever do that to us again.`, WREN, `"I did not do it on purpose," she says reasonably. Then she looks at your face, and at her mother's, and something in her own changes. "Oh," she says. "Was it bad?" And she puts up her arms, which she has not done since she was six.`],
-      ['wry', `She has corrected the grace. Master Reed, I think that you may put your coat on.`, REED, `"I had rather it than a pulse," says the physician. He does put his coat on. His hands are not quite steady with the buttons, and he turns to the window to do them.`]]],
-    [TAM, [`He has been on the floor at the foot of the bed all night, wrapped in the hearthrug, with the wooden sword across his knees. He stands up with a good deal of dignity and rug.`,
-      `"I kept watch," he says. "Nothing came. Ser Wat said that is what a watch is mostly for." He looks at his sister. "You were very boring to guard."`], [
-      ['soldierly', `That is the best report I ever had from a sentry. Relieved, with thanks. Go and eat.`, TAM, `He salutes. He gets as far as the door before he comes back and, very quickly, as if it were against orders, touches his sister's foot through the blanket.`],
-      ['kind', `You stood the whole night. That is what the sword is for, Tam. You asked me, the day before yesterday.`, TAM, `He looks down at the wooden sword as if it had turned into something else. "Oh," he says. He will remember it at thirty. The Queen said so, and she is not often wrong.`]]],
-    [AMB, [`He is in the doorway, creased down one side, trying to look as if he had been awake.`,
-      `"I heard a correction," he says. "I came at once." He does not come in. He stands and looks at her, and then he takes a folded paper from his sleeve and puts it on the foot of the bed.`,
-      `"Today's cipher, Princess. One word, as I promised. You will have it out by supper."`]],
-    [WREN, [`She has it out in a minute, lying on her back, moving her lips. It takes her so little time that he has not yet got his face in order.`, `"It says HOME," she says. "That is not hard at all, Brose. You have gone soft."`]],
-    [AMB, [`"I have," says the Chamberlain. "It has been coming on for years."`], [
-      ['kind', `Come in and sit down, Ambrose. You are family. You have been for twenty years. I should have said so before now.`, AMB, `He comes in and sits, on the very edge of the chair, with the ledger on his knees. The Queen reaches across and takes his hand, and he lets her, and looks at the ceiling. Nobody says anything else for some time. Down in the court a cock is crowing, late, as if it had only just been told.`, { flags: ['r_family'], remember: 'family' }],
-      ['wry', `Soft, and asleep on duty. I shall have to mention it to the Chamberlain.`, AMB, `"He will take a stern view," says Ambrose. "He is a brute." He sits down at last, heavily, in the nursery chair, and shuts his eyes. Wren has the paper against her chest. Down in the court a cock is crowing, late, as if it had only just been told.`],
-      ['soldierly', `Stand down, quartermaster. All present, and all accounted for.`, AMB, `"All accounted for," he says. It is what he said every night for twenty years, at the end of the roll, in every country you ever marched through. He has never before had to stop and clear his throat in the middle of it.`, { flags: ['r_accounted'], remember: 'accounted' }]]],
+    ['', [`You came home after dark with the moor on your boots and a linen bag inside your coat. She took the cup at nine, and again at midnight.`,
+      `The fever broke a little after four. Between one breath and the next she was only a child asleep, damp and cool, with her mouth open.`,
+      `It is light now. Outside the door there is a stool with a ledger on it, and a Chamberlain asleep against the wall with his keys in his lap.`]],
+    [WREN, [`I am hungry. And somebody has put me in the wrong nightgown.`, `And it is 'bless us to this bread'. I thought of it in the night. I was right.`], [
+      ['kind', `You were right. You are usually right. Do not ever do that to us again.`, WREN, [[WREN, [`I did not do it on purpose.`, `Oh. ...Was it bad?`]], ['', `She puts up her arms, which she has not done since she was six.`]]],
+      ['wry', `She has corrected the grace. Master Reed, I think that you may put your coat on.`, REED, [[REED, `I had rather that than a pulse.`], ['', `He does put his coat on. His hands are not quite steady with the buttons, and he turns to the window to do them.`]]]]],
+    ['', [`Tam has been on the floor at the foot of the bed all night, wrapped in the hearthrug, with the wooden sword across his knees.`]],
+    [TAM, [`I kept watch. Nothing came. Ser Wat says that is what a watch is mostly for.`, `You were very boring to guard.`], [
+      ['soldierly', `That is the best report I ever had from a sentry. Relieved, with thanks. Go and eat.`, TAM, [['', `He salutes. At the door he comes back and, very quickly, as if it were against orders, touches his sister's foot through the blanket.`]]],
+      ['kind', `You stood the whole night. That is what the sword is for, Tam. You asked me, the day before yesterday.`, TAM, [[TAM, `Oh.`], ['', `He looks down at the wooden sword as if it had turned into something else. He will remember it at thirty.`]]]]],
+    ['', [`Ambrose is in the doorway, creased down one side, trying to look as if he had been awake.`]],
+    [AMB, [`I heard a correction. I came at once.`, `Today's cipher, Princess. One word, as I promised. You will have it out by supper.`]],
+    [WREN, [`It says HOME.`, `That is not hard at all, Brose. You have gone soft.`]],
+    [AMB, [`I have. It has been coming on for years.`], [
+      ['kind', `Come in and sit down, Ambrose. You are family. You have been for twenty years. I should have said so before now.`, AMB, [['', [`He sits on the very edge of the chair, with the ledger on his knees. The Queen takes his hand, and he lets her, and looks at the ceiling.`, `Nobody says anything for some time. Down in the court a cock is crowing, late, as if it had only just been told.`]]], { flags: ['r_family'], remember: 'family' }],
+      ['wry', `Soft, and asleep on duty. I shall have to mention it to the Chamberlain.`, AMB, [[AMB, `He will take a stern view. He is a brute.`], ['', `He sits down at last, heavily, and shuts his eyes. Down in the court a cock is crowing, late, as if it had only just been told.`]]],
+      ['soldierly', `Stand down, quartermaster. All present, and all accounted for.`, AMB, [[AMB, `All accounted for.`], ['', `It is what he said every night for twenty years, at the end of the roll. He has never before had to stop and clear his throat in the middle of it.`]], { flags: ['r_accounted'], remember: 'accounted' }]]],
   ]);
 
   scene('varrow16', { who: `Kell Varrow, Marshal of Drossen, under a white staff, with one trumpeter. He has ridden in by the east gate at a walk and given up his sword at the door without being asked.`, where: 'W1', flags: ['met_varrow'] }, [

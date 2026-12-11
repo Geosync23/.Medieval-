@@ -335,14 +335,26 @@ const Life = (function () {
     if (STAFF && STAFF.over) { try { STAFF.over('Alys Fenn', { t0: 5, t1: 7, k: 'n2.bedside', act: 'waking the king' }); if (STAFF.refresh) STAFF.refresh(); } catch (e) { } }
     if (inN2 && api().setTod && api().tod() !== 'night') { morning.dark = true; api().setTod('night'); }
     UI.card({ kicker: 'Harrow Keep · day ' + s.day + ' · ' + Game.weekday(), title: early ? 'The middle of the night' : 'Before six', sound: 'click',
-      body: [early ? 'A hand on your shoulder, and a candle. You are awake at once, the way twenty years taught you, and reaching for a sword that is hung on the wall.' : 'Dark. The shutters are closed. Somewhere beyond them a cock is being optimistic.', early ? '' : 'Then footsteps you know, the bar of the shutters lifting, and all at once the light.'],
+      body: s.day === 1 ? ['Dark. For a fortnight you have woken in this bed with a fever, and not known the day.', 'This morning your head is clear. Footsteps you know, the shutter bar lifting, and the light.'] : [early ? 'A hand on your shoulder, and a candle. You are awake at once, the way twenty years taught you, and reaching for a sword that is hung on the wall.' : 'Dark. The shutters are closed. Somewhere beyond them a cock is being optimistic.', early ? '' : 'Then footsteps you know, the bar of the shutters lifting, and all at once the light.'],
       options: [{ t: early ? 'What is it?' : 'Wake', on: () => { morning.stage = 1; morning.t = 0; if (!inN2) alys1(); } }] });
     return true;
   }
   const alysAt = () => { const m = present('Alys Fenn'); return m && here() === 'N2' ? m : null; };
   function say(line, verbs, title) { const m = alysAt(); if (m && UI.speak) { const K = api().K(), d = Math.hypot(K.x - m.x, K.y - m.y) || 1; m.p.fx = (K.x - m.x) / d; m.p.fy = (K.y - m.y) / d; UI.speak(m, { name: 'Alys Fenn', sub: 'the king\'s body servant', line, verbs: verbs.map(v => Object.assign({}, v, { on: () => { morning && (morning.chose = true); v.on(); } })), secs: 40, onClose: () => { if (morning && !morning.chose) { morning.wait = 1.5; morning.tries = (morning.tries || 0) + 1; } if (morning) morning.chose = false; } }); morning.cur = () => say(line, verbs, title); }
     else UI.card({ kicker: 'Alys Fenn · the king\'s body servant', title: title || 'The morning', body: ['"' + esc(line) + '"'], options: verbs }); }
-  function alys1() { const l = L(), can = !!l.usual && S().day > 1; say(yesterLine(), [{ t: 'Go on, Alys', on: alys2 }].concat(can ? [{ t: 'The usual, Alys', on: () => usual() }] : []), 'Six o\'clock'); }
+  /* day 1: the king's first morning up after the fever. Three short lines over her head, one choice of clothes, and no menu: breakfast is with the family. */
+  function wake1() {
+    const A = 'Alys Fenn', wear = set => () => { W.wearSet(set); count('alysOK'); puffK('dust'); };
+    const end = () => { morning = null; const l = L(); l.usual = l.usual || { meal: 'beef', where: 'hall' }; Game.save(); if (UI.hud) UI.hud(); };
+    return UI.scene('wake1', end, { who: A, nodes: {
+      start: { speaker: A, say: ['Six o\'clock, Your Grace. And you are sitting up by yourself, which is new.', 'A fortnight in that bed with the river fever. Master Reed says you may get up today. I say slowly.'], to: 'wear' },
+      wear: { speaker: A, say: 'So. What does a king wear on his first day back on his feet?', options: [
+        { t: 'The court robes', on: wear('The court robes'), to: { speaker: A, say: 'The blue. Good. They have had a fortnight of rumours; let them have a look at you.', to: 'door' } },
+        { t: 'The old campaign coat', on: wear('The old campaign coat'), to: { speaker: A, say: 'The old coat. It has been hanging there looking at you all fortnight. Very well.', to: 'door' } },
+        { t: 'You choose, Alys', on: wear('The court robes'), to: { speaker: A, say: 'Then the blue, and you will stand still while I do the laces. There. Nearly a king.', to: 'door' } }] },
+      door: { speaker: A, say: 'Breakfast is upstairs with the Queen and the children. And the Chamberlain has been outside that door since five, trying not to cough.' } } });
+  }
+  function alys1() { if (S().day === 1 && UI.scene && alysAt()) return wake1(); const l = L(), can = !!l.usual && S().day > 1; say(yesterLine(), [{ t: 'Go on, Alys', on: alys2 }].concat(can ? [{ t: 'The usual, Alys', on: () => usual() }] : []), 'Six o\'clock'); }
   function alys2() { const [set, why] = alysPick(); morning.set = set; say(why, [{ t: 'Very well', on: () => { W.wearSet(set); count('alysOK'); puffK('dust'); alys3(); } }, { t: 'I\'ll choose my own', on: () => { morning.own = true; alys3('The wardrobe is through that door, Your Grace, and the glass does not lie, though I have asked it to. '); } }, { t: 'Stop fussing, Alys', on: () => { const n = count('fuss'); alys3(n < 3 ? 'I am not fussing. I am paid. ' : 'Fussing is in the terms of my service, Your Grace. Page two. '); } }], 'What to wear'); }
   function alys3(pre) { const ms = menu().concat([GARR]); say((pre || '') + 'Now. Breakfast. The kitchen can do ' + ms.slice(0, -1).map(m => m.t.toLowerCase()).join(', or ') + (S().granary < 4 ? '. The stores are thin; Mistress Brask says to say so' : '') + '.', ms.map(m => ({ t: m === GARR ? 'What the garrison has' : m.t, on: () => alys4(m) })), 'Breakfast'); }
   function alys4(m) { morning.meal = m; say(m === GARR ? 'Pease pottage and an onion. You will be the death of Mistress Brask. In the hall, or shall I bring it up?' : 'I will tell the kitchen. In the hall with the household, or on a tray by your own fire?', [{ t: 'In the hall', on: () => done(m, 'hall') }, { t: 'On a tray, here', on: () => done(m, 'tray') }], 'Where'); }
@@ -367,7 +379,7 @@ const Life = (function () {
 
   /* ---------------- the week's dinners ---------------- */
   const KIND = { family: 'A quiet family supper', hall: 'The hall dinner', great: 'A great dinner' }, GREAT_COST = 40;
-  const planOf = d => L().plan[d] || 'hall';
+  const planOf = d => L().plan[d] || (+d === 1 ? 'family' : 'hall');      // the first evening is the family's, whatever the book says
   const tonight = () => planOf(S().day);
   function setPlan(d, k) { const l = L(); if (k === 'hall') delete l.plan[d]; else l.plan[d] = k; for (const q in l.plan) if (+q < S().day) delete l.plan[q]; Game.save(); if (+d === S().day) syncTonight(true); }
   let tonightSent = null;
@@ -412,7 +424,22 @@ const Life = (function () {
     [['Queen Elinor', 'You are quiet.'], ['The king', 'It is quiet. I was listening to it.'], ['Queen Elinor', 'Then I shall not interrupt. Pass the salt, quietly.']],
     [['Prince Tam', 'Is Drossen bigger than us?'], ['Princess Wren', 'Eleven times. I measured it on the map table with string.'], ['Queen Elinor', 'And yet here we are, and the soup is hot. Remember that, both of you.']],
   ];
+  function supper1() {
+    const s = S(), l = L(), E = 'Queen Elinor', T = 'Prince Tam', Wn = 'Princess Wren', rode = Game.missionDone ? !!(s.missions && s.missions['orchard-boar']) : false;
+    const sol = BEDS && BEDS.solar; if (sol && here() === sol.area && sol.chairs && sol.chairs[4]) { const q = sol.chairs[4]; pose('sit', q.x, q.y, q.sit, q.fx, q.fy); }
+    const eat = () => { count('supper'); l.today.supper = 'family'; l.t.family = 1; s.today.meals++; Game.until(20 * 60 + 5); Game.apply({ hunger: 45, spirits: 14, rest: 3, xp: 6 }); Game.save(); };
+    UI.scene('supper1', () => { unpose(); if (UI.hud) UI.hud(); }, { who: E, nodes: {
+      start: { speaker: '', say: 'A round table, one candle branch, no herald. Supper, the five of you.', to: 'tam' },
+      tam: { speaker: T, say: rode ? 'Did the pigs charge? Ser Bryn says they charged. Did you shout? I would have shouted.' : 'You were up ALL day. I counted. Wren said you would be asleep by noon.', to: 'wren' },
+      wren: { speaker: Wn, say: rode ? 'He is going to ask about the pigs until he is thirty. I have made a note of the date.' : 'I said by one. I have it written down, with the date.', to: 'el' },
+      el: { speaker: E, say: 'A whole day on your feet. How does it feel to be back?', options: [
+        { t: 'Like coming home', tone: 'kind', to: { speaker: E, say: 'Good. We kept it warm for you. Eat.', to: 'end1' } },
+        { t: 'My legs have opinions', tone: 'wry', to: { speaker: E, say: 'Your legs may put it in writing. Eat your soup.', to: 'end1' } },
+        { t: 'I missed this table', tone: 'kind', to: { speaker: Wn, say: 'It missed you. Tam has been sitting in your chair. I have made a note of that too.', to: 'end1' } }] },
+      end1: { speaker: '', on: eat, say: 'Dame Ottilie brings Ada in to be kissed. Ada takes hold of your nose, considers it, and keeps it. Tam is asleep against your arm before the cheese.' } } });
+  }
   function supper() {
+    if (S().day === 1 && !L().today.supper && UI.scene) return supper1();
     const s = S(), l = L(); if (l.today.supper) return tell('The table is cleared, and somebody has left a drawing of a horse under your cup.', { name: 'The solar' });
     const ex = SUPPER[(s.day + (l.n.supper || 0)) % SUPPER.length], note = W.noticed('supper'); const who = ['Queen Elinor', 'Prince Tam', 'Princess Wren'].filter(n => !s.flags['away:' + n]);
     const sol = BEDS && BEDS.solar; if (sol && here() === sol.area && sol.chairs && sol.chairs[4]) { const q = sol.chairs[4]; pose('sit', q.x, q.y, q.sit, q.fx, q.fy); }
@@ -485,7 +512,7 @@ const Life = (function () {
   else { const prev = UI.ext.morning; UI.ext.morning = () => { const t = prev ? prev() : ''; setTimeout(() => { if (L().woke !== S().day) { UI.close(); wake(); } }, 0); return t; }; }
   // places with white tags: the steward's ledger of dinners, and the family table
   UI.addSpot({ id: 'dinners', a: 'N0', x: 17.7, y: 7.75, z: 0, r: 1.6, label: () => 'The week\'s dinners', go: () => planner('Master Godwin Pike') });
-  { const sol = (BEDS && BEDS.solar) || { area: 'T2', x: 10, y: 10.4, z: z2 }; UI.addSpot({ id: 'supper', a: sol.area, x: sol.x + 0.9, y: sol.y + 0.9, z: sol.z, r: 1.8, label: () => tonight() === 'family' && hour() >= 17.5 && hour() < 21.5 && !L().today.supper ? 'Family supper' : null, go: supper }); }
+  { const sol = (BEDS && BEDS.solar) || { area: 'T2', x: 10, y: 10.4, z: z2 }; UI.addSpot({ id: 'supper', a: sol.area, x: sol.x + 0.9, y: sol.y + 0.9, z: sol.z, r: 1.8, label: () => tonight() === 'family' && (hour() >= 17.5 || (S().day === 1 && hour() >= 15.5)) && hour() < 21.5 && !L().today.supper ? 'Family supper' : null, go: supper }); }
   if (window.Advisor && Advisor.add) Advisor.add({ id: 'dinners', order: 45, label: 'The week\'s dinners', hint: () => 'tonight: ' + KIND[tonight()].replace(/^(A|The) /, '').toLowerCase(), badge: () => tonight() === 'great' ? 'feast' : '', open: () => planner() });
   if (window.Advisor && Advisor.add) Advisor.add({ id: 'wardrobe', order: 46, label: 'What am I wearing?', hint: () => W.describe() + (W.tags().length ? ' · ' + W.tags().join(', ') : ''), open: () => wardrobe() });
   if (UI.hook) UI.hook('now', () => { const h = hour(), k = tonight(); if (h >= 17 && h < 21 && !L().today.supper && k !== 'hall') return k === 'family' ? 'Family supper in the solar · top of the great tower' : 'The great dinner, by your own order · great hall'; return null; });

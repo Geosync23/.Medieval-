@@ -76,30 +76,32 @@ const Advisor = (function () {
     lastpages: ['"Day 27. If Wilf is reading this aloud, sire, then I am late for something, and for once it is not my fault. The boots are in the long chest. The bread is ordered through spring."', '"Tell Tam the standard is lighter than it looks, and heavier than he will ever say."', '"Wren has my abacus and my blessing. She needs neither."', '"Ada may keep the keys."', '"Sire: you were the only king I ever volunteered for. Eat your breakfast."', '"The ledger balances. I checked twice. Do not let Humphrey tell you otherwise."'],
   };
   const TEACH = {
-    walk: 'Hold a finger on the floor and you walk toward it, sire; tap once and you walk there. Two fingers pinch the world nearer. You managed Karst; you will manage a corridor.',
-    tags: 'The gold tags are doors and stairs; the pale ones are things a king may do. Tap one and your feet will find it.',
-    people: 'Tap anyone and they will speak. It changes with the hour, and with how the town feels about you this week.',
-    strip: 'The strip across the top is your day: the hour, your four needs, and what Underwall thinks of you. Tap it for the state of the realm.',
-    court: 'Every ruling pleases one estate and costs another: Commons, Nobles, Church, the Host. And most of them walk back in a few days later, with friends.',
-    advice: 'Your council sees what it is paid to see. Finch the law, Gault the cost, Crowe the secrets, Bryn the soldiers. None of them is wrong. None of them is all of it.',
-    box: 'Three writs a day in the red box, sire: sign or refuse. Small things. Kingdoms are mostly small things.',
-    needs: 'Food, rest, a wash and your spirits. Let one run low and choices close to you: a hungry king has no patience, a tired one misses things. The household mends all four if you go where they are.',
+    walk: 'Hold a finger on the floor and you walk to it, sire. Tap once and you walk there. Two fingers pinch the world nearer.',
+    tags: 'Gold tags are doors and stairs. Pale ones are things a king may do. Tap one and your feet will find it.',
+    people: 'Tap anyone and they will speak. It changes with the hour, and with how the town feels about you.',
+    strip: 'The strip across the top is your day: the hour, your four needs, and what Underwall thinks of you.',
+    court: 'Every ruling pleases one estate and costs another. And most of them walk back in a few days later, with friends.',
+    advice: 'Finch sees the law, Gault the cost, Crowe the secrets, Bryn the soldiers. None of them is wrong. None of them is all of it.',
+    box: 'The red box, sire: three writs a day, sign or refuse. Small things. Kingdoms are mostly small things.',
+    needs: 'Food, rest, a wash and your spirits, sire. Let one run low and choices close to you. The household mends all four.',
     mission: 'You said you would see to it yourself, so the horses are at the bailey gate. A ride takes the afternoon.',
-    town: 'The town is where your rulings land, sire. Walk it and they will tell you how the reign is going, one way or another.',
-    escort: 'With knights at your back nobody throws anything and nobody says anything. The nobles like it. Choose by what you came to hear.',
-    dinner: 'The great dinner gathers the whole household. Choose the fare, then who sits at your right hand: they will talk, and the hall will notice who it was.',
-    level: 'You have grown into the crown a size, sire. There is a skill point to spend: ask me for your skills, or tap the strip.',
-    night: 'By ten the keep sleeps. In your own bed by then and tomorrow starts whole; later, and tomorrow will know about it.',
-    train: 'Ser Bryn teaches one weapon a lesson. Only what you have learned can ride out with you, so learn before you need.',
-    map: 'The map table shows where your rulings have left the neighbours. One act of diplomacy a day: a letter, a gift or an envoy.',
-    battle: 'Arm at the bailey gate, sire. Regiments near the king hold longer, so be where it is worst. I shall be where I always am.',
-    lowfood: 'You have not eaten, sire. The great hall will feed you at any hour, and I shall look at you like this until it does.',
+    town: 'The town is where your rulings land, sire. Walk it, and they will tell you how the reign is going.',
+    escort: 'With knights at your back nobody throws anything, and nobody says anything. Choose by what you came to hear.',
+    dinner: 'The great dinner, sire: choose the fare, then who sits at your right hand. The hall will notice who it was.',
+    level: 'You have grown into the crown a size, sire. There is a skill point to spend: ask me, or tap the strip.',
+    night: 'By ten the keep sleeps. In your own bed by then and tomorrow starts whole.',
+    train: 'Garrick hands down one weapon a lesson, and Bryn drills it into you. Only what you have learned rides out with you.',
+    map: 'The map table, sire: one act a day. A letter, a gift or an envoy. The answer walks into court in a few days.',
+    battle: 'Arm at the bailey gate, sire. Regiments near the king hold longer, so be where it is worst.',
+    lowfood: 'You have not eaten, sire. The hall feeds you at any hour, and I shall look at you like this until it does.',
     lowclean: 'I say this with love: the court has begun to stand upwind. The bath house is on the garden terrace.',
     events: 'Something happens in the keep or the town most days, at a set hour. Going is never required. It is usually the best part.',
-    summon: 'The bell in the corner brings me running, wherever I am. Tap me and you have the whole household in one ledger.',
+    summon: 'The bell in the corner brings me, wherever I am. Tap me, and you have my ledger.',
     company: 'Walk alone, with me, or with knights at your back, and change it whenever you like. I shall not sulk. I shall keep a list.',
-    battleeve: 'Tomorrow the Host stands to arms. Tonight: eat with them, sleep early, and spend any skill point you have been saving.',
+    battleeve: 'Tomorrow the Host stands to arms. Tonight: eat with them, sleep early, and spend any skill point you have saved.',
   };
+  // The first day is guided and brisk (docs/DESIGN.md 15): it teaches by doing, and these wait for the day they first matter.
+  const DAY1_OK = { lowfood: 1 };
   const PLACE = {      // a line the first time he walks into a place with the king
     court: 'The great court, sire. Everything in this keep is two doors from here, and so is every rumour.', bailey: 'The lower bailey: barracks, smithy, stables, and the gate to your town. The part of a castle that works for its living.',
     garden: 'The garden terrace. Chapel to the west, bath house in the middle, and a maze the queen pretends she cannot solve.', N0: 'The staff quarters. Knock, sire. They would never say so, but knock.',
@@ -128,7 +130,7 @@ const Advisor = (function () {
     const m = him(); if (!gone() && m && dist(m) < 8) { const s = api().toScreen(m.x, m.y, m.z + 1); if (s[0] > -20 && s[0] < innerWidth + 20 && s[1] > 40 && s[1] < innerHeight) { hush(); UI.speak(m, { name: 'Ambrose', line: text, cls: 'amb', verbs: o.verbs, secs: o.secs }); return; } }
     note(text, o.from);
   }
-  function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; s.tips[k] = 1; const st = dig('teach.' + (TEACHKEY[k] || k)); say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || (st && st[0]) || TEACH[k], { secs: 9 }); }
+  function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; if (s.day === 1 && !DAY1_OK[k]) return; s.tips[k] = 1; const st = dig('teach.' + (TEACHKEY[k] || k)); say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || (st && st[0]) || TEACH[k], { secs: 9 }); }
 
   /* =====================================================================================
    * The plan of the place as a graph of areas, for the bell and for the way
@@ -239,18 +241,16 @@ const Advisor = (function () {
   const has = id => !!(D.SCENES && D.SCENES[id]);
   const SICK = () => has('sickroom') ? 'sickroom' : 'wren_sickroom', REED = 'Master Lorcan Reed';
   const OPENING = [
-    { id: 'd1_word', day: 1, say: 'Ambrose is at your chamber door with the day', goal: { scene: 'amb_intro' } },
-    { id: 'd1_breakfast', day: 1, say: () => has('breakfast1') ? 'Breakfast with the family. It is laid in the solar · through the tower door' : 'Breakfast with the family first. Nobody rules well empty · great hall', goal: { scene: 'breakfast1', spot: 'table' }, to: () => has('breakfast1') ? 'sc:breakfast1' : 'table', until: 10.4 },
-    { id: 'd1_court', day: 1, say: 'A short court this morning: two small matters and you are free · throne room', goal: { today: 'court' }, until: 13 },
-    { id: 'd1_box', day: 1, say: 'The red box: three small writs for your hand · tap here', goal: { today: 'box' }, need: s => s.today.court },
-    { id: 'd1_council', day: 1, optional: true, say: 'Let me show you the house. The council chamber and the map first · north range', goal: { area: 'N1' }, need: s => s.today.court, until: 13.2 },
-    { id: 'd1_bailey', day: 1, optional: true, say: 'The lower bailey next: stables, smithy, and Ser Bryn · through the court', goal: { area: 'bailey' }, need: s => s.today.court, until: 14 },
-    { id: 'd1_town', day: 1, optional: true, say: 'And then your town. Six months a king and never shown it · east gate, lower bailey', goal: { area: 'market' }, need: s => s.today.court, until: 14.8 },
-    { id: 'd1_pike', day: 1, optional: true, say: 'Master Pike would like to be met. He has practised · staff quarters', goal: { person: 'Master Godwin Pike' }, need: s => s.today.court, from: 14, until: 14.6 },
-    { id: 'd1_event', day: 1, say: 'The household presents itself at three. Pike has had us practising · great court', goal: { event: 1 }, from: 14.6, until: 17 },
-    { id: 'd1_dinner', day: 1, say: 'The great dinner: choose the fare, and who sits at your right hand · great hall', goal: { dined: 1 }, from: 17.5, until: 21 },
-    { id: 'd1_bath', day: 1, optional: true, say: 'A bath would crown the day. Greta has had a feeling · bath house, garden terrace', goal: { today: 'bath' }, from: 17.5, until: 21.4 },
-    { id: 'd1_bed', day: 1, say: 'To bed, sire. I shall see the keep locked · royal apartments, top of the north range', goal: { never: 1 }, from: 20 },
+    // Day 1, guided: the king has been a fortnight in bed and is up for the first time.  One thing at a time, each done by doing it:
+    // Ambrose and his ledger, the family, court, the training room, a first ride, supper, bed.  (docs/DESIGN.md 15)
+    { id: 'd1_word', day: 1, say: 'Walk to the door: hold a finger on the floor, or tap where to go · Ambrose is waiting', goal: { scene: 'amb_intro' } },
+    { id: 'd1_ledger', day: 1, say: 'Tap Ambrose, or ring his bell: his ledger is how you ask for anything', done: () => !!AD().told.led1, to: () => 'person:' + AMB },
+    { id: 'd1_breakfast', day: 1, say: () => has('breakfast1') ? 'Breakfast with the family · the solar, through the tower door' : 'Breakfast first · great hall', goal: { scene: 'breakfast1', spot: 'table' }, to: () => has('breakfast1') ? 'sc:breakfast1' : 'table', until: 12.5 },
+    { id: 'd1_court', day: 1, say: 'Court: three small quarrels, to get the feel of the chair again · throne room', goal: { today: 'court' }, until: 13 },
+    { id: 'd1_train', day: 1, say: 'Garrick has your sword down from the rack · training room, barracks', done: s => !!s.seen.drill1, to: () => 'train', need: s => s.today.court || Game.hour() >= 13, until: 17 },
+    { id: 'd1_ride', day: 1, say: 'Pigs in the orchard at Appleby · the horses are at the bailey gate', goal: { mission: 'orchard-boar' }, need: s => s.open.indexOf('orchard-boar') >= 0 || !!s.missions['orchard-boar'], until: 18 },
+    { id: 'd1_supper', day: 1, say: 'Supper with the family (a bath first would not hurt) · the solar, top of the great tower', done: () => supped(), to: () => 'supper', need: s => !!s.missions['orchard-boar'] || Game.hour() >= 17.5, until: 21.5 },
+    { id: 'd1_bed', day: 1, say: 'To bed, sire. Tomorrow the day is yours to order · royal apartments', goal: { never: 1 }, need: () => supped() || Game.hour() >= 20 },
     { id: 'd2_night', day: 2, say: 'Ambrose is at your door, and it is barely light', goal: { scene: 'wren_night' }, need: () => !has('sickroom') },
     { id: 'd2_sick', day: 2, say: 'The nursery. Now. The Queen is with her, and Master Reed · east end of your own floor', goal: { scene: SICK, person: REED } },
     { id: 'd2_court', day: 2, say: 'Two small matters, and the horses want that long. Hear them · throne room', goal: { today: 'court' }, until: 12.5 },
@@ -260,10 +260,11 @@ const Advisor = (function () {
     { id: 'd2_bed', day: 2, say: 'Bed. She is sleeping; so should you · royal apartments', goal: { never: 1 }, from: 20 },
     { id: 'd3_fever', day: 3, say: 'The nursery, before anything else. Reed has not left her · east end of your own floor', goal: { scene: 'feverbreaks', person: REED }, need: () => has('feverbreaks'), until: 9.5 },
   ];
+  const supped = () => !!(window.Life && Life.state && Life.state().today && Life.state().today.supper);
   const mine = () => !Array.isArray(D.OPENING);
   const objs = () => (Array.isArray(D.OPENING) ? D.OPENING : OPENING);
   function objDone(o) {
-    const g = o.goal || {}, s = S(), a = AD(), gs = typeof g.scene === 'function' ? g.scene() : g.scene; if (typeof o.done === 'function') return !!o.done(s); if (g.never) return false;
+    const g = o.goal || (o.goal = {}), s = S(), a = AD(), gs = typeof g.scene === 'function' ? g.scene() : g.scene; if (typeof o.done === 'function') return !!o.done(s); if (g.never) return false;
     if (gs && has(gs)) return UI.sceneSeen(gs); if (gs && !g.spot) return true; if (g.flag) return !!s.flags[g.flag]; if (g.mission) return !!s.missions[g.mission];
     if (g.today) return !!s.today[g.today]; if (g.event) return !!s.seen['ev:' + s.day]; if (g.dined) return a.dined === s.day;
     if (g.spot) return a.used[g.spot] === s.day; if (g.person) return a.met[g.person] === s.day; if (g.area) return a.vis[g.area] === s.day; return false;
@@ -275,7 +276,7 @@ const Advisor = (function () {
     return null;
   }
   const gscene = o => { const g = (o && o.goal) || {}; return typeof g.scene === 'function' ? g.scene() : g.scene; }, osay = o => typeof o.say === 'function' ? o.say() : o.say;
-  const objTarget = o => { const g = o.goal || {}; return (typeof o.to === 'function' ? o.to() : o.to) || (g.person ? 'person:' + g.person : g.spot ? g.spot : g.area ? 'area:' + g.area : g.mission ? 'gate' : g.event ? 'event' : g.today === 'court' ? 'throne' : g.today === 'bath' ? 'bath' : g.dined ? 'table' : g.never ? 'bed' : g.scene && !gone() ? 'person:' + AMB : null); };
+  const objTarget = o => { const g = o.goal || {}; if (o.done && !o.to) return null; return (typeof o.to === 'function' ? o.to() : o.to) || (g.person ? 'person:' + g.person : g.spot ? g.spot : g.area ? 'area:' + g.area : g.mission ? 'gate' : g.event ? 'event' : g.today === 'court' ? 'throne' : g.today === 'bath' ? 'bath' : g.dined ? 'table' : g.never ? 'bed' : g.scene && !gone() ? 'person:' + AMB : null); };
   // scenes of the roll that do not happen at the throne are staged where they happen (and stay on the roll in case the king never goes)
   const STAGED = { breakfast1: { day: 1, solar: 1, to: 10.4, label: 'Breakfast with the family' }, sickroom: { day: 2, person: REED }, feverbreaks: { day: 3, person: REED, to: 11 }, chapel24: { day: 24, person: AMB, area: 'CH0', k: 'ch.lectern', act: 'waiting in the chapel, with the doors open', to: 13 }, chair29: { day: 29, person: 'Wilf', area: 'W0', k: 'amb.dine', act: 'standing by an empty chair, with the ledger', to: 13 } };
   // the default second day is staged here until the story's own is written: the princess keeps her bed and the physician sits by her
@@ -319,10 +320,13 @@ const Advisor = (function () {
     return { t: g ? 'Nothing is due. The ledger says: "Then rest, sire."' : L('free')[(s.day + Math.floor(h / 2)) % L('free').length] };
   }
   // the line that follows a big thing and points at the next
+  const DAY1 = { court: 'Three rulings, and nobody threw anything. Now the training room, sire: Garrick has been sharpening things at me since dawn.', mission: 'Home, and all of you came back. The bath house if you like, sire. Then supper, upstairs: the family is waiting.',
+    night: 'That was the gentle day, sire. From tomorrow the day is yours to order: I only keep the list. Sleep well.', meal: 'Fed. Mistress Brask keeps a tally, and it is not a forgiving one.', bath: 'You smell like a king again. Supper is upstairs, sire.' };
   function lead(kind) {
     const s = S(), lastM = Object.keys(s.missions).pop(), nb = Game.battleNo(), bres = ['won', 'held', 'lost'].find(r => s.flags['battle' + nb + '_' + r]);
     const key = { court: 'courtdone', box: 'boxdone', meal: 'mealdone', bath: 'bathdone', event: 'eventdone', mission: lastM && s.missions[lastM] !== 'success' ? 'missionfail' : 'missionback', battle: bres === 'held' ? 'battleheld' : bres === 'lost' ? 'battlelost' : 'battleback' }[kind] || kind;
     let next = ''; if (['court', 'box', 'meal', 'bath', 'event', 'mission', 'battle'].indexOf(kind) >= 0) { const n = now(); if (n && n.t && !/tap to stop|is coming/.test(n.t)) next = ' Next: ' + n.t.replace(/ · tap here$/, '').replace(/^Your time is your own\. /, 'nothing at all. ') + '.'; }
+    if (s.day === 1 && DAY1[kind]) return ['Ambrose', DAY1[kind]];
     if (gone()) { const AF = D.AFTER_AMBROSE || {}, w = AF.wilf || [], p = AF.pike || [], i = (AD().i._af = ((AD().i._af | 0) + 1)); if (kind === 'meal' && p.length) return ['Master Pike', p[i % p.length] + next]; return ['Wilf, with the ledger', (w.length ? w[i % w.length] : kind === 'night' ? 'He\'d written it for every night, Your Grace: "Sleep. I will have the day ready at six."' : 'It\'s ticked off, Your Grace.') + next]; }
     return ['Ambrose', line(key) + next];
   }
@@ -330,11 +334,11 @@ const Advisor = (function () {
   /* =====================================================================================
    * The morning word
    * ===================================================================================== */
-  function dawn() { const a = AD(), s = S(); a.due = s.day; a.obj = null; if (s.day === 28 || (s.day % 7 === 6 && s.day < 28)) teach('battleeve'); stage(); company(); Game.save(); }
+  function dawn() { const a = AD(), s = S(); a.due = s.day; a.obj = null; if (a.nm === undefined) { a.nm = Object.keys(s.missions).length; a.nb = [1, 2, 3, 4].filter(n => s.flags['battle' + n]).length; } if (s.day === 28 || (s.day % 7 === 6 && s.day < 28)) teach('battleeve'); stage(); company(); Game.save(); }
   const atDoor = () => S().day === 2 && has('sickroom') && !UI.sceneSeen('sickroom') ? ['Alys', '"Your Grace. The Queen is in the nursery, and says will you come. It is the Princess Wren. Master Reed is with her."'] : (D.AFTER_AMBROSE || {}).morning && D.AFTER_AMBROSE.morning[S().day] && gone() ? [D.AFTER_AMBROSE.morning[S().day][0], '"' + D.AFTER_AMBROSE.morning[S().day][1] + '"'] : gone() ? ['Alys', '"The queen is in the solar, Your Grace, with the ledger and the day. She said to say there is no hurry."'] : AD().with ? ['Alys', '"Master Thistlewood is outside the door with the day, Your Grace. He has been there since five. He says he has not."'] : ['Alys', '"Master Thistlewood left the day on your table, Your Grace, and says the bell will fetch him."'];
   function giveWord() {
     const s = S(), a = AD(), o = objective(), g = gone(); if (UI.isOpen()) return;
-    if (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot && has(gscene(o))) { a.word = s.day; return UI.scene(gscene(o), () => { stage(); company(); const n = now(); if (n.to) guide(n.to, { lead: true, quiet: true }); teach('walk'); }); }
+    if (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot && has(gscene(o))) { a.word = s.day; return UI.scene(gscene(o), () => { stage(); company(); if (s.day === 1) return; const n = now(); if (n.to) guide(n.to, { lead: true, quiet: true }); teach('walk'); }); }
     a.word = s.day; const body = [], n = UI.buildDocket().length;
     const rep = window.Realm && Realm.report ? Realm.report() : null; for (const p of [].concat(rep || [])) if (p) body.push(esc(p));
     if (!rep) { const y = a.y || {}, dA = y.ap === undefined ? 0 : Game.approval - y.ap, dT = y.tr === undefined ? 0 : Math.round(s.treasury - y.tr); body.push('<b>Overnight.</b> ' + (dA ? 'The town\'s good opinion is ' + (dA > 0 ? 'up' : 'down') + ' ' + Math.abs(dA) + ', to ' + Game.approval + '. ' : 'The town thinks of you as it did yesterday: ' + Game.approval + ' in the hundred. ') + (dT ? 'The treasury is ' + (dT > 0 ? 'up ' : 'down ') + Math.abs(dT) + ' crowns, at ' + Math.round(s.treasury) + '. ' : 'The treasury holds ' + Math.round(s.treasury) + ' crowns. ') + 'The granary has ' + s.granary + ' week' + (s.granary === 1 ? '' : 's') + (s.granary <= 4 ? ', which is not enough and I have said so to the granary.' : '.')); }
@@ -361,12 +365,27 @@ const Advisor = (function () {
   const SEC = [];
   function add(s) { if (!s || !s.id) return; const i = SEC.findIndex(q => q.id === s.id); if (s.order === undefined) s.order = 50; if (i >= 0) SEC[i] = s; else SEC.push(s); SEC.sort((p, q) => p.order - q.order); }
   const back = { t: 'Back to the ledger', quiet: true, on: () => open() }, shut = { t: 'That is all', quiet: true };
+  const FIRST = { now: 1, go: 1, house: 1, talk: 1 }, SINCE = { word: 2, business: 2, company: 2, sound: 2, realm: 3, skills: 3, dinners: 3, wardrobe: 3, map: 4 };
+  const pageDay = q => FIRST[q.id] ? 1 : SINCE[q.id] || 3;
   function open() {
-    if (UI.isOpen()) return; const s = S(), g = gone(), a = AD(), list = SEC.filter(q => { try { return !q.when || q.when(); } catch (e) { console.error(e); return false; } });
-    const greet = g ? line('ledger') : S().needs.hunger < 25 ? 'Before anything else, sire: eat. Then ask me what you like.' : line('hello');
+    if (UI.isOpen()) return; const s = S(), g = gone(), a = AD(), list = SEC.filter(q => { try { return pageDay(q) <= s.day && (!q.when || q.when()); } catch (e) { console.error(e); return false; } });
+    if (s.day === 1 && !g) return open1(list);
+    const fresh = list.filter(q => !FIRST[q.id] && !a.told['pg:' + q.id]); for (const q of list) a.told['pg:' + q.id] = 1;
+    const lbl = q => String(typeof q.label === 'function' ? q.label() : q.label).replace(/^The /, 'the ');
+    const greet = g ? line('ledger') : fresh.length && fresh.length <= 6 && s.day <= 5 ? 'New pages today, sire: ' + fresh.map(lbl).join(', ') + '. They do what they say on the cover.' : S().needs.hunger < 25 ? 'Before anything else, sire: eat. Then ask me what you like.' : line('hello');
     UI.card({ kicker: g ? 'The Chamberlain\'s ledger · kept by Wilf' : 'Ambrose Thistlewood · the King\'s Chamberlain', title: g ? 'The ledger' : 'At your service, sire', cls: 'ledger', grid: true,
       advice: [[g ? 'Wilf' : 'Ambrose', greet]],
       options: list.map(q => { let b = ''; try { b = q.badge ? q.badge() : ''; } catch (e) { console.error(e); } return { t: typeof q.label === 'function' ? q.label() : q.label, note: typeof q.hint === 'function' ? q.hint() : q.hint, badge: b ? String(b) : '', on: () => { try { q.open(); } catch (e) { console.error(e); } } }; }).concat([Object.assign({ wide: true }, shut)]) });
+    UI.react('ledger', {});
+  }
+  // the first day: four pages, and whichever way he closes it, he is led on to the next thing
+  function open1(list) {
+    const a = AD(), first = !a.told.led1, n = now(), on = () => { if (n && n.act) n.act(); else if (n && n.to) guide(n.to, { lead: true, quiet: true }); };
+    a.told.led1 = 1; for (const q of list) a.told['pg:' + q.id] = 1; Game.save();
+    const ops = list.filter(q => q.id !== 'now').map(q => ({ t: typeof q.label === 'function' ? q.label() : q.label, note: typeof q.hint === 'function' ? q.hint() : q.hint, on: () => { try { q.open(); } catch (e) { console.error(e); } } }));
+    UI.card({ kicker: 'Ambrose Thistlewood · the King\'s Chamberlain', title: 'The ledger', cls: 'ledger', grid: true,
+      advice: [['Ambrose', first ? 'There. Four pages to start with. I have hidden the rest so as not to frighten you; they will turn up as you need them.' : line('hello')]],
+      options: [{ t: 'What\'s next?', note: n && n.t ? n.t.split(' · ')[0] : 'he leads the way', on }].concat(ops).concat([{ t: n && (n.to || n.act) ? 'Lead on, Ambrose' : 'That is all', wide: true, quiet: true, on }]) });
     UI.react('ledger', {});
   }
   const tick = v => v ? '✓ ' : '○ ';
@@ -444,7 +463,7 @@ const Advisor = (function () {
   /* =====================================================================================
    * Wiring
    * ===================================================================================== */
-  function tapped() { if (UI.isOpen()) return; const a = AD(), s = S(); if (a.due === s.day && a.word !== s.day && Game.hour() < 12) return giveWord(); const o = objective(); if (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area) return giveWord(); open(); }
+  function tapped() { if (UI.isOpen()) return; const a = AD(), s = S(); if (a.due === s.day && a.word !== s.day && Game.hour() < 12) return giveWord(); const o = objective(); if (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area && has(gscene(o)) && !UI.sceneSeen(gscene(o))) return giveWord(); open(); }
   function bell() { if (UI.isOpen()) return; if (gone() || (beside() && AD().with)) open(); else summon(); }
   let hudK = '';
   function hud() {
@@ -471,7 +490,7 @@ const Advisor = (function () {
   });
   Castle.on('draw', time => { drawGuide(time);
     const sw = $('scwait'); let shown = false; if (!UI.isOpen()) for (const q of UI.scenesDue()) { if (!q.person) continue; const m = api().staff().find(p => !p.off && (p.canon === q.person || p.p.name === q.person)); if (m) { const p = api().toScreen(m.x, m.y, m.z + (m.p.child ? 1.6 : 2.1)); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; break; } }
-    if (!shown && !UI.isOpen() && !gone()) { const ad = AD(), o = objective(), m = him(); if (m && ((ad.due === S().day && ad.word !== S().day && Game.hour() < 11) || (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot))) { const p = api().toScreen(m.x, m.y, m.z + 2.1); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; } }
+    if (!shown && !UI.isOpen() && !gone()) { const ad = AD(), o = objective(), m = him(); if (m && ((ad.due === S().day && ad.word !== S().day && Game.hour() < 11) || (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot) || (o && o.id === 'd1_ledger'))) { const p = api().toScreen(m.x, m.y, m.z + 2.1); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; } }
     sw.style.display = shown ? 'block' : 'none'; });
   UI.hook('enter', area => { const a = AD(), s = S(); a.vis[area.id] = s.day; stage(); company(); if (GD) { gdT = 0.3; GD.wp = null; GD.pts = []; }
     const k = area.id[0] === 'T' && Castle.areas.T0 && !UI.isTown(area.id) && area.id.length === 2 ? 'T0' : area.id; const tour = dig('intro.' + (INTRO[k] || '-')) || [], nT = Math.max(1, tour.length), seenP = a.told['p:' + k] | 0;
@@ -479,6 +498,7 @@ const Advisor = (function () {
   UI.hook('used', sp => { const a = AD(); if (sp.id) a.used[sp.id] = S().day; if (sp.id === 'table' && Game.hour() >= 17.5) a.dined = S().day; if (GD && GD.t.spot === sp) { GD = null; lead_(null); } });
   UI.hook('met', name => { AD().met[name] = S().day; });
   UI.hook('whatnow', now);
+  UI.hook('rise', () => { const s = S(); if (s.day !== 1 || gone()) return false; s.today.box = true; Game.save(); UI.hud(); setTimeout(() => { say(DAY1.court, { secs: 9 }); const n = now(); if (n && n.to && AD().with) guide(n.to, { lead: true, quiet: true }); }, 900); return true; });
   // scenes that belong to a soft objective and a person: that person waits with a marker
   UI.hook('scenes', () => { const o = objective(), g = o && o.goal, id = gscene(o); return id && (g.person || g.area) && has(id) && !UI.sceneSeen(id) && !(D.SCENE_AT || []).some(q => q.id === id) ? [{ id, person: g.person, area: g.area }] : null; });
   // what a scene leaves behind in the day
@@ -516,13 +536,16 @@ const Advisor = (function () {
   /* ---------- scenes of his own: the first morning, and a default second day, until the story's are written ---------- */
   D.SCENES = D.SCENES || {};
   const SC = (id, sc) => { if (!D.SCENES[id]) D.SCENES[id] = sc; };
+  // The first morning.  A few lines, in bubbles: who he is to the king, that he keeps the day, that the bell brings him
+  // and that his ledger is how the king asks for anything.  The ledger itself is opened by the player, straight after.
   SC('amb_intro', { who: AMB, where: 'at the chamber door', nodes: {
-    start: { speaker: AMB, say: ['Six months a king, sire, and you still come through a door as if it might be held against you.', 'Good morning. It is a fair one, the keep is standing, and nobody has declared anything overnight. I checked.'], options: [{ t: 'Good morning, Ambrose. What does the day hold?', tone: 'fair', to: 'day' }, { t: 'You have been out here since five again.', tone: 'kind', to: 'five', remember: 'You noticed he waits at the door from five.' }, { t: 'Report, quartermaster.', tone: 'soldierly', to: 'report' }] },
-    five: { speaker: AMB, say: ['Since half past four. I told Alys five; she worries. Twenty years I found your boots before you woke, sire. A crown is only a hat that wants more finding.'], to: 'day' },
-    report: { speaker: AMB, say: ['Sir. Bread: ordered. Boots: found. Enemy: a long way off and mostly clerks. Morale: I had an egg.', 'Forgive me. Twenty years of habit. I am your chamberlain now; I have the keys to prove it, and a ledger where the pay chest used to be.'], to: 'day' },
-    day: { speaker: AMB, say: ['Today is an easy one, and I have made it so on purpose. Breakfast with the queen and the children. A short court: three small quarrels, to learn the chair. Then the afternoon is yours, and at three the whole household wishes to be looked at.', 'I will walk with you, if you will have me. Tap me and you have my ledger: where anyone is, what is owed, the way to anywhere. Send me off and I go; ring the bell and I come running.'], options: [{ t: 'Walk with me. I would be lost by the second stair.', tone: 'kind', to: 'end' }, { t: 'And if I would rather wander?', tone: 'shrewd', to: 'wander' }] },
-    wander: { speaker: AMB, say: ['Then wander, sire. It is your castle and your kingdom, and nobody ever learned either from a list. I shall mention what is due, once, and then admire the tapestries with you.'], to: 'end' },
-    end: { speaker: AMB, say: ['Breakfast, then. Down the tower stair and across the court to the great hall. I know a way. I know all of them.'] } } });
+    start: { speaker: AMB, say: ['Upright! Alys owes me a shilling. I said today. She said Thunorsday.', 'Twenty years I found your boots, sire. Now I find your whole day. Same work, better hat.'], options: [
+      { t: 'I have missed you, Brose.', tone: 'kind', to: 'kind', remember: 'You told him you had missed him.' }, { t: 'You look pleased with yourself.', tone: 'wry', to: 'wry' }, { t: 'Report, quartermaster.', tone: 'soldierly', to: 'report' }] },
+    kind: { speaker: AMB, say: ['It was a fortnight, sire, and I sat outside that door for most of it. But thank you. I shall mention it often.'], to: 'bell' },
+    wry: { speaker: AMB, say: ['I am pleased with you, sire. It is rarer, and it costs me nothing.'], to: 'bell' },
+    report: { speaker: AMB, say: ['Sir! Bread: ordered. Boots: found. King: vertical. Morale: I had an egg.'], to: 'bell' },
+    bell: { speaker: AMB, on: () => document.body.classList.add('showbell'), say: ['See the bell, down in the corner? Ring it anywhere and I come at a run. A brisk walk. I am fifty.'], to: 'ledger' },
+    ledger: { speaker: AMB, on: () => document.body.classList.remove('showbell'), say: ['And this ledger is the rest of it: where to go, who is where, what comes next. Want anything at all? Tap me, and ask.'] } } });
   SC('wren_night', { who: AMB, where: 'at the chamber door, before light', nodes: {
     start: { speaker: AMB, say: ['Sire. Forgive the hour.', 'It is Wren. A fever, since midnight. Dame Ottilie sent for Master Reed and Master Reed sent for me, and I have come for you.'], options: [{ t: 'How bad?', tone: 'soldierly', to: 'bad' }, { t: 'Take me to her.', tone: 'kind', to: 'go' }] },
     bad: { speaker: AMB, say: ['Reed is not a man who frightens, sire, and he has sent for you before breakfast. She is asking for the treaty rolls. I take that as a good sign and I am holding on to it.'], to: 'go' },
@@ -536,12 +559,6 @@ const Advisor = (function () {
     start: { speaker: 'Master Lorcan Reed', say: ['He takes the linen bag, opens it, and smells it. "The white kind. Picked today, and not bruised. Good. A quarter of an hour, and a kettle."', '"There. It is in her. Now we wait for the night to do its part, and I shall not leave her. You may breathe, Your Grace. I prescribe it."'], options: [{ t: 'Sit by her a while.', tone: 'kind', fx: { spirits: 8 }, to: 'amb', remember: 'You sat by Wren until she slept.' }, { t: 'Thank you, Master Reed. Ask me for anything.', tone: 'fair', fx: { spirits: 5 }, to: 'amb' }] },
     amb: { speaker: AMB, aside: true, say: ['He is on the nursery stool, outside the door, where he said he would be. "I told her you would be back before the candle was down. I am very glad not to have been made a liar."', '"Eat something, Edric. Then sleep, if you can. I shall count her breathing. I am good at counting."'] } } });
 
-  { const ib = dig('intro.bedchamber'), fam = dig('intro.family'); if (ib) { const say = ib.concat(fam ? [fam[0]] : []);
-      D.SCENES.amb_intro = { who: AMB, where: 'at the chamber door', nodes: { start: { speaker: AMB, say, options: [
-        { t: 'Lead on, Ambrose. I would be lost by the second stair.', tone: 'kind', to: 'a' }, { t: 'Twenty years, and you still tell me where to stand.', tone: 'wry', to: 'b' }, { t: 'And if I would rather wander?', tone: 'shrewd', to: 'c' }] },
-        a: { speaker: AMB, say: ['"Everybody is, at first. I drew a plan. Then I found that the plan was wrong, and that the castle was not. Breakfast is laid in the solar, through the tower door. I shall go ahead. Tap me and you have the ledger; send me off and I go; ring the bell and I come."'] },
-        b: { speaker: AMB, say: ['"Somebody must. You stand very well, once told." He tucks the ledger under his arm. "Breakfast is laid in the solar, through the tower door. Tap me and you have the ledger; send me off and I go; ring the bell and I come."'] },
-        c: { speaker: AMB, say: ['"Then wander. It is your house, and nobody ever learned one from a list. I shall mention what is due, once, and then admire the tapestries with you. But breakfast first: the solar, through the tower door. The Queen is not to be kept waiting by either of us."'] } } }; } }
   // scenes staged where they happen wait there as places or with their person (GameUI makes spots of GameData.SCENE_AT at start)
   { D.SCENE_AT = D.SCENE_AT || []; const sol = window.GameBeds && window.GameBeds.solar;
     for (const id in STAGED) { const q = STAGED[id]; if (!has(id) || D.SCENE_AT.some(x => x.id === id)) continue;

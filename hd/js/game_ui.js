@@ -265,6 +265,7 @@ const GameUI = (function () {
   }
   function riseCourt() {
     const s = S(); s.today.court = true; Game.until(11 * 60); seat(false); Game.apply({ xp: 15 }); Game.save(); music(); if (s.open.length) tip('mission'); react('court', { cases: docket.length });
+    if (run('rise', { cases: docket.length })) return;
     const body = ['The court rises at eleven. A page is waiting with the red box, for your hand.'], a = A();
     if (s.open.length) body.push('You have undertaken to settle in person: <b>' + s.open.map(missionName).join('; ') + '</b>. The horses can be at the bailey gate after noon.');
     card({ kicker: 'Day ' + s.day + ' · ' + Game.clock(), title: 'The court has risen', body, advice: a ? [a.lead('court')] : [], options: [{ t: 'Open the red box', on: redBox }, { t: 'Later' }] });
@@ -338,15 +339,16 @@ const GameUI = (function () {
       body: ['Harrowmark is painted in red and gold in the middle, smaller than you remember it.', line('drossen', 'Drossen', 'King Osric Vane'), line('aurenne', 'Aurenne', 'Queen Maud'), line('saltmere', 'Saltmere', 'Duchess Ilse'), line('skarn', 'The Skarn clans', 'Thane Brannoc'),
         '<i>Letters, gifts and envoys are not yet playable from the table. For now it reports where your decisions at court have left each neighbour.</i>'] });
   }
-  const MISSION = { 'wool-road': 'The Wool Road', 'wolves': 'Wolves at the Drovers\' Rest', 'tax-chest': 'The Tax Chest', 'wrens-fever': 'Feverwort for the princess' };
+  const MISSION = { 'orchard-boar': 'Pigs in the orchard at Appleby', 'wool-road': 'The Wool Road', 'wolves': 'Wolves at the Drovers\' Rest', 'tax-chest': 'The Tax Chest', 'wrens-fever': 'Feverwort for the princess' };
   const missionName = id => MISSION[id] || id.replace(/-/g, ' ');
   function training() {
-    const s = S(); s.seen.gTrain = 1; tip('train');
+    const s = S(); s.seen.gTrain = 1; if (run('train')) return; tip('train');
     card({ kicker: 'The barracks · training room', title: 'Ser Bryn Oakes',
       body: ['"You\'ve ' + s.learned.length + ' of the twelve, Your Grace: ' + esc(s.learned.join(', ')) + '. The rest want teaching, and I\'d sooner you learned them here than in front of Drossen."', '<a class="clink" href="adventure.html#training">Go to the training yard</a>', '<i>Lessons run on the adventure page for now; a weapon learned there is remembered here when both pages are opened from the same place.</i>'] });
   }
   function gate() {
     const s = S(), body = [], n = Game.battleNo(), a = A();
+    if (s.day === 1 && s.open.length === 1 && !battleDue()) { const id = s.open[0]; return card({ kicker: 'The bailey gate', title: 'Dunstan has the horses', body: ['Two horses, saddled. Ser Bryn is already up on his, looking at the sky as if it owed him money.', '<b>' + esc(missionName(id)) + '.</b> Home before supper.'], options: [{ t: 'Ride out', on: () => { location.href = 'adventure.html#' + Game.missionPage(id); } }, { t: 'Not yet', quiet: true }] }); }      // the first day: one ride, one button
     if (battleDue()) body.push('<b>The enemy is in the field.</b> The Host is drawn up and waiting for its king. <a class="clink" href="war.html#' + n + '">Take the field</a>');
     const why = id => { const w = D.MISSION_WHY && D.MISSION_WHY[id]; return w && w.why ? '<br><i>' + esc(w.why) + '</i>' : ''; }, ops = [];
     if (battleDue()) ops.push({ t: '⚔ Take the field', note: 'the Host is waiting for its king', on: () => { location.href = 'war.html#' + n; } });
