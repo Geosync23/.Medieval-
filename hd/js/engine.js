@@ -162,6 +162,9 @@ const E = {};
   function h2(x, y) { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
   E.h2 = h2;
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  // E.grain: how strongly the lighting is stepped and dithered. 1 is the original look (kept: set E.grain = 1, or open a
+  // page with ?grain=1, or set window.GRAIN before the engine loads); 0 is smooth shading with no dither at all.
+  E.grain = (function () { try { const m = /[?&]grain=([0-9.]+)/.exec(location.search || ''); if (m) return Math.max(0, Math.min(1, parseFloat(m[1]))); if (typeof window.GRAIN === 'number') return Math.max(0, Math.min(1, window.GRAIN)); } catch (e) { } return 0.5; })();
   const AOK = [[5, 0], [-5, 0], [0, -5], [0, 4], [9, -6], [-9, -6], [0, -12], [7, 7], [-7, 7], [14, -2], [-14, -2], [0, -20]];
 
   function computeAO() {
@@ -181,7 +184,7 @@ const E = {};
       }
       let a = 1 - occ * ((flg[i] & E.F_SOFT) ? 0.14 : 0.3); if (a < 0.45) a = 0.45;
       // quantise to 4 steps with ordered dither
-      a = Math.floor(a * 6 + BAYER[(iy & 3) * 4 + (ix & 3)] / 16) / 6; if (a > 1) a = 1;
+      { const aq = Math.floor(a * 6 + BAYER[(iy & 3) * 4 + (ix & 3)] / 16) / 6; a = a + (aq - a) * E.grain; } if (a > 1) a = 1;
       aoB[i] = a * 255;
     }
   }
@@ -209,8 +212,8 @@ const E = {};
       const nx = nrm[j] / 127, ny = nrm[j + 1] / 127, nz = nrm[j + 2] / 127;
       const ix = i % W, iy = (i / W) | 0, by = (BAYER[(iy & 3) * 4 + (ix & 3)] + 0.5) / 16;
       let k = nx * L[0] + ny * L[1] + nz * L[2];
-      if (k > 0) { wpos(i); const v = sunVisible(WP[0] + nx * 0.05, WP[1] + ny * 0.05, WP[2] + nz * 0.05, true); k *= v >= 1 ? 1 : v <= 0 ? 0 : (v > by ? 1 : 0); } else k = 0;
-      if (f & E.F_SOFT) { const jit = (h2(ix >> 1, iy >> 1) - 0.5) * 0.2; k = k + jit > 0.66 ? 1 : k + jit > 0.34 ? 0.62 : k + jit > 0.08 ? 0.28 : 0; }
+      if (k > 0) { wpos(i); const v = sunVisible(WP[0] + nx * 0.05, WP[1] + ny * 0.05, WP[2] + nz * 0.05, true); k *= v >= 1 ? 1 : v <= 0 ? 0 : v + ((v > by ? 1 : 0) - v) * E.grain; } else k = 0;
+      if (f & E.F_SOFT) { const jit = (h2(ix >> 1, iy >> 1) - 0.5) * 0.2 * E.grain; k = k + jit > 0.66 ? 1 : k + jit > 0.34 ? 0.62 : k + jit > 0.08 ? 0.28 : 0; }
       else k = k > 0 ? 0.35 + 0.75 * k : 0;
       let fl = nx * FD[0] + ny * FD[1] + nz * FD[2]; if (fl < 0) fl = 0;
       const ao = aoB[i] / 255, ao2 = 0.35 + 0.65 * ao;
@@ -232,7 +235,7 @@ const E = {};
         if (flg[i] & E.F_SOFT) nl = 0.5 + 0.5 * nl;
         if (nl < 0.18) nl = 0.18;
         let v = 1 - d / lt.r; v = v * v * nl * pw * 3.4 * (0.5 + 0.5 * aoB[i] / 255);
-        v = Math.floor(v * 8 + BAYER[(iy & 3) * 4 + (ix & 3)] / 16) / 8;
+        v = v + (Math.floor(v * 8 + BAYER[(iy & 3) * 4 + (ix & 3)] / 16) / 8 - v) * E.grain;
         if (v <= 0) continue;
         lit[j] += alb[j] * lt.col[0] * v; lit[j + 1] += alb[j + 1] * lt.col[1] * v; lit[j + 2] += alb[j + 2] * lt.col[2] * v;
       }
