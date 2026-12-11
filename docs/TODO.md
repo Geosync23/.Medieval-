@@ -34,3 +34,11 @@ Kept by the lead session. Newest requests from the owner at the top of each grou
   place of the plain go-to list (visited places only), stairwells shaded so the entry end is the top step.
 - Staged court with three views; throne room dressed.
 - Playtest fixes: battle clock, ending page, way home from rides, ride and battle buttons, taps passing through bubbles.
+
+## Navigation pointer (latest)
+
+- Done: the current objective is always pointed at. Off screen: a gold arrow at the edge with the name of where it leads; on screen: a
+  labelled marker over the door, place or person. The arrow follows the walking route, not the straight line. Floor chevrons are off
+  (`Advisor.chevrons = true` brings them back).
+- Not yet: the pointer in the town and on adventure rides; a pointer before Ambrose's first objective exists on days after the opening
+  (free days have no objective, so no arrow).
