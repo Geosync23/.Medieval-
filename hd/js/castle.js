@@ -200,7 +200,7 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
   Castle.go = function () {
     K = { x: 0, y: 0, z: 0, speed: 2.5, path: null, hold: null, p: look({ role: 'king', name: 'The King' }, 0) };
     menu(); const h = (location.hash || '').slice(1); enter(Castle.areas[h] ? h : Castle.start[0], Castle.areas[h] ? null : Castle.start[1]); requestAnimationFrame(tick);
-    Castle.api = { K: () => K, cur: () => cur, staff: () => staff, time: () => time, tod: () => tod, zoom: () => zoom, busy: () => busyN, enter, walkTo, nearest, findPath, zAt, mkStaff, look,
+    Castle.api = { K: () => K, cur: () => cur, staff: () => staff, time: () => time, tod: () => tod, zoom: () => zoom, setZoom: z => { zoom = clamp(z, 0.6, 8); }, baseZoom: () => clamp(Math.min(cv.width / 760, cv.height / 620), 0.8, 6), busy: () => busyN, enter, walkTo, nearest, findPath, zAt, mkStaff, look,
       setTod: k => { if (k === tod || !OUT[k]) return; tod = k; cache.clear(); menu(); if (cur) enter(cur.id, arrived ? arrived.name : null); },
       canvas: () => off,
       toScreen: (x, y, z) => [((E.sx(x, y) - camX) * zoom + cv.width / 2) / dpr, ((E.sy(x, y, z || 0) - camY) * zoom + cv.height / 2) / dpr] };

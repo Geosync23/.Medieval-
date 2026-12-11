@@ -82,7 +82,7 @@ const Kit = {};
   // a dark opening in the floor with steps going down (the way to a lower area)
   Kit.stairwell = function (x, y, w, d, z, dir) {
     const ax = dir[1];
-    Q([x, y, z + 0.012], [w, 0, 0], [0, d, 0], (s, t) => { const u = ax === 'x' ? s / w : t / d, k = dir[0] === '+' ? u : 1 - u, st = Math.floor(k * 7); return mul(0x8a8478, Math.max(0.12, 0.85 - st * 0.12) * ((k * 7) % 1 < 0.14 ? 0.7 : 1)); }, { n: [0, 0, 1], noShadow: true });
+    Q([x, y, z + 0.012], [w, 0, 0], [0, d, 0], (s, t) => { const u = ax === 'x' ? s / w : t / d, k = dir[0] === '+' ? 1 - u : u, st   /* brightest at the head of the flight (where you step on), darkest at the foot */ = Math.floor(k * 7); return mul(0x8a8478, Math.max(0.12, 0.85 - st * 0.12) * ((k * 7) % 1 < 0.14 ? 0.7 : 1)); }, { n: [0, 0, 1], noShadow: true });
     for (const e of [[x - 0.1, y - 0.1, w + 0.2, 0.1], [x - 0.1, y + d, w + 0.2, 0.1], [x - 0.1, y, 0.1, d], [x + w, y, 0.1, d]]) B.box(e[0], e[1], z, e[2], e[3], 0.1, { side: T.flat(0x6a655e), noShadow: true });
   };
 
