@@ -20,8 +20,8 @@ const { chromium } = require('playwright');
   const beat = n => { beats.push(n); console.log('== ' + n + ' · ' + (p.url().indexOf('king.html') >= 0 ? '' : '(adventure page)')); };
   const clock = () => p.evaluate(() => Game.clock());
   // a real tap on the middle of an element, only if the element is what a finger would reach there
-  const tapEl = async (sel, text) => { const r = await p.evaluate(([sel, text]) => { const e = [...document.querySelectorAll(sel)].find(e => e.offsetParent !== null && (!text || e.textContent.indexOf(text) >= 0)); if (!e) return null; const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, at = document.elementFromPoint(x, y); return { x, y, ok: !!at && (at === e || e.contains(at)), t: e.textContent.slice(0, 60) }; }, [sel, text || '']);
-    if (!r) return null; if (!r.ok) { bad('"' + r.t + '" (' + sel + ') is under something else at ' + Math.round(r.x) + ',' + Math.round(r.y)); await p.evaluate(([sel, text]) => [...document.querySelectorAll(sel)].find(e => e.offsetParent !== null && (!text || e.textContent.indexOf(text) >= 0)).click(), [sel, text || '']); } else await p.touchscreen.tap(r.x, r.y); return r.t; };
+  const tapEl = async (sel, text) => { const r = await p.evaluate(([sel, text]) => { const e = [...document.querySelectorAll(sel)].find(e => e.getClientRects().length > 0 && (!text || e.textContent.indexOf(text) >= 0)); if (!e) return null; const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, at = document.elementFromPoint(x, y); return { x, y, ok: !!at && (at === e || e.contains(at)), t: e.textContent.slice(0, 60) }; }, [sel, text || '']);
+    if (!r) return null; if (!r.ok) { bad('"' + r.t + '" (' + sel + ') is under something else at ' + Math.round(r.x) + ',' + Math.round(r.y)); await p.evaluate(([sel, text]) => [...document.querySelectorAll(sel)].find(e => e.getClientRects().length > 0 && (!text || e.textContent.indexOf(text) >= 0)).click(), [sel, text || '']); } else await p.touchscreen.tap(r.x, r.y); return r.t; };
   const card = () => p.evaluate(() => { const e = document.querySelector('#card.on'); return e ? { title: (e.querySelector('.ctitle') || {}).textContent || '', ops: [...e.querySelectorAll('.cop:not(.off)')].map(q => q.textContent) } : null; });
   const cardTap = async text => { const t = await tapEl('#card.on .cop:not(.off)', text); await wait(260); return t; };
   // one scene, tap by tap: returns what was said and how
@@ -29,10 +29,10 @@ const { chromium } = require('playwright');
     let run = 0, worst = 0, n = 0, bub = 0, pan = 0, shotDone = false; const said = [];
     for (let i = 0; i < 20 && !(await p.evaluate(() => GameUI.inScene())); i++) await wait(150);
     if (!(await p.evaluate(() => GameUI.inScene()))) { bad(name + ': the scene did not start'); return { bub, pan, said }; }
-    while (n++ < 90 && await p.evaluate(() => GameUI.inScene())) {
+    while (n++ < 90 && await p.evaluate(() => typeof GameUI !== 'undefined' && GameUI.inScene()).catch(() => false)) {
       const s = await p.evaluate(() => { const e = document.querySelector('.sbub.on:not(#cbub)'), sc = document.getElementById('scene'), R = q => { const r = q.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, bell = document.getElementById('bell'), hud = document.getElementById('hud');
-        return { id: GameUI.sceneNow(), bub: e ? { r: R(e), text: e.textContent, at: GameUI.bubbleAt() } : null, panel: sc.classList.contains('on') && !sc.classList.contains('gone') ? (sc.querySelector('.ssay') || sc).textContent : '', who: (sc.querySelector('.swho') || {}).textContent || '', ops: [...sc.querySelectorAll('.sop')].filter(q => q.offsetParent !== null).map(q => q.textContent), bell: bell && bell.offsetParent !== null && getComputedStyle(bell).display !== 'none' ? R(bell) : null, hud: hud.getBoundingClientRect().bottom, opR: [...sc.querySelectorAll('.sop')].filter(q => q.offsetParent !== null).map(R) }; });
-      const text = s.bub ? s.bub.text : s.panel;
+        return { id: GameUI.sceneNow(), bub: e ? { r: R(e), text: e.textContent, at: GameUI.bubbleAt() } : null, panel: sc.classList.contains('on') && !sc.classList.contains('gone') ? (sc.querySelector('.ssay') || sc).textContent : '', who: (sc.querySelector('.swho') || {}).textContent || '', ops: [...sc.querySelectorAll('.sop')].filter(q => q.getClientRects().length > 0).map(q => q.textContent), bell: bell && bell.getClientRects().length > 0 && getComputedStyle(bell).display !== 'none' ? R(bell) : null, hud: hud.getBoundingClientRect().bottom, opR: [...sc.querySelectorAll('.sop')].filter(q => q.getClientRects().length > 0).map(R) }; }).catch(() => null);
+      if (!s) break; const text = s.bub ? s.bub.text : s.panel;
       if (s.bub) { bub++; const r = s.bub.r; said.push('  (bubble) ' + text.replace('▾', ': ').slice(0, 150));
         if (r[0] < -1 || r[2] > 391 || r[1] < s.hud - 1 || r[3] > 844) bad(name + ': bubble off the screen or under the strip ' + r.map(Math.round) + ' "' + text.slice(0, 40) + '"');
         if (s.bell && r[0] < s.bell[2] && r[2] > s.bell[0] && r[1] < s.bell[3] && r[3] > s.bell[1]) bad(name + ': bubble over the bell "' + text.slice(0, 40) + '"');
@@ -53,11 +53,12 @@ const { chromium } = require('playwright');
   };
   const enter = async (a, port) => { await p.evaluate(([a, port]) => __cs.enter(a, port || null), [a, port]); await p.waitForFunction(a => !__cs.busy() && __cs.cur().id === a, a, { timeout: 60000 }); await wait(900); };
   const walk = () => p.evaluate(() => { const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 5000) c.update(1 / 30); for (let i = 0; i < 4; i++) c.update(1 / 30); });
-  const useTag = async label => { for (let i = 0; i < 12; i++) { if (await p.evaluate(l => [...document.querySelectorAll('.slabel')].some(e => e.textContent === l && e.offsetParent !== null), label)) break; await wait(300); }
-    const r = await p.evaluate(l => { const e = [...document.querySelectorAll('.slabel')].find(e => e.textContent === l && e.offsetParent !== null); if (!e) return null; const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, at = document.elementFromPoint(x, y); return { x, y, ok: at === e && x > 0 && x < innerWidth && y > 0 && y < innerHeight }; }, label);
-    if (!r) { bad('no place tagged "' + label + '" in ' + await p.evaluate(() => __cs.cur().id) + ' (tags: ' + await p.evaluate(() => [...document.querySelectorAll('.slabel')].filter(e => e.offsetParent !== null).map(e => e.textContent).join(', ')) + ')'); return false; }
-    if (r.ok) await p.touchscreen.tap(r.x, r.y); else { console.log('  (the tag "' + label + '" is off the screen or under another; clicked instead of tapped)'); await p.evaluate(l => [...document.querySelectorAll('.slabel')].find(e => e.textContent === l && e.offsetParent !== null).click(), label); }
+  const useTag = async label => { for (let i = 0; i < 12; i++) { if (await p.evaluate(l => [...document.querySelectorAll('.slabel')].some(e => e.textContent === l && e.getClientRects().length > 0), label)) break; await wait(300); }
+    const r = await p.evaluate(l => { const e = [...document.querySelectorAll('.slabel')].find(e => e.textContent === l && e.getClientRects().length > 0); if (!e) return null; const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, at = document.elementFromPoint(x, y); return { x, y, ok: at === e && x > 0 && x < innerWidth && y > 0 && y < innerHeight }; }, label);
+    if (!r) { bad('no place tagged "' + label + '" in ' + await p.evaluate(() => __cs.cur().id) + ' (tags: ' + await p.evaluate(() => [...document.querySelectorAll('.slabel')].filter(e => e.getClientRects().length > 0).map(e => e.textContent).join(', ')) + ')'); return false; }
+    if (r.ok) await p.touchscreen.tap(r.x, r.y); else { console.log('  (the tag "' + label + '" is off the screen or under another; clicked instead of tapped)'); await p.evaluate(l => [...document.querySelectorAll('.slabel')].find(e => e.textContent === l && e.getClientRects().length > 0).click(), label); }
     await wait(200); await walk(); await wait(400); return true; };
+  const toSpot = id => p.evaluate(id => { const sp = GameUI.SPOTS.find(q => q.id === id), c = __cs, K = c.K(); if (!sp) return false; const n = Castle.api.nearest(sp.x, sp.y, sp.z, 1.2) || [sp.x, sp.y, sp.z]; Castle.api.walkTo(n[0], n[1], n[2]); let k = 0; while (K.path && k++ < 5000) c.update(1 / 30); for (let i = 0; i < 6; i++) c.update(1 / 30); return Math.hypot(K.x - sp.x, K.y - sp.y) < 2.5; }, id).then(async ok => { await wait(500); return ok; });
   const now = () => p.evaluate(() => document.getElementById('hnow').textContent);
 
   // ---- a fresh reign ----
@@ -91,15 +92,16 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { const K = Castle.api.K(); Castle.api.walkTo(9.5, 21.6, 3.2); let n = 0; while (K.path && n++ < 3000) __cs.update(1 / 30); }); await wait(1500);
   await useTag('Hold court'); await wait(1500);
   let cs = await p.evaluate(() => Court.state()); if (cs.waiting) { await tapEl('#cpanel .sop'); await p.waitForFunction(() => Court.state().active, null, { timeout: 90000 }).catch(() => bad('the court did not open at eight')); }
-  { let n = 0, last = '', run = 0, worst = 0, cb = 0, cp = 0, shots = 0; const heard = [];
+  { let n = 0, last = '', lastTap = '', stuck = 0, run = 0, worst = 0, cb = 0, cp = 0, shots = 0, adv = 0; const heard = [];
     while (n++ < 300) { const s = await p.evaluate(() => { const q = sel => { const e = document.querySelector(sel); return e ? e.textContent : ''; }, e = document.querySelector('#cbub.on'), bar = document.getElementById('hud').getBoundingClientRect().bottom; return { st: Court.state(), card: q('#card.on .ctitle'), scene: GameUI.inScene(), who: q('#cpanel.on .swho'), text: q('#cpanel.on .ssay'), bub: e ? e.textContent : '', r: e ? (r => [r.left, r.top, r.right, r.bottom])(e.getBoundingClientRect()) : null, hud: bar, ops: [...document.querySelectorAll('#cpanel.on:not(.bub) .sop:not(.off)')].map(e => e.textContent) }; });
-      if (s.card) break; if (s.scene) { await playScene('5-court-scene', 0); continue; } if (!s.st.active) { await wait(250); continue; }
+      if (s.card) break; if (s.scene) { await playScene('5-court-scene', 0); continue; } if (!s.st.active) { if (await p.evaluate(() => !!Game.S.today.court)) break; await wait(250); continue; }
       const key = s.who + '|' + s.text; if (key !== last) { last = key; if (s.bub) { cb++; if (s.r[0] < -1 || s.r[2] > 391 || s.r[1] < s.hud - 1 || s.r[3] > 844) bad('court: bubble off the screen ' + s.r.map(Math.round)); if (shots++ === 0) { await wait(900); await shot('5-court-bubble'); } } else { cp++; if (s.text.length > 200) bad('court: a paragraph of ' + s.text.length + ' characters: "' + s.text.slice(0, 50) + '"'); if (/^The king rules/.test(s.who) && shots++ < 3) { await wait(500); await shot('5-court-ruling'); } }
         heard.push((s.bub ? '  (bubble) ' : '  (panel)  ') + s.who + ': ' + (s.bub ? '' : s.text.slice(0, 120)) + (s.ops.length ? '  > ' + s.ops[0] : '')); }
-      if (s.ops.length) { await wait(150); await tapEl('#cpanel .sop:not(.off)'); worst = Math.max(worst, run); run = 0; } else { run++; await p.touchscreen.tap(200, 300 + (n % 3) * 40); }
+      if (s.ops.length) { if (/^The king rules/.test(s.who)) { await wait(1300); if (adv++ === 0) await shot('5-court-advice'); if (!(await p.evaluate(() => !!document.querySelector('#cbub.on')))) console.log('  (no adviser bubble over this ruling)'); } await wait(150); await tapEl('#cpanel .sop:not(.off)'); worst = Math.max(worst, run); run = 0; } else if (key !== lastTap) { lastTap = key; run++; await p.touchscreen.tap(200, 300 + (n % 3) * 40); } else if (++stuck % 8 === 0) await p.touchscreen.tap(200, 300);
       await wait(280); }
-    console.log(heard.join('\n')); console.log('  court: ' + cb + ' bubbles, ' + cp + ' panels, longest run without a choice ' + worst + ' taps'); if (!cb) bad('nobody at court spoke in a bubble'); }
-  c = await card(); console.log('  ' + (c && c.title) + ' · ' + await clock()); await shot('6-risen'); if (!c || c.title !== 'The court has risen') bad('the court did not rise'); else await tapEl('#card.on .cop:last-child');
+    console.log(heard.join('\n')); console.log('  court: ' + cb + ' bubbles, ' + cp + ' panels, longest run without a choice ' + worst + ' taps'); if (!cb) bad('nobody at court spoke in a bubble'); if (worst > 4) bad('court: ' + worst + ' taps before a ruling');
+    const lg = await p.evaluate(() => Court.log.map(l => l.id + ': ' + l.option + ' (advisers spoke ' + (l.advised || 0) + ' times over the ruling)')); console.log('  ' + lg.join('\n  ')); }
+  await wait(1500); c = await card(); console.log('  risen at ' + await clock() + (c ? ' · card: ' + c.title : ' · no card, no red box: the Chamberlain speaks instead')); await shot('6-risen'); if (c) bad('day 1 should rise without a card (got "' + c.title + '")');
   await wait(400); await p.evaluate(() => { let n = 0; while (Court.hall() && n++ < 3000) __cs.update(1 / 30); }); await wait(400); while (await card()) await cardTap();
   st = await p.evaluate(() => ({ court: Game.S.today.court, box: Game.S.today.box, clock: Game.clock() })); console.log('  after court: ' + JSON.stringify(st) + ' · what now: ' + await now()); if (!st.court) bad('court not held');
   if (!/train|Garrick|sword/i.test(await now())) bad('after court the strip does not point at the training room: ' + await now());
@@ -107,7 +109,7 @@ const { chromium } = require('playwright');
   beat('the training room');
   await enter('BK0'); await wait(1500); await p.evaluate(() => { for (let i = 0; i < 90; i++) __cs.update(1 / 30); }); await wait(600);
   console.log('  Garrick here: ' + await p.evaluate(() => { const m = GameStaff.sprite('Hale Garrick'); return !!m && !m.off; }) + ' · Bryn here: ' + await p.evaluate(() => { const m = GameStaff.sprite('Ser Bryn Oakes'); return !!m && !m.off; }));
-  await useTag('Training'); r = await playScene('7-garrick', 0); if (r.bub < 2) bad('the training room did not open in bubbles'); if (!r.said.some(l => /Garrick/i.test(l))) bad('Garrick does not speak');
+  if (!(await toSpot('train'))) bad('could not walk to the training spot'); await shot('7-training-room'); await useTag('Training'); r = await playScene('7-garrick', 0); if (r.bub < 2) bad('the training room did not open in bubbles'); if (!r.said.some(l => /Garrick/i.test(l))) bad('Garrick does not speak');
   await wait(500); st = await p.evaluate(() => Drill.state()); console.log('  rack: ' + JSON.stringify(st)); await shot('8-rack'); if (st.phase !== 'pick' || st.tags.length !== 1) bad('the rack should offer exactly one weapon on day 1');
   if (await card()) bad('a card opened in the training room');
   if (!(await tapEl('#drack button', 'Greatsword'))) bad('no Greatsword tag on the rack'); r = await playScene('9-take', 0);
@@ -128,7 +130,7 @@ const { chromium } = require('playwright');
   if (!st.drill1 || st.back) bad('the lesson was not recorded'); if (!/Appleby|pigs|gate/i.test(await now())) bad('after the lesson the strip does not point at the ride: ' + await now());
 
   beat('the gate');
-  await enter('bailey'); await useTag('Ride out'); await wait(300); c = await card(); console.log('  gate card: ' + (c ? c.title + ' · ' + c.ops.join(' | ') : 'none')); await shot('12-gate'); if (!c || c.ops.length !== 2) bad('the day-1 gate should offer one ride and a way out');
+  await enter('bailey'); await toSpot('gate'); await useTag('Ride out'); await wait(300); c = await card(); console.log('  gate card: ' + (c ? c.title + ' · ' + c.ops.join(' | ') : 'none')); await shot('12-gate'); if (!c || c.ops.length !== 2) bad('the day-1 gate should offer one ride and a way out');
   await cardTap('Ride out'); await p.waitForURL(/adventure\.html#orchard-boar/, { timeout: 20000 }).catch(() => bad('the gate did not open the ride'));
   beat('the ride'); await p.waitForFunction(() => window.__ct && typeof Adventure !== 'undefined' && !!document.querySelector('button.go'), null, { timeout: 60000 }).catch(() => bad('no brief for the ride'));
   await wait(600); await shot('13-brief'); console.log('  brief: ' + (await p.evaluate(() => document.querySelector('h2') ? document.querySelector('h2').textContent + ' · ' + [...document.querySelectorAll('p.sub')].map(e => e.textContent).join(' / ') : '')).slice(0, 260));
@@ -142,24 +144,26 @@ const { chromium } = require('playwright');
       if (wpn === 'whirl' && en && i % 25 === 0) M.up({ el: 0.1, dist: 60, holding: false, wx: t[0], wy: t[1], wx0: K.x, wy0: K.y, wdir: Math.atan2(t[1] - K.y, t[0] - K.x), onKing: false }); K.hold = [t[0], t[1]]; c.sim(1 / 60); if (i % 30 === 0) c.draw(); }
     return { done: Adventure.state().done, low: Math.round(low), hp: Math.round(c.K().hp), result: Adventure.results['orchard-boar'] || null }; });
   console.log('  ride: ' + JSON.stringify(r).slice(0, 300)); if (r.done !== 'success') bad('the ride was not won: ' + r.done);
-  await p.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.dataset.v === 'keep' && b.offsetParent !== null), null, { timeout: 20000 }).catch(() => bad('no result card after the ride'));
+  await p.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.dataset.v === 'keep' && b.getClientRects().length > 0), null, { timeout: 20000 }).catch(() => bad('no result card after the ride'));
   await wait(500); await shot('15-result'); await tapEl('button[data-v="keep"]'); await p.waitForURL(/king\.html/, { timeout: 20000 }).catch(() => bad('no way home from the ride'));
-  beat('home'); await wait(5000); if (await p.evaluate(() => { const t = document.getElementById('titlescreen'); return !!t && t.classList.contains('on'); })) { await tapEl('#tgo'); await wait(600); }
+  beat('home'); if (p.url().indexOf('king.html') < 0) { console.log('  (still on the adventure page: going home by hand so that the rest can be checked)'); await p.evaluate(() => { Game.missionDone('orchard-boar', 'success', {}); }); await p.goto(ROOT + 'hd/king.html#bailey'); } await wait(5000); if (await p.evaluate(() => { const t = document.getElementById('titlescreen'); return !!t && t.classList.contains('on'); })) { await tapEl('#tgo'); await wait(600); }
   for (let i = 0; i < 6; i++) { if (await p.evaluate(() => GameUI.inScene())) await playScene('16-home', 0); else if (await card()) await cardTap(); else break; await wait(400); }
   st = await p.evaluate(() => ({ clock: Game.clock(), mission: Game.S.missions['orchard-boar'], needs: Object.fromEntries(Object.entries(Game.S.needs).map(([k, v]) => [k, Math.round(v)])) })); console.log('  ' + JSON.stringify(st) + ' · what now: ' + await now());
   if (st.mission !== 'success') bad('the ride was not reported home'); if (!/supper/i.test(await now())) bad('after the ride the strip does not point at supper: ' + await now());
 
   beat('family supper');
-  await enter('T2'); await useTag('Family supper'); r = await playScene('17-supper', 0); if (r.bub < 3) bad('supper was not in bubbles');
-  st = await p.evaluate(() => ({ clock: Game.clock(), supper: Life.state().today.supper, meals: Game.S.today.meals })); console.log('  ' + JSON.stringify(st) + ' · what now: ' + await now()); if (st.supper !== 'family') bad('supper did not count');
+  await enter('T2'); await toSpot('supper'); await useTag('Family supper'); await wait(600); console.log('  family at table: ' + await p.evaluate(() => ['Queen Elinor', 'Prince Tam', 'Princess Wren'].filter(n => { const m = GameStaff.sprite(n); return m && m.p.sit; }).length)); r = await playScene('17-supper', 0); if (r.bub < 3) bad('supper was not in bubbles');
+  await wait(1500); st = await p.evaluate(() => ({ clock: Game.clock(), supper: Life.state().today.supper, meals: Game.S.today.meals })); console.log('  ' + JSON.stringify(st) + ' · what now: ' + await now()); if (st.supper !== 'family') bad('supper did not count');
   while (await card()) await cardTap();
 
   beat('bed');
-  await enter('N2'); await wait(2500); await useTag('To bed'); await wait(600);
+  await enter('N2'); await wait(2500); await toSpot('bed'); await useTag('To bed'); await wait(600);
   for (let i = 0; i < 8; i++) { if (await p.evaluate(() => GameUI.inScene())) { r = await playScene('18-bed', 0); } else { c = await card(); if (!c) { await wait(500); if (!(await card()) && !(await p.evaluate(() => GameUI.inScene()))) break; continue; } console.log('  card: ' + c.title + ' · ' + c.ops.join(' | ')); if (i === 0) await shot('18-bed'); if (/middle of the night/i.test(c.title)) break; await cardTap(); } await wait(500); }
   st = await p.evaluate(() => ({ day: Game.S.day, clock: Game.clock(), bedLine: (window.__lastBed || '') })); c = await card(); console.log('  day ' + st.day + ' · ' + st.clock + ' · card: ' + (c && c.title)); await shot('19-day2');
   if (st.day !== 2) bad('the day did not end'); if (!c || !/middle of the night/i.test(c.title)) bad('day 2 does not open with the night call for Wren\'s fever (card: ' + (c && c.title) + ')');
-  if (c) { await cardTap(); await wait(1500); console.log('  day 2 scene/card: ' + JSON.stringify(await p.evaluate(() => ({ scene: GameUI.sceneNow(), card: (document.querySelector('#card.on .ctitle') || {}).textContent, alys: (document.querySelector('.wprompt .wtext') || {}).textContent }))).slice(0, 300)); }
+  if (c) { await cardTap(); const said = await p.waitForFunction(() => { const e = document.querySelector('.wprompt .wtext') || document.querySelector('#card.on'); return e && /fever/i.test(e.textContent) ? e.textContent : null; }, null, { timeout: 40000 }).then(h => h.jsonValue()).catch(() => null);
+    console.log('  day 2, Alys: ' + (said || 'nothing about the fever').slice(0, 200)); if (!said) bad('day 2 does not open with Alys and the news of Wren\'s fever'); await shot('20-day2-alys');
+    const d2 = await p.evaluate(() => ({ roll: GameUI.buildDocket().map(it => typeof it === 'string' ? it : 'scene:' + it.scene), now: document.getElementById('hnow').textContent })); console.log('  day 2 roll: ' + d2.roll.join(', ') + ' · what now: ' + d2.now); if (d2.roll[0] !== 'scene:sickroom' && !/nursery/i.test(d2.now)) bad('day 2 does not lead to the sickroom'); }
 
   const order = ['wake', 'ambrose at the door', 'the bell and the ledger', 'family breakfast', 'court', 'the training room', 'the lesson', 'back in the training room', 'the gate', 'the ride', 'home', 'family supper', 'bed'];
   if (beats.join() !== order.join()) bad('beats out of order: ' + beats.join(' > '));

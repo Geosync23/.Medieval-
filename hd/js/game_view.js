@@ -10,7 +10,7 @@
   const api = () => Castle.api, S = () => Game.S, seen = () => S().seen;
   const look = () => !!seen().look;
   const ROOMS = { boar: 1, smithy: 1, bakehouse: 1, hallows: 1, packhorse: 1 }, indoor = a => !!(a && (a.open || a.room || ROOMS[a.id])), kindOf = a => indoor(a) ? 'in' : 'out';
-  const IN = 1.45;                                   // how much closer a room starts than a courtyard
+  const IN = 1.8;                                    // how much closer a room starts than a courtyard
   let lastKind = null; const mem = {};
   const def = k => api().baseZoom() * (innerWidth < 600 ? 1.6 : 1) * (k === 'in' ? IN : 1);
 

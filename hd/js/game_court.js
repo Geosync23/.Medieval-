@@ -403,13 +403,18 @@ window.Court = (function () {
     const herald = figure('Rowan Tuck'); hurry = 1; if (herald) { herald.hopT = 0.9; herald.hopN = 3; } snd('thump'); crowd('hush');
     callUp(g);
     await say({ who: 'Rowan Tuck', sub: 'Matter ' + (i + 1) + ' of ' + docket.length, text: c.who, mark: herald });
-    const body = lines(c, g), hearing = async () => { for (const ln of body) await say(ln);
-      for (const a of adv) { if (!a || !a[1]) continue; const f = figure(a[0]); if (f && !f.p.sit) f.stepT = 1; await say({ who: a[0] || '', sub: a[0] ? 'advises' : '', text: a[1], aside: /Ambrose|ledger/.test(a[0]), tell: !a[0], mark: f }); if (f) f.stepT = 0; } };
+    // advice that can be a bubble is not tapped through: the advisers speak from their places, in turn, while the king weighs his ruling
+    const advO = a => ({ who: a[0] || '', sub: a[0] ? 'advises' : '', text: a[1], aside: /Ambrose|ledger/.test(a[0]), tell: !a[0], mark: figure(a[0]) }), over = [];
+    const body = lines(c, g), hearing = async () => { over.length = 0; for (const ln of body) await say(ln);
+      for (const a of adv) { if (!a || !a[1]) continue; const o = advO(a), f = o.mark; if (speech(o)) { over.push(o); continue; } if (f && !f.p.sit) f.stepT = 1; await say(o); if (f) f.stepT = 0; } };
+    let advT = null, advF = null; const stopAdv = () => { clearTimeout(advT); advT = null; if (advF) advF.stepT = 0; advF = null; noBub(); },
+      turnAdv = k => { if (!over.length || !C.active) return; const o = over[k % over.length], t = speech(o); if (advF) advF.stepT = 0; advF = o.mark; if (advF && !advF.p.sit) advF.stepT = 1; if (t) bubble(o, t); L.advised = (L.advised || 0) + 1; advT = setTimeout(() => turnAdv(k + 1), 2400 + (t || '').length * 55); };
     await hearing();
     let o = null; while (!o) {
       const ops = c.options.map(q => ({ t: q.t, off: hungry && q.tone === 'kind' && c.options.length > 2, note: hungry && q.tone === 'kind' && c.options.length > 2 ? 'too hungry to be patient' : (q.mission ? 'opens a mission' : ''), o: q }));
       ops.push({ t: 'Hear it again', quiet: true, again: true });
-      const pick = await say({ who: 'The king rules', sub: c.who.length > 64 ? c.who.slice(0, 61).replace(/\s+\S*$/, '') + '…' : c.who, text: null, ops, mark: api().K() });
+      const asked = say({ who: 'The king rules', sub: c.who.length > 64 ? c.who.slice(0, 61).replace(/\s+\S*$/, '') + '…' : c.who, text: null, ops, mark: api().K() }); turnAdv(0);
+      const pick = await asked; stopAdv();
       if (pick.again) { await hearing(); continue; } o = pick.o; }
     L.reached = L.none ? null : atBar(g);
     const moved = Game.choose(o); Game.take(c.id); GameUI.react('ruling', { id: c.id, tone: o.tone, option: o.t });

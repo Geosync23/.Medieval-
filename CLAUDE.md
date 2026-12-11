@@ -218,3 +218,22 @@ as `index.html` together with the `js/` files it loads, keeping the `js/` folder
   `Castle.api.canvas()`. Court also re-marks the W1 places in `GameStaff.places` and hides the room's generic court figures.
 - `node tools/court-check.js [outdir] [days "1,5"] [views "hall,close,inset"]`: plays sittings by taps in each view and
   compares the save with the same rulings through the cards. Slow (about three minutes a run); run it in the background.
+
+## Update: bubbles, the guided first day, lessons from the rack
+
+- **Bubbles** (`GameUI.scene`, rule in `docs/DESIGN.md` section 12): a node whose speaker is a figure in the area near the king, with
+  text of 190 characters or fewer and no quotation inside it, is shown over that figure; anything else falls back to the lower panel.
+  Node extras: `mode: 'panel' | 'bubble'`, `loud`, `at`, `on()`; `GameUI.lines(id, [[who, text, extras], …], done)` for a quick
+  exchange. `window.SCENE_PLAIN = 1` forces the panel. Tools still drive scenes through `#scene` and `.sop`.
+- **Court**: short quoted speech (`Name: "…"` paragraphs in a case's `text`) is a bubble over the party; advice that fits a bubble is
+  not tapped through, the advisers speak in turn over the open ruling. `#cpanel.on.bub` is the hidden, still-filled panel.
+- **Day 1** is guided and brisk: `Life` wake scene `wake1` (clothes), `amb_intro`, the bell and a four-page ledger (`Advisor` `FIRST`,
+  `SINCE`, `open('all')` for tools), `breakfast1` (opens `orchard-boar`), court without a risen card or red box (`GameUI` hook `rise`),
+  the lesson, the ride (cannot be lost on day 1, Ser Bryn rides), `supper1` in the solar, bed. The king has been a fortnight in bed
+  with the river fever; Wren's fever on day 2 is the same one.
+- **`hd/js/game_drill.js`** (`Drill`, loaded after `game_court.js`; add it to the published `js/` list): the Training place in BK0
+  opens Hale Garrick (loud) and Ser Bryn (dry) in bubbles and weapon tags on the rack; a tap goes to `adventure.html#drill-<id>`
+  (no cards), and passing returns to `king.html#BK0` for their verdict (`Game.S.seen.drillBack`, `drill1`).
+- `node tools/day-one.js [outdir]` plays all of day 1 at 390x844 (taps for every button, line, tag and the whole court; walking
+  between areas is fast-forwarded; the ride is played by a bot). About four minutes.
+- `const Life`, `const Drill` and the like are not `window` properties: test with `typeof Life !== 'undefined'`.

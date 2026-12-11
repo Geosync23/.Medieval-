@@ -427,6 +427,8 @@ const Life = (function () {
   function supper1() {
     const s = S(), l = L(), E = 'Queen Elinor', T = 'Prince Tam', Wn = 'Princess Wren', rode = Game.missionDone ? !!(s.missions && s.missions['orchard-boar']) : false;
     const sol = BEDS && BEDS.solar; if (sol && here() === sol.area && sol.chairs && sol.chairs[4]) { const q = sol.chairs[4]; pose('sit', q.x, q.y, q.sit, q.fx, q.fy); }
+    if (hour() < 17.6) Game.until(17.6 * 60);      // the table is laid when he comes: the rest of the afternoon goes by
+    if (STAFF && STAFF.over && STAFF.places && STAFF.places['sol.0']) { try { [E, T, Wn].forEach((n, i) => STAFF.over(n, { t0: hour() - 2, t1: 20.2, k: 'sol.' + i, act: 'at the family supper', supper: true })); if (STAFF.refresh) STAFF.refresh(); } catch (e) { console.error(e); } }      // and they are in their chairs, not on the stair
     const eat = () => { count('supper'); l.today.supper = 'family'; l.t.family = 1; s.today.meals++; Game.until(20 * 60 + 5); Game.apply({ hunger: 45, spirits: 14, rest: 3, xp: 6 }); Game.save(); };
     UI.scene('supper1', () => { unpose(); if (UI.hud) UI.hud(); }, { who: E, nodes: {
       start: { speaker: '', say: 'A round table, one candle branch, no herald. Supper, the five of you.', to: 'tam' },
@@ -486,7 +488,7 @@ const Life = (function () {
   }
 
   /* ---------------- wiring ---------------- */
-  let tick = 0, lastCourt = null, lastDay = -1;
+  let tick = 0, lastCourt = null, lastDay = -1, fam1 = false;
   Castle.on('update', dt => {
     const K = api().K(), s = S(), l = L(); if (!K.p.outfit) W.refresh();
     if (posed && (K.path || K.hold)) { const q = posed; posed = null; K.p.sit = false; K.p.lie = null; if (K.hold) { const n = api().nearest(q.x, q.y, q.z, 2); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } } }
@@ -496,7 +498,7 @@ const Life = (function () {
     scanT -= dt; if (scanT <= 0) { scanT = 0.25; scan(); }
     tick -= dt; if (tick > 0) return; tick = 1;
     if (s.day !== lastDay) { if (lastDay > 0) { l.yest = Object.assign({}, l.t); l.t = {}; } lastDay = s.day; syncTonight(true); seekPlace(); }
-    syncTonight();
+    syncTonight(); if (s.day === 1 && !fam1 && hour() >= 10.5) { fam1 = true; syncTonight(true); }      // day 1: breakfast in the solar had their places; lay the supper once it is over
     const t = l.t; t.court = !!s.today.court; t.bath = !!s.today.bath; t.meals = s.today.meals; t.late = s.min > Game.DAY1 + 5;
     if (lastCourt === null) lastCourt = !!s.today.court; if (!s.today.court) lastCourt = false; else if (!lastCourt && !UI.isOpen()) { lastCourt = true; const n = W.noticed('court'); if (n) UI.toast('The court', W.describe(), n.line); }
     const town = UI.isTown && UI.isTown(here()); if (town && W.has('hooded')) { s.flags.incognito = true; t.incog = 1; } else if (s.flags.incognito) delete s.flags.incognito;

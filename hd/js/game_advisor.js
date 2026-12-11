@@ -260,7 +260,7 @@ const Advisor = (function () {
     { id: 'd2_bed', day: 2, say: 'Bed. She is sleeping; so should you · royal apartments', goal: { never: 1 }, from: 20 },
     { id: 'd3_fever', day: 3, say: 'The nursery, before anything else. Reed has not left her · east end of your own floor', goal: { scene: 'feverbreaks', person: REED }, need: () => has('feverbreaks'), until: 9.5 },
   ];
-  const supped = () => !!(window.Life && Life.state && Life.state().today && Life.state().today.supper);
+  const supped = () => { try { return !!(typeof Life !== 'undefined' && Life.state && Life.state().today && Life.state().today.supper); } catch (e) { return false; } };      // (`const Life` is not a window property)
   const mine = () => !Array.isArray(D.OPENING);
   const objs = () => (Array.isArray(D.OPENING) ? D.OPENING : OPENING);
   function objDone(o) {
@@ -367,9 +367,9 @@ const Advisor = (function () {
   const back = { t: 'Back to the ledger', quiet: true, on: () => open() }, shut = { t: 'That is all', quiet: true };
   const FIRST = { now: 1, go: 1, house: 1, talk: 1 }, SINCE = { word: 2, business: 2, company: 2, sound: 2, realm: 3, skills: 3, dinners: 3, wardrobe: 3, map: 4 };
   const pageDay = q => FIRST[q.id] ? 1 : SINCE[q.id] || 3;
-  function open() {
-    if (UI.isOpen()) return; const s = S(), g = gone(), a = AD(), list = SEC.filter(q => { try { return pageDay(q) <= s.day && (!q.when || q.when()); } catch (e) { console.error(e); return false; } });
-    if (s.day === 1 && !g) return open1(list);
+  function open(all) {      // open('all') shows every page whatever the day (for tools)
+    all = all === 'all'; if (UI.isOpen()) return; const s = S(), g = gone(), a = AD(), list = SEC.filter(q => { try { return (all || pageDay(q) <= s.day) && (!q.when || q.when()); } catch (e) { console.error(e); return false; } });
+    if (s.day === 1 && !g && !all) return open1(list);
     const fresh = list.filter(q => !FIRST[q.id] && !a.told['pg:' + q.id]); for (const q of list) a.told['pg:' + q.id] = 1;
     const lbl = q => String(typeof q.label === 'function' ? q.label() : q.label).replace(/^The /, 'the ');
     const greet = g ? line('ledger') : fresh.length && fresh.length <= 6 && s.day <= 5 ? 'New pages today, sire: ' + fresh.map(lbl).join(', ') + '. They do what they say on the cover.' : S().needs.hunger < 25 ? 'Before anything else, sire: eat. Then ask me what you like.' : line('hello');
@@ -380,8 +380,8 @@ const Advisor = (function () {
   }
   // the first day: four pages, and whichever way he closes it, he is led on to the next thing
   function open1(list) {
-    const a = AD(), first = !a.told.led1, n = now(), on = () => { if (n && n.act) n.act(); else if (n && n.to) guide(n.to, { lead: true, quiet: true }); };
-    a.told.led1 = 1; for (const q of list) a.told['pg:' + q.id] = 1; Game.save();
+    const a = AD(), first = !a.told.led1; a.told.led1 = 1; for (const q of list) a.told['pg:' + q.id] = 1; Game.save();
+    const n = now(), on = () => { const n = now(); if (n && n.act) n.act(); else if (n && n.to) guide(n.to, { lead: true, quiet: true }); };
     const ops = list.filter(q => q.id !== 'now').map(q => ({ t: typeof q.label === 'function' ? q.label() : q.label, note: typeof q.hint === 'function' ? q.hint() : q.hint, on: () => { try { q.open(); } catch (e) { console.error(e); } } }));
     UI.card({ kicker: 'Ambrose Thistlewood · the King\'s Chamberlain', title: 'The ledger', cls: 'ledger', grid: true,
       advice: [['Ambrose', first ? 'There. Four pages to start with. I have hidden the rest so as not to frighten you; they will turn up as you need them.' : line('hello')]],

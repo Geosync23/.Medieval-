@@ -56,10 +56,10 @@ const Drill = (function () {
 
   /* day 1: Garrick comes up from the forge to see the king lift a sword again, and Bryn stands by */
   function stage() {
-    const s = S(); if (!STAFF || !STAFF.over || s.day !== 1 || s.seen.drill1 || Game.hour() < 10.9 || Game.hour() >= 17) return;
+    const s = S(); if (!STAFF || !STAFF.over || s.day !== 1 || s.seen.drill1 || Game.hour() < 9.6 || Game.hour() >= 17) return;
     if (staged === 1) return; staged = 1;
     try { if (STAFF.places) STAFF.places['bk.rack'] = { k: 'bk.rack', a: 'BK0', x: STAND.x, y: STAND.y, z: 0, fx: 0.9, fy: -0.2 };
-      STAFF.over(GAR, { t0: 10.9, t1: 17, k: 'bk.rack', act: 'waiting by the rack with the king\'s greatsword' }); STAFF.over(BRYN, { t0: 10.9, t1: 17, k: 'bk.teach', act: 'waiting in the training room' }); if (STAFF.refresh) STAFF.refresh(); } catch (e) { console.error(e); }
+      STAFF.over(GAR, { t0: 9.6, t1: 17, k: 'bk.rack', act: 'waiting by the rack with the king\'s greatsword' }); STAFF.over(BRYN, { t0: 10.9, t1: 17, k: 'bk.teach', act: 'waiting in the training room' }); if (STAFF.refresh) STAFF.refresh(); } catch (e) { console.error(e); }
   }
 
   function open() {
@@ -117,7 +117,7 @@ const Drill = (function () {
   }
 
   Castle.on('enter', a => { if (phase === 'pick') closeRack(); phase = null; back = null; if (a.id === 'BK0' && S().seen.drillBack) { const K = api().K(), n = api().nearest(KING.x, KING.y, KING.z, 2); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; K.p.fx = -0.9; K.p.fy = 0.3; } back = 1; backT = 0.9; if (S().day === 1) { staged = 0; S().seen.drill1 ? stageBack() : stage(); } } });
-  function stageBack() { try { if (STAFF.places) STAFF.places['bk.rack'] = { k: 'bk.rack', a: 'BK0', x: STAND.x, y: STAND.y, z: 0, fx: 0.9, fy: -0.2 }; const h = Game.hour(); STAFF.over(GAR, { t0: h - 0.2, t1: h + 0.6, k: 'bk.rack', act: 'admiring the king\'s sword arm' }); STAFF.over(BRYN, { t0: h - 0.2, t1: h + 0.6, k: 'bk.teach', act: 'in the training room' }); if (STAFF.refresh) STAFF.refresh(); } catch (e) { console.error(e); } }
+  function stageBack() { try { if (STAFF.places) STAFF.places['bk.rack'] = { k: 'bk.rack', a: 'BK0', x: STAND.x, y: STAND.y, z: 0, fx: 0.9, fy: -0.2 }; const h = Game.hour(); STAFF.over(GAR, { t0: h - 2, t1: h + 0.6, k: 'bk.rack', act: 'admiring the king\'s sword arm' }); STAFF.over(BRYN, { t0: h - 2, t1: h + 0.6, k: 'bk.teach', act: 'in the training room' }); /* begun two hours ago, so they are standing there, not walking in */ if (STAFF.refresh) STAFF.refresh(); } catch (e) { console.error(e); } }
   let tick = 0;
   Castle.on('update', dt => {
     if (back && !UI.isOpen() && !api().busy()) { backT -= dt; if (backT <= 0) { back = null; verdict(); } }

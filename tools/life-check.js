@@ -21,7 +21,11 @@ const { chromium } = require('playwright');
   await p.click('#tgo'); await wait(300); for (let i = 0; i < 5 && await title() && await title() !== 'Before six'; i++) await press(0);
   // ---- the first morning ----
   console.log('morning card:', await title()); await shot('life-morning-dark'); await press(0); await p.waitForFunction(() => !__cs.busy(), null, { timeout: 60000 }); await wait(2500);
-  await shot('life-morning-alys'); for (let i = 0; i < 5; i++) { const t = await verb(0); if (!t) { if (await title()) await press(0); else break; } else console.log('  alys:', t.slice(0, 150)); await wait(300); if (i === 1) await shot('life-morning-breakfast'); }
+  await shot('life-morning-alys');
+  // day 1: Alys speaks in bubbles (a scene), the king picks his clothes, and there is no breakfast menu
+  { const sc = await p.evaluate(() => ({ id: GameUI.sceneNow(), bub: GameUI.bubbleOn() })); console.log('  first morning: scene', sc.id, '· in bubbles', sc.bub); if (sc.id !== 'wake1' || !sc.bub) bad.push('Alys did not wake the king in bubbles on day 1');
+    for (let i = 0; i < 40 && await p.evaluate(() => GameUI.inScene()); i++) { await p.evaluate(() => { const h = document.getElementById('scene'), b = h.querySelectorAll('.sop'); if (b.length) b[Math.min(1, b.length - 1)].click(); else h.click(); }); await wait(40); } }
+  for (let i = 0; i < 5; i++) { const t = await verb(0); if (!t) { if (await title()) await press(0); else break; } else console.log('  alys:', t.slice(0, 150)); await wait(300); if (i === 1) await shot('life-morning-breakfast'); }
   console.log('after morning: outfit', await p.evaluate(() => Wardrobe.describe()), '· breakfast', await p.evaluate(() => JSON.stringify(Game.S.life.today)), '· usual', await p.evaluate(() => JSON.stringify(Game.S.life.usual)));
   await clear();
   // ---- wardrobe: the sheet, the room, the card ----
@@ -64,7 +68,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { Game.S.life.today.supper = null; Life.setPlan(Game.S.day, 'family'); Game.S.min = 18.2 * 60; });
   const sol = await p.evaluate(() => (window.GameBeds || GameBeds).solar.area); await enter(sol); await wait(3000); await step(60); await shot('life-supper-room');
   console.log('  white tags in the solar:', await p.evaluate(() => [...document.querySelectorAll('.slabel')].filter(e => e.style.display !== 'none').map(e => e.textContent).join(' / '))); await useSpot('supper');
-  console.log('family supper:', await title(), '· family in the room:', await p.evaluate(() => ['Queen Elinor', 'Prince Tam', 'Princess Wren'].filter(n => GameStaff.sprite(n)).join(', '))); await shot('life-supper'); await press(0); console.log('  then:', await title(), '· supper =', await p.evaluate(() => Game.S.life.today.supper)); await clear();
+  console.log('family supper:', await title() || 'scene ' + await p.evaluate(() => GameUI.sceneNow()) + (await p.evaluate(() => GameUI.bubbleOn()) ? ' (bubbles)' : ' (panel)'), '· family in the room:', await p.evaluate(() => ['Queen Elinor', 'Prince Tam', 'Princess Wren'].filter(n => GameStaff.sprite(n)).join(', '))); await shot('life-supper'); if (await p.evaluate(() => GameUI.inScene())) await clear(); else await press(0); console.log('  then:', await title(), '· supper =', await p.evaluate(() => Game.S.life.today.supper)); if ((await p.evaluate(() => Game.S.life.today.supper)) !== 'family') bad.push('the family supper did not count'); await clear();
   // ---- memory across a reload ----
   await p.evaluate(() => { Wardrobe.wearSet('Hunting greens'); Game.save(); }); const before = await p.evaluate(() => { const l = Game.S.life; return JSON.stringify({ carved: l.carved, garden: l.garden, chron: l.chron, read: (l.read || []).length, dog: l.n.dog, ch: [l.chW, l.chL], spar: [l.sparW, l.sparL], specs: l.specs, coin: l.coin, set: Game.S.outfit.set }); });
   await p.reload(); await wait(5000); const after = await p.evaluate(() => { const l = Game.S.life; return JSON.stringify({ carved: l.carved, garden: l.garden, chron: l.chron, read: (l.read || []).length, dog: l.n.dog, ch: [l.chW, l.chL], spar: [l.sparW, l.sparL], specs: l.specs, coin: l.coin, set: Game.S.outfit.set }); });

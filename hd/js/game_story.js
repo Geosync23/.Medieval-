@@ -1258,7 +1258,7 @@ const GameStory = (function () {
    * ========================================================================================================= */
   const quiet = S => S.day % 7 !== 0;
   add({ id: 'stag', who: `Three drovers of the Greywall road, who wish to depose to something, and have brought a fourth who does not believe them.`, when: quiet,
-    text: [`At dawn, at the edge of the Greenwood, they saw a white stag. It stood in the open and looked at the keep, and then it went back into the trees.`, `The eldest drover: "The last one was the year your grandfather was crowned, Your Grace. My gran saw it."`, `The fourth drover: "It was a goat."`, `He has been saying so all the way up the hill.`],
+    text: [`At dawn, at the edge of the Greenwood, they saw a white stag. It stood in the open and looked at the keep, and then it went back into the trees.`, `The eldest drover: "The last one was the year your grandfather was crowned, Your Grace. My gran saw it."`, `"It was a goat," says the fourth drover. He has been saying so all the way up the hill.`],
     advice: [[`Father Anselm`, `The Church has no position on stags, Your Grace. I notice that the whole town has one, and that it has cheered them a good deal.`], [`Lord Finch`, `I was a clerk when the last was seen. I did not see it. I have regretted for fifty years that I was indoors.`]],
     options: [
       { t: `Enter it on the roll: a white stag was seen, and looked toward the keep.`, tone: 'kind', fx: { commons: 3, spirits: 5, church: 1 }, flags: ['white_stag'], out: `Lord Finch enters it. He adds, in the margin, in a smaller hand, the name of the drover who said it was a goat, "for completeness".` },
@@ -1761,8 +1761,7 @@ const GameStory = (function () {
       ['wry', `Do not tell Father Anselm. He has so few pleasures.`, WREN, `I already told him. He gave me an apple. I think it was a bribe.`]]],
     ['', [`Ada, ten months old, says nothing at all. She looks you over, gravely, and then takes a key off the Chamberlain's belt. Nobody stops her. Nobody could.`]],
     [AMB, [`Forty-one keys, sire, and she has the one for the wine. Now, the day. Court at eight: three small quarrels. Then Garrick wants your sword arm in the training room.`]],
-    [EL, [`And after that you will ride out to Appleby. Goodwife Annet has pigs in her orchard, and Lorcan has prescribed you fresh air.`,
-      `Then home, and supper with us. That part is not a prescription. That part is an order.`], [
+    [EL, [`Then you ride out to Appleby: Goodwife Annet has pigs in her orchard, and Lorcan prescribes fresh air. Then home, and supper with us. That part is an order.`], [
       ['kind', `Court, sword, pigs, supper. I have no better plan, Brose. Lead on.`, AMB, [`Brose! He has been listening to the children.`, `Finish the bread first, sire. I can wait. I have had twenty years of practice.`], { flags: ['r_brose'], remember: 'brose' }],
       ['soldierly', `Twenty years a soldier, and my first orders are pigs.`, AMB, `Small pigs, sire. Mostly. We thought we would start you gently.`],
       ['wry', `My physician prescribes pigs?`, AMB, `He prescribed air. Her Grace found the pigs. Between them it is a treatment.`]]],

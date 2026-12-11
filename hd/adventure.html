@@ -72,7 +72,7 @@
 <canvas id="view"></canvas>
 <div class="bar" id="top">
   <div id="title"></div><div id="modes"></div>
-  <div class="grp"><button id="restart">Restart</button><button id="snd">Sound off</button><button id="leave">Leave</button><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
+  <div class="grp"><button id="restart">Restart</button><button id="snd">Sound off</button><button id="leave">Leave</button></div>
 </div>
 <div id="hud">
   <div class="meter" id="hp"><b></b><span>KING</span></div>
@@ -101,6 +101,7 @@
 <script>/* launched from the king's day: only the weapons he has learned, and a way home */
 if (window.Game) { Game.S.learned.forEach(function (n) { if (Adventure.learned.indexOf(n) < 0) Adventure.learned.push(n); }); Game.leaveAdventure = function () { location.href = 'king.html#bailey'; }; var _id = (location.hash || '').slice(1); if (Game.S.open.some(function (m) { return Game.missionPage(m) === _id || m === _id; })) Adventure.unlocked = Game.S.learned.slice(); }</script>
 <script src="js/combat.js"></script>
+<div style="position:fixed;right:8px;bottom:8px;z-index:6;display:flex;gap:6px"><button id="zout" aria-label="Zoom out" style="min-width:44px;min-height:40px">−</button><button id="zin" aria-label="Zoom in" style="min-width:44px;min-height:40px">+</button></div>
 <script>(function () { var zt = 0; function nudge(f) { if (!window.__ct) return; zt = Math.max(0.8, Math.min(8, (zt || __ct.zoom()) * f)); } function ease() { requestAnimationFrame(ease); if (!zt || !window.__ct) return; var z = __ct.zoom(), n = z + (zt - z) * 0.2; __ct.zoom(n); if (Math.abs(zt - n) < 0.005) zt = 0; } ease(); document.getElementById("zin").onclick = function (e) { e.stopPropagation(); nudge(1.3); }; document.getElementById("zout").onclick = function (e) { e.stopPropagation(); nudge(1 / 1.3); }; })();</script>
 </body>
 </html>

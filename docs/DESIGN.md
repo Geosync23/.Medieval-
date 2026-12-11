@@ -98,6 +98,11 @@ king for six months. In the first week the court still says he sits a throne lik
 a horse; he is in fact a careful, tired, decent man who has seen what war costs and would rather not
 spend it. The town liked him first. The household comes round. By the end they are his.
 
+**Where the game opens.** For the fortnight before day 1 the king has been in bed with the river
+fever (the same sweating fever that takes Wren on the night of day 1: Master Reed says so at her
+bedside). Day 1 is his first day on his feet, which is why the household has arranged a gentle day
+for him, why Ambrose keeps the list, and why everybody is so pleased to see him upright.
+
 ### The household (named staff; everyone has a bed and a routine, section 5)
 
 Family and court:
@@ -143,7 +148,7 @@ Service (the people who make the king's day happen):
 | Wilf, Col | Pages: carry messages, carry dishes, carry tales | Servants' dormitory, N0 |
 | Brother Tam Oswin | Librarian and scribe | Scriptorium, N1 |
 | Joss Harrow | Head gardener (and two under-gardeners, Edda and Mun) | Garden lodge |
-| Hale Garrick | Blacksmith of the keep | Smithy loft, bailey |
+| Hale Garrick | Blacksmith and armourer of the keep; keeps the weapon rack in the training room | Smithy loft, bailey |
 | Dunstan Reeve | Stable master (and grooms Kit and Rafe) | Stable loft, bailey |
 | Greta Voss | Bath-house keeper | Bath house, RC0 |
 | Serjeant Hob Carter | Serjeant of the garrison | Barracks, BK0 |
@@ -582,8 +587,26 @@ chief, press him into the Host, or bring him to court tomorrow for everyone to s
 ## 7. The training room and the twelve weapons
 
 The barracks training room and the drill ground in the bailey. **Ser Bryn Oakes teaches one weapon
-per lesson**: a short card explaining the gesture, a practice task on dummies, a pass condition. A
-lesson takes one game hour and raises Spirits and the Host's regard. Only learned weapons can be
+per lesson**: the gesture in a small note, a practice task on dummies, a pass condition. A
+lesson takes about one game hour and raises Spirits and the Host's regard.
+
+**Two voices in the room.** Ser Bryn Oakes remains the teacher: dry, exact, sparing ("Acceptable").
+**Hale Garrick**, the keep's blacksmith and armourer, is the big voice: he made or mended everything
+on the rack, has spent thirty years shouting over a forge and has never learned to stop, and is
+openly, loudly delighted by the king. He bellows, Bryn deflates him, and the two together are the
+room. (Garrick was a few-words figure on the roll before; this is now his character. His bubbles are
+set larger and bolder than anybody else's.) On day 1 he comes up from the forge after court to watch
+the king lift his own greatsword again; on other days he is in the armoury next door from three to
+four and joins in from there.
+
+**A lesson starts in the castle (BUILT, `hd/js/game_drill.js`).** The king walks into the training
+room and uses the Training place. The two of them speak in bubbles; then the weapons he may learn
+today hang as tags on the rack (unlearned weapons whose day has come, at most three; if none, the
+two he learned last, for practice; on day 1 only the Greatsword, as a first turn after the fever).
+He taps one, takes it down, and the lesson itself runs on the adventure page's combat engine
+(`adventure.html#drill-<id>`) with no list and no brief card: Garrick's last shout is the banner
+and Bryn's line is the first bubble. Passing brings him straight back to the training room
+(`king.html#BK0`) for their verdict. Only learned weapons can be
 taken on missions and into battle, so the weapons arrive across the thirty days as a second
 progression beside the story. Names are fixed (the owner's approved set).
 
@@ -662,7 +685,7 @@ Every ride has a why and a who (`MISSION_WHY`); every battle has its eve, dawn a
 
 | Day | What happens (the roll) |
 | --- | --- |
-| 1 | **A calm day.** Breakfast with the family and Ambrose (scene). A short court: short loaves, the weir. The market. Nothing is wrong |
+| 1 | **A calm, guided day; the king's first day up after a fortnight of fever.** Alys and the clothes; Ambrose at the door (the bell, the short ledger); breakfast with the family (scene). A short court: short loaves, the weir, the white stag. Garrick and Bryn in the training room: a turn with the greatsword. A ride with Ser Bryn to Appleby, where pigs are in the orchard (`orchard-boar`, cannot be lost on day 1). Family supper in the solar. Nothing is wrong |
 | 2 | **Wren's fever** (scene, before dawn). The king rides to Harrow Moor for feverwort with Ser Wat (`wrens-fever`, the first adventure). Ambrose sits outside her door. The goose; Pell |
 | 3 | **The fever breaks** (scene). The cipher says HOME. Then the first shadow: the envoy of Drossen invites Harrowmark into the League of Order; drovers come home counted |
 | 4 | Branded refugees at the gate. The widow's son. The wool road |
@@ -853,6 +876,18 @@ Everything feeds the battle, and each battle resets the questions at court.
 - **Cards** (parchment panels over a dimmed, still-living scene) for petitions, writs, dialogue,
   menus and summaries. Large type, two to four large choice buttons, effects shown *after* choosing
   as small arrows, never exact numbers before.
+- **Speech bubbles and the lower panel (BUILT, `GameUI.scene`, `Court`).** One rule decides how a line
+  is delivered. **A short line spoken by somebody who is on the screen goes over that person's head
+  as a bubble**: a tap anywhere goes on, the camera eases to the speaker, and the others turn to
+  face them. **The lower panel is for everything else**: narration, the herald's call, long readings
+  (a letter, a charter, anything over about 190 characters or with a quotation inside it), anybody
+  who is not in the room, and the king's choices when the line before them was not a bubble. Choices
+  are two to four compact buttons near the bottom of the screen, never a parchment card. A bubble
+  never covers its speaker, stays on the screen, keeps clear of the top strip and the bell, and lets
+  taps through. At court the petitioners and advisers speak in bubbles; advice that fits a bubble is
+  not tapped through at all: the advisers speak in turn from their places while the ruling choices
+  are open. Written lines are kept to about 180 characters a paragraph, and **no beat runs more than
+  four taps before the player does something**.
 - **A "what now" line** under the strip: the next fixed thing and where ("Court at 8 · throne room").
   A page appears in the world to fetch the king when something is due.
 - Travel inside the castle is on foot, because the place is the point; but after day 3 a **summons**
@@ -933,11 +968,18 @@ Combat pages read `Game.combat()`. Weapons learned (section 7) are the second pr
 - **Title screen**: crest, Begin or Continue, New reign, Sound.
 - **Introduction**: four short cards (forty years of peace; the boar; Drossen; the king's day), then the
   king wakes in his chamber.
-- **The guided first day** is the tour of the castle, about half an hour, and it is the real game, not a
-  tutorial level: the "what now" line under the clock names one thing at a time and where it is
-  (breakfast in the great hall, first court, the red box, Ser Bryn in the training room, the town by the
-  east gate, the great dinner, the bath, bed). Each step is completed by doing it; none is forced.
-- **The guided first week**: day 2 the first ride (a mission taken on at court), day 3 the town alone,
+- **The guided first day** is brisk, about a quarter of an hour, and it is the real game, not a
+  tutorial level. The king has been a fortnight in bed with fever and the household has kept the day
+  gentle; the "what now" line names one thing at a time: Alys wakes him (three lines, choose the
+  clothes); Ambrose at the door (he keeps the day; the bell brings him; his ledger is how to ask for
+  anything, and on day 1 it has four pages); breakfast with the family in the solar; court (three small
+  matters, no red box afterwards); Garrick and Bryn in the training room and a turn with the greatsword;
+  a ride to Appleby with Ser Bryn that cannot be lost; family supper; bed, where Ambrose says that from
+  tomorrow the day is the king's to order. Each step is completed by doing it.
+- **Held back from day 1**, each introduced later with one line: the red box (day 2), the realm ledger,
+  the skills, the wardrobe and the dinner planner (ledger pages from day 3), the map table (day 4).
+  Ambrose's teaching asides are silent on day 1 except hunger.
+- **The guided first week**: day 2 Wren's fever and the ride for feverwort, day 3 the town alone,
   day 4 the map table, the first level and skill point when earned, day 7 the first battle at the walls.
 - **Tips** appear once each, when first relevant, as a blue banner: walking, tags, people, the strip,
   estates, advisors, the box, needs, missions, the town, dinner, levels, night, training, the map table,

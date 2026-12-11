@@ -16,7 +16,8 @@ const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barrac
   const wait = ms => p.waitForTimeout(ms);
   await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await wait(5000);
   await p.click('#tgo'); await wait(300);
-  for (let i = 0; i < 14; i++) { await p.evaluate(() => { const c = document.querySelector('#card.on .cop:not(.off)'); if (c) c.click(); if (GameUI.closePrompt) GameUI.closePrompt(); }); await wait(250); }      // the waking, however long Alys takes over it
+  for (let i = 0; i < 30; i++) { await p.evaluate(() => { const c = document.querySelector('#card.on .cop:not(.off)'); if (c) c.click(); if (GameUI.inScene()) { const h = document.getElementById('scene'), q = h.querySelector('.sop'); (q || h).click(); } if (GameUI.closePrompt) GameUI.closePrompt(); }); await wait(200); }
+  if (await p.evaluate(() => GameUI.inScene())) { console.log('  FAIL the waking scene is still open'); process.exitCode = 1; }      // the waking, however long Alys takes over it
   await p.evaluate(() => { Game.tod = () => 'day'; window.__h = h => { Game.S.min = h * 60; }; });
   // the king walks alone for this check: the Chamberlain and the knights keep to their own timetables
   await p.evaluate(() => { if (window.Advisor && Advisor.setWith) { Advisor.setWith(false); Advisor.setKnights(0); } if (GameUI.closePrompt) GameUI.closePrompt(); });

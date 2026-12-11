@@ -41,12 +41,16 @@ const { chromium } = require('playwright');
   await p.click('#tgo'); await wait(300);
   let t = await p.evaluate(() => AC.card()); console.log('wake card:', t); if (!t) fail('no wake card'); await shot('wake');
   await p.evaluate(() => AC.press(0)); await wait(3000);
+  { const al = await p.evaluate(async () => { const id = GameUI.sceneNow(), bub = GameUI.bubbleOn(), n = await AC.scene(); return { id, bub, n, wear: Wardrobe.describe() }; }); console.log('Alys wakes him: scene', al.id, 'in bubbles', al.bub, '·', al.n, 'taps · wearing', al.wear); if (al.id !== 'wake1' || !al.bub) fail('Alys did not wake the king in bubbles'); await wait(300); }
   let r = await p.evaluate(() => ({ amb: AC.amb(), now: document.getElementById('hnow').textContent, where: GameStaff.where(Advisor.AMB) }));
   console.log('he waits at the door:', r.amb ? r.amb.d.toFixed(1) + ' away' : 'absent', '·', r.now); if (!r.amb) fail('Ambrose is not at the chamber door'); else if (r.amb.x > 18.5) fail('Ambrose is inside the bedchamber');
   await p.evaluate(() => { Castle.api.walkTo(17.6, 8.2, 6.4); let n = 0; while (!GameUI.inScene() && n++ < 900) __cs.update(1 / 30); }); await wait(200);
   if (!await p.evaluate(() => GameUI.inScene())) fail('the morning scene did not start at the door'); await shot('scene');
   const taps = await p.evaluate(() => AC.scene()); r = await p.evaluate(() => ({ seen: !!Game.S.seen['sc:amb_intro'], guide: Advisor.guideOn(), now: document.getElementById('hnow').textContent, tones: Game.S.tones }));
-  console.log('scene played in', taps, 'taps; seen', r.seen, '· then:', r.now); if (!r.seen) fail('scene not recorded'); if (!r.guide) fail('no guide to breakfast after the scene');
+  console.log('scene played in', taps, 'taps; seen', r.seen, '· then:', r.now); if (!r.seen) fail('scene not recorded'); if (!/bell|ledger/i.test(r.now)) fail('after the scene the strip does not ask for the bell or the ledger');
+  // the bell, and the day-1 ledger: four pages, and it leads on to breakfast
+  r = await p.evaluate(async () => { document.getElementById('bell').click(); let n = 0; while (!AC.card() && n++ < 900) __cs.update(1 / 30); await AC.sleep(100); const card = AC.card(), ops = [...document.querySelectorAll('#card.on .cop')].map(e => e.textContent.slice(0, 18)); AC.press('next'); await AC.sleep(150); return { card, ops, guide: Advisor.guideOn(), now: document.getElementById('hnow').textContent }; });
+  console.log('the bell brings the day-1 ledger:', r.card, '·', r.ops.join(' | '), '· then:', r.now); if (!/ledger/i.test(r.card || '')) fail('the bell did not open the ledger'); if (r.ops.length > 5) fail('the day-1 ledger has ' + r.ops.length + ' buttons'); if (!r.guide) fail('no guide to breakfast after the ledger');
   await wait(600); await shot('bubble');
 
   // ---- 2. guide arrows: bedchamber -> breakfast (led), then throne, training room, town ----
@@ -87,7 +91,7 @@ const { chromium } = require('playwright');
   await p.evaluate(async () => { await AC.enter('court'); AC.pump(4); document.getElementById('bell').click(); }); await wait(300);
   t = await p.evaluate(() => AC.card()); console.log('bell beside him opens:', t); if (!/Chamberlain/.test(t || '')) fail('the bell did not open the ledger'); await shot('menu');
   const secs = await p.evaluate(() => Advisor.sections().filter(s => !s.when || s.when()).map(s => s.id)); const opened = [];
-  for (const id of secs) { const c = await p.evaluate(id => { if (AC.card()) GameUI.close(); Advisor.open(); const s = Advisor.sections().find(q => q.id === id), lab = typeof s.label === 'function' ? s.label() : s.label; if (!AC.press(lab)) return 'no button ' + lab; return AC.card() || (GameUI.inScene() ? 'scene' : 'nothing'); }, id);
+  for (const id of secs) { const c = await p.evaluate(id => { if (AC.card()) GameUI.close(); Advisor.open('all'); const s = Advisor.sections().find(q => q.id === id), lab = typeof s.label === 'function' ? s.label() : s.label; if (!AC.press(lab)) return 'no button ' + lab; return AC.card() || (GameUI.inScene() ? 'scene' : 'nothing'); }, id);
     opened.push(id + ': ' + c); if (/^no button|nothing/.test(c)) fail('section', id, c); if (['now', 'house', 'go', 'company', 'talk', 'business'].indexOf(id) >= 0) await shot('menu-' + id); }
   console.log('sections:\n   ' + opened.join('\n   ')); await p.evaluate(() => { let n = 0; while (AC.card() && n++ < 5) GameUI.close(); });
   // tapping him opens it too

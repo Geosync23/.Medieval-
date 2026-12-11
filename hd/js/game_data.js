@@ -12,8 +12,8 @@ const GameData = (function () {
 
   /* ------------------------------------------------ The Weir ------------------------------------------------ */
   add({ id: 'weir1', who: 'Hob Tanner, miller, of Underwall; and against him, the fishermen of the lower Harrow.',
-    text: ["Hob Tanner has raised his weir by two feet. Now the mill grinds all summer and Underwall has flour. Below the weir, the river is a damp suggestion.", "Hob Tanner: \"I have a charter, Your Grace!\"", "The fishermen: \"We have children!\"", "Both produce the item in question."],
-    advice: [["Lord Finch", "The charter grants the mill \"sufficient water\". It does not say sufficient for what. They never do."], ["Ser Humphrey Gault", "The mill pays forty crowns a year. The fishermen pay in fish."]],
+    text: ["Hob Tanner has raised his weir by two feet. Now the mill grinds all summer and Underwall has flour. Below the weir, the river is a damp suggestion.", "Hob Tanner: \"I have a charter, Your Grace!\"", "\"We have children!\" say the fishermen. Both produce the item in question."],
+    advice: [["Lord Finch", "The charter grants the mill sufficient water. It does not say sufficient for what. They never do."], ["Ser Humphrey Gault", "The mill pays forty crowns a year. The fishermen pay in fish."]],
     options: [
       { t: 'The weir stays. The town needs bread.', tone: 'stern', fx: { commons: -2, nobles: 1, granary: 1 }, flags: ['weir_high'], later: [{ in: 3, id: 'weir2' }], out: 'The miller bows very low. The fishermen bow exactly as low as they must.' },
       { t: 'Lower it to the old mark.', tone: 'fair', fx: { commons: 2, granary: -1 }, flags: ['weir_low'], later: [{ in: 3, id: 'weir2' }], out: 'The fishermen cheer. The miller observes, to nobody, that fish make poor loaves.' },
@@ -39,7 +39,7 @@ const GameData = (function () {
 
   /* ------------------------------------------------ The Goose in Evidence ------------------------------------------------ */
   add({ id: 'goose1', who: 'Goodwife Marren Pyke and Goodman Dob Sedge, both of Mill Lane; and one goose, held by neither.',
-    text: ["The goose was hatched in the Pyke yard, and has lived two years in the Sedge yard, which has the pond.", "Goodwife Marren Pyke: \"Hatched is owned, Your Grace! He lured her off with a pond!\"", "Goodman Dob Sedge: \"She walked. On her own two feet. A goose knows her mind.\"", "The goose regards the court. It is a large goose."],
+    text: ["The goose was hatched in the Pyke yard, and has lived two years in the Sedge yard, which has the pond. It is a large goose, and it regards the court.", "Goodwife Marren Pyke: \"Hatched is owned, Your Grace! He lured her off with a pond!\"", "Goodman Dob Sedge: \"She walked. On her own two feet. A goose knows her mind.\""],
     advice: [["Lord Finch", "In the matter of Aldwin's Heifer the animal was kept by the Crown until judgment. I mention it only as precedent."], ["Rowan Tuck", "Shall I announce the goose, Your Grace? I have no style for a goose."]],
     options: [
       { t: 'The Crown will hold the goose until the facts are known.', tone: 'fair', fx: { spirits: 3 }, flags: ['goose_held'], later: [{ in: 3, id: 'goose2' }], out: 'The goose is conveyed to the castle under guard. The guard is bitten.' },
@@ -114,7 +114,7 @@ const GameData = (function () {
 
   /* ------------------------------------------------ Drossen, the Tally and the League of Order (main plot, week one) ------------------------------------------------ */
   add({ id: 'envoy1', who: 'Ser Casimir Vey, envoy of Osric, King of Drossen, Protector of the Vale and Fen Marches, First Signatory of the League of Order.',
-    text: ["Ser Casimir Vey is courteous, grey and exact. He brings King Osric's warm congratulations, six Drossen hounds, and an invitation.", "Ser Casimir Vey: \"Three realms have joined the League of Order. Its members admit the clerks of the Tally, to count what there is.\"", "Ser Casimir Vey: \"In return they have peace, kept roads, and their children educated at the League's expense.\"", "He says \"educated\" the way another man would say \"weighed\"."],
+    text: ["Ser Casimir Vey is courteous, grey and exact. He brings King Osric's warm congratulations, six Drossen hounds, and an invitation.", "Ser Casimir Vey: \"Members of the League of Order admit the clerks of the Tally, to count what there is. In return: peace, kept roads, and their children educated at our expense.\"", "He says \"educated\" the way another man would say \"weighed\"."],
     advice: [["Lord Finch", "That is word for word how the Fen March began, Your Grace. I kept the letter. Your brother let the March go and called it keeping the peace. I advised him to."], ["Lord Finch", "Forty years without a war. I would advise it again, and sleep no better."], ["Ser Humphrey Gault", "They are very good hounds."]],
     options: [
       { t: 'Harrowmark counts its own. Keep your clerks.', tone: 'soldierly', fx: { drossen: -10, host: 3, nobles: -1 }, flags: ['envoy_refused'], later: [{ in: 4, id: 'envoy2' }], out: '"I shall convey Your Grace\'s clarity," says the envoy. He leaves the hounds.' },
