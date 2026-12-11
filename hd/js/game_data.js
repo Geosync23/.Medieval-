@@ -12,9 +12,8 @@ const GameData = (function () {
 
   /* ------------------------------------------------ The Weir ------------------------------------------------ */
   add({ id: 'weir1', who: 'Hob Tanner, miller, of Underwall; and against him, the fishermen of the lower Harrow.',
-    text: ['The miller has raised his weir by two feet. The mill now grinds through the dry weeks, and Underwall has flour. Below the weir the river is a damp suggestion and the fishermen have nets full of mud.',
-      '"I have a charter," says the miller. "We have children," say the fishermen. Both produce the item in question.'],
-    advice: [['Lord Finch', 'The charter of your grandfather grants the mill "sufficient water". It does not say sufficient for what. It never does.'], ['Ser Humphrey Gault', 'The mill pays forty crowns a year. The fishermen pay in fish.']],
+    text: ["Hob Tanner has raised his weir by two feet. Now the mill grinds all summer and Underwall has flour. Below the weir, the river is a damp suggestion.", "Hob Tanner: \"I have a charter, Your Grace!\"", "The fishermen: \"We have children!\"", "Both produce the item in question."],
+    advice: [["Lord Finch", "The charter grants the mill \"sufficient water\". It does not say sufficient for what. They never do."], ["Ser Humphrey Gault", "The mill pays forty crowns a year. The fishermen pay in fish."]],
     options: [
       { t: 'The weir stays. The town needs bread.', tone: 'stern', fx: { commons: -2, nobles: 1, granary: 1 }, flags: ['weir_high'], later: [{ in: 3, id: 'weir2' }], out: 'The miller bows very low. The fishermen bow exactly as low as they must.' },
       { t: 'Lower it to the old mark.', tone: 'fair', fx: { commons: 2, granary: -1 }, flags: ['weir_low'], later: [{ in: 3, id: 'weir2' }], out: 'The fishermen cheer. The miller observes, to nobody, that fish make poor loaves.' },
@@ -40,8 +39,8 @@ const GameData = (function () {
 
   /* ------------------------------------------------ The Goose in Evidence ------------------------------------------------ */
   add({ id: 'goose1', who: 'Goodwife Marren Pyke and Goodman Dob Sedge, both of Mill Lane; and one goose, held by neither.',
-    text: ['The goose was hatched in the Pyke yard and has lived two years in the Sedge yard, which has the pond. Each household regards the other as a thief of long standing.', 'The goose regards the court. It is a large goose.'],
-    advice: [['Lord Finch', 'In the matter of Aldwin\'s Heifer the animal was kept by the Crown until judgment. I mention it only as precedent.'], ['Rowan Tuck', 'Shall I announce the goose, Your Grace? I have no style for a goose.']],
+    text: ["The goose was hatched in the Pyke yard, and has lived two years in the Sedge yard, which has the pond.", "Goodwife Marren Pyke: \"Hatched is owned, Your Grace! He lured her off with a pond!\"", "Goodman Dob Sedge: \"She walked. On her own two feet. A goose knows her mind.\"", "The goose regards the court. It is a large goose."],
+    advice: [["Lord Finch", "In the matter of Aldwin's Heifer the animal was kept by the Crown until judgment. I mention it only as precedent."], ["Rowan Tuck", "Shall I announce the goose, Your Grace? I have no style for a goose."]],
     options: [
       { t: 'The Crown will hold the goose until the facts are known.', tone: 'fair', fx: { spirits: 3 }, flags: ['goose_held'], later: [{ in: 3, id: 'goose2' }], out: 'The goose is conveyed to the castle under guard. The guard is bitten.' },
       { t: 'She goes where the pond is. Sedge keeps her.', tone: 'shrewd', fx: { commons: 0 }, flags: ['goose_sedge'], out: 'Goodwife Pyke says she will remember this. She has that kind of face.' },
@@ -59,8 +58,8 @@ const GameData = (function () {
 
   /* ------------------------------------------------ Pell's Ledger ------------------------------------------------ */
   add({ id: 'pell1', who: 'A deputation of the wards of Underwall, concerning Osbert Pell, collector of the king\'s taxes.',
-    text: ['Master Pell collects everything that is owed, on the day it is owed, from people who have until now been owed some patience. He has taken a loom, two pigs and a wedding chest in lieu.', 'Master Pell, at the back, holds a ledger and the expression of a man who is right.'],
-    advice: [['Ser Humphrey Gault', 'Receipts are up a fifth since his appointment. I would ask Your Grace to weigh that. I have weighed it. It is heavy.'], ['Father Anselm', 'The wedding chest was the Aldous girl\'s. She was married over a barrel.']],
+    text: ["Master Pell collects everything that is owed, on the day it is owed. In lieu, so far: a loom, two pigs and a wedding chest.", "A deputation of the wards: \"We were always given till harvest, Your Grace. Now it's the day, to the hour, and a man with a cart.\"", "Master Pell stands at the back with a ledger, and the face of a man who is right."],
+    advice: [["Ser Humphrey Gault", "Receipts are up a fifth since his appointment. I ask Your Grace to weigh that. I have weighed it. It is heavy."], ["Father Anselm", "The wedding chest was the Aldous girl's. She was married over a barrel."]],
     options: [
       { t: 'The law is the law. Pell continues.', tone: 'stern', fx: { commons: -4, treasury: 60, nobles: 1 }, flags: ['pell_backed'], later: [{ in: 3, id: 'pell2' }], out: 'Pell inclines his head one inch. It is, for him, a celebration.' },
       { t: 'He continues, but takes coin only. The goods go back.', tone: 'fair', fx: { commons: 2, treasury: -30 }, flags: ['pell_curbed'], later: [{ in: 3, id: 'pell2' }], out: 'The loom goes home on a cart. The pigs, regrettably, are beyond restitution.' },
@@ -115,18 +114,16 @@ const GameData = (function () {
 
   /* ------------------------------------------------ Drossen, the Tally and the League of Order (main plot, week one) ------------------------------------------------ */
   add({ id: 'envoy1', who: 'Ser Casimir Vey, envoy of Osric, King of Drossen, Protector of the Vale and Fen Marches, First Signatory of the League of Order.',
-    text: ['He is courteous, grey, and precise. King Osric sends his cousin of Harrowmark warm congratulation on his accession, a gift of six Drossen hounds, and an invitation. Three realms have now joined the League of Order. Its members admit the clerks of the Tally, "to count what there is". In return they have peace, kept roads, and their children educated at the League\'s expense.',
-      'He says "educated" the way another man would say "weighed".'],
-    advice: [['Lord Finch', 'That is word for word how the Fen March began, Your Grace. I kept the letter. The March was under our protection by the Treaty of the Reeds, and your brother let it go and called it keeping the peace. I advised him to. Forty years without a war. I would advise it again, and sleep no better.'], ['Ser Humphrey Gault', 'They are very good hounds.']],
+    text: ["Ser Casimir Vey is courteous, grey and exact. He brings King Osric's warm congratulations, six Drossen hounds, and an invitation.", "Ser Casimir Vey: \"Three realms have joined the League of Order. Its members admit the clerks of the Tally, to count what there is.\"", "Ser Casimir Vey: \"In return they have peace, kept roads, and their children educated at the League's expense.\"", "He says \"educated\" the way another man would say \"weighed\"."],
+    advice: [["Lord Finch", "That is word for word how the Fen March began, Your Grace. I kept the letter. Your brother let the March go and called it keeping the peace. I advised him to."], ["Lord Finch", "Forty years without a war. I would advise it again, and sleep no better."], ["Ser Humphrey Gault", "They are very good hounds."]],
     options: [
       { t: 'Harrowmark counts its own. Keep your clerks.', tone: 'soldierly', fx: { drossen: -10, host: 3, nobles: -1 }, flags: ['envoy_refused'], later: [{ in: 4, id: 'envoy2' }], out: '"I shall convey Your Grace\'s clarity," says the envoy. He leaves the hounds.' },
       { t: 'Your clerks may come as far as the gate, and count what we choose to show them.', tone: 'shrewd', fx: { drossen: 4, nobles: 2 }, flags: ['envoy_commission'], later: [{ in: 4, id: 'envoy2' }], out: 'The envoy bows. He seems, very slightly, disappointed to have been understood.' },
       { t: 'We shall consider it. Thank the king for the hounds.', tone: 'fair', fx: { drossen: 2 }, flags: ['envoy_stalled'], later: [{ in: 4, id: 'envoy2' }], out: 'Considering is free, Lord Finch remarks afterwards. It is the only thing about Drossen that is.' },
     ] });
   add({ id: 'audited', who: 'Mistress Odile Farrow, mercer, of Underwall. She has a receipt, and wishes the court to read it.',
-    text: ['Her caravan was stopped at the Vale March border by clerks of the Tally and "audited". A third of the cloth was taken as discrepancy. Her two drivers, Underwall men, could not pay the fee of assessment, so their labour was sold to the Drossen silver mines for seven years to cover it.',
-      'The receipt is for the men. It gives their weight.'],
-    advice: [['Ser Humphrey Gault', 'The receipt is in order. I mean that as the worst thing I can say about it.'], ['Lord Finch', 'They are our subjects, taken on Drossen\'s ground under Drossen\'s law. The remedy is a protest. I have drafted forty in my time, Your Grace, and I can tell you what they weigh.'], ['Ser Bryn Oakes', 'The mines are eight days inside Drossen. I\'d need an army to reach them and another to come back. We have a garrison and a good opinion of ourselves.']],
+    text: ["Mistress Farrow's caravan was stopped at the Vale March border by clerks of the Tally and \"audited\". A third of the cloth was taken as discrepancy.", "Mistress Odile Farrow: \"My two drivers could not pay the fee of assessment. So their labour was sold to the Drossen silver mines. Seven years.\"", "Mistress Odile Farrow: \"Underwall men, both. I was given a receipt for them, Your Grace. It gives their weight.\""],
+    advice: [["Ser Humphrey Gault", "The receipt is in order. I mean that as the worst thing I can say about it."], ["Lord Finch", "Our subjects, taken on Drossen's ground under Drossen's law. The remedy is a protest. I have drafted forty in my time, and I can tell you what they weigh."], ["Ser Bryn Oakes", "The mines are eight days inside Drossen. I'd need an army to reach them and another to come back. We have a garrison and a good opinion of ourselves."]],
     options: [
       { t: 'Buy them back. Whatever the mine paid, and a crown over.', tone: 'kind', fx: { treasury: -60, commons: 3 }, flags: ['drivers_bought'], out: 'They are home in a fortnight, thinner. Drossen sends a receipt for that as well, and a note that the price of such labour has since gone up.' },
       { t: 'A protest, under the great seal, naming both men.', tone: 'fair', fx: { nobles: 1, commons: -1 }, flags: ['drivers_protest'], out: 'Lord Finch drafts it beautifully. Mistress Farrow watches him seal it, and asks whether she should tell the men\'s wives to wait up.' },
@@ -209,8 +206,8 @@ const GameData = (function () {
 
   /* ------------------------------------------------ one-off cases ------------------------------------------------ */
   add({ id: 'loaves', who: 'The ale-conner and bread-weigher of Underwall, against Ned Crumb, baker.',
-    text: ['The penny loaf is to weigh sixteen ounces. Ned Crumb\'s weighs fourteen and a half. The baker pleads the price of flour, the damp, and a philosophical position that a loaf is more than its weight.'],
-    advice: [['Lord Finch', 'The customary penalty is to be drawn through the town on a hurdle with the loaf about his neck.'], ['Father Anselm', 'He does give the stale ones to the almshouse. Fourteen and a half ounces of them.']],
+    text: ["The penny loaf should weigh sixteen ounces. Ned Crumb's weighs fourteen and a half. The bread-weigher has brought his scales, and is looking forward to them.", "Ned Crumb: \"It's the damp, Your Grace. And the price of flour. And I'd say a loaf is more than its weight. It's a feeling.\""],
+    advice: [["Lord Finch", "The customary penalty is a ride through the town on a hurdle, with the loaf about his neck."], ["Father Anselm", "He does give the stale ones to the almshouse. Fourteen and a half ounces of them."]],
     options: [
       { t: 'The hurdle. Custom is custom.', tone: 'stern', fx: { commons: 2, spirits: 1 }, out: 'It is the best-attended event in Underwall since the old king\'s funeral, and rather jollier.' },
       { t: 'A fine, and he bakes the difference for the almshouse.', tone: 'fair', fx: { church: 2, treasury: 5 }, out: 'The baker thanks you. The crowd, deprived of a hurdle, disperses slowly.' },
@@ -225,8 +222,8 @@ const GameData = (function () {
       { t: 'The disputed strip is forfeit to the Crown. I shall keep geese on it.', tone: 'shrewd', fx: { nobles: -3, treasury: 15, spirits: 3 }, out: 'For the first time in twenty years the two Ser Odos are in perfect agreement about something.' },
     ] });
   add({ id: 'weather', who: 'Wulf Garth, cottar, who wishes to register a complaint.',
-    text: ['It has rained on his hay four years running, always in the week he cuts it, and never on the hay of his neighbour, who is a worse man. He does not ask for money. He wishes it written down by someone in authority.'],
-    advice: [['Lord Finch', 'There is, strictly, no precedent for a complaint against the weather. There is no bar to one either.'], ['Father Anselm', 'I believe the proper court is rather higher than this one, Your Grace.']],
+    text: ["Wulf Garth, cottar, has come up the hill in his good hat to lodge a complaint. It is against the rain.", "Wulf Garth: \"Four years running it's rained on my hay, the very week I cut it. Never on next door's. And next door is a worse man.\"", "Wulf Garth: \"I don't want money. I want it written down. By somebody in authority.\""],
+    advice: [["Lord Finch", "There is, strictly, no precedent for a complaint against the weather. There is no bar to one either."], ["Father Anselm", "I believe the proper court is rather higher than this one, Your Grace."]],
     options: [
       { t: 'Let it be entered on the roll: the Crown notes the rain, and disapproves.', tone: 'kind', fx: { commons: 2, spirits: 4 }, out: 'Lord Finch enters it. Wulf Garth watches every stroke of the pen, and goes home a satisfied man.' },
       { t: 'The court\'s time is not a toy.', tone: 'stern', fx: { commons: -1 }, out: 'He goes, adding the Crown to his list.' },
@@ -241,16 +238,16 @@ const GameData = (function () {
       { t: 'Not this year.', tone: 'stern', fx: { church: -3 }, out: 'The pan continues to fall downstairs, seven times a day.' },
     ] });
   add({ id: 'apprentice', who: 'Hale Garrick, smith of the keep, and a boy who will not give his name.',
-    text: ['The boy turned up at the forge three weeks ago and has worked the bellows for bread since. He is somebody\'s runaway apprentice, plainly, with four years of his indenture to run, and somebody will want him back. Garrick says he has the best hands he has seen in thirty years and asks the Crown not to ask.'],
-    advice: [['Lord Finch', 'An indenture is a contract, Your Grace. The kingdom is made of them.'], ['Ser Bryn Oakes', 'Look at his back before you send him anywhere.']],
+    text: ["A boy turned up at the forge three weeks ago and has worked the bellows for bread ever since. He is somebody's runaway apprentice, plainly, with four years still to serve.", "Hale Garrick: \"Best hands I've seen in thirty years, Your Grace! Thirty! Somebody will want him back. I'm asking the Crown not to ask.\""],
+    advice: [["Lord Finch", "An indenture is a contract, Your Grace. The kingdom is made of them."], ["Ser Bryn Oakes", "Look at his back before you send him anywhere."]],
     options: [
       { t: 'The Crown buys out his indenture, whoever holds it.', tone: 'kind', fx: { treasury: -30, commons: 2, host: 1 }, flags: ['smith_boy'], out: 'The boy says his name is Col. That makes two Cols. Master Pike is already unhappy about it.' },
       { t: 'I did not see him. Garrick, neither did you.', tone: 'shrewd', fx: { nobles: -1, commons: 1 }, flags: ['smith_boy'], out: 'Lord Finch finds something of great interest in the ceiling.' },
       { t: 'Find his master and send him home.', tone: 'stern', fx: { commons: -2, nobles: 1 }, out: 'Garrick says nothing. The gate hinges go unmended for a fortnight.' },
     ] });
   add({ id: 'debts', who: 'Master Anselm Rook, wool factor, concerning the debts of Ser Isolde Marrin.',
-    text: ['Ser Isolde owes him sixty crowns for a horse. The horse is dead, having been ridden, the factor says, at something no horse should be ridden at. Ser Isolde says it was a ditch, that the horse agreed at the time, and that she won.'],
-    advice: [['Ser Isolde Marrin', 'It was a very wide ditch, Your Grace.'], ['Ser Humphrey Gault', 'A knight\'s debts are her own. I wish that were more widely understood.']],
+    text: ["Ser Isolde owes Master Rook sixty crowns for a horse. The horse is dead.", "Master Anselm Rook: \"Ridden at something no horse should be ridden at, Your Grace.\"", "Ser Isolde Marrin: \"It was a ditch. The horse agreed at the time. And I won.\""],
+    advice: [["Ser Isolde Marrin", "It was a very wide ditch, Your Grace."], ["Ser Humphrey Gault", "A knight's debts are her own. I wish that were more widely understood."]],
     options: [
       { t: 'The Crown pays. I need her mounted.', tone: 'soldierly', fx: { treasury: -60, host: 2 }, out: 'Ser Isolde swears to repay it in service. Ser Bryn mutters that she will repay it in horses.' },
       { t: 'She pays from her wages, a crown a week.', tone: 'fair', fx: { nobles: 1 }, out: 'Sixty weeks. She does the sum on her fingers and visibly resolves to capture someone rich.' },
