@@ -23,6 +23,7 @@
  */
 const GameStaff = (function () {
   const api = () => Castle.api, S = () => Game.S;
+  const RAIL = () => !!(Game.railroad && Game.railroad());      // the row of phases (docs/DESIGN.md 21): no page chasing the king with the red box or the dinner call
   const MPS = 960 / 1800, SPEED = 1.15, CORNER = 1.25;        // game minutes per real second; walking pace; allowance for corners off screen
   const BLOCKS = ['dawn', 'court', 'midday', 'afternoon', 'dinner', 'evening', 'night'];
   const block = h => h < 6 ? 6 : h < 8 ? 0 : h < 11 ? 1 : h < 13 ? 2 : h < 17.5 ? 3 : h < 20 ? 4 : h < 22 ? 5 : 6;
@@ -487,8 +488,8 @@ const GameStaff = (function () {
     const a = api(), K = a.K(), s = S(), h = hourNow(), id = a.cur().id;
     errClock -= dt; if (errClock <= 0 && !town) { errClock = 0.5;
       const box = BY['Wilf'], din = BY['Col'];
-      if (s.today.court && !s.today.box && h < 21) send(box, 'box', 'carrying the red box'); else if (box.err && box.err.kind === 'box') recall(box);
-      if (h >= 17 && h < 18.4 && dinDay !== s.day && !din.err) { dinDay = s.day; send(din, 'dinner', 'looking for the king'); }
+      if (!RAIL() && s.today.court && !s.today.box && h < 21) send(box, 'box', 'carrying the red box'); else if (box.err && box.err.kind === 'box') recall(box);
+      if (!RAIL() && h >= 17 && h < 18.4 && dinDay !== s.day && !din.err) { dinDay = s.day; send(din, 'dinner', 'looking for the king'); }
       if (din.err && din.err.kind === 'dinner' && h >= 18.6) recall(din);
     }
     // a server comes to the king in the great hall at a meal hour
@@ -611,7 +612,7 @@ const GameStaff = (function () {
     if (kind === 'family' && FAMILY.some(n => OV[n] && OV[n].bfast && OV[n].day === day && hourNow() < OV[n].t1)) return kind;      // they are still at breakfast: the evening is laid later
     if (kind === 'family') { const sol = window.GameBeds && window.GameBeds.solar, seats = sol && (sol.chairs || sol.seats || sol);
       FAMILY.forEach((n, i) => { let k = 'fam.' + i; const q = Array.isArray(seats) && seats[i]; if (q && Castle.areas[sol.area || q.area]) { const g = Array.isArray(q) ? { x: q[0], y: q[1], z: q[2] } : q; k = 'sol.' + i; if (g.sit !== undefined) seat(k, sol.area || q.area, g.x, g.y, g.z || 0, g.sit, g.fx || 0, g.fy === undefined ? -1 : g.fy, g.ax === undefined ? g.x : g.ax, g.ay === undefined ? g.y + 0.45 : g.ay); else at(k, sol.area || q.area, g.x, g.y, g.z || 0); }
-        for (const rk in RC) if (rk.indexOf('sol.') >= 0) delete RC[rk]; OV[n] = { day, t0: 17.5, t1: 19.5, k, act: 'at the family supper', supper: true }; }); }
+        for (const rk in RC) if (rk.indexOf('sol.') >= 0) delete RC[rk]; OV[n] = { day, t0: RAIL() ? 18.9 : 17.5, t1: RAIL() ? 20.6 : 19.5, k, act: 'at the family supper', supper: true }; }); }
     if (kind === 'great' && !EV) { /* the whole household already dines in the hall; a great dinner keeps them at table an hour longer */ for (const R of ROS) if (R.din && !OV[R.name]) OV[R.name] = { day, t0: 17.6, t1: 20.6, k: R.din, act: 'at the great dinner', supper: true }; }
     if (kind !== 'great') for (const n in OV) if (OV[n].supper && FAMILY.indexOf(n) < 0) delete OV[n];
     if (api() && api().cur() && !GameUI.isTown(api().cur().id)) syncAll(false); return kind;

@@ -29,6 +29,7 @@ const GameUI = (function () {
   const snd = n => { if (window.Snd) Snd.sfx(n); };
   const A = () => window.Advisor && Advisor.ready ? Advisor : null, T = () => window.Talk || null;
   const react = (kind, detail) => { const t = T(); if (t && t.react) try { t.react(kind, detail); } catch (e) { console.error(e); } for (const f of HOOKS.react || []) try { f(kind, detail); } catch (e) { console.error(e); } };
+  const PH = () => { try { return typeof Phase !== 'undefined' && Phase.active() ? Phase : null; } catch (e) { return null; } };      // the row of phases (game_phase.js); null when window.PHASE_OFF keeps the old flow
   let cardOpen = false, pending = null, spotEls = [], toastT = 0, tapAt = -1e9;
 
   /* ---------------- cards ---------------- */
@@ -174,7 +175,8 @@ const GameUI = (function () {
   // a short exchange written as a list: GameUI.lines(id, [[who, text | [texts], { options, on, mode, loud, at }], ...], done)
   function lines(id, list, done, head) { const nodes = {}; list.forEach((q, i) => { nodes[i ? 'l' + i : 'start'] = Object.assign({ speaker: q[0] || '', say: q[1], to: i + 1 < list.length ? 'l' + (i + 1) : undefined }, q[2] || {}); }); return scene(id, done, Object.assign({ who: (list[0] && list[0][0]) || '', nodes }, head || {})); }
   // scenes that wait for the king somewhere: GameData.SCENE_AT = [{ id, day, from, to, area, person, x, y, z, when(S) }]
-  const sceneLive = q => { const s = S(), h = Game.hour(); return D.SCENES && D.SCENES[q.id] && !sceneSeen(q.id) && (q.day === undefined || q.day === s.day) && h >= (q.from || 0) && h < (q.to || 24) && (!q.when || q.when(s)); };
+  const sceneLive = q => { const s = S(), h = Game.hour(); if (PH()) return !!(D.SCENES && D.SCENES[q.id]) && !sceneSeen(q.id) && PH().live(q.id);      // under the railroad a waiting scene is an offer in a free hour, not a marker
+    return D.SCENES && D.SCENES[q.id] && !sceneSeen(q.id) && (q.day === undefined || q.day === s.day) && h >= (q.from || 0) && h < (q.to || 24) && (!q.when || q.when(s)); };
   const scenesDue = () => (D.SCENE_AT || []).filter(sceneLive).concat(all('scenes')).reduce((a, b) => a.concat(b), []);
   const sceneFor = m => scenesDue().find(q => q.person && q.person === (m.canon || m.p.name) && (!q.area || q.area === api().cur().id)) || null;
 
@@ -195,11 +197,11 @@ const GameUI = (function () {
   let nowCur = null;
   function hud() {
     const s = S(), n = s.needs;
-    $('hday').textContent = 'Day ' + s.day + ' · ' + Game.weekday() + ' · ' + Game.clock();
+    const ph = PH(); $('hday').textContent = ph ? 'Day ' + s.day + ' · ' + ph.name(ph.cur()) + (ph.cur() === 'ride' ? '' : ' · ' + Game.clock()) : 'Day ' + s.day + ' · ' + Game.weekday() + ' · ' + Game.clock();
     for (const k of ['hunger', 'rest', 'clean', 'spirits']) { const b = $('n_' + k); b.style.width = Math.round(n[k]) + '%'; b.parentNode.className = 'nbar' + (n[k] < 25 ? ' low' : ''); }
     $('happ').textContent = Game.approval; $('hlvl').textContent = s.level + (s.points ? '+' : ''); if (n.hunger < 25) tip('lowfood'); if (n.clean < 25) tip('lowclean');
     nowCur = now(); const hn = $('hnow'), txt = (nowCur.to || nowCur.act ? '▸ ' : '') + nowCur.t; if (hn.textContent !== txt) hn.textContent = txt; hn.className = nowCur.to || nowCur.act ? 'go' : '';
-    $('bbox').style.display = s.today.court && !s.today.box ? '' : 'none';
+    $('bbox').style.display = !ph && s.today.court && !s.today.box ? '' : 'none';
     const a = A(); if (a) a.hud();
   }
   const stance = v => v <= -60 ? 'hostile' : v <= -20 ? 'cold' : v < 20 ? 'wary' : v < 60 ? 'cordial' : 'allied';
@@ -228,7 +230,8 @@ const GameUI = (function () {
   let docket = [], di = 0;
   function buildDocket() {
     const s = S(), ids = [], has = k => ids.some(q => q && q.scene === k), ok = id => D.C[id] && ids.indexOf(id) < 0 && (!D.C[id].when || D.C[id].when(s));
-    const put = (it, max, again) => { const sc = sceneId(it); if (sc) { if (!sceneSeen(sc) && !has(sc) && ids.length < max + 1) ids.push({ scene: sc }); } else if (ok(it) && (again || !s.seen[it]) && ids.length < max) ids.push(it); };
+    const put = (it, max, again) => { const sc = sceneId(it); if (sc && PH() && (D.SCENE_AT || []).some(q => q.id === sc)) return;      // a scene that belongs somewhere else is not heard at the throne
+      if (sc) { if (!sceneSeen(sc) && !has(sc) && ids.length < max + 1) ids.push({ scene: sc }); } else if (ok(it) && (again || !s.seen[it]) && ids.length < max) ids.push(it); };
     for (const id of Game.due()) put(id, 7, true);
     for (const it of D.DAYS[s.day] || []) put(it, 7);
     for (const id of D.FILL) if (ids.length < 3 && ok(id) && !s.seen[id]) ids.push(id);
@@ -242,7 +245,7 @@ const GameUI = (function () {
   function court() {
     const s = S(), h = Game.hour();
     if (s.today.court) return toast('Lord Aldous Finch', 'Chancellor', 'The court has risen for today, Your Grace. The roll will keep until morning. It always does.');
-    if (h >= 13) return toast('Lord Aldous Finch', 'Chancellor', 'It is past noon, Your Grace. The petitioners have gone home to be aggrieved in comfort.');
+    if (h >= 13 && !PH()) return toast('Lord Aldous Finch', 'Chancellor', 'It is past noon, Your Grace. The petitioners have gone home to be aggrieved in comfort.');
     docket = buildDocket(); di = 0;
     if (window.Court && Court.sit && Court.sit({ docket, seat, rise: riseCourt })) return;      // staged in the hall (game_court.js); the cards below are the fallback
     seat(true); if (window.Snd) { Snd.music('court'); } tip('court');
@@ -286,6 +289,7 @@ const GameUI = (function () {
 
   /* ---------------- living ---------------- */
   function table() {
+    if (PH() && PH().cur() === 'breakfast' && PH().meal()) return;      // breakfast with the family at the high table (game_phase.js)
     const s = S(), h = Game.hour(), fed = (fx, mins, title, text, cost) => { const moved = Game.apply(Object.assign({ treasury: -(cost || 0) }, fx)); s.today.meals++; Game.pass(mins); Game.save(); react('meal', { title }); const a = A(); card({ kicker: 'The great hall · ' + Game.clock(), title, body: [text], moved, advice: a ? [a.lead('meal')] : [] }); };
     if (run('meal', { hour: h, table: 'high', fed })) return;
     if (h < 10.5) return fed({ hunger: 35 }, 25, 'Breakfast', 'Bread from the first baking, cold beef, small ale. The household eats at the lower tables and pretends not to watch what you take.');
@@ -312,7 +316,7 @@ const GameUI = (function () {
   function bed() {
     const s = S(), h = Game.hour();
     if (run('bedtime', { hour: h, sleep })) return;
-    if (h < 20) return card({ kicker: 'The royal bedchamber · ' + Game.clock(), title: 'Rest a while?', body: ['It is not night. But a king may lie down when he likes, and an hour\'s sleep is an hour\'s sleep.'],
+    if (PH() ? !PH().sleeping() : h < 20) return card({ kicker: 'The royal bedchamber · ' + Game.clock(), title: 'Rest a while?', body: ['It is not night. But a king may lie down when he likes, and an hour\'s sleep is an hour\'s sleep.'],
       options: [{ t: 'Sleep an hour', on: () => { Game.pass(60); const moved = Game.apply({ rest: 25 }); card({ title: 'You sleep', body: ['Alys closes the shutters and stands in the door, daring the castle to knock.'], moved }); } }, { t: 'No' }] });
     card({ kicker: 'The royal bedchamber · ' + Game.clock(), title: 'End the day?', body: ['Alys has turned down the bed and banked the fire.'], advice: A() ? [A().lead('night')] : [], options: [{ t: 'To bed', on: sleep }, { t: 'Not yet' }] });
   }
@@ -349,6 +353,7 @@ const GameUI = (function () {
   function gate() {
     const s = S(), body = [], n = Game.battleNo(), a = A();
     if (s.day === 1 && s.open.length === 1 && !battleDue()) { const id = s.open[0]; return card({ kicker: 'The bailey gate', title: 'Dunstan has the horses', body: ['Two horses, saddled. Ser Bryn is already up on his, looking at the sky as if it owed him money.', '<b>' + esc(missionName(id)) + '.</b> Home before supper.'], options: [{ t: 'Ride out', on: () => { location.href = 'adventure.html#' + Game.missionPage(id); } }, { t: 'Not yet', quiet: true }] }); }      // the first day: one ride, one button
+    if (PH()) { const g = PH().gate(); if (g) return card(g); }      // the railroad: one ride, one button
     if (battleDue()) body.push('<b>The enemy is in the field.</b> The Host is drawn up and waiting for its king. <a class="clink" href="war.html#' + n + '">Take the field</a>');
     const why = id => { const w = D.MISSION_WHY && D.MISSION_WHY[id]; return w && w.why ? '<br><i>' + esc(w.why) + '</i>' : ''; }, ops = [];
     if (battleDue()) ops.push({ t: '⚔ Take the field', note: 'the Host is waiting for its king', on: () => { location.href = 'war.html#' + n; } });
@@ -363,13 +368,13 @@ const GameUI = (function () {
   /* ---------------- places ---------------- */
   // id and name are how the Chamberlain refers to a place ("take me to…"); why is his line of what it is for
   const SPOTS = [
-    { id: 'throne', name: 'The throne', where: 'throne room, west range, upper floor', why: 'Court sits every morning until one. It is where the kingdom brings you its quarrels, and where they come back.', a: 'W1', x: 9.5, y: 19.8, z: 3.6, r: 1.5, label: () => S().today.court ? null : 'Hold court', go: court },
-    { id: 'table', name: 'The high table', where: 'great hall, west range, ground floor', why: 'Breakfast until half past ten, a bite at midday, and the great dinner from half past five. A fed king is a patient one.', a: 'W0', x: 7.0, y: 21.8, z: 0.2, r: 1.6, label: () => { const h = Game.hour(); return h < 10.5 ? 'Breakfast' : h >= 17.5 && h < 21.5 ? 'The great dinner' : h >= 11 && h < 15.5 ? 'Midday meal' : 'Ask for food'; }, go: table },
+    { id: 'throne', name: 'The throne', where: 'throne room, west range, upper floor', why: 'Court sits every morning until one. It is where the kingdom brings you its quarrels, and where they come back.', a: 'W1', x: 9.5, y: 19.8, z: 3.6, r: 1.5, label: () => PH() ? PH().spotLabel('throne') : S().today.court ? null : 'Hold court', go: court },
+    { id: 'table', name: 'The high table', where: 'great hall, west range, ground floor', why: 'Breakfast until half past ten, a bite at midday, and the great dinner from half past five. A fed king is a patient one.', a: 'W0', x: 7.0, y: 21.8, z: 0.2, r: 1.6, label: () => { if (PH()) return PH().spotLabel('table'); const h = Game.hour(); return h < 10.5 ? 'Breakfast' : h >= 17.5 && h < 21.5 ? 'The great dinner' : h >= 11 && h < 15.5 ? 'Midday meal' : 'Ask for food'; }, go: table },
     { id: 'bath', name: 'The bath', where: 'bath house, garden terrace', why: 'Greta keeps the water hot. A bath every day or two, and always after a ride: the court notices before you do.', a: 'RC0', x: 23.6, y: 51.6, z: 0, r: 1.6, label: () => 'Bathe', go: bath },
-    { id: 'bed', name: 'Your bed', where: 'royal apartments, top of the north range', why: 'In bed by ten and tomorrow starts whole. An hour\'s rest in the day is no sin either.', a: 'N2', x: 22.3, y: 7.3, z: 6.4, r: 1.6, label: () => Game.hour() >= 20 ? 'To bed' : 'Rest', go: bed },
+    { id: 'bed', name: 'Your bed', where: 'royal apartments, top of the north range', why: 'In bed by ten and tomorrow starts whole. An hour\'s rest in the day is no sin either.', a: 'N2', x: 22.3, y: 7.3, z: 6.4, r: 1.6, label: () => PH() ? PH().spotLabel('bed') : Game.hour() >= 20 ? 'To bed' : 'Rest', go: bed },
     { id: 'map', name: 'The map table', where: 'council chamber, north range, first floor', why: 'The neighbours, and what they think of us today. One letter, gift or envoy a day.', a: 'N1', x: 21.2, y: 10.9, z: 3.4, r: 1.6, label: () => 'The map table', go: () => { tip('map'); (run('mapTable') === null && !ext.mapTable && !(HOOKS.mapTable || []).length) && mapTable(); } },
     { id: 'train', name: 'The training room', where: 'barracks, lower bailey', why: 'Ser Bryn teaches one weapon a lesson. Only what you have learned may be carried on a ride or into battle.', a: 'BK0', x: 68.5, y: 20.2, z: 0, r: 1.6, label: () => 'Training', go: training },
-    { id: 'gate', name: 'The bailey gate', where: 'lower bailey, by the court gate', why: 'Where the horses wait. Rides you promised at court, Ser Bryn\'s list, and on a battle day, the Host.', a: 'bailey', x: 52, y: 29.5, z: 0, r: 1.8, label: () => battleDue() ? 'To battle' : S().today.court || Game.hour() >= 11 || S().open.length ? 'Ride out' : null, go: gate },
+    { id: 'gate', name: 'The bailey gate', where: 'lower bailey, by the court gate', why: 'Where the horses wait. Rides you promised at court, Ser Bryn\'s list, and on a battle day, the Host.', a: 'bailey', x: 52, y: 29.5, z: 0, r: 1.8, label: () => PH() ? PH().spotLabel('gate') : battleDue() ? 'To battle' : S().today.court || Game.hour() >= 11 || S().open.length ? 'Ride out' : null, go: gate },
   ];
   function useSpot(sp) {
     if (typeof sp === 'string') sp = SPOTS.find(q => q.id === sp); if (!sp) return;

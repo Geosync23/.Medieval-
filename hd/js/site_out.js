@@ -170,6 +170,10 @@
       // (four stalls: the Lodgings took the ground of the fifth, at the west end)
       for (let i = 1; i < 5; i++) use('horseStall', 78.4 + i * 1.8, 11.7, 0, { face: 'y', coat: ['bay', 'bay', 'grey', 'chestnut', 'black'][i] });
       if (!hide(84, 13)) { leanTo(80.25, 87.7, 11.5, 3.3, 3.5, 1.1, T.ROOF_BROWN, 7); for (let i = 1; i <= 5; i++) B.box(78.3 + i * 1.8, 14.5, 0, 0.14, 0.14, 2.4, { side: T.wood, P: { c: 0x6a4a34 } }); }
+      // the hitching rail in front of the stalls: the horses that are out stand here (drawn live by game_prep.js), with a mounting block and tack
+      if (!hide(84, 19.4)) { for (const x of [82.0, 84.4, 86.8]) B.box(x, 19.3, 0, 0.14, 0.14, 0.95, { side: T.wood, P: { c: 0x6a4a34 } }); B.box(82.0, 19.34, 0.78, 4.94, 0.07, 0.09, { side: T.flat(0x7a5636), top: T.flat(0x8a6846) }); B.block(82.0, 19.25, 4.94, 0.22, 0);
+        B.box(87.1, 20.3, 0, 0.7, 0.5, 0.3, { side: T.facade, P: CS(49, { band: 0 }), top: Kit.paving }); B.box(87.1, 20.55, 0.3, 0.7, 0.25, 0.25, { side: T.facade, P: CS(49, { band: 0 }), top: Kit.paving }); B.block(87.1, 20.3, 0.7, 0.5, 0); }
+      use('saddleRack', 85.6, 15.6, 0, { c: 0x34508f }); use('bucket', 81.2, 18.6, 0, {});
       use('hayBale', 87.55, 15.2, 0, { n: 3 }); use('trough', 81.5, 17.5, 0, {}); use('saddleRack', 83, 15.6, 0, {});
       B.pois.push({ x: 81.2, y: 16.2, z: 0, kind: 'stable', fx: 0, fy: -1 }, { x: 84.8, y: 16.2, z: 0, kind: 'stable', fx: 0, fy: -1 });
       // drill ground south of the barracks

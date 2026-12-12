@@ -7,7 +7,11 @@
  *   sling  - pull back from the king and let go to dash through a line of enemies
  */
 (function () {
-  const $ = id => document.getElementById(id), h2 = E.h2, HW = E.HW, HH = E.HH, TAU = 6.28318;
+  /* window.COMBAT_HOST (set by game_drill.js on the castle page): the fight is drawn into the castle's own picture, in the room where the
+   * king stands.  The host owns the canvas, the camera and the frame loop; this file only simulates and draws its figures on top.
+   *   HOST.el(id) -> the host's element for one of this page's ids;  HOST.view() -> { camX, camY, zoom, dpr };  HOST.active() -> take input now */
+  const HOST = window.COMBAT_HOST || null;
+  const $ = id => HOST && id !== 'view' ? HOST.el(id) : document.getElementById(id), h2 = E.h2, HW = E.HW, HH = E.HH, TAU = 6.28318;
   const cv = $('view'), ctx = cv.getContext('2d'), off = document.createElement('canvas'), octx = off.getContext('2d');
   let img, frame, dpr = 1, zoom = 2, camX = 0, camY = 0, shake = 0, time = 0, hitStop = 0, slow = 1;
   const C = { x: 12, y: 12, R: 7.4 }, BOUNDS = [0, 0, 24, 24, 9.5], obst = [];
@@ -59,6 +63,7 @@
   const WAR = BATTLE && window.War ? window.War : null;      // war.html: the story battles; war.js scripts the armies through these hooks
   function loc(x, y) { const q = Adventure.locate(x, y); C.x = q[0]; C.y = q[1]; C.R = q[2]; }     // the zone is a chain of circles; C becomes the one nearest (x, y)
   function bake() {
+    if (HOST) { obst.length = 0; if (Adventure.zone.build) Adventure.zone.build(obst); return; }      // the castle has already painted the room
     if (ADV) {
       const Z = Adventure.zone, v = Z.view, zm = v.zmin || 0; E.init(Math.ceil((v.d1 - v.d0) * HW), Math.ceil((v.s1 - v.s0) * HH + (v.z - zm) * E.ZS) + 8, Math.round(-v.d0 * HW), Math.round(-v.s0 * HH + v.z * E.ZS) + 4);
       B.reset(); obst.length = 0; Z.build(obst);
@@ -790,7 +795,7 @@
     const t = K.hold || K.dest; if (!t) return;
     const dx = t[0] - K.x, dy = t[1] - K.y, d = Math.hypot(dx, dy);
     if (d < 0.18) { if (K.dest) K.dest = null; return; }
-    const sp = KINDS.king.speed * (mode.id === 'duel' && K.stance < 0 ? 0.7 : 1);
+    const sp = KINDS.king.speed * (mode.id === 'duel' && K.stance < 0 ? 0.7 : 1) * (K.mounted ? 1.8 : 1);
     K.mx = dx / d * sp; K.my = dy / d * sp;
     if (mode.id !== 'duel') K.face = Math.atan2(dy, dx);
   }
@@ -921,6 +926,7 @@
     if (f === K.focus && mode.id === 'guard') for (let i = 0; i < 3; i++) for (let j = -(2 - i); j <= 2 - i; j++) E.px(sx + j, top - 12 + i - (Math.floor(time * 4) & 1), d + 1, 0xffe27a);
   }
   function draw() {
+    if (HOST) { frame = E.frame; const v = HOST.view(); camX = v.camX; camY = v.camY; zoom = v.zoom; dpr = v.dpr; } else
     if (BATTLE || ADV) { const vh = cv.height / zoom, r0 = clamp(Math.floor(camY - vh / 2 - 90), 0, E.H), r1 = clamp(Math.ceil(camY + vh / 2 + 90), 0, E.H); E.frame = frame; if (WAR) { const vw = cv.width / zoom, c0 = clamp(Math.floor(camX - vw / 2 - 160), 0, E.W), c1 = clamp(Math.ceil(camX + vw / 2 + 160), 0, E.W); for (let r = r0; r < r1; r++) { const o = r * E.W; frame.set(E.base.subarray(o + c0, o + c1), o + c0); } } else frame.set(E.base.subarray(r0 * E.W, r1 * E.W), r0 * E.W); }
     else E.begin(frame);
     // ground marks
@@ -952,8 +958,9 @@
       else if (e.k === 'sp') { const px = Math.round(E.sx(e.x, e.y)), py = Math.round(E.sy(e.x, e.y, e.z)), d = e.x + e.y + e.z + 0.5; E.px(px, py, d, e.col); if (e.t < e.life * 0.6) E.px(px + 1, py, d, e.col); if (e.dustp && e.t < e.life * 0.5) { E.px(px, py + 1, d, e.col); E.px(px + 1, py + 1, d, 0x9a8a70); } }
       else if (e.k === 'pop') { const lx = E.sx(e.x, e.y), ly = E.sy(e.x, e.y, e.z + e.t * 1.2); e.el.style.left = ((lx - camX) * zoom + cv.width / 2) / dpr + 'px'; e.el.style.top = ((ly - camY) * zoom + cv.height / 2) / dpr + 'px'; e.el.style.opacity = e.t > e.life * 0.6 ? 1 - (e.t - e.life * 0.6) / (e.life * 0.4) : 1; }
     }
-    if (Sim.fx) for (const f of Sim.fx) f(time);
+    if (Sim.fx && !HOST) for (const f of Sim.fx) f(time);
     if (ADV) Adventure.drawOver(time);
+    if (HOST) { $('hp').firstChild.style.width = Math.max(0, K.hp / K.max * 100) + '%'; $('st').firstChild.style.width = clamp(mode.meter ? mode.meter() * 100 : K.sta, 0, 100) + '%'; return; }
     // camera: centred on the clearing, leaning toward the king
     const cw = BATTLE || ADV ? 0 : 0.65, kt = ADV ? Adventure.cam(K) : WAR ? WAR.cam(K) : K, tx = E.sx(C.x, C.y) * cw + E.sx(kt.x, kt.y) * (1 - cw), ty = E.sy(C.x, C.y, 1) * cw + E.sy(kt.x, kt.y, 1) * (1 - cw); camX += (tx - camX) * 0.08; camY += (ty - camY) * 0.08;
     if (BATTLE || ADV) { const hw = cv.width / zoom / 2, hh = cv.height / zoom / 2; camX = clamp(camX, Math.min(hw, E.W / 2), Math.max(E.W - hw, E.W / 2)); camY = clamp(camY, Math.min(hh, E.H / 2), Math.max(E.H - hh, E.H / 2)); }
@@ -976,6 +983,7 @@
     const dx = g.x - g.x0, dy = g.y - g.y0; g.dist = Math.hypot(dx, dy); g.wdir = Math.atan2(dy / HH - dx / HW, dx / HW + dy / HH);
   }
   cv.addEventListener('pointerdown', e => {
+    if (HOST && !HOST.active()) return;
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) { } }
     try { cv.setPointerCapture(e.pointerId); } catch (er) { }
     ptr.set(e.pointerId, [e.clientX, e.clientY]);
@@ -989,19 +997,23 @@
   });
   cv.addEventListener('pointermove', e => {
     if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (HOST && ptr.size === 2) return;
     if (ptr.size === 2) { const a = [...ptr.values()]; zoom = clamp(zoom0 * Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) / pinch0, 0.8, 8); return; }
     if (G && e.pointerId === G.id && !over) { gest(e, G); mode.move(G); }
   });
-  const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (G && e.pointerId === G.id) { gest(e, G); if (!over) mode.up(G); G = null; } };
+  const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (G && e.pointerId === G.id) { gest(e, G); if (!over) { if (ADV && Adventure.tap && G.el < 0.35 && G.dist < 14 && Adventure.tap(G)) { K.hold = null; K.aim = null; } else mode.up(G); } G = null; } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0015), 0.8, 8); }, { passive: false });
-  cv.addEventListener('contextmenu', e => e.preventDefault());
+  if (!HOST) { cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0015), 0.8, 8); }, { passive: false });
+  cv.addEventListener('contextmenu', e => e.preventDefault()); }
 
+  // on horseback (adventure.js, mounted rides): hold or drag to ride exactly as to walk; no weapon is used from the saddle
+  MODES.ride = { id: 'ride', name: 'Riding', adv: true, title: 'Riding', help: ['<b>Hold or drag</b> to ride, as you walk', '<b>Tap the king</b> to get down; <b>tap the horse</b> to mount again', 'Nobody fights from the saddle: get down before they reach you'],
+    init() { K.noWeapon = true; }, down(g) { K.hold = [g.wx, g.wy]; }, move(g) { K.hold = [g.wx, g.wy]; }, up(g) { K.hold = null; } };
   /* ================= shell ================= */
   function setMode(id) {
     mode = MODES[id]; const el = $('modes'); el.innerHTML = '';
     for (const w of ADV ? [] : BATTLE ? [true] : [true, false]) { const row = document.createElement('div'); row.className = 'grp'; const l = document.createElement('span'); l.className = 'lbl'; l.textContent = w ? 'WEAPONS' : 'OTHER TESTS'; row.appendChild(l);
-      for (const k in MODES) { if (!!MODES[k].w !== w) continue; const b = document.createElement('button'); b.textContent = MODES[k].name; b.className = (k === id ? 'on ' : '') + (MODES[k].isNew ? 'new' : ''); b.onclick = () => setMode(k); row.appendChild(b); } el.appendChild(row); }
+      for (const k in MODES) { if (!!MODES[k].w !== w || MODES[k].adv) continue; const b = document.createElement('button'); b.textContent = MODES[k].name; b.className = (k === id ? 'on ' : '') + (MODES[k].isNew ? 'new' : ''); b.onclick = () => setMode(k); row.appendChild(b); } el.appendChild(row); }
     $('help').className = ''; $('help').innerHTML = '<b>' + mode.title + '</b> <i>(tap to hide)</i><ul>' + mode.help.map(h => '<li>' + h + '</li>').join('') + '</ul>';
     if (!ADV && !WAR) try { location.hash = id; } catch (e) { }
     $('hud').style.top = ($('top').offsetHeight + 2) + 'px';
@@ -1011,7 +1023,7 @@
   $('help').onclick = () => $('help').classList.toggle('min');
   $('restart').onclick = () => reset();
   $('snd').onclick = () => { sound = !sound; $('snd').textContent = sound ? 'Sound off' : 'Sound on'; };
-  function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); if (!resize.done) { zoom = clamp(Math.min(cv.width / (BATTLE ? 900 : 720), cv.height / 600), 0.8, 6); resize.done = true; } }
+  function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); if (HOST) return; cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); if (!resize.done) { zoom = clamp(Math.min(cv.width / (BATTLE ? 900 : 720), cv.height / 600), 0.8, 6); resize.done = true; } }
   addEventListener('resize', resize); resize();
   let last = 0;
   function tick(now) {
@@ -1026,8 +1038,12 @@
   if (ADV) {        // adventure.js decides when to bake a zone and which weapon the king carries
     const scr = (x, y, z) => [((E.sx(x, y) - camX) * zoom + cv.width / 2) / dpr, ((E.sy(x, y, z || 0) - camY) * zoom + cv.height / 2) / dpr];
     let running = false;
-    const load = (id, done) => { $('busy').classList.add('on'); setTimeout(() => { bake(); setMode(MODES[id] ? id : 'moment'); const t = Adventure.cam(K); camX = E.sx(t.x, t.y); camY = E.sy(t.x, t.y, 1); $('busy').classList.remove('on'); if (!running) { running = true; requestAnimationFrame(tick); } if (done) done(); }, 30); };
-    window.__ct = { load, scr, reset: () => reset(), setMode, MODES, KINDS, mk, look, F: () => F, K: () => K, add: f => { F.push(f); return f; }, obst, pop, say, sfx, sparks, dust, attack, roll, stagger, hit, die, aiMelee, aiArcher, aiKnight, nearestEnemy, allies, rectS, sline, gline, sector, blend, sim, draw,
+    const load = (id, done) => { $('busy').classList.add('on'); setTimeout(() => { bake(); setMode(MODES[id] ? id : 'moment'); const t = Adventure.cam(K); camX = E.sx(t.x, t.y); camY = E.sy(t.x, t.y, 1); $('busy').classList.remove('on'); if (!running && !HOST) { running = true; requestAnimationFrame(tick); } if (done) done(); }, 30); };
+    // the host's frame loop calls this once a frame while a fight is on
+    const step = raw => { if (Adventure.paused) { time += raw; draw(); return; } slow += ((K.aim ? 0.28 : mode.ts ? mode.ts() : 1) - slow) * 0.3; if (hitStop > 0) hitStop -= raw; else sim(raw * slow); draw(); };
+    // change what the king carries without starting the fight again
+    const swap = id => { if (!MODES[id] || !K) return false; if (mode.id === 'hammer' || mode.id === 'bow' || mode.id === 'hook' || mode.id === 'pots') { /* whatever is in the air is left where it lies */ } mode = MODES[id]; K.noWeapon = false; K.hold = K.dest = K.aim = null; K.hop = 0; if (K.state !== 'stag' && K.alive) K.state = 'idle'; if (mode.init) mode.init(); $('help').className = 'min'; $('help').innerHTML = '<b>' + mode.title + '</b> <i>(tap to hide)</i><ul>' + mode.help.map(h => '<li>' + h + '</li>').join('') + '</ul>'; return true; };
+    window.__ct = { load, scr, step, swap, drop: () => { G = null; ptr.clear(); if (K) { K.hold = null; K.aim = null; } }, reset: () => reset(), setMode, MODES, KINDS, mk, look, F: () => F, K: () => K, add: f => { F.push(f); return f; }, obst, pop, say, sfx, sparks, dust, attack, roll, stagger, hit, die, aiMelee, aiArcher, aiKnight, nearestEnemy, allies, rectS, sline, gline, sector, blend, sim, draw,
       finish: () => { over = true; slow = 1; }, shake: v => { shake = Math.max(shake, v); }, shoot: (e, dmg) => { shots.push({ x: e.x, y: e.y, z: 0.9, vx: Math.cos(e.face) * 11, vy: Math.sin(e.face) * 11, t: 0, by: e }); sfx('bow'); },
       zoom: v => { if (v) zoom = v; return zoom; }, mode: () => mode, state: () => ({ kills, over, n: F.length, time }), kscreen: () => scr(K.x, K.y, 0.7) };
     Adventure.attach(window.__ct); return;

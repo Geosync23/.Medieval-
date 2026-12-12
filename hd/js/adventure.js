@@ -17,7 +17,8 @@
  */
 window.ADVENTURE = true;
 const Adventure = (function () {
-  const $ = id => document.getElementById(id), rnd = Math.random, TAU = 6.28318, h2 = E.h2;
+  const HOST = window.COMBAT_HOST || null;      // on the castle page the lesson is fought in the training hall itself (see combat.js and game_drill.js)
+  const $ = id => HOST ? HOST.el(id) : document.getElementById(id), rnd = Math.random, TAU = 6.28318, h2 = E.h2;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, pick = a => a[(rnd() * a.length) | 0];
   const WEAPONS = ['moment', 'hammer', 'horde', 'drum', 'flail', 'hook', 'bow', 'whirl', 'pots', 'lode', 'leap', 'bat'];
   const WNAMES = { moment: 'Momentum', hammer: 'Hammer throw', horde: 'Horde', drum: 'War drum', flail: 'Ball & chain', hook: 'Chain hook', bow: 'Longbow', whirl: 'Greatsword', pots: 'Fire pots', lode: 'Lodestone', leap: 'Leap maul', bat: 'Launcher' };
@@ -41,7 +42,12 @@ const Adventure = (function () {
       lines: { start: ['Lovely. A walk in the country, with murder.', 'I shall be at the back, sire. Where the sensible people are.'], aggro: ['I count more of them than us. I assume that is the plan.'], kill: ['You are welcome.', 'Did anyone want that one? No?'],
         hurt: ['Sire, the idea is that the sharp things go into them.'], down: ['Tell my mother I died mid-sentence.'], win: ['A triumph. I shall have it embroidered on something.'], turn: ['And now, I assume, it gets worse.', 'Halfway. I have been counting. I always count.', 'Do carry on, sire. I am right behind you. Well behind you.'] } },
   };
-  const KORDER = ['bryn', 'isolde', 'wat', 'corwin'];
+  KNIGHTS.hob = { name: 'Serjeant Hob Carter', role: 'Serjeant of the garrison', blurb: 'Thirty years a spearman. A long spear that shoves men back, and a flask that goes round after every fight.', plume: 0xc9a04a, seek: 6,
+    spec: { hp: 110, speed: 2.4, poise: 110, r: 0.35, ai: 1, atk: { wind: 0.4, reach: 1.9, arc: 0.9, dmg: 13, pd: 30, rec: 0.55, cd: 1.5, push: 4 } },
+    lines: { start: ['Right, lads. And ladies. And Your Grace. Stay behind the spear.', 'I have done this road in worse boots than these, sire.'], aggro: ['Here they come. Steady. STEADY.', 'Spear first, questions after!'], kill: ['Down you go, lad.', 'Thirty years, and they still run onto it.'],
+      hurt: ['Sire! Mind yourself! I am too old to carry you far!'], down: ['Well. That is my knee again. Go on without me.'], win: ['Flask, anybody? Earned, that was.'], turn: ['Half done, sire. The second half is the one that bites.', 'Keep together now. Nobody wander.', 'I have a bad feeling, sire. I have had it since the year nine.'] } };
+  const KORDER = ['bryn', 'isolde', 'wat', 'corwin', 'hob'];
+  const SQ = () => { try { return typeof Squad !== 'undefined' ? Squad : null; } catch (e) { return null; } };
 
   /* ================= missions ================= */
   const missions = [
@@ -370,6 +376,7 @@ const Adventure = (function () {
 
   const A = { zones: AdvZones, missions, knights: KNIGHTS, prince: PRINCE, weapons: WEAPONS.map(w => WNAMES[w]), unlocked: WEAPONS.map(w => WNAMES[w]), learned: [], results: {}, paused: true, zone: null };
   try { const s = JSON.parse(localStorage.getItem('harrowmark.learned') || '[]'); if (Array.isArray(s)) A.learned = s.filter(n => A.weapons.includes(n)); } catch (e) { }
+  let PREP = null, CARRY = [];      // a ride prepared in the castle (game_prep.js): Squad.ride() = { mission, page, weapons, party, mounted, horse }
   let api = null, KINDS = null, M = null, S = null, party = [], weapon = 'moment', training = false, lesson = null, drill = null, says = [], torch = null, tick = 0, withAmb = false, CM = { dmg: 1, hp: 1, knights: 1, morale: 1 };
 
   function game() { try { return window.Game || (window.parent && window.parent !== window && window.parent.Game) || null; } catch (e) { return null; } }
@@ -388,6 +395,7 @@ const Adventure = (function () {
     KINDS.boar = { hp: 170, speed: 2.1, poise: 160, r: 0.5, scale: 1.3, beast: 'boar', ai: 1, bar: 26, atk: { wind: 0.45, reach: 1.15, arc: 1.6, dmg: 13, pd: 22, rec: 0.6, cd: 1.8 }, charge: { dmg: 22, pd: 46, rec: 1.3, heavy: true }, run: 6.5 };
     KINDS.hog = { hp: 58, speed: 2.4, poise: 60, r: 0.38, scale: 0.85, beast: 'boar', ai: 1, bar: 18, atk: { wind: 0.42, reach: 1.0, arc: 1.6, dmg: 8, pd: 14, rec: 0.55, cd: 1.8 }, charge: { dmg: 12, pd: 26, rec: 1.1 }, run: 4.5 };
     KINDS.dummy = { hp: 30, speed: 0, poise: 30, r: 0.34, beast: 'dummy', ai: 1, bar: 16 };
+    if (HOST) return;
     $('restart').onclick = () => { if (!A.paused && (M || lesson)) api.reset(); };
     $('leave').onclick = () => { if (drill) return drillHome(false); if (training && lesson) { lesson = null; A.paused = true; yardCard(); } else { location.hash = ''; showList(); } };
     addEventListener('hashchange', () => A.open(location.hash));
@@ -401,6 +409,10 @@ const Adventure = (function () {
     const K = api.K(); if (training) return o === K ? 0 : 1; if (!M || !S) return 1; let m = 1; const mine = f === K || f.byK || (f.team === 0 && f.kind === undefined);
     if (mine) { m *= CM.dmg; if (performance.now() - sndT > 60) { sndT = performance.now(); snd('hit'); } } else if (f.kind === 'knight') m *= CM.knights; else if (f.team === 1) m *= 1 + (S.tier - 1) * 0.5;
     if (o === K) snd('hurt');
+    // what the companions are good for (game_squad.js): Isolde is first in, Wat is a wall, Corwin's arrows stop a man
+    if (f.kid === 'isolde' && o.team === 1 && !o.firstIn) { o.firstIn = 1; m *= 2; if (rnd() < 0.5) api.pop(o, 'first in!', 'good'); }
+    if (f.kid === 'corwin' && o.team === 1 && o.state === 'wind') { o.poise -= 22; }
+    if (o === K && f.team === 1) { const w = api.F().find(k => k.kid === 'wat' && k.alive); if (w && Math.hypot(w.x - K.x, w.y - K.y) < 2.6) m *= 0.67; if (S.mount && S.mount.on) later(0, () => dismount(true)); }
     if (o.shield && o.state !== 'stag' && !spec.heavy && !spec.launch && (spec.pd || 0) < 38) { let a = Math.abs(o.face - Math.atan2(f.y - o.y, f.x - o.x)) % TAU; if (a > Math.PI) a = TAU - a; if (a < 1.15) { m *= 0.3; api.sparks(o.x, o.y, 0.9, 0xd8dce4, 3); if (mine && rnd() < 0.3) api.pop(o, 'shield', 'info'); } }
     // thrown into the scenery: on a trail everything is a wall, so a slam counts for less than in the open sandbox, least of all on the big and the trained
     const slam = f.byK && f.id === undefined && o.slamT === 0.3 && Math.abs(f.x - o.x - o.kx) < 1e-6;
@@ -449,7 +461,7 @@ const Adventure = (function () {
   A.spawn = function () {
     says.forEach(s => s.el.remove()); says = []; if (S && S.fire) { const i = B.flames.indexOf(S.fire); if (i >= 0) B.flames.splice(i, 1); const j = E.lights().indexOf(S.fireL); if (j >= 0) E.lights().splice(j, 1); }
     const K = api.K(), Z = A.zone, G = game(); CM = { dmg: 1, hp: 1, knights: 1, morale: 1 }; try { if (G && typeof G.combat === 'function') Object.assign(CM, G.combat() || {}); } catch (e) { }
-    S = { t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [], tier: 1, wave: 0, waveT: 3, houses: [], caps: [], lostN: 0, talk: [], talkT: 0.6, q: [], npc: {}, plants: [], sheep: [], bag: 0, step: -1 };
+    S = { drag: [], mount: null, t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [], tier: 1, wave: 0, waveT: 3, houses: [], caps: [], lostN: 0, talk: [], talkT: 0.6, q: [], npc: {}, plants: [], sheep: [], bag: 0, step: -1 };
     if (training) { S.vista = null; K.hp = K.max = 100; if (lesson) { lesson.broken = 0; lesson.passed = false; for (let i = 0; i < 6; i++) dummy(i); } return; }
     if (!M) { S.vista = { x: Z.spots.camp ? Z.spots.camp[0] : K.x, y: Z.spots.camp ? Z.spots.camp[1] : K.y }; return; }
     S.tier = 1 + (Math.max(1, M.day || 1) - 1) * 0.02; K.hp = K.max = Math.round(130 * CM.hp);
@@ -469,6 +481,7 @@ const Adventure = (function () {
       k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; } k.face = Z.start[2] || 0; api.add(k); });
     { const at = { hollow: [7.5, 50.2], moor: [-8.5, 49.5], greenwood: [-22, 51.5], orchard: [-12, 55.2] }[Z.id]; if (at && ot.type !== 'hunt' && !/night/.test(Z.sky || '') && !M.startAt) { const w = AdvZones.W2(at[0], at[1]); S.hart = { x: w[0], y: w[1], face: 2.2, white: true, state: 'idle', swingT: 9, flash: 0, spec: EXTRA.stag.spec, p: { scale: 1.1 } }; } }
     S.n = pl.length;
+    if (PREP && PREP.mounted && SQ() && !M.startAt) { const hs = SQ().HORSES, own = hs.find(h => h[0] === PREP.horse) || hs[0]; S.mount = { on: true, coat: own[1], name: own[0], horse: null, coats: pl.map((id, i) => hs[(hs.indexOf(own) + 1 + i) % hs.length][1]), left: [] }; K.mounted = true; }
     // people who come and do not fight: Ambrose on a quiet errand, the thane at his hunt, whoever the errand is about
     const folk = (k, def, at) => { const q = at ? free(at[0], at[1], 0.3) : free(K.x - 1.9, K.y + 0.9, 0.3); S.npc[k] = { x: q[0], y: q[1], key: k, name: def.name, follow: !!def.follow, lines: def.lines || {}, p: Object.assign(api.look('x'), { role: 'villager', hat: 0, name: def.name, x: q[0], y: q[1], fx: 0.7, fy: 0.7 }, def.look || {}) }; };
     if (withAmb && ambOK(M)) folk('ambrose', FOLK.ambrose); if (M.npc && FOLK[M.npc]) folk(M.npc, FOLK[M.npc], [K.x + 1.2, K.y - 1.6]);
@@ -507,6 +520,7 @@ const Adventure = (function () {
   }
   function dummy(i) {
     const sp = A.zone.spots, far = lesson && (lesson.id === 'bow' || lesson.id === 'pots'), a = rnd() * TAU, r = (far ? 3.6 : 1.8) + rnd() * (sp.R - (far ? 4.4 : 2.8)), K = api.K(); let x = sp.centre[0] + Math.cos(a) * r, y = sp.centre[1] + Math.sin(a) * r;
+    if (sp.place) { const q = sp.place(far, K, i || 0); x = q[0]; y = q[1]; } else
     if (Math.hypot(x - K.x, y - K.y) < 2.2) { x = sp.centre[0] - (K.x - sp.centre[0]) * 0.7; y = sp.centre[1] - (K.y - sp.centre[1]) * 0.7; }
     const f = unit('dummy', x, y); f.sleep = false; if (lesson && (lesson.id === 'bow' || lesson.id === 'pots')) f.hp = f.max = 20; f.look = (i || 0) % 3; api.dust(f.x, f.y, 6); return f;
   }
@@ -514,12 +528,14 @@ const Adventure = (function () {
     const K = api.K();
     if (f === K) { if (training) { setTimeout(() => { if (training) api.reset(); }, 900); return; } finish('failure', 'fell'); return; }
     if (f.escort) { finish('failure', 'lost'); return; }
-    if (f.kind === 'knight') { S.down.push(f.kid); speak(f, pick(f.kn.lines.down), 3.5, true); api.pop(f, f.kn.name + ' is down', 'hurt'); if (f.kid === 'tam') finish('failure', 'prince'); return; }
+    if (f.kind === 'knight') { S.down.push(f.kid); speak(f, pick(f.kn.lines.down), 3.5, true); api.pop(f, f.kn.name + ' is down', 'hurt'); if (f.kid === 'tam') finish('failure', 'prince');
+      else { const e = A.zone.start || [f.x, f.y], dx = e[0] - f.x, dy = e[1] - f.y, d = Math.hypot(dx, dy) || 1; S.drag.push({ x: f.x, y: f.y, vx: dx / d * 0.9, vy: dy / d * 0.9, t: 0, name: f.kn.name, p: Object.assign({}, f.p, { sit: true, moving: false, z: 0, fx: -dx / d, fy: -dy / d }), by: Object.assign(api.look('x'), { role: 'villager', hat: 1, top: 0x6a5a3a, moving: true }) }); later(1.2, () => api.pop({ x: f.x, y: f.y, p: {} }, f.kn.name.replace('Ser ', '').replace('Serjeant ', '') + ' is dragged clear', 'info')); }
+      return; }
     if (f.team !== 1) return; snd('kill');
     if (training) { if (lesson && !lesson.passed) { lesson.broken++; if (lesson.broken >= lesson.need) learned(); hud(); } return; }
     if (f.boss) { api.say(f.boss + ' is down', '', 1800); if (M.lastBlow && by && by.kid === 'tam') { S.flags.last = true; speak(by, pick(PRINCE.lines.blow), 4, true); } }
     if (by && by.kind === 'knight' && by.kn && rnd() < 0.5) banter(by, 'kill');
-    const g = f.grp; if (g && g.awake && !g.cleared && g.list.every(o => !o.alive)) { g.cleared = true; K.hp = Math.min(K.max, K.hp + 18); for (const k of api.F()) if (k.kind === 'knight' && k.alive && !k.escort) k.hp = Math.min(k.max, k.hp + 20); api.allies(); api.pop(K, 'a moment to breathe', 'good'); if (!M.first) folkSay('clear'); }
+    const g = f.grp; if (g && g.awake && !g.cleared && g.list.every(o => !o.alive)) { g.cleared = true; K.hp = Math.min(K.max, K.hp + 18); { const hob = api.F().some(k => k.kid === 'hob' && k.alive), ex = hob ? 14 : 0; if (hob) K.hp = Math.min(K.max, K.hp + ex); for (const k of api.F()) if (k.kind === 'knight' && k.alive && !k.escort) k.hp = Math.min(k.max, k.hp + 20 + ex); if (hob && rnd() < 0.6) later(0.8, () => { const h = api.F().find(k => k.kid === 'hob' && k.alive); if (h) speak(h, 'Flask. Pass it round. Do not ask what is in it.', 3.2, true); }); } api.allies(); api.pop(K, 'a moment to breathe', 'good'); if (!M.first) folkSay('clear'); }
     hud();
   };
 
@@ -534,6 +550,10 @@ const Adventure = (function () {
   A.update = function (dt) {
     if (!S || S.done) return; S.t += dt; const K = api.K(), F = api.F(), Z = A.zone;
     if (torch) { torch.x = K.x; torch.y = K.y; }
+    for (const g of S.drag) { g.t += dt; if (g.t < 7) { g.x += g.vx * dt; g.y += g.vy * dt; if (rnd() < dt * 5) api.dust(g.x, g.y, 2); } }
+    if (S.mount) { const mt = S.mount; for (const f of F) if (f === K || (f.kind === 'knight' && f.kn && !f.escort)) { if (f.alive && f.state !== 'roll') f.p.z = mt.on ? 0.6 : 0; }
+      if (mt.on && F.some(f => f.team === 1 && f.alive && !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 3.2)) dismount(true); }
+    if (M && !S.flags.bryn && K.alive && K.hp < K.max * 0.35) { const b = F.find(f => f.kid === 'bryn' && f.alive); if (b) { S.flags.bryn = true; K.hp = Math.min(K.max, K.hp + Math.round(K.max * 0.3)); K.ifr = Math.max(K.ifr || 0, 1.6); b.x = K.x + Math.cos(K.face) * 0.9; b.y = K.y + Math.sin(K.face) * 0.9; b.hp = Math.min(b.max, b.hp + 30); speak(b, 'Behind me, sire. NOW. That is not a request.', 3.4, true); api.pop(K, 'Bryn stands fast', 'good'); api.allies(); } }
     if (training) { K.hp = K.max; if (lesson) { let n = 0; for (const f of F) if (f.team === 1 && f.alive) n++; S.respawn = (S.respawn || 0) - dt; if (n < 5 && S.respawn <= 0) { dummy(tick++); S.respawn = 0.7; } } return; }
     if (!M) return;
     S.talkT -= dt; if (S.talkT <= 0 && S.talk.length) { const l = S.talk.shift(); S.talkT = 2.6 + l.text.length * 0.022; sayAs(l.k, l.text, S.talkT + 0.2); }
@@ -647,7 +667,8 @@ const Adventure = (function () {
     const base = win ? M.reward : (M.penalty || (gentle ? { approval: -1, gold: 0, renown: 0 } : { approval: -3, gold: 0, renown: -1 }));
     const reward = { approval: base.approval + (bonus ? M.bonus.approval : 0), gold: base.gold, renown: (win && alone && !M.solo ? Math.ceil(base.renown * 1.5) : base.renown) + (bonus ? M.bonus.renown : 0), xp: win ? xp + (bonus ? M.bonus.xp : 0) : Math.round(xp * 0.25) };
     const detail = { id: M.id, outcome, why: win ? (bonus ? 'last-blow' : 'won') : why || 'fell', reward, party: partyFor(), alone, weapon: WNAMES[weapon], knightsDown: S.down.slice(), kills: api.state().kills, seconds: Math.round(S.t), prince: !!M.prince, princeLastBlow: !!bonus, day: M.day, ambrose: !!S.npc.ambrose, full: M.first ? S.bag >= 3 : undefined, gathered: M.first ? S.bag : undefined };
-    A.results[M.id] = detail;
+    detail.weapons = CARRY.slice(); detail.mounted = !!S.mount; A.results[M.id] = detail; swapBtn();
+    try { if (SQ() && game()) { const laid = SQ().report(detail); detail.laid = laid; } } catch (e) { console.warn(e); }
     if (win) { api.sfx('wave'); snd('success'); api.say(M.objective.type === 'duel' ? 'He yields' : M.first ? (S.bag >= 3 ? 'The bag is full' : 'Home, with what there is') : 'Done', M.first ? 'Ride for home' : '', 1800); const kn = api.F().filter(f => f.kind === 'knight' && f.alive && f.kn); if (kn.length && !M.first) banter(pick(kn), 'win', true); else folkSay('win'); }
     else { folkSay('lose'); snd('failure'); const t = { fell: ['The king has fallen', 'He is carried home'], prince: ['The prince is down', 'He is carried home, furious'], lost: [M.objective.type === 'escort' ? 'They are lost' : M.objective.place + ' is burning', ''], gone: ['It is gone', 'Over the ridge and away'], yield: ['The king yields', ''] }[detail.why] || ['It is over', '']; api.say(t[0], t[1], 2400); }
     notify('missionDone', M.id, outcome, detail);
@@ -725,13 +746,21 @@ const Adventure = (function () {
   function companion(k, dt) {
     const K = api.K(), F = api.F(), kn = k.kn; if (k.state === 'aim' && (!k.tgt || !k.tgt.alive)) k.state = 'idle'; if (k.state !== 'idle' && k.state !== 'aim') return;
     let t = null, bd = kn.seek;
-    for (const o of F) if (o.team === 1 && o.alive) { const dk = Math.hypot(o.x - k.x, o.y - k.y); if (o.sleep && dk > 2.5) continue; if (o.spent && kn.prince) { t = o; break; } const d = Math.hypot(o.x - K.x, o.y - K.y) + dk * 0.4; if (d < bd) { bd = d; t = o; } }
-    if (t) { k.tgt = t; if (kn.bow && Math.hypot(t.x - k.x, t.y - k.y) > 2.0) api.aiArcher(k, dt); else if (k.state === 'idle') api.aiMelee(k, true); return; }
+    for (const o of F) if (o.team === 1 && o.alive) { const dk = Math.hypot(o.x - k.x, o.y - k.y); if (o.sleep && dk > 2.5) continue; if (o.spent && kn.prince) { t = o; break; } const d = Math.hypot(o.x - K.x, o.y - K.y) + dk * 0.4 - (kn.bow && o.kind === 'archer' ? 3 : 0); if (d < bd) { bd = d; t = o; } }
+    if (t && !(S.mount && S.mount.on)) { k.tgt = t; if (kn.bow && Math.hypot(t.x - k.x, t.y - k.y) > 2.0) api.aiArcher(k, dt); else if (k.state === 'idle') api.aiMelee(k, true); return; }
     if (k.state !== 'idle') return;
     const n = S.n || 1, a = K.face + Math.PI + (k.slot - (n - 1) / 2) * 0.85, sx = K.x + Math.cos(a) * 1.45, sy = K.y + Math.sin(a) * 1.45, dx = sx - k.x, dy = sy - k.y, d = Math.hypot(dx, dy);
-    if (d > 0.35) { const sp = Math.min(d > 4 ? 3.4 : k.spec.speed, d * 3); k.mx = dx / d * sp; k.my = dy / d * sp; k.face = Math.atan2(dy, dx); } else k.face = K.face;
+    if (d > 0.35) { const sp = Math.min(S.mount && S.mount.on ? 6.2 : d > 4 ? 3.4 : k.spec.speed, d * 3); k.mx = dx / d * sp; k.my = dy / d * sp; k.face = Math.atan2(dy, dx); } else k.face = K.face;
   }
 
+  /* ---------- horses: some rides are made mounted (game_squad.js MOUNTED).  Hold or drag to ride as to walk; tap the king to get down, tap the horse to mount ---------- */
+  function dismount(forced) { const mt = S && S.mount, K = api.K(); if (!mt || !mt.on) return false; mt.on = false; K.mounted = false; mt.horse = { x: K.x - 0.5, y: K.y + 0.3, dir: Math.cos(K.face) - Math.sin(K.face) < 0 ? -1 : 1 }; mt.left = api.F().filter(f => f.kind === 'knight' && f.kn && f.alive && !f.escort).map((f, i) => ({ x: f.x - 0.5, y: f.y + 0.35, dir: i & 1 ? 1 : -1, coat: mt.coats[f.slot % mt.coats.length] }));
+    for (const f of api.F()) if (f === K || f.kind === 'knight') f.p.z = 0; api.swap(weapon); api.dust(K.x, K.y, 6); api.pop(K, forced ? 'down, and armed' : 'on foot', 'info'); swapBtn(); return true; }
+  function mountUp() { const mt = S && S.mount, K = api.K(); if (!mt || mt.on || !mt.horse || !K.alive) return false; if (api.F().some(f => f.team === 1 && f.alive && !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 5)) { api.pop(K, 'not with them so close', 'info'); return true; } mt.on = true; K.mounted = true; K.x = mt.horse.x + 0.5; K.y = mt.horse.y - 0.3; mt.horse = null; mt.left = []; api.swap('ride'); api.pop(K, 'mounted', 'good'); swapBtn(); return true; }
+  A.tap = function (g) { const mt = S && S.mount; if (!mt || A.paused || !M || S.done) return false; const K = api.K(); if (mt.on) return g.onKing ? dismount(false) : false; if (mt.horse && Math.hypot(g.wx - mt.horse.x - 0.3, g.wy - mt.horse.y + 0.3) < 1.3 && Math.hypot(K.x - mt.horse.x, K.y - mt.horse.y) < 3.2) return mountUp(); return false; };
+  /* ---------- the second weapon: what he took from the armoury wall (Squad.ride().weapons); the button changes hands ---------- */
+  function swapBtn() { const b = document.getElementById('swap'); if (!b) return; const two = !!(PREP && CARRY.length > 1 && M && !A.paused && !(S && S.done) && !(S && S.mount && S.mount.on)); b.style.display = two ? 'block' : 'none'; if (two) b.textContent = 'Take the ' + WNAMES[CARRY.find(k => k !== weapon) || CARRY[0]].toLowerCase(); }
+  A.swap = function () { if (!PREP || CARRY.length < 2 || !M || A.paused || (S && S.done) || (S && S.mount && S.mount.on)) return false; const K = api.K(); if (K.state !== 'idle' && K.state !== 'block') return false; weapon = CARRY.find(k => k !== weapon) || CARRY[0]; api.swap(weapon); api.pop(K, WNAMES[weapon], 'good'); snd('click'); swapBtn(); return true; };
   /* ---------- speech ---------- */
   function speak(who, text, secs, force, cls, name) {
     if (!who || !text) return; if (!force && (S.banter > 0 || says.length > 1)) return; S.banter = 5 + rnd() * 4;
@@ -769,11 +798,14 @@ const Adventure = (function () {
     if (S.hart) { const w = S.hart, K = api.K(); if (!w.gone && (Math.hypot(K.x - w.x, K.y - w.y) < 8.5 || S.groups.some(g => g.awake && g.list.length))) { w.gone = true; w.face = Math.atan2(-1, -1) + (w.dir || 0); }
       if (w.gone) { w.x += Math.cos(w.face) * 5.5 / 60; w.y += Math.sin(w.face) * 5.5 / 60; w.fade = Math.min(1, (w.fade || 0) + 1 / 70); w.p.moving = true; w.p.phase = (w.p.phase || 0) + 0.25; } else if (Math.sin(t * 0.7) > 0.9) w.face = 0.4; else w.face = 2.2;
       if ((w.fade || 0) < 1) out.push({ k: w.x + w.y, draw() { A.drawBeast(w, t); } }); else S.hart = null; }
+    for (const g of S.drag) if (g.t < 7.6) out.push({ k: g.x + g.y, draw() { g.p.x = g.x; g.p.y = g.y; Sim.drawPerson(g.p, t); g.by.x = g.x + g.vx * 0.55; g.by.y = g.y + g.vy * 0.55; g.by.fx = g.vx; g.by.fy = g.vy; g.by.phase = t * 6; Sim.drawPerson(g.by, t); } });
+    if (S.mount && SQ()) { const mt = S.mount, H = SQ().horse; if (mt.on) { for (const f of api.F()) if (f.alive && (f === api.K() || (f.kind === 'knight' && f.kn && !f.escort))) out.push({ k: f.x + f.y - 0.02, draw() { H(f.x, f.y, 0, Math.cos(f.face) - Math.sin(f.face) < 0 ? -1 : 1, f === api.K() ? mt.coat : mt.coats[f.slot % mt.coats.length], t, { moving: f.p.moving || Math.hypot(f.mx || 0, f.my || 0) > 0.3, rider: true }); } }); }
+      else { if (mt.horse) out.push({ k: mt.horse.x + mt.horse.y, draw() { H(mt.horse.x, mt.horse.y, 0, mt.horse.dir, mt.coat, t, { saddle: true, rein: true }); } }); for (const h of mt.left) out.push({ k: h.x + h.y, draw() { H(h.x, h.y, 0, h.dir, h.coat, t + h.x, { saddle: true }); } }); } }
     for (const k in S.npc) { const n = S.npc[k]; out.push({ k: n.x + n.y, draw() { n.p.x = n.x; n.p.y = n.y; Sim.drawPerson(n.p, t); } }); }
     for (const pl of S.plants) if (pl) out.push({ k: pl.x + pl.y - 0.4, draw() { feverwort(pl, t); } });
     for (const sh of S.sheep) out.push({ k: sh.x + sh.y, draw() { sheep(sh, t); } });
     if (S.item && !S.item.held) { const it = S.item; out.push({ k: it.x + it.y + 0.6, draw() { seal(it.x, it.y, it.z, t); } }); }
-    if (training) { const b = A.zone.spots.bryn; if (!S.bryn) S.bryn = { x: b[0], y: b[1], p: Object.assign(api.look('knight', 0), { name: 'Ser Bryn Oakes', x: b[0], y: b[1], fx: 0.7, fy: 0.7 }), kn: KNIGHTS.bryn }; const o = S.bryn, K = api.K(), dx = K.x - o.x, dy = K.y - o.y, d = Math.hypot(dx, dy) || 1; o.p.fx = dx / d; o.p.fy = dy / d;
+    if (training && A.zone.spots.bryn) { const b = A.zone.spots.bryn; if (!S.bryn) S.bryn = { x: b[0], y: b[1], p: Object.assign(api.look('knight', 0), { name: 'Ser Bryn Oakes', x: b[0], y: b[1], fx: 0.7, fy: 0.7 }), kn: KNIGHTS.bryn }; const o = S.bryn, K = api.K(), dx = K.x - o.x, dy = K.y - o.y, d = Math.hypot(dx, dy) || 1; o.p.fx = dx / d; o.p.fy = dy / d;
       out.push({ k: o.x + o.y, draw() { Sim.drawPerson(o.p, t); plume(o.p, KNIGHTS.bryn.plume, o.x + o.y); } }); }
     return out;
   };
@@ -934,6 +966,9 @@ const Adventure = (function () {
     drill = null; gentleDay();
     const m = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); if (!m) return showList();
     M = m; training = false; lesson = null; A.paused = true; party = party.filter(k => KNIGHTS[k]); document.title = m.title + ' — Harrowmark'; $('title').textContent = m.title;
+    // armed and assembled in the castle: no cards here, the ride simply begins
+    const R = SQ() && SQ().ride(); PREP = R && (R.page === m.id || R.mission === m.id || (m.alias || []).indexOf(R.mission) >= 0) ? R : null; CARRY = [];
+    if (PREP) { party = (PREP.party || []).filter(k => KNIGHTS[k]); CARRY = (PREP.weapons || []).filter(k => WNAMES[k]); if (!CARRY.length) CARRY = [usable()[0]]; A.unlocked = CARRY.map(k => WNAMES[k]); weapon = CARRY[0]; hide(); load(skyZone(AdvZones[m.zone], m.sky), () => begin()); return; }
     hide(); load(skyZone(AdvZones[m.zone], m.sky), () => briefCard());
   };
   function load(zone, done) { A.zone = zone; S = null; A.paused = true; api.load(usable(weapon) ? weapon : usable()[0], done); }
@@ -964,7 +999,7 @@ const Adventure = (function () {
       on('button.w', v => { weapon = v; draw(); }); on('.btns button', v => { if (v === 'back') { if (M.solo || M.with) briefCard(); else partyCard(); } else begin(); }); };
     draw();
   }
-  function begin() { hide(); api.setMode(weapon); $('help').classList.add('min'); A.paused = false; api.say(M.title, M.objective.text, 3600); snd('horn'); music(M.objective.type === 'duel' ? 'duel' : /night/.test(A.zone.sky || '') ? 'night' : 'adventure'); }
+  function begin() { hide(); api.setMode(weapon); if (S && S.mount && S.mount.on) { api.swap('ride'); api.K().mounted = true; later(4, () => { if (S && S.mount && S.mount.on) api.pop(api.K(), 'hold to ride · tap the king to get down', 'info'); }); } later(0.1, swapBtn); $('help').classList.add('min'); A.paused = false; api.say(M.title, M.objective.text, 3600); snd('horn'); music(M.objective.type === 'duel' ? 'duel' : /night/.test(A.zone.sky || '') ? 'night' : 'adventure'); }
   function leadOn(d) {      // one line that leads on: home, and what is waiting there
     const D = GD(), G = game(), day = G && G.S && G.S.day || d.day || 0, tm = D && D.TOMORROW && D.TOMORROW[day];
     const home = M.next ? M.next : day >= 28 ? 'The road home is quiet. There are candles lit in every window on the east side of the keep.' : d.ambrose ? 'Ambrose has the horses, and would like it noted that you have not eaten. Dinner is at seven.' : 'Home, then. Ambrose will be at the gate with the ledger, pretending that he was not watching the road. Dinner is at seven.';
@@ -972,7 +1007,7 @@ const Adventure = (function () {
   }
   function resultCard(d) {
     const m = M, win = d.outcome === 'success', G = game(), w = whyOf(m), good = win && (d.full === undefined || d.full);
-    const kn = d.party.length ? d.party.map(id => KN(id).name + (d.knightsDown.includes(id) ? ' (carried home, grumbling)' : '')).join(', ') + (d.ambrose ? ', and Ambrose' : '') : d.ambrose ? 'The king, and Ambrose.' : 'The king rode alone.';
+    const kn = d.party.length ? d.party.map(id => KN(id).name + (d.knightsDown.includes(id) ? ' (dragged clear and carried home' + ((d.laid || []).find(q => q.id === id) ? ': laid up until day ' + (d.laid || []).find(q => q.id === id).until : '') + ')' : '')).join(', ') + (d.ambrose ? ', and Ambrose' : '') : d.ambrose ? 'The king, and Ambrose.' : 'The king rode alone.';
     const text = win ? m.success + (m.successBonus ? ' ' + (d.princeLastBlow ? m.successBonus : m.successPlain) : '') : m.failure, head = win ? (m.first ? 'The ride home' : 'It is done') : d.why === 'fell' && !(m.gentle && m.objective.type === 'duel') ? 'The king is carried home' : d.why === 'prince' ? 'The prince is carried home' : 'It did not come off';
     const after = w && w.after ? (good ? w.after.success : w.after.fail) : '';
     snd('card'); show('<h2 class="' + d.outcome + '">' + head + '</h2><p class="sub">' + esc(m.title) + ' · ' + esc(place(m)) + '</p>' + (text ? '<p>' + esc(text) + '</p>' : '') + (after ? '<p class="scene">' + esc(after) + '</p>' : '') + '<p class="where">' + rew(d.reward) + '</p><p class="sub">' + esc(kn) + ' · ' + d.weapon + (d.kills && !m.first ? ' · ' + d.kills + ' felled' : '') + '</p><p class="lead">' + esc(leadOn(d)) + '</p>' +
@@ -997,6 +1032,7 @@ const Adventure = (function () {
   }
   function drillHome(passed) {
     const d = drill, G = game(); drill = null; A.paused = true;
+    if (d.host) { lesson = null; try { A.zone.done(!!passed, d.id); } catch (e) { console.error(e); } return; }
     try { if (G && G.S) { G.S.seen = G.S.seen || {}; G.S.seen.drillBack = { id: d.id, name: WNAMES[d.id], passed: !!passed, day: G.S.day }; if (passed) { G.S.seen.drill1 = G.S.seen.drill1 || G.S.day; if (G.pass) G.pass(45); } if (G.save) G.save(); } } catch (e) { console.warn(e); }
     try { localStorage.removeItem('harrowmark.drill'); } catch (e) { }
     if (window.parent && window.parent !== window) { notify('drillDone', d.id, !!passed); return; } location.href = 'king.html#BK0';
@@ -1008,6 +1044,9 @@ const Adventure = (function () {
   }
 
   /* ---------- for tools and for the game shell ---------- */
+  /* the castle page: a lesson fought where the king stands.  zone = { id, spots: { place(far, K, i) }, locate(x, y), start: [x, y, face], build(obst), done(passed, id), wall } */
+  A.hostLesson = function (id, zone, ready) { if (!LESSONS[id]) return false; drill = { id, host: true }; M = null; training = true; lesson = null; A.zone = zone; S = null; A.paused = true; api.load(id, () => { startLesson(id); if (ready) ready(); }); return true; };
+  A.hostStop = function () { if (drill && drill.host) drillHome(!!(lesson && lesson.passed)); };
   A.quick = function (id, opt) {       // skip the cards: Adventure.quick('bandit-camp', { party: ['bryn'], weapon: 'whirl' })
     opt = opt || {}; withAmb = !!opt.ambrose || (opt.party || []).includes('ambrose'); party = (opt.party || []).filter(k => KNIGHTS[k]); if (opt.weapon) { const w = String(opt.weapon).toLowerCase(), k = WNAMES[opt.weapon] ? opt.weapon : Object.keys(WNAMES).find(k => WNAMES[k].toLowerCase() === w || k.startsWith(w) || WNAMES[k].toLowerCase().startsWith(w)); if (k) weapon = k; else console.warn('Adventure.quick: unknown weapon ' + opt.weapon); }
     return new Promise(res => { if (id === 'training') { M = null; training = true; lesson = null; hide(); load(AdvZones.yard, () => { startLesson(weapon); res(); }); return; }

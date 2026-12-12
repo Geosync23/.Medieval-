@@ -19,6 +19,7 @@ const Life = (function () {
   function L() { const s = S(); if (!s.life) s.life = {}; const l = s.life; for (const [k, v] of [['today', {}], ['n', {}], ['plan', {}], ['seen', {}], ['yest', {}], ['t', {}]]) if (!l[k]) l[k] = v; if (l.dayN !== s.day) { l.dayN = s.day; l.today = {}; } return l; }
   const once = k => { const l = L(); if (l.today[k]) return false; l.today[k] = 1; return true; };
   const count = k => { const l = L(); l.n[k] = (l.n[k] || 0) + 1; return l.n[k]; };
+  const PH = () => { try { return typeof Phase !== 'undefined' && Phase.active() ? Phase : null; } catch (e) { return null; } };      // the row of phases (game_phase.js)
   const here = () => api() && api().cur() ? api().cur().id : null;
   const hour = () => Game.hour(), night = () => hour() >= 19.5 || hour() < 6;
   const present = name => { const m = STAFF && STAFF.sprite(name); return m && !m.off && !m.p.lie ? m : null; };
@@ -318,6 +319,7 @@ const Life = (function () {
     return ['The court robes', pick(['Court robes, Your Grace. Lord Finch has a full roll and he likes you to look like the seal.', 'The blue, and the mantle. It is a court day, and they come a long way to see a king.'])]; }
   function yesterLine() { const s = S(), y = L().yest, d = s.day;
     if (d === 1) return 'Six o\'clock, Your Grace, and a fair one. Six months, and you still wake like a sentry. Nobody is attacking. It is only me.';
+    if (d === 2 && PH()) return 'Six o\'clock, Your Grace. The Queen was up in the night with the Princess Wren: a fever. Master Reed is with her now. Her Grace will tell you the rest herself.';
     if (d === 2) return 'It is not six, Your Grace. It is not near six. Dame Ottilie sent for me: the princess has a fever, and it is not the ordinary kind. Master Reed is with her. I have your boots.';
     if (d === 3) return s.missions['wrens-fever'] === 'success' || s.flags['m:wrens-fever:success'] ? 'Six o\'clock, Your Grace. She slept through. She woke at five and asked for a book, and then for a different book. She is mending.' : 'Six o\'clock, Your Grace. The princess slept, a little. Master Reed says the fever is no worse, which he says as if it were good news. She is mending, slowly.';
     if (s.flags.battle_due) return 'Six o\'clock, Your Grace. There were horns before light. I will not say be careful. I have said it to the armour instead.';
@@ -330,7 +332,7 @@ const Life = (function () {
     return 'Six o\'clock, Your Grace, and ' + pick(['a fair one', 'a grey one', 'raining, in a small way', 'cold enough to notice', 'the swallows are back']) + '. ' + pick(['You slept like a man who meant it.', 'The fire is lit and the water is hot.', 'Nothing has gone wrong yet. I checked.']); }
   function wake() {
     const l = L(), s = S(); if (l.woke === s.day) return false; l.woke = s.day;
-    const inN2 = here() === 'N2', early = s.day === 2;
+    const inN2 = here() === 'N2', early = s.day === 2 && !PH();      // (the dawn summons of day 2 is kept on standby: under the railroad she wakes him at six as on any day)
     morning = { stage: 0 };
     if (STAFF && STAFF.over) { try { STAFF.over('Alys Fenn', { t0: 5, t1: 7, k: 'n2.bedside', act: 'waking the king' }); if (STAFF.refresh) STAFF.refresh(); } catch (e) { } }
     if (inN2 && api().setTod && api().tod() !== 'night') { morning.dark = true; api().setTod('night'); }
@@ -356,9 +358,12 @@ const Life = (function () {
   }
   function alys1() { if (S().day === 1 && UI.scene && alysAt()) return wake1(); const l = L(), can = !!l.usual && S().day > 1; say(yesterLine(), [{ t: 'Go on, Alys', on: alys2 }].concat(can ? [{ t: 'The usual, Alys', on: () => usual() }] : []), 'Six o\'clock'); }
   function alys2() { const [set, why] = alysPick(); morning.set = set; say(why, [{ t: 'Very well', on: () => { W.wearSet(set); count('alysOK'); puffK('dust'); alys3(); } }, { t: 'I\'ll choose my own', on: () => { morning.own = true; alys3('The wardrobe is through that door, Your Grace, and the glass does not lie, though I have asked it to. '); } }, { t: 'Stop fussing, Alys', on: () => { const n = count('fuss'); alys3(n < 3 ? 'I am not fussing. I am paid. ' : 'Fussing is in the terms of my service, Your Grace. Page two. '); } }], 'What to wear'); }
-  function alys3(pre) { const ms = menu().concat([GARR]); say((pre || '') + 'Now. Breakfast. The kitchen can do ' + ms.slice(0, -1).map(m => m.t.toLowerCase()).join(', or ') + (S().granary < 4 ? '. The stores are thin; Mistress Brask says to say so' : '') + '.', ms.map(m => ({ t: m === GARR ? 'What the garrison has' : m.t, on: () => alys4(m) })), 'Breakfast'); }
+  // the railroad: breakfast is with the family every day, so there is no bill of fare to choose and no tray
+  function alysP(pre) { const l = L(), hall = PH().breakfastAt() === 'hall'; l.usual = l.usual || { meal: 'beef', where: 'hall' }; l.today.breakfast = 'family'; morning = null;
+    tell((pre || '') + (hall ? 'Breakfast is in the Great Hall this morning, Your Grace, with the Queen at the high table.' : 'Breakfast is laid in the solar, Your Grace, with the Queen and the children.') + (S().day > 28 ? '' : ' And the Chamberlain is outside the door, not coughing.'), { who: 'Alys Fenn', name: 'Alys Fenn', secs: 6 }); Game.save(); if (UI.hud) UI.hud(); }
+  function alys3(pre) { if (PH()) return alysP(pre); const ms = menu().concat([GARR]); say((pre || '') + 'Now. Breakfast. The kitchen can do ' + ms.slice(0, -1).map(m => m.t.toLowerCase()).join(', or ') + (S().granary < 4 ? '. The stores are thin; Mistress Brask says to say so' : '') + '.', ms.map(m => ({ t: m === GARR ? 'What the garrison has' : m.t, on: () => alys4(m) })), 'Breakfast'); }
   function alys4(m) { morning.meal = m; say(m === GARR ? 'Pease pottage and an onion. You will be the death of Mistress Brask. In the hall, or shall I bring it up?' : 'I will tell the kitchen. In the hall with the household, or on a tray by your own fire?', [{ t: 'In the hall', on: () => done(m, 'hall') }, { t: 'On a tray, here', on: () => done(m, 'tray') }], 'Where'); }
-  function usual(silent) { const l = L(), u = l.usual || { meal: 'beef', where: 'hall' }, [set] = alysPick(), m = BREAK.find(b => b.id === u.meal && b.ok(S())) || (u.meal === 'garrison' ? GARR : menu()[0] || GARR); if (!morning || !morning.own) W.wearSet(set); done(m, u.where, true, silent); }
+  function usual(silent) { if (PH()) { const [set] = alysPick(); if (!morning || !morning.own) W.wearSet(set); if (silent) { L().today.breakfast = 'family'; morning = null; Game.save(); return; } return alysP(); } const l = L(), u = l.usual || { meal: 'beef', where: 'hall' }, [set] = alysPick(), m = BREAK.find(b => b.id === u.meal && b.ok(S())) || (u.meal === 'garrison' ? GARR : menu()[0] || GARR); if (!morning || !morning.own) W.wearSet(set); done(m, u.where, true, silent); }
   function done(m, where, wasUsual, silent) {
     const l = L(), s = S(); if (!wasUsual) l.usual = { meal: m.id, where }; morning = null;
     if (where === 'tray') { const moved = Game.apply(m.fx); s.today.meals++; Game.pass(20); l.today.breakfast = 'eaten'; if (here() === 'N2') { const K = api().K(); pose('sit', K.x, K.y, K.z + 0.29, 0.3, 1); l.tray = api().time(); }
@@ -369,7 +374,7 @@ const Life = (function () {
   const puffK = k => { const K = api().K(); puff(k, K.x, K.y, K.z, 4); };
   // breakfast as chosen is what is on the high table
   function mealHook(c) {
-    const l = L(), s = S(), h = c.hour;
+    const l = L(), s = S(), h = c.hour; if (PH() && h < 10.5) return false;
     if (h < 10.5 && l.today.breakfast && l.today.breakfast !== 'eaten') { const m = BREAK.find(b => b.id === l.today.breakfast) || GARR; l.today.breakfast = 'eaten'; c.fed(m.fx, 25, 'Breakfast', esc(m.out) + ' It was on the high table before you sat down: Alys sent word.'); return true; }
     if (h < 10.5 && l.today.breakfast === 'eaten') { UI.toast('Tobin', 'under-cook', 'You\'ve had yours on a tray, Your Grace, Alys said. I can find you a heel of bread if you\'re still hollow.'); return true; }
     if (h >= 17.5 && h < 21.5) { const k = tonight(); if (k === 'great') { greatDinner(c); return true; } if (k === 'family') { if (l.today.supper) { UI.toast('Master Godwin Pike', 'steward', 'Your Grace has supped with the family. The hall has been told, and has borne it.'); return true; }
@@ -379,7 +384,7 @@ const Life = (function () {
 
   /* ---------------- the week's dinners ---------------- */
   const KIND = { family: 'A quiet family supper', hall: 'The hall dinner', great: 'A great dinner' }, GREAT_COST = 40;
-  const planOf = d => L().plan[d] || (+d === 1 ? 'family' : 'hall');      // the first evening is the family's, whatever the book says
+  const planOf = d => L().plan[d] || (+d === 1 || PH() ? 'family' : 'hall');      // under the railroad supper is the family's unless the king has ordered otherwise      // the first evening is the family's, whatever the book says
   const tonight = () => planOf(S().day);
   function setPlan(d, k) { const l = L(); if (k === 'hall') delete l.plan[d]; else l.plan[d] = k; for (const q in l.plan) if (+q < S().day) delete l.plan[q]; Game.save(); if (+d === S().day) syncTonight(true); }
   let tonightSent = null;
@@ -514,7 +519,7 @@ const Life = (function () {
   else { const prev = UI.ext.morning; UI.ext.morning = () => { const t = prev ? prev() : ''; setTimeout(() => { if (L().woke !== S().day) { UI.close(); wake(); } }, 0); return t; }; }
   // places with white tags: the steward's ledger of dinners, and the family table
   UI.addSpot({ id: 'dinners', a: 'N0', x: 17.7, y: 7.75, z: 0, r: 1.6, label: () => 'The week\'s dinners', go: () => planner('Master Godwin Pike') });
-  { const sol = (BEDS && BEDS.solar) || { area: 'T2', x: 10, y: 10.4, z: z2 }; UI.addSpot({ id: 'supper', a: sol.area, x: sol.x + 0.9, y: sol.y + 0.9, z: sol.z, r: 1.8, label: () => tonight() === 'family' && (hour() >= 17.5 || (S().day === 1 && hour() >= 15.5)) && hour() < 21.5 && !L().today.supper ? 'Family supper' : null, go: supper }); }
+  { const sol = (BEDS && BEDS.solar) || { area: 'T2', x: 10, y: 10.4, z: z2 }; UI.addSpot({ id: 'supper', a: sol.area, x: sol.x + 0.9, y: sol.y + 0.9, z: sol.z, r: 1.8, label: () => PH() ? PH().spotLabel('supper') : tonight() === 'family' && (hour() >= 17.5 || (S().day === 1 && hour() >= 15.5)) && hour() < 21.5 && !L().today.supper ? 'Family supper' : null, go: () => PH() && PH().cur() === 'breakfast' ? PH().meal() : supper() }); }
   if (window.Advisor && Advisor.add) Advisor.add({ id: 'dinners', order: 45, label: 'The week\'s dinners', hint: () => 'tonight: ' + KIND[tonight()].replace(/^(A|The) /, '').toLowerCase(), badge: () => tonight() === 'great' ? 'feast' : '', open: () => planner() });
   if (window.Advisor && Advisor.add) Advisor.add({ id: 'wardrobe', order: 46, label: 'What am I wearing?', hint: () => W.describe() + (W.tags().length ? ' · ' + W.tags().join(', ') : ''), open: () => wardrobe() });
   if (UI.hook) UI.hook('now', () => { const h = hour(), k = tonight(); if (h >= 17 && h < 21 && !L().today.supper && k !== 'hall') return k === 'family' ? 'Family supper in the solar · top of the great tower' : 'The great dinner, by your own order · great hall'; return null; });

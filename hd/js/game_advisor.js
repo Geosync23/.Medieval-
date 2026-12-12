@@ -26,6 +26,7 @@
 const Advisor = (function () {
   const AMB = 'Ambrose Thistlewood', KN = ['Ser Bryn Oakes', 'Ser Isolde Marrin', 'Ser Wat Dunmore', 'Ser Corwin Hale'];
   const $ = id => document.getElementById(id), S = () => Game.S, api = () => Castle.api, D = GameData, UI = GameUI, esc = UI.esc;
+  const PH = () => { try { return typeof Phase !== 'undefined' && Phase.active() ? Phase : null; } catch (e) { return null; } };      // the row of phases (game_phase.js, docs/DESIGN.md 21); null when window.PHASE_OFF keeps the old soft objectives
   const pre = window.Advisor && window.Advisor._q ? window.Advisor._q : [];
   const AD = () => { const s = S(); if (!s.adv) s.adv = {}; const a = s.adv; if (a.with === undefined) a.with = true; a.knights = a.knights | 0; for (const k of ['i', 'vis', 'used', 'met', 'skip', 'told']) if (!a[k]) a[k] = {}; return a; };
   const gone = () => { const s = S(), f = s.flags; return !!(f.ambrose_fell || f.ambrose_dead || s.day > 28 || (s.day === 28 && f.battle4)); };
@@ -262,8 +263,8 @@ const Advisor = (function () {
   const OPENING = [
     // Day 1, guided: the king has been a fortnight in bed and is up for the first time.  One thing at a time, each done by doing it:
     // Ambrose and his ledger, the family, court, the training room, a first ride, supper, bed.  (docs/DESIGN.md 15)
-    { id: 'd1_word', day: 1, say: 'Walk to the door: hold a finger on the floor, or tap where to go · Ambrose is waiting', goal: { scene: 'amb_intro' } },
-    { id: 'd1_ledger', day: 1, say: 'Tap Ambrose, or ring his bell: his ledger is how you ask for anything', done: () => !!AD().told.led1, to: () => 'person:' + AMB },
+    { id: 'd1_word', day: 1, phase: 'wake', say: 'Walk to the door: hold a finger on the floor, or tap where to go · Ambrose is waiting', goal: { scene: 'amb_intro' } },
+    { id: 'd1_ledger', day: 1, phase: 'wake', say: 'Tap Ambrose, or ring his bell: his ledger is how you ask for anything', done: () => !!AD().told.led1, to: () => 'person:' + AMB },
     { id: 'd1_breakfast', day: 1, say: () => has('breakfast1') ? 'Breakfast with the family · the solar, through the tower door' : 'Breakfast first · great hall', goal: { scene: 'breakfast1', spot: 'table' }, to: () => has('breakfast1') ? 'sc:breakfast1' : 'table', until: 12.5 },
     { id: 'd1_court', day: 1, say: 'Court: three small quarrels, to get the feel of the chair again · throne room', goal: { today: 'court' }, until: 13 },
     { id: 'd1_train', day: 1, say: 'Garrick has your sword down from the rack · training room, barracks', done: s => !!s.seen.drill1, to: () => 'train', need: s => s.today.court || Game.hour() >= 13, until: 17 },
@@ -289,7 +290,7 @@ const Advisor = (function () {
     if (g.spot) return a.used[g.spot] === s.day; if (g.person) return a.met[g.person] === s.day; if (g.area) return a.vis[g.area] === s.day; return false;
   }
   function objective() {
-    const s = S(), h = Game.hour(), a = AD(), list = objs().filter(o => o.day === s.day);
+    const s = S(), h = Game.hour(), a = AD(), ph = PH(), list = objs().filter(o => o.day === s.day && (!ph || o.phase === ph.cur()));      // under the railroad only the first morning's door and ledger are left of these: the rest is the row of phases
     for (let i = 0; i < list.length; i++) { const o = list[i]; if (objDone(o) || a.skip[o.id] === s.day || (o.until && h >= o.until)) continue; if ((o.from && h < o.from) || (o.need && !o.need(s))) continue;
       if (o.optional && list.slice(i + 1).some(q => !q.optional && !(q.goal && q.goal.never) && objDone(q))) continue; return o; }
     return null;
@@ -302,9 +303,9 @@ const Advisor = (function () {
   function stage() {
     if (typeof GameStaff === 'undefined' || !GameStaff.over) return; const s = S(), d = s.day, seen = id => UI.sceneSeen(id);
     if (d === 2) { const well = seen('wren_remedy'); GameStaff.over('Princess Wren', { t0: 0, t1: 24, k: 'b.wren', act: well ? 'asleep, and cooler' : 'in bed with a fever' }); GameStaff.over(REED, well ? null : { t0: 0, t1: 22, k: 'n2.sick', act: 'at the princess\'s bedside' }); }
-    if (d === 3 && has('feverbreaks')) { const well = seen('feverbreaks'); GameStaff.over('Princess Wren', well ? null : { t0: 0, t1: 11, k: 'b.wren', act: 'asleep, and cooler' }); GameStaff.over(REED, well ? null : { t0: 0, t1: 11, k: 'n2.sick', act: 'at the princess\'s bedside' }); }
+    if (d === 3 && has('feverbreaks')) { const well = seen('feverbreaks'), t11 = PH() ? 13.2 : 11; GameStaff.over('Princess Wren', well ? null : { t0: 0, t1: t11, k: 'b.wren', act: 'asleep, and cooler' }); GameStaff.over(REED, well ? null : { t0: 0, t1: t11, k: 'n2.sick', act: 'at the princess\'s bedside' }); }
     for (const id in STAGED) { const q = STAGED[id]; if (q.k && q.day === d && has(id)) GameStaff.over(q.person, seen(id) || AD().with && q.person === AMB ? null : { t0: 0, t1: q.to || 24, k: q.k, act: q.act }); }
-    if (d === 1 && has('breakfast1') && GameStaff.breakfast) GameStaff.breakfast(!seen('breakfast1'));
+    if (d === 1 && has('breakfast1') && GameStaff.breakfast && !PH()) GameStaff.breakfast(!seen('breakfast1'));      // (under the railroad the family's table is laid by game_phase.js, every day)
   }
 
   /* ---------- what now: the line under the clock, always in his voice ---------- */
@@ -318,6 +319,7 @@ const Advisor = (function () {
     const s = S(), h = Game.hour(), t = s.today, a = AD(), early = s.day <= 2, g = gone();
     if (summoning && summoning.eta > summoning.t) return { t: 'Ambrose is coming' + (summoning.from ? ' from ' + summoning.from.replace(/^The /, 'the ') : '') + ' · ' + Math.max(1, Math.ceil(summoning.eta - summoning.t)) + ' s' };
     if (GD) return { t: 'To ' + (GD.t.label || aname(GD.t.a)).replace(/^The /, 'the ') + (GD.wp && GD.wp.portal ? ' · ' + (/[↑↓]/.test(GD.wp.label || '') ? (GD.wp.label.indexOf('↑') >= 0 ? 'up' : 'down') + ' the stair' : GD.wp.name === 'gate' ? 'by the east gate' : town() ? 'by the road to ' + GD.wp.label : 'by the ' + (GD.wp.label || '').replace(/^The /, '').toLowerCase() + ' door') : '') + ' · tap to stop', act: () => stopGuide() };
+    if (PH()) { const o = objective(); if (o) return { t: osay(o), to: objTarget(o) }; return PH().now(); }      // the railroad: one line, one place
     if (UI.battleDue()) { teach('battle'); return { t: 'The Host is drawn up and wants its king · arm at the bailey gate', to: 'gate' }; }
     const o = objective(); if (o) { if (o.id !== a.obj) { a.obj = o.id; a.objT = 0; } const tg = objTarget(o); return o.goal && o.goal.today === 'box' ? { t: osay(o), act: UI.redBox } : { t: osay(o), to: tg }; }
     if (a.due === s.day && a.word !== s.day && h < 9.5) return g ? { t: 'The queen has the morning word', act: giveWord } : { t: 'Ambrose has the morning word for you · he is ' + whereText(), to: 'person:' + AMB };
@@ -340,12 +342,12 @@ const Advisor = (function () {
   }
   // the line that follows a big thing and points at the next
   const DAY1 = { court: 'Three rulings, and nobody threw anything. Now the training room, sire: Garrick has been sharpening things at me since dawn.', mission: 'Home, and all of you came back. The bath house if you like, sire. Then supper, upstairs: the family is waiting.',
-    night: 'That was the gentle day, sire. From tomorrow the day is yours to order: I only keep the list. Sleep well.', meal: 'Fed. Mistress Brask keeps a tally, and it is not a forgiving one.', bath: 'You smell like a king again. Supper is upstairs, sire.' };
+    night: 'That was the gentle day, sire. From tomorrow the day is yours to order: I only keep the list. Sleep well.', nightP: 'That was the gentle day, sire. Tomorrow has the same shape, and a little more in it. Sleep well.', meal: 'Fed. Mistress Brask keeps a tally, and it is not a forgiving one.', bath: 'You smell like a king again. Supper is upstairs, sire.' };
   function lead(kind) {
     const s = S(), lastM = Object.keys(s.missions).pop(), nb = Game.battleNo(), bres = ['won', 'held', 'lost'].find(r => s.flags['battle' + nb + '_' + r]);
     const key = { court: 'courtdone', box: 'boxdone', meal: 'mealdone', bath: 'bathdone', event: 'eventdone', mission: lastM && s.missions[lastM] !== 'success' ? 'missionfail' : 'missionback', battle: bres === 'held' ? 'battleheld' : bres === 'lost' ? 'battlelost' : 'battleback' }[kind] || kind;
-    let next = ''; if (['court', 'box', 'meal', 'bath', 'event', 'mission', 'battle'].indexOf(kind) >= 0) { const n = now(); if (n && n.t && !/tap to stop|is coming/.test(n.t)) next = ' Next: ' + n.t.replace(/ · tap here$/, '').replace(/^Your time is your own\. /, 'nothing at all. ') + '.'; }
-    if (s.day === 1 && DAY1[kind]) return ['Ambrose', DAY1[kind]];
+    let next = ''; if (!PH() && ['court', 'box', 'meal', 'bath', 'event', 'mission', 'battle'].indexOf(kind) >= 0) { const n = now(); if (n && n.t && !/tap to stop|is coming/.test(n.t)) next = ' Next: ' + n.t.replace(/ · tap here$/, '').replace(/^Your time is your own\. /, 'nothing at all. ') + '.'; }
+    if (s.day === 1 && DAY1[kind]) return ['Ambrose', kind === 'night' && PH() ? DAY1.nightP : DAY1[kind]];
     if (gone()) { const AF = D.AFTER_AMBROSE || {}, w = AF.wilf || [], p = AF.pike || [], i = (AD().i._af = ((AD().i._af | 0) + 1)); if (kind === 'meal' && p.length) return ['Master Pike', p[i % p.length] + next]; return ['Wilf, with the ledger', (w.length ? w[i % w.length] : kind === 'night' ? 'He\'d written it for every night, Your Grace: "Sleep. I will have the day ready at six."' : 'It\'s ticked off, Your Grace.') + next]; }
     return ['Ambrose', line(key) + next];
   }
@@ -353,8 +355,9 @@ const Advisor = (function () {
   /* =====================================================================================
    * The morning word
    * ===================================================================================== */
-  function dawn() { const a = AD(), s = S(); a.due = s.day; a.obj = null; if (a.nm === undefined) { a.nm = Object.keys(s.missions).length; a.nb = [1, 2, 3, 4].filter(n => s.flags['battle' + n]).length; } if (s.day === 28 || (s.day % 7 === 6 && s.day < 28)) teach('battleeve'); stage(); company(); Game.save(); }
-  const atDoor = () => S().day === 2 && has('sickroom') && !UI.sceneSeen('sickroom') ? ['Alys', '"Your Grace. The Queen is in the nursery, and says will you come. It is the Princess Wren. Master Reed is with her."'] : (D.AFTER_AMBROSE || {}).morning && D.AFTER_AMBROSE.morning[S().day] && gone() ? [D.AFTER_AMBROSE.morning[S().day][0], '"' + D.AFTER_AMBROSE.morning[S().day][1] + '"'] : gone() ? ['Alys', '"The queen is in the solar, Your Grace, with the ledger and the day. She said to say there is no hurry."'] : AD().with ? ['Alys', '"Master Thistlewood is outside the door with the day, Your Grace. He has been there since five. He says he has not."'] : ['Alys', '"Master Thistlewood left the day on your table, Your Grace, and says the bell will fetch him."'];
+  function dawn() { const a = AD(), s = S(); a.due = PH() ? 0 : s.day;      // (the morning word is a page of the ledger under the railroad, not a thing owed)
+    a.obj = null; if (a.nm === undefined) { a.nm = Object.keys(s.missions).length; a.nb = [1, 2, 3, 4].filter(n => s.flags['battle' + n]).length; } if (s.day === 28 || (s.day % 7 === 6 && s.day < 28)) teach('battleeve'); stage(); company(); Game.save(); }
+  const atDoor = () => S().day === 2 && !PH() && has('sickroom') && !UI.sceneSeen('sickroom') ? ['Alys', '"Your Grace. The Queen is in the nursery, and says will you come. It is the Princess Wren. Master Reed is with her."'] : (D.AFTER_AMBROSE || {}).morning && D.AFTER_AMBROSE.morning[S().day] && gone() ? [D.AFTER_AMBROSE.morning[S().day][0], '"' + D.AFTER_AMBROSE.morning[S().day][1] + '"'] : gone() ? ['Alys', '"The queen is in the solar, Your Grace, with the ledger and the day. She said to say there is no hurry."'] : AD().with ? ['Alys', '"Master Thistlewood is outside the door with the day, Your Grace. He has been there since five. He says he has not."'] : ['Alys', '"Master Thistlewood left the day on your table, Your Grace, and says the bell will fetch him."'];
   function giveWord() {
     const s = S(), a = AD(), o = objective(), g = gone(); if (UI.isOpen()) return;
     if (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot && has(gscene(o))) { a.word = s.day; return UI.scene(gscene(o), () => { stage(); company(); if (s.day === 1) return; const n = now(); if (n.to) guide(n.to, { lead: true, quiet: true }); teach('walk'); }); }
@@ -400,7 +403,7 @@ const Advisor = (function () {
   // the first day: four pages, and whichever way he closes it, he is led on to the next thing
   function open1(list) {
     const a = AD(), first = !a.told.led1; a.told.led1 = 1; for (const q of list) a.told['pg:' + q.id] = 1; Game.save();
-    const n = now(), on = () => { const n = now(); if (n && n.act) n.act(); else if (n && n.to) guide(n.to, { lead: true, quiet: true }); };
+    const n = now(), on = PH() ? () => { } : () => { const n = now(); if (n && n.act) n.act(); else if (n && n.to) guide(n.to, { lead: true, quiet: true }); };
     const ops = list.filter(q => q.id !== 'now').map(q => ({ t: typeof q.label === 'function' ? q.label() : q.label, note: typeof q.hint === 'function' ? q.hint() : q.hint, on: () => { try { q.open(); } catch (e) { console.error(e); } } }));
     UI.card({ kicker: 'Ambrose Thistlewood · the King\'s Chamberlain', title: 'The ledger', cls: 'ledger', grid: true,
       advice: [['Ambrose', first ? 'There. Four pages to start with. I have hidden the rest so as not to frighten you; they will turn up as you need them.' : line('hello')]],
@@ -409,6 +412,7 @@ const Advisor = (function () {
   }
   const tick = v => v ? '✓ ' : '○ ';
   function secNow() {
+    if (PH()) return PH().page(back);
     const s = S(), h = Game.hour(), t = s.today, a = AD(), n = now(), go = (to, l) => () => guide(to, { lead: true }), ev = typeof GameEvents !== 'undefined' && GameEvents.EVENTS.find(q => q.day === s.day && Castle.areas[q.area]);
     const ops = [];
     if (n && (n.to || n.act) && !GD) ops.push({ t: 'First: ' + n.t, on: () => { if (n.act) n.act(); else guide(n.to, { lead: true }); } });
@@ -466,9 +470,9 @@ const Advisor = (function () {
     UI.card({ kicker: 'A word, between old soldiers', title: 'Ambrose', cls: 'ledger', body: ['"' + esc(ctxl || tl || line(k)) + '"'], options: [{ t: 'Go on', on: secTalk }].concat(tree ? [{ t: 'Talk, properly', note: 'sit him down and ask', on: () => { UI.close(); UI.scene('talk:' + AMB, null, tree); } }] : []).concat([ { t: 'Tell me about the family', on: () => { a.tk = pool.length - 1; secTalk(); } }, { t: 'Tell me about the old days', on: () => { a.tk = 0; secTalk(); } }, back]) });
     UI.react('smalltalk', {}); Game.apply({ spirits: a.told.talkDay === s.day ? 0 : 2 }); a.told.talkDay = s.day;
   }
-  add({ id: 'word', order: 5, label: () => gone() ? 'The queen\'s morning word' : 'The morning word', hint: 'what happened overnight, what today holds', when: () => AD().word !== S().day && Game.hour() < 12, badge: () => '!', open: giveWord });
-  add({ id: 'now', order: 10, label: 'What should I do?', hint: 'duties, choices, and where to waste time', open: secNow, badge: () => { const t = S().today; return [t.court, t.box].filter(v => !v).length || ''; } });
-  add({ id: 'business', order: 20, label: 'The day\'s business', hint: 'court roll, red box, events, rides, battle', open: secBusiness, badge: () => S().today.court && !S().today.box ? 'box' : '' });
+  add({ id: 'word', order: 5, label: () => gone() ? 'The queen\'s morning word' : 'The morning word', hint: 'what happened overnight, what today holds', when: () => AD().word !== S().day && Game.hour() < 12, badge: () => PH() ? '' : '!', open: giveWord });
+  add({ id: 'now', order: 10, label: 'What should I do?', hint: () => PH() ? 'the shape of the day, and where we are in it' : 'duties, choices, and where to waste time', open: secNow, badge: () => { if (PH()) return ''; const t = S().today; return [t.court, t.box].filter(v => !v).length || ''; } });
+  add({ id: 'business', order: 20, label: 'The day\'s business', hint: 'court roll, red box, events, rides, battle', when: () => !PH(), open: secBusiness, badge: () => S().today.court && !S().today.box ? 'box' : '' });
   add({ id: 'realm', order: 30, label: 'The realm', hint: 'estates, treasury, granary, neighbours', open: () => { if (window.Realm && Realm.sheet) Realm.sheet(); else UI.sheet(); } });
   add({ id: 'house', order: 40, label: 'The household', hint: 'where anyone is, and the way to them', open: secHouse });
   add({ id: 'go', order: 45, label: 'Take me to…', hint: 'he walks ahead; gold on the floor', open: secGo });
@@ -482,12 +486,12 @@ const Advisor = (function () {
   /* =====================================================================================
    * Wiring
    * ===================================================================================== */
-  function tapped() { if (UI.isOpen()) return; const a = AD(), s = S(); if (a.due === s.day && a.word !== s.day && Game.hour() < 12) return giveWord(); const o = objective(); if (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area && has(gscene(o)) && !UI.sceneSeen(gscene(o))) return giveWord(); open(); }
+  function tapped() { if (UI.isOpen()) return; if (PH() && !(objective()) && PH().tapped()) return; const a = AD(), s = S(); if (a.due === s.day && a.word !== s.day && Game.hour() < 12) return giveWord(); const o = objective(); if (o && o.goal && o.goal.scene && !o.goal.person && !o.goal.area && has(gscene(o)) && !UI.sceneSeen(gscene(o))) return giveWord(); open(); }
   function bell() { if (UI.isOpen()) return; if (gone() || (beside() && AD().with)) open(); else summon(); }
   let hudK = '';
   function hud() {
     const b = $('bell'); if (!b) return; const g = gone(), a = AD(), near = !g && beside() && a.with, s = S();
-    const lab = g ? 'Ledger' : summoning && summoning.eta > summoning.t ? 'Coming' : near ? 'Ambrose' : 'Summon', badge = (!s.today.court && Game.hour() < 13 ? 1 : 0) + (s.today.court && !s.today.box ? 1 : 0) + (s.points ? 1 : 0) + (a.due === s.day && a.word !== s.day ? 1 : 0), k = lab + badge + g;
+    const lab = g ? 'Ledger' : summoning && summoning.eta > summoning.t ? 'Coming' : near ? 'Ambrose' : 'Summon', badge = PH() ? (s.points ? 1 : 0) : (!s.today.court && Game.hour() < 13 ? 1 : 0) + (s.today.court && !s.today.box ? 1 : 0) + (s.points ? 1 : 0) + (a.due === s.day && a.word !== s.day ? 1 : 0), k = lab + badge + g;
     if (k !== hudK) { hudK = k; $('belll').textContent = lab; b.className = (g ? 'book' : near ? 'near' : 'far'); const bb = $('bellb'); bb.textContent = badge || ''; bb.style.display = badge ? '' : 'none'; }
   }
   let clock = 0, privSaid = null, wanderT = 0;
@@ -505,7 +509,7 @@ const Advisor = (function () {
     if (!UI.isOpen() && !gone() && m && ad.with && ad.word !== s.day && (ad.due === s.day || (objective() || {}).id === 'd1_word') && Game.hour() < 11 && (a.cur().id === 'N2' || a.cur().id === 'W0') && !GameStaff.privy(K, a.cur().id) && dist(m) < 3) giveWord();
     if (!UI.isOpen() && gone() && ad.due === s.day && ad.word !== s.day && a.cur().id === 'N2' && Game.hour() < 8) giveWord();
     // a soft objective left alone for a while: he says so once, warmly, and lets it be
-    const o = objective(); if (o && !GD && !UI.isOpen()) { ad.objT = (ad.objT || 0) + 0.5; if (ad.objT > 150 && ad.told['w:' + o.id] !== s.day && beside()) { ad.told['w:' + o.id] = s.day; say(line('wander')); } }
+    const o = objective(); if (o && !GD && !UI.isOpen() && !PH()) { ad.objT = (ad.objT || 0) + 0.5; if (ad.objT > 150 && ad.told['w:' + o.id] !== s.day && beside()) { ad.told['w:' + o.id] = s.day; say(line('wander')); } }
   });
   Castle.on('draw', time => { drawGuide(time);
     const sw = $('scwait'); let shown = false; if (!UI.isOpen()) for (const q of UI.scenesDue()) { if (!q.person) continue; const m = api().staff().find(p => !p.off && (p.canon === q.person || p.p.name === q.person)); if (m) { const p = api().toScreen(m.x, m.y, m.z + (m.p.child ? 1.6 : 2.1)); sw.style.left = p[0] + 'px'; sw.style.top = (p[1] + Math.sin(time * 4) * 3) + 'px'; shown = true; break; } }
@@ -517,7 +521,8 @@ const Advisor = (function () {
   UI.hook('used', sp => { const a = AD(); if (sp.id) a.used[sp.id] = S().day; if (sp.id === 'table' && Game.hour() >= 17.5) a.dined = S().day; if (GD && GD.t.spot === sp) { GD = null; lead_(null); } });
   UI.hook('met', name => { AD().met[name] = S().day; });
   UI.hook('whatnow', now);
-  UI.hook('rise', () => { const s = S(); if (s.day !== 1 || gone()) return false; s.today.box = true; Game.save(); UI.hud(); setTimeout(() => { say(DAY1.court, { secs: 9 }); const n = now(); if (n && n.to && AD().with) guide(n.to, { lead: true, quiet: true }); }, 900); return true; });
+  UI.hook('rise', () => { const s = S(); if (PH()) { UI.hud(); return true; }      // the court rises into the free hour: the Chamberlain says so (game_phase.js), and no card
+    if (s.day !== 1 || gone()) return false; s.today.box = true; Game.save(); UI.hud(); setTimeout(() => { say(DAY1.court, { secs: 9 }); const n = now(); if (n && n.to && AD().with) guide(n.to, { lead: true, quiet: true }); }, 900); return true; });
   // scenes that belong to a soft objective and a person: that person waits with a marker
   UI.hook('scenes', () => { const o = objective(), g = o && o.goal, id = gscene(o); return id && (g.person || g.area) && has(id) && !UI.sceneSeen(id) && !(D.SCENE_AT || []).some(q => q.id === id) ? [{ id, person: g.person, area: g.area }] : null; });
   // what a scene leaves behind in the day
@@ -525,7 +530,7 @@ const Advisor = (function () {
     if (d.id === 'breakfast1') { Game.apply({ hunger: 45, spirits: 6 }); s.today.meals++; Game.pass(35); AD().used.table = s.day; }
     if (d.id === 'sickroom' || d.id === 'wren_sickroom') Game.pass(20);
     if (d.id === 'feverbreaks' && has('feverbreaks')) Game.apply({ spirits: 10 });
-    stage(); Game.save(); if (STAGED[d.id] && !UI.isOpen()) setTimeout(() => { if (!UI.isOpen() && S().day <= 3) { const n = now(); if (n && n.to && !GD && AD().with && !gone()) guide(n.to, { lead: true, quiet: true }); } }, 600); });
+    stage(); Game.save(); if (STAGED[d.id] && !UI.isOpen() && !PH()) setTimeout(() => { if (!UI.isOpen() && S().day <= 3) { const n = now(); if (n && n.to && !GD && AD().with && !gone()) guide(n.to, { lead: true, quiet: true }); } }, 600); });
   // a ride the adventure page may not have: the gate can have it told, so the day cannot dead-end
   UI.hook('rideTold', id => { if (id !== 'wrens-fever') return null; const W = (D.MISSION_WHY || {})[id] || {}; return () => { Game.missionDone(id, 'success', { reward: { approval: 3, renown: 3, xp: 30 } }); Game.save();
     UI.card({ kicker: 'The high moor · the Broken Watch', title: 'Feverwort for the princess', body: ['Three hours out, at a pace Dunstan will have words about. Old Hob the shepherd is at the watchtower with his ewes, and knows the leaf: the white one, like a saw. Not the yellow. The yellow is for cows.', 'You fill the linen bag from the rings of stones while Hob lights a fire and shouts. There are wolves at the edge of the light before you are done; they think better of it.', esc(W.ends || 'Home by lantern, at a canter, with the bag carried inside a shield arm, because it bruises.')], advice: [lead('mission')], options: [{ t: 'Up to the nursery' }] }); }; });
@@ -533,7 +538,8 @@ const Advisor = (function () {
   // coming back to the page: from a ride, from a battle, or just continuing
   function resume(back) {
     const a = AD(), s = S(), nm = Object.keys(s.missions).length, nb = [1, 2, 3, 4].filter(n => s.flags['battle' + n]).length; stage();
-    setTimeout(() => { company(); if (a.nm !== undefined && nm > a.nm) { teach('needs'); say(lead('mission')[1], { secs: 9, from: lead('mission')[0] }); } else if (a.nb !== undefined && nb > a.nb) say(lead('battle')[1], { secs: 9, from: lead('battle')[0] }); a.nm = nm; a.nb = nb; }, 2500);
+    setTimeout(() => { company(); if (PH()) { a.nm = nm; a.nb = nb; return; }      // coming home is the debrief phase's to tell
+      if (a.nm !== undefined && nm > a.nm) { teach('needs'); say(lead('mission')[1], { secs: 9, from: lead('mission')[0] }); } else if (a.nb !== undefined && nb > a.nb) say(lead('battle')[1], { secs: 9, from: lead('battle')[0] }); a.nm = nm; a.nb = nb; }, 2500);
   }
   // the king's chair by the Chamberlain's fire (GameBeds publishes it): sit, and talk
   let sat = null;
@@ -585,7 +591,7 @@ const Advisor = (function () {
       else D.SCENE_AT.push({ id, day: q.day, to: q.to, person: q.person, area: q.area }); } }
 
   const A_ = { ready: true, _wp: () => autoWp(), AMB, add, open, summon, bell, say, note, teach, now, lead, guide, stopGuide, guideOn: () => !!GD, guideStep: () => GD && GD.wp ? Object.assign({ area: api().cur().id, target: GD.t.label || GD.t.a }, GD.wp) : null, route, resolve,
-    setWith, setKnights, withKing: () => !gone() && AD().with, knights: () => knightList().length, where: whereText, gone, isHim: m => !!(m && m.rost && m.rost.name === AMB), tapped, hud, dawn, atDoor, giveWord, resume, objective, sections: () => SEC, LINES, TEACH, state: AD, line };
+    setWith, DAY1, restage: () => stage(), setKnights, withKing: () => !gone() && AD().with, knights: () => knightList().length, where: whereText, gone, isHim: m => !!(m && m.rost && m.rost.name === AMB), tapped, hud, dawn, atDoor, giveWord, resume, objective, sections: () => SEC, LINES, TEACH, state: AD, line };
   return A_;
 })();
 window.Advisor = Advisor;

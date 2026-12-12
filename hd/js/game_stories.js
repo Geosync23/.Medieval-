@@ -16,6 +16,14 @@
  *                   cast: [{ who, at: [x, y, z], lines: `...` }], crowd: n, fx, flags })
  *   Stories.briefFor(mission, { from, lines }), Stories.debriefFor(mission, { lines, fail }), Stories.council(n, { lines, after })
  *
+ *   Stories.add(list)   for other files (story_refit.js and the like), before or after this file's own data: each item is
+ *                       { arc: id, tier, title, who, about, sits: [sitting, ...] }   an arc with its sittings in order,
+ *                       a sitting (it has `arc` and `lines`; joins the end of that arc), or an event (it has `cast`).
+ *                       A sitting whose arc is not yet known makes it (give `tier`).  Order of sittings in an arc is the
+ *                       order they are added in; `from` days must not go backwards.
+ *   A sitting may name a mini-game to end in: `mini: 'archery'` (run through Minis.run(id, done) when game_minis.js is there).
+ *   The per-ride briefs and debriefs belong to story_rides.js (global Rides); when it is loaded this file registers none.
+ *
  *   Lines are written one to a row:   `E: Sit down, Edric.`       a bubble over the speaker (short names in WHO below)
  *                                     `-: The bell rings.`         narration, in the lower panel
  *                                     `G!: LOUDER!`                a loud bubble (Hale Garrick is always loud)
@@ -78,6 +86,7 @@ const Stories = (function () {
   function sit(o) { if (!ARCS[o.arc]) arc(o.arc, { tier: o.tier || 'people', title: o.title }); const a = ARCS[o.arc]; o.n = a.sits.length + 1; o.tier = o.tier || a.tier; o.period = o.period || 'any'; o.from = o.from || 2; o.kind = o.kind || 'stand';
     o.who = [].concat(o.who || a.who || []).filter(Boolean).map(full); if (o.seats) { const q = {}; for (const k in o.seats) q[full(k)] = o.seats[k]; o.seats = q; } o.rows = parse(o.lines, o.id); a.sits.push(o); SITS[o.id] = o; return o; }
   function event(o) { o.period = o.period || 'freeB'; o.tier = 'event'; o.openRows = parse(o.open, o.id); o.closeRows = parse(o.close, o.id); for (const c of o.cast) { c.who = full(c.who); c.rows = parse(c.lines, o.id + '/' + c.who); } o.who = o.cast.map(c => c.who); EVENTS.push(o); return o; }
+  function add(list) { for (const o of [].concat(list || [])) { if (!o) continue; if (o.cast) event(o); else if (o.sits) { if (!ARCS[o.arc || o.id]) arc(o.arc || o.id, { tier: o.tier || 'people', title: o.title, who: o.who && full(o.who), about: o.about, until: o.until, repeat: o.repeat }); for (const s of o.sits) sit(Object.assign({ arc: o.arc || o.id }, s)); } else sit(o); } }
   const place = (k, a, x, y, z, to) => { PLACES[k] = { k, a, x, y, z: z || 0, to: to || null }; };
   function spot(w) {      // a place name, a staff place, or { area, x, y, z }
     if (!w) return null; if (typeof w === 'object') return { a: w.area || w.a, x: w.x, y: w.y, z: w.z || 0, to: w.to || null };
@@ -95,7 +104,7 @@ const Stories = (function () {
     if (s.after && !s.after.every(k => has(k, d))) return null; if (!s.who.every(n => alive(n, day))) return null; if (s.when && !s.when(S(), day)) return null;
     return s;
   }
-  const offerOf = s => ({ id: s.id, tier: s.tier, title: s.title, who: (s.who || []).slice(), where: s.area ? { area: s.area, x: s.at[0], y: s.at[1], z: s.at[2] || 0 } : (p => p ? { area: p.a, x: p.x, y: p.y, z: p.z } : null)(spot(s.where)), blurb: s.blurb || '', arc: s.arc || null, n: s.n || 0, of: s.arc ? ARCS[s.arc].sits.length : 0, run: done => run(s.id, done) });
+  const offerOf = s => ({ id: s.id, tier: s.tier, title: s.title, who: (s.who || []).slice(), where: s.area ? { area: s.area, x: s.at[0], y: s.at[1], z: s.at[2] || 0 } : (p => p ? { area: p.a, x: p.x, y: p.y, z: p.z } : null)(spot(s.where)), blurb: s.blurb || '', mini: s.mini || null, arc: s.arc || null, n: s.n || 0, of: s.arc ? ARCS[s.arc].sits.length : 0, run: done => run(s.id, done) });
   function offers(period, day) {
     day = day || S().day; period = period || 'freeA'; const q = st(), out = [], busy = {}, quiet = BATTLE[day] && period !== 'night';
     const free = s => s.who.every(n => !busy[n]), take = s => { for (const n of s.who) busy[n] = 1; out.push(offerOf(s)); };
@@ -163,7 +172,9 @@ const Stories = (function () {
     A.walk = null; for (const m of A.guests) m.p.moving = false; K.p.moving = false; leaveBtn(false);
     if (ok !== false) { q.done[s.id] = day; if (s.arc) q.last[s.arc] = day; Game.choose({ fx: s.fx || (A.ev ? { spirits: 4, commons: 1, xp: 5 } : { spirits: 2, xp: 3 }), flags: Object.assign({ ['st_' + s.id]: true }, s.flags || {}) });
       const a = s.arc && ARCS[s.arc]; if (a && a.sits.every(x => q.done[x.id])) S().flags['arc_' + a.id] = true; if (A.ev) S().seen['sev:' + s.id] = day; Game.save(); }
-    unstage(true); ARM = null; UI.hud(); if (s.then && ok !== false) try { s.then(); } catch (e) { console.error(e); } if (A.done) A.done(ok !== false);
+    unstage(true); ARM = null; UI.hud(); if (s.then && ok !== false) try { s.then(); } catch (e) { console.error(e); }
+    if (s.mini && ok !== false && typeof Minis !== 'undefined' && Minis.run) { try { Minis.run(s.mini, () => { if (A.done) A.done(true); }); return; } catch (e) { console.error(e); } }
+    if (A.done) A.done(ok !== false);
   }
   function begin() {
     const A = ARM, s = A.s, K = api().K(); A.phase = 'on'; K.path = null; K.hold = null; K.p.moving = false;
@@ -309,7 +320,7 @@ const Stories = (function () {
       rowsOk(s.id, s.rows); if (s.tier !== 'activity' && s.rows.length < 5) bad.push(s.id + ': only ' + s.rows.length + ' lines'); } }
     for (const e of EVENTS) { if (!Castle.areas[e.area]) bad.push(e.id + ': no area ' + e.area); if (e.cast.length < 4 || e.cast.length > 8) bad.push(e.id + ': ' + e.cast.length + ' people'); const seen = {}; for (const c of e.cast) { if (!known(c.who)) bad.push(e.id + ': nobody called ' + c.who); if (seen[c.who]) bad.push(e.id + ': ' + c.who + ' twice'); seen[c.who] = 1; if (!alive(c.who, e.day)) bad.push(e.id + ': Ambrose after day 27'); rowsOk(e.id + '/' + c.who, c.rows); } rowsOk(e.id + '/open', e.openRows); rowsOk(e.id + '/close', e.closeRows); }
     for (const k in BRIEF) rowsOk('brief:' + k, BRIEF[k].rows); for (const k in DEBRIEF) { rowsOk('debrief:' + k, DEBRIEF[k].rows); rowsOk('debrief:' + k + '(fail)', DEBRIEF[k].failRows); } for (const k in COUNCIL) { rowsOk('council' + k, COUNCIL[k].rows); rowsOk('after' + k, COUNCIL[k].afterRows); }
-    for (let d = 2; d <= 30; d++) { if (RIDE[d] && !BRIEF[RIDE[d]]) bad.push('day ' + d + ': no brief for ' + RIDE[d]); if (RIDE[d] && !DEBRIEF[RIDE[d]]) bad.push('day ' + d + ': no debrief for ' + RIDE[d]); if (BATTLE[d] && !COUNCIL[BATTLE[d]]) bad.push('day ' + d + ': no council'); }
+    for (let d = 2; d <= 30; d++) { if (BATTLE[d] && !COUNCIL[BATTLE[d]]) bad.push('day ' + d + ': no council'); }
     return bad;
   }
 
@@ -327,10 +338,10 @@ const Stories = (function () {
     reg();
   }
   let regd = false;
-  function reg() { if (regd || !hasPhase()) return; regd = true; try { if (Phase.provide) Phase.provide((period, day) => offers(period, day)); if (Phase.brief) Phase.brief(day => brief(day)); if (Phase.debrief) Phase.debrief((day, result) => debrief(day, result)); } catch (e) { console.error(e); } }
+  function reg() { if (regd || !hasPhase()) return; regd = true; try { if (Phase.provide) Phase.provide((period, day) => offers(period, day)); if (typeof Rides === 'undefined') { if (Phase.brief) Phase.brief(day => brief(day)); if (Phase.debrief) Phase.debrief((day, result) => debrief(day, result)); } } catch (e) { console.error(e); } }
   if (typeof window !== 'undefined') window.addEventListener('load', () => { wire(); reg(); });
 
-  return { arc, sit, event, place, extra, briefFor, debriefFor, council: (n, o) => o ? councilFor(n, o) : council(n), aftermath, offers, run, cancel, target, brief, debrief, rideOf, status, check, page, wire,
+  return { arc, sit, event, add, place, extra, briefFor, debriefFor, council: (n, o) => o ? councilFor(n, o) : council(n), aftermath, offers, run, cancel, target, brief, debrief, rideOf, status, check, page, wire,
     WHO, EXTRA, ARCS, SITS, EVENTS, PLACES, BRIEF, DEBRIEF, COUNCIL, RIDE, spot, parse, sceneOf,
     armed: () => ARM ? { id: ARM.s.id, phase: ARM.phase, staged: ARM.staged, guests: ARM.guests.map(m => m.canon), walking: !!(ARM.walk && ARM.walk.path.length) } : null,
     talkTo: name => { const m = ARM && ARM.guests.find(g => g.canon === name); return m ? talk(m) : false; }, leave, begin: () => { if (ARM && ARM.phase === 'go' && ARM.staged) begin(); } };

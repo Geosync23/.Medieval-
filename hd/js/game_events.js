@@ -143,7 +143,10 @@ const GameEvents = (function () {
 
   /* ---------- events ---------- */
   const today = () => EVENTS.find(e => e.day === S().day), done = e => S().seen['ev:' + e.day];
-  const live = e => e && !done(e) && Game.hour() >= e.from && Game.hour() < e.to && Castle.areas[e.area];
+  // the railroad (docs/DESIGN.md 21): the day's event no longer pulls at the king by the clock.  It is one of the offers of a free hour
+  // (tier 'event', through Phase.provide), and the household gathers for it when he chooses it.  The old hours are on standby (PHASE_OFF).
+  const PH = () => { try { return typeof Phase !== 'undefined' && Phase.active() ? Phase : null; } catch (er) { return null; } };
+  const live = e => PH() ? !!(e && !done(e) && Castle.areas[e.area] && PH().doing('ev:' + e.day)) : e && !done(e) && Game.hour() >= e.from && Game.hour() < e.to && Castle.areas[e.area];
   function attend(e) {
     if (window.Snd) Snd.sfx('bell');
     GameUI.card({ kicker: 'Day ' + S().day + ' · ' + Castle.areas[e.area].name, title: e.name, body: e.text.map(esc),
@@ -151,9 +154,14 @@ const GameEvents = (function () {
   }
   const where = e => { const a = Castle.areas[e.area], sp = a.spawn || [(a.bounds[0] + a.bounds[2]) / 2, (a.bounds[1] + a.bounds[3]) / 2, 0]; return e.area === 'W0' ? [7.6, 22.6, 0] : e.area === 'N2' ? [36, 8.2, 6.4] : e.area === 'N1' ? [31, 10.6, 3.2] : e.area === 'CH0' ? [11, 57, 0] : sp; };
   for (const e of EVENTS) { const w = () => where(e); GameUI.addSpot({ a: e.area, get x() { return w()[0]; }, get y() { return w()[1]; }, get z() { return w()[2] || 0; }, r: 2.2, ev: e, label: () => e.day === S().day && live(e) ? e.name : null, go: () => attend(e) }); }
-  GameUI.hook('now', () => { const e = today(); if (!e || done(e) || !Castle.areas[e.area]) return null; const h = Game.hour(), at = Castle.areas[e.area].short || Castle.areas[e.area].name;
+  GameUI.hook('now', () => { const e = today(); if (PH() || !e || done(e) || !Castle.areas[e.area]) return null; const h = Game.hour(), at = Castle.areas[e.area].short || Castle.areas[e.area].name;
     return h < e.from ? (S().today.court || e.from - h < 1.5 ? e.name + ' · ' + at + ', from ' + e.from + ':00' : null) : h < e.to ? e.name + ' · now, ' + at : null; });
-  GameUI.hook('morning', () => { const e = today(); return e && Castle.areas[e.area] ? '<b>' + esc(e.name) + '</b>, ' + (Castle.areas[e.area].short || Castle.areas[e.area].name).replace(/^.*?: /, '') + ', from ' + e.from + ':00. ' + esc(e.tell) : ''; });
+  GameUI.hook('morning', () => { const e = today(); return !PH() && e && Castle.areas[e.area] ? '<b>' + esc(e.name) + '</b>, ' + (Castle.areas[e.area].short || Castle.areas[e.area].name).replace(/^.*?: /, '') + ', from ' + e.from + ':00. ' + esc(e.tell) : ''; });
+  const offer = () => { if (typeof Phase === 'undefined' || !Phase.provide) return; Phase.provide((period, day) => { const e = today(); if (!e || day === 1 || done(e) || !Castle.areas[e.area] || Phase.oldEvents === false) return [];
+    if (period !== (e.from < 13 ? 'freeA' : e.from >= 20 ? 'night' : 'freeB')) return []; const w = where(e), town = GameUI.isTown(e.area);
+    return [{ id: 'ev:' + e.day, tier: 'event', title: e.name, who: town ? 'Underwall' : 'the household', where: town ? { area: e.area, label: e.name } : { area: e.area, x: w[0], y: w[1], z: w[2] || 0, label: e.name }, whereText: (Castle.areas[e.area].short || Castle.areas[e.area].name).replace(/^.*?: /, ''),
+      run: done => { attend(e); let n = 0; const t = setInterval(() => { if (GameUI.isOpen()) { n = 0; return; } if (++n > 2) { clearInterval(t); done(!!S().seen['ev:' + e.day]); } }, 250); } }]; }); };
+  if (typeof Phase !== 'undefined') offer(); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', offer); else setTimeout(offer, 0);
   let wasLive = null;
   Castle.on('update', () => { const e = today(), on = live(e) ? e : null; if (on !== wasLive) { wasLive = on; GameStaff.boost = on && !GameUI.isTown(on.area) ? { [on.area]: 1 } : {}; GameStaff.refresh(); if (on && window.Snd) Snd.sfx('horn'); } });
 
