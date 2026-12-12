@@ -391,6 +391,6 @@ no running clock, the player chooses only inside the two free periods. Day one i
   In `tools/phase-check.js` the line "left open with nothing on the screen: the castle is paused" is this fault; the lines about
   the clock moving during the court phase are the hall filling and are expected.
 - **Jump to destination** (`game_advisor.js`, `Advisor.jump()` / `jumpTarget()`, button `#jumpto` under the strip at the upper right): a basic
-  fast travel to the place the strip names, only into an area the king has stood in before (`Game.S.seen.been`, filled on every
-  `enter`), never into the town, never while a card, scene, court or preparation is up. He lands a step short and walks the last
+  fast travel to the place the strip names, always offered (`window.JUMP_KNOWN = 1`: only into an area he has stood in, `Game.S.seen.been`, filled on every
+  `enter`); a town destination jumps to the castle gate; never while a card, scene, court or preparation is up. He lands a step short and walks the last
   step, so the place opens as if he had walked. `window.NO_JUMP = 1` leaves it out.

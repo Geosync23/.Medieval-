@@ -603,7 +603,9 @@ const Advisor = (function () {
   let jumpTo = null, JB = null;
   function jumpTarget() {
     if (window.NO_JUMP || !api() || !api().cur()) return null; let n, t; try { n = now() || {}; if (!n.to) return null; t = resolve(n.to); if (t && t.dyn) t = Object.assign({}, t, t.dyn() || {}); } catch (e) { return null; }
-    if (!t || !t.a || !Castle.areas[t.a] || (UI.isTown && UI.isTown(t.a)) || !been()[t.a]) return null;
+    // (the owner then asked for it always, been there or not: window.JUMP_KNOWN = 1 restores "only where he has been". A place in the town is reached by the castle gate, which has its own choice.)
+    if (t && t.a && UI.isTown && UI.isTown(t.a) && !UI.isTown(api().cur().id)) { try { t = resolve('gate'); } catch (e) { t = null; } }
+    if (!t || !t.a || !Castle.areas[t.a] || (UI.isTown && UI.isTown(t.a)) || (window.JUMP_KNOWN && !been()[t.a])) return null;
     const K = api().K(), c = api().cur(); if (c.id === t.a && (t.x === undefined || Math.hypot(K.x - t.x, K.y - t.y) < 4.5)) return null;
     return t;
   }
