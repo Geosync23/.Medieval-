@@ -173,20 +173,20 @@
       use('hayBale', 87.55, 15.2, 0, { n: 3 }); use('trough', 81.5, 17.5, 0, {}); use('saddleRack', 83, 15.6, 0, {});
       B.pois.push({ x: 81.2, y: 16.2, z: 0, kind: 'stable', fx: 0, fy: -1 }, { x: 84.8, y: 16.2, z: 0, kind: 'stable', fx: 0, fy: -1 });
       // drill ground south of the barracks
-      use('sparRing', 54, 31, 0, { w: 3.6, d: 3.2 });
+      use('sparRing', 54, 32.2, 0, { w: 3.6, d: 3.2 });
       for (const p of [[51, 36.4], [51, 33.8], [60.6, 36.2]]) use('dummy', p[0], p[1], 0, {});
-      for (const p of [[64.4, 30.2], [67.4, 30.0], [70.4, 30.2]]) use('archeryButt', p[0], p[1], 0, { face: 'y', range: 5 });
-      use('weaponRack', 74.6, 30.4, 0, { face: 'x' }); use('weaponRack', 74.6, 32.6, 0, { face: 'x' }); use('weights', 60.4, 30.2, 0, {}); use('armour', 58, 26.4, 0, {});
-      use('banner', 57, 25.62, 0, { h: 3.0, face: 'y', c: BLUE, len: 1.6 }); use('banner', 63, 25.62, 0, { h: 3.0, face: 'y', c: BLUE, len: 1.6 });
+      for (const p of [[64.4, 31.6], [67.4, 31.5], [70.4, 31.6]]) use('archeryButt', p[0], p[1], 0, { face: 'y', range: 4 });
+      use('weaponRack', 76.4, 28.6, 0, { face: 'x' }); use('weaponRack', 76.4, 30.6, 0, { face: 'x' }); use('weights', 62.6, 32.0, 0, {});
+      use('banner', 57.6, 31.22, 0, { h: 3.2, face: 'y', c: BLUE, len: 1.6 }); use('banner', 62.4, 31.22, 0, { h: 3.2, face: 'y', c: BLUE, len: 1.6 }); use('torch', 58.9, 31.22, 0, { h: 1.7, face: 'y' }); use('torch', 61.1, 31.22, 0, { h: 1.7, face: 'y' });
       // yard dressing
       use('well', 49, 22.6, 0, { roof: true }); if (!hide(81, 22)) B.cart(81, 22); tree(83, 37, { s: 1.4, pal: T.LEAF_D, flowers: null, n: 10 }); tree(46.6, 38.4, { s: 1.2 });
       use('stack', 50.85, 11.7, 0, { kind: 'barrels' }); use('stack', 85.6, 33, 0, { kind: 'crates' }); B.sack(51.4, 13.3); use('stack', 77.4, 26.4, 0, { kind: 'sacks' });
-      for (const p of [[45.4, 26.2], [45.4, 29.8], [52, 26.6], [68, 26.6], [78, 27], [85.6, 24.6], [85.6, 31.4], [79.9, 22.1], [76.4, 38.6], [48.4, 34]]) lamp(p[0], p[1]);
+      for (const p of [[45.4, 26.2], [45.4, 29.8], [52, 26.6], [66, 32.1], [78, 27], [85.6, 24.6], [85.6, 31.4], [79.9, 22.1], [76.4, 38.6], [48.4, 34]]) lamp(p[0], p[1]);
       for (let i = 0; i < 12; i++) B.bush(79 + h2(i, 1) * 8, 34.5 + h2(i, 2) * 6, { s: 0.8 + h2(i, 3) * 0.4, noBlock: true });
       P({ role: 'villager', name: 'Blacksmith', apron: true, kinds: ['smith'], at: [47.6, 17.6, 0] });
       for (let i = 0; i < 2; i++) P({ role: 'villager', name: 'Groom', hat: 1, kinds: ['stable'], at: [81 + i * 3, 17, 0] });
       for (let i = 0; i < 5; i++) P({ role: 'guard', name: 'Man-at-arms', kinds: ['train'], at: [53 + i * 3.2, 34 + (i & 1) * 2, 0] });
-      P({ role: 'guard', name: 'Serjeant', at: [58.6, 27.4, 0], fixed: [0.2, 1] });
+      P({ role: 'guard', name: 'Serjeant', at: [58.3, 32.2, 0], fixed: [0.2, 1] });
     }
 
     /* ---------------- the garden terrace ---------------- */

@@ -1242,3 +1242,15 @@ Sittings are short: a walk or a seat, a dozen lines in bubbles, one or two choic
 - `game_prep.js` (`Prep`) and `game_squad.js` (`Squad`): armoury, companions, stable, weapon unlocks (`Game.S.arms`), the walk out.
   `Prep.begin(missionId, done)`; `Squad.all()`, `Squad.fit(day)`, `Squad.pick(names)`, `Squad.down(name, days)`.
 - `audio.js`: a tune per day for the castle, a pool for rides by intensity, a pool for battles.
+
+### 21.5 Additions (the owner, later the same day)
+
+- **Every day that is not a battle day has exactly one ride**, and every ride has a good, stated reason and belongs to the main plot or
+  a side plot. Early rides take about five minutes; by the third week they take ten to fifteen (several stretches, a captain).
+- **Hale Garrick**, master-at-arms: loud, loyal, boisterous, fun. In the training hall in any free period; fusses over the king's
+  recovery in the first days; turns up in the story throughout.
+- **Existing writing is refitted, not thrown away**: the threads, trees, events, gossip and castle interactions are inventoried in
+  `docs/WRITING.md` and delivered through the tiers of 21.2. `story_rides.js` (`Rides`) holds the plan of the rides: reason, brief,
+  what is said on the way, debrief, links to plots.
+- **Mini-games** for free-time activities, in the world (a picture-in-picture panel over the scene, never a full screen): visual,
+  kinetic, short; a king who will turn his hand to anything. `game_minis.js` (`Minis`), offered through `Phase.provide`.

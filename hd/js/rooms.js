@@ -227,24 +227,40 @@
   /* =====================================================================
    *  BARRACKS  (inside 54.5..75.5 x 17.1..25.1)
    * ===================================================================== */
-  Rooms.BK0 = { name: 'Barracks', blurb: 'Dormitory, armoury, the training room and the captain\'s office, off one passage.',
-    wallX: [onX('BK', 23.4, GL)], wallY: [onY('BK', 63.3, { w: 12, h: 30, y: 62 }), onY('BK', 68.6), onY('BK', 74.6, { w: 12 })],
-    build(c) { const { F, P, fl, part } = kit(c), y0 = 17.1;
-      fl(54.5, y0, 61, 22, pine); fl(61, y0, 65.5, 22, flags); fl(65.5, y0, 71.5, 22, sand); fl(71.5, y0, 75.5, 22, walnut); fl(54.5, 22, 75.5, 25.1, flags);
-      part('y', 61, y0, 22); part('y', 65.5, y0, 22, { seed: 24 }); part('y', 71.5, y0, 22, { seed: 25 });
+  /* The barracks was deepened southward (site.js) for the game's preparation and training:
+   *   north band (y 17.1..22):  dormitory | THE ARMOURY (61..71.5, racks on the back wall) | captain's office
+   *   passage    (y 22..25.1)
+   *   south      (y 25.3..30.7): THE TRAINING HALL, 21 units long, sand underfoot; the door from the bailey opens into it.
+   * Rooms.BK0.spots publishes the places the game layer uses (game_prep.js, game_drill.js). */
+  const BKS = { rack: [54.9, 27.6], garrick: [56.3, 27.3], bryn: [56.6, 29.4], king: [58.0, 28.3], arena: [61.6, 25.75, 75.2, 30.45],
+    wall: [[61.9, 17.5], [63.5, 17.5], [65.1, 17.5], [66.7, 17.5], [68.3, 17.5], [69.9, 17.5]], armoury: [66.2, 20.2], ready: [[62.6, 20.9], [64.4, 21.2], [67.9, 21.2], [69.7, 20.9], [70.7, 19.6]], stands: [[61.5, 19.3], [61.5, 20.5], [71.0, 18.2]] };
+  Rooms.BK0 = { name: 'Barracks, Armoury & Training Hall', blurb: 'The garrison\'s dormitory, the armoury with the king\'s weapons on its wall, the captain\'s office, and the long training hall inside the door.',
+    spots: BKS,
+    wallX: [onX('BK', 23.4, GL), onX('BK', 28, { k: 'glass', y: 30, w: 18, h: 60 })], wallY: [onY('BK', 74.6, { w: 12 })],
+    build(c) { const { z, F, P, fl, part } = kit(c), y0 = 17.1;
+      fl(54.5, y0, 61, 22, pine); fl(61, y0, 71.5, 22, slate); fl(71.5, y0, 75.5, 22, walnut); fl(54.5, 22, 75.5, 25.2, flags); fl(54.5, 25.2, 75.5, 30.7, sand);
+      part('y', 61, y0, 22); part('y', 71.5, y0, 22, { seed: 25 });
+      part('x', 25.2, 54.5, 75.5, { seed: 26, h: 0.9, gaps: [[59.2, 60.8], [66.4, 68.0], [72.4, 73.8]] });
       // dormitory
       for (let i = 0; i < 3; i++) F('bunk', 55.8 + i * 1.8, y0 + 0.15, { c: i % 2 ? 0x6a3a34 : 0x3a4a6a }); F('bunk', 54.65, 20.1, { face: 'x' }); F('chest', 58.8, 19.2, { s: 0.8 }); F('rug', 56.6, 20.2, { w: 3.6, d: 1.5, pat: 'stripe', c: 0x6a3a34 }); F('torch', 54.5, 18.6, { face: 'x', h: 1.8 });
-      // armoury
-      F('weaponRack', 61.25, y0 + 0.1, { w: 1.5 }); F('weaponRack', 62.9, y0 + 0.1, { w: 1.5, kind: 'spears', seed: 3 }); F('shieldWall', 64.8, y0, { n: 1, h: 2.1 }); F('shieldWall', 62.6, y0, { n: 4, h: 2.5, seed: 2, spears: false });
-      F('armourStand', 61.8, 20.2); F('armourStand', 63, 20.2, { plume: 0xc8372f }); F('armour', 64.8, 18, { face: '-x' }); F('grindstone', 63.6, 21.2, { s: 0.85 }); F('chest', 64.5, 20, { face: '-x' });
-      // training room
-      F('sparRing', 65.8, y0 + 0.3, { w: 3.2, d: 3.2 }); F('dummy', 70.2, 18); F('dummy', 70.6, 19.6); F('weights', 69.4, 21.2, { s: 0.9 }); F('weaponRack', 66, 21.4, { w: 1.3, kind: 'swords', shields: false, seed: 9, s: 0.9 }); F('chandelier', 68.6, 19.6, { h: 2.6, drop: 0.5, r: 0.6 });
+      // the armoury: six racks along the back wall (the king's twelve weapons hang here, two to a rack), shields above, harness on stands
+      BKS.wall.forEach((q, i) => F('weaponRack', q[0] - 0.65, y0 + 0.08, { w: 1.3, kind: ['swords', 'spears', 'axes', 'swords', 'spears', 'swords'][i], shields: false, seed: 3 + i }));
+      F('shieldWall', 63.5, y0, { n: 3, h: 2.3, seed: 2, spears: false }); F('shieldWall', 68.3, y0, { n: 3, h: 2.3, seed: 5, spears: false }); F('banner', 66.0, y0, { h: 3.0, len: 1.3, c: RED, c2: GOLD }); F('torch', 64.3, y0, { h: 1.9 }); F('torch', 67.5, y0, { h: 1.9 });
+      F('armourStand', BKS.stands[0][0], BKS.stands[0][1]); F('armourStand', BKS.stands[1][0], BKS.stands[1][1], { plume: 0xc8372f }); F('armour', BKS.stands[2][0], BKS.stands[2][1], { face: '-x' }); F('armourStand', 70.9, 21.2, { plume: 0x34508f });
+      F('grindstone', 63.6, 21.2, { s: 0.85 }); F('chest', 65.6, 21.3, { s: 0.8 }); F('rug', 64.4, 19.0, { w: 4.4, d: 1.6, pat: 'stripe', c: 0x34508f }); F('chandelier', 66.2, 19.8, { h: 2.6, drop: 0.5, r: 0.6 });
       // captain's office
       F('fireplace', 72.8, y0, { w: 1.6, h: 3.0, seed: 3 }); F('bookcase', 74.2, y0 + 0.1, { w: 1.2, seed: 6 }); F('desk', 72.6, 19.4, { s: 0.9 }); F('chest', 71.75, 21.2, { face: 'x' }); F('banner', 71.9, y0, { h: 3.0, len: 1.5 }); F('cot', 74.75, 19.4, { c: 0x34508f, s: 0.9 });
       // passage
       F('runner', 61.6, 23, { face: 'x', len: 13, w: 1.1, c: 0x6a3a34 }); F('bench', 55, 24.5, { len: 2.4, face: '-y', back: true }); F('roundTable', 57.6, 23.4, { r: 0.45, stools: 3, kind: 'drink', food: true }); F('brazier', 62.4, 24.5); F('waterBarrel', 75, 24.5); F('archeryButt', 74.9, 22.6, { face: '-x', range: 7 }); F('bench', 64, 24.5, { len: 2.4, face: '-y', back: true }); F('candelabra', 70, 24.6, { iron: true });
-      P('guard', 'The Captain', ['work', 'read'], 73.4, 21); P('villager', 'Armourer', ['work'], 63, 21.6, { apron: true, fem: false }); for (let i = 0; i < 3; i++) P('guard', 'Guard in training', ['train'], 67 + i * 1.5, 22.6); for (let i = 0; i < 3; i++) P('guard', 'Off-duty guard', ['drink', 'sleep', 'sit'], 56 + i, 22.6);
-      P('guard', 'Door guard', null, 58.8, 24.4, { fixed: [0.3, 1] });
+      // the training hall: Garrick's rack on the west wall, the long sand, and nothing standing on it but straw
+      F('weaponRack', 54.6, 26.9, { w: 1.4, face: 'x', kind: 'swords', shields: false, seed: 9 }); F('banner', 54.5, 29.6, { face: 'x', h: 3.0, len: 1.4, c: BLUE, c2: GOLD }); F('torch', 54.5, 25.9, { face: 'x', h: 1.9 }); F('torch', 54.5, 28.8, { face: 'x', h: 1.9 });
+      F('weights', 73.9, 25.45, { s: 0.9 }); F('armourStand', 62.0, 25.75, { plume: 0xd9a83a }); F('waterBarrel', 55.0, 30.2); F('bench', 55.6, 25.45, { len: 2.0, face: 'y', back: true });
+      for (const x of [64.6, 70.2]) F('chandelier', x, 28.0, { h: 2.7, drop: 0.5, r: 0.7 });
+      // the ring marked on the sand (paint, not rope: the whole floor is for fighting on)
+      E.quad([61.4, 25.6, z + 0.012], [14, 0, 0], [0, 5.0, 0], (s, t) => { const u = s - 7, v = (t - 2.5) * 1.6, d = Math.hypot(Math.max(0, Math.abs(u) - 4.2), v); return Math.abs(d - 3.6) < 0.05 || (Math.abs(u) < 0.03 && Math.abs(v) < 3.6) ? 0xe8dcc0 : -1; }, { n: [0, 0, 1], noShadow: true, cut: true });
+      P('guard', 'The Captain', ['work', 'read'], 73.4, 21); P('villager', 'Armourer', ['work'], 63, 21.6, { apron: true, fem: false }); for (let i = 0; i < 3; i++) P('guard', 'Guard in training', ['train'], 66 + i * 2.2, 27.6); for (let i = 0; i < 3; i++) P('guard', 'Off-duty guard', ['drink', 'sleep', 'sit'], 56 + i, 22.6);
+      P('guard', 'Door guard', null, 61.6, 29.9, { fixed: [-0.3, 1] });
+      B.pois.push({ x: 66.5, y: 27.2, z, kind: 'train', fx: 1, fy: 0.2 }, { x: 70.6, y: 28.6, z, kind: 'train', fx: -1, fy: -0.2 }, { x: 73.6, y: 26.3, z, kind: 'train', fx: 0, fy: -1 });
       // beds (game_staff.js): three more bunks, so that every man of the garrison has his own
       F('bunk', 54.75, y0 + 0.15, { c: 0x3a4a6a }); F('bunk', 54.65, 19.1, { face: 'x', c: 0x6a3a34 }); F('bunk', 54.65, 21.1, { face: 'x' });
     } };

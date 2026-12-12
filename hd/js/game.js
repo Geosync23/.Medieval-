@@ -19,6 +19,13 @@
  *   Game.host()            the Royal Host as the realm has made it: { men, levy, trained, strength, morale, note }
  *   Game.combat()          also carries { army (strength multiplier), host }, and its morale includes the Host's
  *   Game.bought(crowns, what)   a purchase in the town: the money goes into Underwall's trade
+ *
+ * The railroad (docs/DESIGN.md 21; the row of phases is game_phase.js, global Phase):
+ *   The clock no longer runs in real time and needs no longer decay with it.  Game.tick, Game.pass and Game.until do
+ *   nothing unless window.CLOCK_RUNS (or window.PHASE_OFF, the old life-sim flow kept on standby) is set; the clock is
+ *   set when a phase begins, with Game.setClock(minutes, shownLabel).  Game.clock() gives the label of the phase.
+ *   Game.S.phase = { id, done: {}, ... } is kept by Phase; missionDone and battleDone leave S.phase.rode for it.
+ *   Game.railroad()        true when the day is a row of phases (no PHASE_OFF)
  *   an option may carry `realm: { ... }` (start or halt a work, set a standing order...): see Realm.act
  */
 const Game = (function () {
@@ -34,6 +41,7 @@ const Game = (function () {
     today: { court: false, box: false, meals: 0, bath: false, start: null },
     xp: 0, level: 1, points: 0, skills: { arm: 0, wind: 0, command: 0, presence: 0, habits: 0, purse: 0 }, tips: {},
     learned: ['Greatsword', 'Longbow'], missions: {}, open: [], escort: 0, log: [],
+    phase: { id: 'wake', done: {} },
     realm: { lv: { bread: 60, health: 62, trade: 58, order: 60, spirit: 58, wall: 52 }, levy: 0, trained: 0 },      // the rest of it is kept by game_realm.js
   });
   // a ruling that moves an estate or the granary is felt in the town: estate -> [level, share]
@@ -52,6 +60,7 @@ const Game = (function () {
     purse: ['Good stewardship', 'The week\'s taxes yield more: +6% a rank.'],
   };
   const need = l => 60 + 40 * (l - 1);
+  const W = typeof window !== 'undefined' ? window : {}, rail = () => !W.PHASE_OFF, runs = () => !!(W.CLOCK_RUNS || W.PHASE_OFF);      // the old running clock is on standby behind these flags
   const LABEL = { xp: 'Experience', commons: 'Commons', nobles: 'Nobles', church: 'Church', host: 'The Host', treasury: 'Treasury', granary: 'Granary', renown: 'Renown', drossen: 'Drossen', aurenne: 'Aurenne', saltmere: 'Saltmere', skarn: 'The clans', hunger: 'Food', rest: 'Rest', clean: 'Cleanliness', spirits: 'Spirits', bread: 'Bread', health: 'Health', trade: 'Trade', order: 'Order', spirit: 'The town\'s heart', wall: 'Wall & Host' };
 
   const G = {
@@ -63,15 +72,17 @@ const Game = (function () {
     get approval() { const e = S.est; return Math.round(e.commons * 0.55 + (e.nobles + e.church + e.host) * 0.15); },
     get tier() { const a = G.approval; return a >= 80 ? 0 : a >= 62 ? 1 : a >= 42 ? 2 : a >= 25 ? 3 : 4; },     // adoring, warm, civil, sour, hostile
     hour: () => S.min / 60,
-    clock: () => { const m = Math.floor(S.min); return ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + m % 60).slice(-2); },
+    railroad: rail, clockRuns: runs,
+    setClock(min, shown) { const h0 = Math.floor(S.min / 60); S.min = clamp(min, 0, 24 * 60 - 1); if (S.phase) S.phase.shown = shown || null; if (Math.floor(S.min / 60) !== h0) emit('hour', Math.floor(S.min / 60)); emit('change'); },
+    clock: () => { if (!runs() && S.phase && S.phase.shown) return S.phase.shown; const m = Math.floor(S.min); return ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + m % 60).slice(-2); },
     tod: () => S.min < 17 * 60 ? 'day' : S.min < 20 * 60 ? 'dusk' : 'night',
     weekday: () => ['Moonday', 'Tewsday', 'Wodensday', 'Thunorsday', 'Friggsday', 'Washday', 'Sunday'][(S.day - 1) % 7],
     flag: k => !!S.flags[k],
     on: (e, f) => { (subs[e] = subs[e] || []).push(f); },
 
-    tick(dt) { G.pass(dt * MIN_PER_SEC); },
+    tick(dt) { if (runs()) G.pass(dt * MIN_PER_SEC); },
     pass(mins) {                       // advance game time by minutes, wearing the needs down
-      if (mins <= 0) return; const h0 = Math.floor(S.min / 60); S.min = Math.min(S.min + mins, 24 * 60 - 1);
+      if (mins <= 0 || !runs()) return; const h0 = Math.floor(S.min / 60); S.min = Math.min(S.min + mins, 24 * 60 - 1);
       const ease = 1 - 0.08 * S.skills.habits; for (const k in NEED_PER_HOUR) S.needs[k] = clamp(S.needs[k] + NEED_PER_HOUR[k] * ease * mins / 60, 0, 100);
       if (Math.floor(S.min / 60) !== h0) emit('hour', Math.floor(S.min / 60));
     },
@@ -122,7 +133,7 @@ const Game = (function () {
     battleDone(n, outcome, detail) {      // called by the war page: outcome is won | held | lost
       S.flags['battle' + n] = true; S.flags['battle' + n + '_' + outcome] = true; delete S.flags.battle_due;
       G.apply(outcome === 'won' ? { host: 6, commons: 6, nobles: 3, renown: 10, spirits: 15, xp: 120 } : outcome === 'held' ? { host: 2, commons: 2, renown: 5, xp: 80 } : { host: -6, commons: -6, nobles: -4, spirits: -15, xp: 50 });
-      G.until(18 * 60); S.needs.clean = Math.min(S.needs.clean, 15); S.needs.rest = clamp(S.needs.rest - 30, 30, 100); S.needs.hunger = Math.max(S.needs.hunger, 45); G.save();   // the Host eats on the field, and so does its king
+      if (S.phase) S.phase.rode = { battle: n, outcome }; G.until(18 * 60); S.needs.clean = Math.min(S.needs.clean, 15); S.needs.rest = clamp(S.needs.rest - 30, 30, 100); S.needs.hunger = Math.max(S.needs.hunger, 45); G.save();   // the Host eats on the field, and so does its king
     },
     battleNo: () => Math.max(1, Math.min(4, Math.ceil(S.day / 7))),
 
@@ -130,7 +141,7 @@ const Game = (function () {
     missionDone(id, outcome, detail) {      // called by the adventure page; ids there may differ from the court's (ALIAS)
       id = ALIAS[id] || (SOFT[id] && S.open.indexOf(SOFT[id]) >= 0 ? SOFT[id] : id); S.missions[id] = outcome; const i = S.open.indexOf(id); if (i >= 0) S.open.splice(i, 1);
       const r = (detail && detail.reward) || (outcome === 'success' ? { approval: 4, renown: 4 } : { approval: -3, renown: -1 });
-      G.pass(240); S.needs.clean = Math.min(S.needs.clean, 30); S.needs.rest = clamp(S.needs.rest - 15, 0, 100);
+      if (S.phase) S.phase.rode = { mission: id, outcome }; G.pass(240); S.needs.clean = Math.min(S.needs.clean, 30); S.needs.rest = clamp(S.needs.rest - 15, 0, 100);
       G.apply({ commons: r.approval || 0, treasury: r.gold || 0, renown: r.renown || 0, spirits: outcome === 'success' ? 8 : -10, xp: r.xp || (outcome === 'success' ? 30 : 10) }); S.flags['m:' + id + ':' + outcome] = true;
       if (S.realm) { const ok = outcome === 'success', lv = S.realm.lv; lv.order = clamp(lv.order + (ok ? 3 : -2), 0, 100); lv.trade = clamp(lv.trade + (ok ? 2 : -1), 0, 100); lv.spirit = clamp(lv.spirit + (ok ? 2 : -1), 0, 100); (S.realm.rides = S.realm.rides || []).push([S.day, id, ok ? 1 : 0]); }      // the roads are the town's roads
       G.save();
@@ -140,21 +151,22 @@ const Game = (function () {
     /* the end of a day: returns what to tell the player */
     endDay() {
       const notes = [], t = S.today;
-      if (!t.court) { notes.push('No court was held. The petitioners went home with their grievances, and added one.'); G.apply({ commons: -4, nobles: -3 }); }
-      if (!t.box) { notes.push('The red box went unsigned. Master Pike has put it on your pillow.'); G.apply({ nobles: -2 }); }
-      if (t.meals < 2) { notes.push('You barely ate. Mistress Brask has taken it personally.'); }
+      const old = !rail();      // under the railroad court is a phase, and the red box is a thing to do in a free hour, not a debt
+      if (!t.court && old) { notes.push('No court was held. The petitioners went home with their grievances, and added one.'); G.apply({ commons: -4, nobles: -3 }); }
+      if (!t.box && old) { notes.push('The red box went unsigned. Master Pike has put it on your pillow.'); G.apply({ nobles: -2 }); }
+      if (t.meals < 2 && old) { notes.push('You barely ate. Mistress Brask has taken it personally.'); }
       if (S.needs.clean < 25) { notes.push('The court has begun to stand upwind of you.'); G.apply({ nobles: -2 }); }
-      const late = S.min > DAY1 + 5; if (late) notes.push('You were late to bed. Tomorrow will know about it.');
+      const late = old && S.min > DAY1 + 5; if (late) notes.push('You were late to bed. Tomorrow will know about it.');
       const RM = typeof Realm !== 'undefined' ? Realm : null;
       if (S.day % 7 === 0) { const tax = Math.round((260 + S.est.commons * 2) * (1 + 0.06 * S.skills.purse) * (RM ? RM.taxFactor() : 1)); S.treasury = Math.max(0, S.treasury + tax); S.granary = clamp(S.granary - 1, 0, 20); notes.push('The week\'s taxes are in: ' + tax + ' crowns. The granary is a week emptier.'); }
       if (RM) try { for (const n of RM.night() || []) notes.push(n); } catch (er) { console.error(er); }      // the town's night: game_realm.js
       S.day++; S.min = DAY0; S.needs.rest = late ? 78 : 100; S.needs.hunger = clamp(S.needs.hunger - 10, 0, 100);
-      S.today = { court: false, box: false, meals: 0, bath: false, start: null };
+      S.today = { court: false, box: false, meals: 0, bath: false, start: null }; S.phase = { id: 'wake', done: {} };
       G.save(); emit('day', S.day); emit('change'); return notes;
     },
 
     save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } },
-    load() { try { const t = localStorage.getItem(KEY); if (!t) return false; const o = JSON.parse(t); if (!o || !o.est) return false; const f = fresh(); S = Object.assign(f, o); S.skills = Object.assign(fresh().skills, o.skills || {}); const fr = fresh().realm; S.realm = Object.assign(fr, o.realm || {}); S.realm.lv = Object.assign(fresh().realm.lv, (o.realm && o.realm.lv) || {}); return true; } catch (e) { return false; } },
+    load() { try { const t = localStorage.getItem(KEY); if (!t) return false; const o = JSON.parse(t); if (!o || !o.est) return false; const f = fresh(); S = Object.assign(f, o); if (!S.phase || !S.phase.id) S.phase = { id: 'wake', done: {} }; if (!S.phase.done) S.phase.done = {}; S.skills = Object.assign(fresh().skills, o.skills || {}); const fr = fresh().realm; S.realm = Object.assign(fr, o.realm || {}); S.realm.lv = Object.assign(fresh().realm.lv, (o.realm && o.realm.lv) || {}); return true; } catch (e) { return false; } },
     reset() { S = fresh(); G.save(); emit('change'); },
   };
   G.load();
