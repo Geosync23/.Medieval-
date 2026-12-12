@@ -344,6 +344,7 @@ const GameUI = (function () {
     card({ kicker: 'The royal bedchamber · ' + Game.clock(), title: 'End the day?', body: ['Alys has turned down the bed and banked the fire.'], advice: A() ? [A().lead('night')] : [], options: [{ t: 'To bed', on: sleep }, { t: 'Not yet' }] });
   }
   function sleep() {
+    try { if (typeof Life !== 'undefined' && Life.toBed) Life.toBed(); } catch (e) { }      // into the nightshirt and into the bed
     const s = S(), d = s.day, a0 = Game.approval, notes = Game.endDay(), a1 = Game.approval; react('sleep', { day: d });
     const body = ['The castle goes quiet floor by floor: kitchens, hall, the staff range, the watch calling the hour on the wall.'].concat(notes.map(esc));
     body.push('Approval ' + a1 + (a1 !== a0 ? ' (' + (a1 > a0 ? '+' : '') + (a1 - a0) + ' overnight)' : '') + ' · Treasury ' + Math.round(s.treasury) + ' · Granary ' + s.granary + ' weeks');

@@ -1023,7 +1023,7 @@
   $('help').onclick = () => $('help').classList.toggle('min');
   $('restart').onclick = () => reset();
   $('snd').onclick = () => { sound = !sound; $('snd').textContent = sound ? 'Sound off' : 'Sound on'; };
-  function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); if (HOST) return; cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); if (!resize.done) { zoom = clamp(Math.min(cv.width / (BATTLE ? 900 : 720), cv.height / 600), 0.8, 6); resize.done = true; } }
+  function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); if (HOST) return; cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); if (!resize.done) { zoom = clamp(Math.min(cv.width / (BATTLE ? 900 : 720), cv.height / 600), 0.8, 6); if (ADV && !BATTLE && innerWidth < 700 && !window.ADV_FAR) zoom = clamp(zoom * 1.7, 0.8, 6);      /* a ride on a phone begins close in, like the castle (the owner found the old start far too wide; window.ADV_FAR = 1 keeps it); a pinch still goes out to 0.8 */ resize.done = true; } }
   addEventListener('resize', resize); resize();
   let last = 0;
   function tick(now) {

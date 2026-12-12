@@ -372,6 +372,9 @@ const Life = (function () {
   }
   // out of the nightshirt: whatever he has not chosen for himself, he is put into yesterday's clothes (or the court robes)
   function dressUp(own) { const l = L(); l.pj = 0; if (own || W.worn() !== 'night') return; if (!(l.worn && l.worn !== 'night' && W.puton(l.worn))) W.puton('court'); }
+  // bedtime (GameUI.sleep): he is changed into the nightshirt, the day's clothes are kept for the morning, and he gets into the bed
+  function toBed() { if (window.WAKE_DRESSED) return; const l = L(), K = api().K(); try { const w = W.worn(); if (w && w !== 'night') l.worn = w; if (!W.got('night')) W.give('night', true); if (W.puton('night')) { l.pj = 0; puffK('dust'); }
+    if (here() === 'N2') { const B = (STAFF && STAFF.places['b.king']) || { x: 22.08, y: 5.69, lie: 6.82 }; K.path = null; K.hold = null; K.x = B.x; K.y = B.y; K.z = B.lie; K.p.sit = false; K.p.lie = { hx: 0, hy: -1, c: 0x8a1e2a }; } } catch (e) { } }
   function alys1() { if (S().day === 1 && UI.scene && alysAt()) return wake1(); const l = L(), can = !!l.usual && S().day > 1; say(yesterLine(), [{ t: 'Go on, Alys', on: alys2 }].concat(can ? [{ t: 'The usual, Alys', on: () => usual() }] : []), 'Six o\'clock'); }
   function alys2() { const [set, why] = alysPick(); morning.set = set; say(why, [{ t: 'Very well', on: () => { dressIn(set); dressUp(); count('alysOK'); puffK('dust'); alys3(); } }, { t: 'Let me see them', on: () => { if (morning) morning.own = true; chooseClothes('Alys holds them up, one after another', () => { dressUp(true); puffK('dust'); alys3('There. I would not have chosen it, which is how I know that you did. '); }); } }, { t: 'Stop fussing, Alys', on: () => { dressUp(); const n = count('fuss'); alys3(n < 3 ? 'I am not fussing. I am paid. ' : 'Fussing is in the terms of my service, Your Grace. Page two. '); } }], 'What to wear'); }
   // the railroad: breakfast is with the family every day, so there is no bill of fare to choose and no tray
@@ -551,5 +554,5 @@ const Life = (function () {
   if (window.Advisor && Advisor.add) Advisor.add({ id: 'wardrobe', order: 46, label: 'What am I wearing?', hint: () => W.describe() + (W.tags().length ? ' · ' + W.tags().join(', ') : ''), open: () => wardrobe() });
   if (UI.hook) UI.hook('now', () => { const h = hour(), k = tonight(); if (h >= 17 && h < 21 && !L().today.supper && k !== 'hall') return k === 'family' ? 'Family supper in the solar · top of the great tower' : 'The great dinner, by your own order · great hall'; return null; });
 
-  return { LIST, BOOKS, fire, near, use, planner, planDay, setPlan, tonight, wake, wardrobe, supper, greatDinner, verbs, timing, state: L, KIND, BREAK, set auto(v) { auto = !!v; }, get auto() { return auto; }, get morning() { return morning; } };
+  return { LIST, BOOKS, fire, near, use, planner, planDay, setPlan, tonight, wake, toBed, wardrobe, supper, greatDinner, verbs, timing, state: L, KIND, BREAK, set auto(v) { auto = !!v; }, get auto() { return auto; }, get morning() { return morning; } };
 })();

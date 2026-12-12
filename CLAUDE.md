@@ -383,3 +383,6 @@ no running clock, the player chooses only inside the two free periods. Day one i
 - **Start a fresh file** (`game_ui.js`, title screen): the second title button is always shown; two taps wipe every `soldierking.*` and
   `harrowmark.*` key except the sound setting and load the page at `?fresh=<time>` so no cached copy comes back. A reload now always
   shows the title screen (castle.js writes `#area` into the address as the king walks, which used to make a reload skip it).
+- **Bedtime and the ride camera**: `GameUI.sleep()` calls `Life.toBed()`: into the nightshirt (the day's clothes kept in `life.worn`) and
+  into the bed. On a phone (`innerWidth < 700`) a ride begins 1.7 times closer in (`combat.js` `resize`; `window.ADV_FAR = 1` keeps the
+  old wide start); pinch still goes out as far as before.
