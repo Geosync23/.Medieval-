@@ -335,3 +335,12 @@ no running clock, the player chooses only inside the two free periods. Day one i
 - **Pews**: the throne room's benches are rows across the hall facing the throne (`room_throne.js`; `window.COURT_SIDEWAYS = 1`
   keeps the first arrangement along the carpet), and the court's seated crowd faces up the hall. The king is found in bed at the
   start of a morning (`K.pv = null` in `game_life.js` after laying him down), so no getting-into-bed is played.
+
+## Update: the surround (a test on one place)
+
+- The owner finds the ride places read as dioramas: the bake stops at the edge of the played ground. `place({ wide: true })` in
+  `adv_zones.js` bakes well past it (8 units each side, 9 behind, 15 in front): the wood closes in behind and at the sides, big trees
+  stand in front so their crowns come up into the bottom of the picture, the ground is shaded with pools of light, and the road runs on
+  out of sight. Nothing of it can be walked; paths, spots and gameplay are unchanged. `window.ADV_DIORAMA = 1` keeps the old frame.
+- Only **Appleby Orchard** has it so far (bake 1600x1048 against 1088x664). Shots: `previews/surround-orchard-*.png`; the old look is
+  `previews/env-01-orchard-boar.png`. The other small places take the same flag; the big ones (greenwood, pass, mine) are built otherwise.

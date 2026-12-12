@@ -478,10 +478,34 @@ const AdvZones = {};
     });
     ctx.low = (n, seed, fn) => ctx.scatter(n, seed, (x, y, d, s, r, i, m) => { if (m < 0.3 || placed.some(p => Math.hypot(p[0] - x, p[1] - y) < 0.6)) return; fn(x, y, r, i, d, s, m); });
     const st = W2(o.start[0], o.start[1]), ex = W2((o.exit || o.start)[0], (o.exit || o.start)[1]);
-    return { id: o.id, name: o.name, wall: o.wall || 'INTO THE HEDGE', small: true, view: { d0: D0, d1: D1, s0: S0, s1: S1, z: ZT }, bounds: bandBounds(D0, D1, S0 - 6, S1, 0, ZT),
+    /* The surround (o.wide): the place is baked well past the ground that is played on, so that the screen never shows where the world
+     * stops.  Behind and to the sides the wood closes in; in front stand big trees whose crowns come up into the bottom of the picture;
+     * the road runs on out of sight.  Nothing of it can be walked: the paths are the same.  window.ADV_DIORAMA = 1 keeps the old frame. */
+    const WD = o.wide && !window.ADV_DIORAMA ? Object.assign({ side: 8, back: 9, front: 15, trees: 1150, low: 900 }, o.wide === true ? {} : o.wide) : null;
+    const VD0 = D0 - (WD ? WD.side : 0), VD1 = D1 + (WD ? WD.side : 0), VS0 = S0 - (WD ? WD.back : 0), VS1 = S1 + (WD ? WD.front : 0);
+    const edgeOf = (d, s) => WD ? Math.max(0, (D0 - d) / WD.side, (d - D1) / WD.side, (S0 - 4 - s) / (WD.back + 2), (s - S1 + 3) / (WD.front + 3)) : 0;
+    if (WD) { const P0 = o.paths[0].slice(), a = P0[0], z = P0[P0.length - 1]; if (a[0] < D0 + 2.5) P0.unshift([VD0 - 3, a[1] + 0.8, a[2]]); if (z[0] > D1 - 2.5) P0.push([VD1 + 3, z[1] + 0.8, z[2]]); ctx.locT = locator([toWorld(P0)]); }
+    function surround() {
+      const F = B.flora, pals = [T.LEAF_D, T.LEAF_G, T.LEAF_D, T.LEAF_Y, T.LEAF_G, T.LEAF_D], near = (x, y, r) => placed.some(p => Math.hypot(p[0] - x, p[1] - y) < r);
+      const overRoad = (x, y, h) => { for (let k = 0.6; k < h; k += 0.5) { const q = ctx.locT(x - k, y - k); if (q[3] + q[2] < 1.25) return true; } return false; };      // the road is seen running out of the picture
+      const tall = (x, y, h) => hides(x, y, h) || hides(x + 1.1, y - 1.1, h) || hides(x - 1.1, y + 1.1, h) || overRoad(x, y, h * 0.8) || overRoad(x + 0.9, y - 0.9, h * 0.8) || overRoad(x - 0.9, y + 0.9, h * 0.8);
+      for (let i = 0; i < WD.trees; i++) { const d = VD0 - 1 + h2(i, 4001) * (VD1 - VD0 + 2), s = VS0 - 6 + h2(i, 4002) * (VS1 - VS0 + 8), e = edgeOf(d, s), w = W2(d, s), x = w[0], y = w[1], r = h2(i, 4003), k = h2(i, 4004);
+        if (e <= 0.04 || h2(i, 4005) > 0.3 + e * 1.1) continue; const road = ctx.locT(x, y); if (road[3] < 1.5 || locate(x, y)[3] < 2.2) continue;
+        const front = s > S1 - 3, hgt = front ? 9 : 6.4; if (tall(x, y, hgt) || near(x, y, front ? 1.7 : 1.15)) continue; placed.push([x, y]);
+        if (front) { if (r < 0.16) F.pine(x, y, 0, 1.35 + k * 0.5); else B.tree(x, y, { s: 1.65 + k * 0.75, pal: pals[i % 6], flowers: null, n: 12 }); }
+        else if (s < S0 - 3) { if (r < 0.34) F.pine(x, y, 0, 1.15 + k * 0.6); else if (r < 0.5) F.giant(x, y, 0.8 + k * 0.3); else if (r < 0.58) F.birch(x, y, 1.1 + k * 0.3); else B.tree(x, y, { s: 1.45 + k * 0.7, pal: pals[i % 6], flowers: null, n: 11 }); }
+        else { if (r < 0.26) F.pine(x, y, 0, 1.0 + k * 0.6); else if (r < 0.38) F.birch(x, y, 1.0 + k * 0.35); else B.tree(x, y, { s: 1.3 + k * 0.7, pal: pals[i % 6], flowers: null, n: 10 }); } }
+      // the understorey: fern, bush, flowers and stones, thick at the foot of the trees and thinning toward the open ground
+      for (let i = 0; i < WD.low; i++) { const d = VD0 + h2(i, 4101) * (VD1 - VD0), s = VS0 + h2(i, 4102) * (VS1 - VS0), e = edgeOf(d, s), w = W2(d, s), x = w[0], y = w[1], r = h2(i, 4103);
+        if (e <= 0 || h2(i, 4105) > 0.35 + e || ctx.locT(x, y)[3] < 0.35 || locate(x, y)[3] < 0.5 || near(x, y, 0.5)) continue;
+        if (r < 0.36) F.fern(x, y, 0.55 + r); else if (r < 0.62) B.bush(x, y, { s: 0.75 + r * 0.9, pal: pals[i % 6], flowers: i % 5 ? null : undefined, noBlock: true }); else if (r < 0.84) B.flowers(x - 0.3, y, x + 0.3, y + 0.2, 0.02, 6, i, 1.25); else if (r < 0.93) F.boulder(x, y, 0.16 + r * 0.16); else F.stump(x, y); }
+    }
+    return { id: o.id, name: o.name, wall: o.wall || 'INTO THE HEDGE', small: true, wide: !!WD, view: { d0: VD0, d1: VD1, s0: VS0, s1: VS1, z: ZT }, bounds: bandBounds(VD0, VD1, VS0 - 6, VS1, 0, ZT),
       light: o.light || { amb: [0.44, 0.5, 0.56], sun: [1.0, 0.88, 0.6] }, sky: o.sky, paths, locate, start: [st[0], st[1], o.start[2] === undefined ? -0.6 : o.start[2]], exit: [ex[0], ex[1], 1.5], spots: sp,
       build(obst) { placed.length = 0; ctx.obst = obst; ctx.ob = (x, y, r, e) => obst.push(Object.assign({ x, y, r }, e || {})); ctx.night = /night/.test(this.sky || ''); ctx.snow = /snow/.test(this.sky || '');
-        groundQuad(D0, D1, S0 - 6, S1, 0, (x, y) => { if (x + y < S0 - 6.5) return -1; const c = o.ground(x, y, ctx); return ctx.snow && c > 0 && c <= 0xffffff && T.fbm(x * 0.8 + 9, y * 0.8) > 0.44 ? mix(c, h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? 0xb4bcc8 : 0xa8b0be, 0.86) : c; }); o.build(ctx); } };
+        groundQuad(VD0, VD1, VS0 - (WD ? 22 : 6), VS1, 0, (x, y) => { if (!WD && x + y < S0 - 6.5) return -1; let c = o.ground(x, y, ctx);
+          if (WD && c > 0 && c <= 0xffffff) { const e = edgeOf(x - y, x + y); if (e > 0) { const dap = T.fbm(x * 0.55 + 3, y * 0.55), k = Math.min(1, e * 1.6); c = mul(c, 1 - k * (dap > 0.56 ? 0.1 : dap > 0.47 ? 0.3 : 0.42)); } }      /* under the trees: shade, with pools of light let through */
+          return ctx.snow && c > 0 && c <= 0xffffff && T.fbm(x * 0.8 + 9, y * 0.8) > 0.44 ? mix(c, h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? 0xb4bcc8 : 0xa8b0be, 0.86) : c; }); o.build(ctx); if (WD) surround(); } };
   }
   function road(x, y, q, w) { const dt = q[3] + q[2], ww = w + T.fbm(x * 0.6, y * 0.6) * 0.35; if (dt > ww) return 0; const c = T.dirt(x, y); return Math.abs(dt - w * 0.45) < 0.06 ? mul(c, 0.84) : dt > ww - 0.2 && h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? 0 : mul(c, 0.94); }
   const reedTex = (s, t, q) => { const X = Math.floor(s * U), Y = Math.floor(t * V), Ht = q.vl * V, hh = Ht * (0.45 + h2(X, 7 + (q.P ? q.P.seed : 0)) * 0.55); if ((X + ((q.P ? q.P.seed : 0) | 0)) % 3 === 2 || Y > hh) return -1; return Y > hh - 4 && h2(X, 3) < 0.4 ? 0x6a4a30 : mul(h2(X, 1) < 0.5 ? 0x6a8a3e : 0x86a04a, 0.8 + Y / Ht * 0.3); };
@@ -517,7 +541,7 @@ const AdvZones = {};
       const s1 = W2(-13.4, 59.6); pennon(s1[0], s1[1], 2.2, 0x3a4f9a, 0xe8c84a); } });
 
   /* ---- 6. Appleby: an orchard and its farmstead ---- */
-  AdvZones.orchard = place({ id: 'orchard', name: 'Appleby Orchard',
+  AdvZones.orchard = place({ id: 'orchard', name: 'Appleby Orchard', wide: true,
     paths: [[[-16, 58, 1.8], [-9, 57.5, 2.3], [-1.5, 56, 5.0], [6, 57, 2.4], [11.2, 55.6, 3.5]]], start: [-15, 58], exit: [-15, 58],
     spots: { gate: [-13.5, 58], west: [-13.5, 58], trees: [-1.5, 56], rows: [-3, 53], yard: [11.2, 55.6], east: [13, 56.5], south: [-1, 60], pens: [9, 58], h1: [10.6, 53.6], h2: [4.6, 55.0], green: [-1.5, 56] },
     ground(x, y, c) { const q = c.locT(x, y), r = road(x, y, q, 0.8); if (r) return r; const s = x + y, tx = Math.floor(x * U), ty = Math.floor(y * U); const g = T.grass(x, y); if (s < 53.5 && h2(tx >> 1, ty >> 1) < 0.01) return 0xd93a3a; const yd = W2(11.2, 55.6); if (Math.hypot(x - yd[0], y - yd[1]) < 3.3 + T.fbm(x, y) * 0.5) return mul(T.dirt(x, y), 0.97); return mul(g, 1.04); },
