@@ -30,7 +30,8 @@ const Site = {}, Rooms = {};
     T: { name: 'Great Tower', cx: 9.5, cy: 9.5, r: 5.5, x0: 5.1, y0: 5.1, x1: 13.9, y1: 13.9, floors: [0, 3.2, 6.4, 9.6], hs: [3.0, 3.0, 3.0, 3.0], top: 12.8 },
     N: { name: 'North Range', x0: 15, y0: 4, x1: 40, y1: 15, floors: [0, 3.2, 6.4], hs: [3.0, 3.0, 3.0], top: 9.6 },
     W: { name: 'West Range', x0: 4, y0: 15, x1: 15, y1: 38, floors: [-3.2, 0, 3.2], hs: [3.0, 3.0, 5.4], top: 8.8, base: -1 },
-    BK: { name: 'Barracks', x0: 54, y0: 16.6, x1: 76, y1: 25.6, floors: [0], hs: [3.2], top: 3.4 },
+    BK: { name: 'Barracks', x0: 54, y0: 16.6, x1: 76, y1: 31.2,   // deepened southward for the training hall (the armoury and hall are in rooms.js)
+    floors: [0], hs: [3.2], top: 3.4 },
     CH: { name: 'Chapel', x0: 6, y0: 44.6, x1: 16, y1: 62.6, floors: [0], hs: [4.6], top: 5.0 },
     RC: { name: 'Bath House', x0: 21, y0: 44.6, x1: 37, y1: 54.6, floors: [0], hs: [3.2], top: 3.4 },
     // the Lodgings are L-shaped: a long range against the north wall of the bailey (y0..ry1, behind the barracks) and a taller
@@ -50,7 +51,7 @@ const Site = {}, Rooms = {};
     ['court', 'W1', 15, 31.2, 3.2, 'x', 'Throne room', 'Great court', 0.8],        // last number: how far outside the trigger stands (the landing is small)
     ['N0', 'T0', 14.45, 9.5, 0, 'x', 'Great tower', 'North range'], ['N1', 'T1', 14.45, 9.5, 3.2, 'x', 'Great tower', 'North range'], ['N2', 'T2', 14.45, 9.5, 6.4, 'x', 'Great tower', 'Royal apartments'],
     ['W0', 'T0', 9.5, 14.45, 0, 'y', 'Great tower', 'Great hall'], ['W1', 'T1', 9.5, 14.45, 3.2, 'y', 'Great tower', 'Throne room'],
-    ['bailey', 'BK0', 60, 25.6, 0, 'y', 'Barracks', 'Lower bailey'],
+    ['bailey', 'BK0', 60, 31.2, 0, 'y', 'Barracks, armoury & training hall', 'Lower bailey'],
     ['garden', 'CH0', 11, 62.6, 0, 'y', 'Chapel', 'Garden terrace'],
     ['garden', 'RC0', 29, 54.6, 0, 'y', 'Bath house & games hall', 'Garden terrace'],
     ['bailey', 'court', 42.75, 28, 0, 'x', 'Great court', 'Lower bailey'],
@@ -90,7 +91,7 @@ const Site = {}, Rooms = {};
   const FAC = {
     N: () => ({ Py: stoneP(70, { feats: rowsAt([0.08, 0.2, 0.32, 0.64, 0.76, 0.9], [168, 296], slit).concat(rowsAt([0.08, 0.2, 0.32, 0.64, 0.76, 0.9], [40], (x, y) => ({ k: 'awin', x, y, w: 14, h: 34, frame: 0x4a4038, sill: 0xc4bcaa })), [arch(0.48, 34, 76)]) }), Px: stoneP(71, { feats: [tall(0.5, 60), slit(0.2, 40), slit(0.8, 40), slit(0.3, 296), slit(0.7, 296)] }) }),
     W: () => ({ Px: stoneP(80, { feats: [tall(0.1, 148, 150), tall(0.24, 148, 150), tall(0.4, 148, 150), tall(0.56, 148, 150), slit(0.9, 60), slit(0.1, 40), slit(0.24, 40), slit(0.4, 40), arch(0.522, 30, 70), slit(0.9, 190)] }), Py: stoneP(81, { feats: [tall(0.5, 148, 150), slit(0.25, 50), slit(0.75, 50)] }) }),
-    BK: () => ({ Py: stoneP(82, { band: 0, tint: 0xa8a49c, feats: [win(0.1), door(0.273), win(0.45), win(0.63), win(0.8), win(0.93)] }), Px: stoneP(83, { band: 0, feats: [win(0.5)] }) }),
+    BK: () => ({ Py: stoneP(82, { band: 0, tint: 0xa8a49c, feats: [win(0.1), door(0.273, { w: 22, h: 50 }), tall(0.5, 30, 60), tall(0.63, 30, 60), tall(0.76, 30, 60), tall(0.89, 30, 60)] }), Px: stoneP(83, { band: 0, feats: [win(0.2), win(0.5), tall(0.8, 30, 60)] }) }),
     CH: () => ({ Py: stoneP(91, { band: 0, tint: 0xb0aaa0, feats: [arch(0.5, 26, 62), { k: 'glass', x: 0.16, y: 50, w: 14, h: 80 }, { k: 'glass', x: 0.84, y: 50, w: 14, h: 80 }] }), Px: stoneP(92, { band: 0, tint: 0xb0aaa0, feats: [0.1, 0.26, 0.42, 0.58, 0.74, 0.9].map(x => ({ k: 'glass', x, y: 44, w: 16, h: 96 })) }) }),
     LG: () => ({ Py: stoneP(101, { tint: 0xb0a694, feats: rowsAt([0.06, 0.17, 0.28, 0.39, 0.5, 0.61, 0.72, 0.83, 0.94], [166], (x, y) => win(x, { y, w: 14, h: 30, curtain: 0x7a8a5a })).concat(rowsAt([0.1, 0.3, 0.5, 0.7, 0.9], [40], (x, y) => win(x, { y, box: false }))) }),
       Gy: stoneP(102, { tint: 0xb0a694, feats: [door(0.5, { w: 20, h: 48, trim: 0xc4bcaa }), win(0.2, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), win(0.8, { y: 166, w: 14, h: 30, curtain: 0x7a8a5a }), slit(0.5, 276)] }),
@@ -122,8 +123,8 @@ const Site = {}, Rooms = {};
       else if (id === 'N') { B.gable(b.x0, b.y0, b.top, w, d, 3.6, 'x', { P: { pal: T.ROOF_SLATE, seed: 4 }, GP: stoneP(72, { gfeat: { k: 'glass', w: 22, h: 48, y: 10 } }), ov: 0.3 });
         for (const dp of [0.12, 0.3, 0.58, 0.76, 0.92]) { const dx = b.x0 + w * dp - 0.6, dy = b.y0 + d * 0.5, dz = b.top + 3.6 * 0.16; B.box(dx, dy, dz, 1.2, d * 0.3, 0.9, { side: T.facade, P: stoneP(73, { band: 0, quoin: false, feats: [{ k: 'awin', x: 0.5, y: 6, w: 12, h: 22, frame: 0x4a4038, sill: 0xc4bcaa }] }), noTop: true }); B.gable(dx, dy, dz + 0.9, 1.2, d * 0.3, 0.6, 'y', { P: { pal: T.ROOF_SLATE, seed: 5 }, GP: stoneP(74, { band: 0, quoin: false }), ov: 0.12 }); }
         for (const cx of [b.x0 + 6, b.x0 + 18]) { B.box(cx, b.y0 + 3.6, b.top, 0.7, 0.7, 4.8, { side: T.facade, P: CS(76, { band: 0, tint: 0x9a6a58 }) }); B.smokes.push([cx + 0.35, b.y0 + 3.95, b.top + 5.1]); } }
-      else { const ax = w > d ? 'x' : 'y', span = ax === 'x' ? d : w; B.gable(b.x0, b.y0, b.top, w, d, span * (id === 'CH' ? 0.62 : 0.34), ax, { P: { pal: id === 'RC' ? T.ROOF_BROWN : T.ROOF_SLATE, seed: 7 }, GP: stoneP(75, { band: 0, tint: id === 'CH' ? 0xb0aaa0 : 0xa8a49c, gfeat: id === 'CH' ? { k: 'glass', w: 24, h: 50, y: 8 } : null }), ov: 0.3 });
-        if (id !== 'CH') { B.box(b.x0 + w * 0.3, b.y0 + d * 0.3, b.top, 0.6, 0.6, span * 0.34 + 0.8, { side: T.facade, P: CS(76, { band: 0, tint: 0x9a6a58 }) }); B.smokes.push([b.x0 + w * 0.3 + 0.3, b.y0 + d * 0.3 + 0.3, b.top + span * 0.34 + 1.1]); } }
+      else { const ax = w > d ? 'x' : 'y', span = ax === 'x' ? d : w; B.gable(b.x0, b.y0, b.top, w, d, span * (id === 'CH' ? 0.62 : id === 'BK' ? 0.24 : 0.34), ax, { P: { pal: id === 'RC' ? T.ROOF_BROWN : T.ROOF_SLATE, seed: 7 }, GP: stoneP(75, { band: 0, tint: id === 'CH' ? 0xb0aaa0 : 0xa8a49c, gfeat: id === 'CH' ? { k: 'glass', w: 24, h: 50, y: 8 } : null }), ov: 0.3 });
+        if (id !== 'CH') { B.box(b.x0 + w * 0.3, b.y0 + d * 0.3, b.top, 0.6, 0.6, span * (id === 'BK' ? 0.24 : 0.34) + 0.8, { side: T.facade, P: CS(76, { band: 0, tint: 0x9a6a58 }) }); B.smokes.push([b.x0 + w * 0.3 + 0.3, b.y0 + d * 0.3 + 0.3, b.top + span * (id === 'BK' ? 0.24 : 0.34) + 1.1]); } }
       return;
     }
     // ---- cut open at storey `open` ----
@@ -236,7 +237,7 @@ const Site = {}, Rooms = {};
     win3('W-1', nm('W-1'), bl('W-1'), [0, 11, 20, 42, 1.0, 3.4], [9, 26, -3.2], 'W-1');
     win3('W0', nm('W0'), bl('W0'), [0, 11, 20, 42, 3.4], [12, 26, 0], 'W0');
     win3('W1', nm('W1'), bl('W1'), [0, 11, 20, 42, 9.2], [9.5, 30, 3.2], 'W1');
-    win3('BK0', nm('BK0'), bl('BK0'), [50, 12, 80, 30, 3.6], [60, 23, 0], 'BK0');
+    win3('BK0', nm('BK0'), bl('BK0'), [50, 12, 80, 35.6, 3.6], [60, 28.6, 0], 'BK0');
     win3('CH0', nm('CH0'), bl('CH0'), [2, 40.5, 20, 67, 5.0], [11, 60, 0], 'CH0');
     win3('RC0', nm('RC0'), bl('RC0'), [17, 40.5, 41, 59, 3.6], [29, 52.5, 0], 'RC0');
     win3('LG0', nm('LG0'), bl('LG0'), [50.1, 9, 82.6, 23, 3.6], [78.1, 18.5, 0], 'LG0');
