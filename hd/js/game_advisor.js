@@ -593,7 +593,37 @@ const Advisor = (function () {
       if (q.solar) { const c = sol && sol.chairs && sol.chairs[0]; if (c) D.SCENE_AT.push({ id, day: q.day, to: q.to, area: sol.area, x: c.ax, y: c.ay, z: c.z, label: q.label }); }
       else D.SCENE_AT.push({ id, day: q.day, to: q.to, person: q.person, area: q.area }); } }
 
-  const A_ = { ready: true, _wp: () => autoWp(), AMB, add, open, summon, bell, say, note, teach, now, lead, guide, stopGuide, guideOn: () => !!GD, guideStep: () => GD && GD.wp ? Object.assign({ area: api().cur().id, target: GD.t.label || GD.t.a }, GD.wp) : null, route, resolve,
+  /* ---------------- jump to destination ----------------
+   * A basic fast travel, asked for by the owner: a button at the upper right, under the strip, that puts the king beside the place
+   * the strip is sending him to, so the castle need not be walked every time. Only to an area he has already stood in once
+   * (Game.S.seen.been), never into the town (the gate has its own choice), never while a card, a scene, the court or a
+   * preparation is up. He lands a step short and walks the last step, so the place opens exactly as if he had walked.
+   * window.NO_JUMP = 1 leaves the button out. */
+  const been = () => { const s = S(); s.seen = s.seen || {}; return s.seen.been || (s.seen.been = {}); };
+  let jumpTo = null, JB = null;
+  function jumpTarget() {
+    if (window.NO_JUMP || !api() || !api().cur()) return null; let n, t; try { n = now() || {}; if (!n.to) return null; t = resolve(n.to); if (t && t.dyn) t = Object.assign({}, t, t.dyn() || {}); } catch (e) { return null; }
+    if (!t || !t.a || !Castle.areas[t.a] || (UI.isTown && UI.isTown(t.a)) || !been()[t.a]) return null;
+    const K = api().K(), c = api().cur(); if (c.id === t.a && (t.x === undefined || Math.hypot(K.x - t.x, K.y - t.y) < 4.5)) return null;
+    return t;
+  }
+  const jumpFree = () => !UI.isOpen() && !Castle.paused && !api().busy() && !jumpTo && !/\b(inscene|courting|sitting|inmini)\b/.test(document.body.className) && !(typeof Prep !== 'undefined' && Prep.active && Prep.active());
+  function jump() {
+    const t = jumpTarget(); if (!t || !jumpFree()) return false; UI.snd('door'); const K = api().K();
+    const land = () => { jumpTo = null; if (t.x === undefined) return; const z = t.z || 0; let n = null;
+      for (const d of [[0, 1.3], [1.3, 0], [-1.3, 0], [0, -1.3], [0.9, 0.9], [0, 0]]) { const q = api().nearest(t.x + d[0], t.y + d[1], z, 1.2); if (q && Math.abs(q[2] - z) < 0.9 && api().findPath(q[0], q[1], t.x, t.y)) { n = q; break; } if (q && !n && d[0] === 0 && d[1] === 0) n = q; }
+      if (n) { K.path = null; K.hold = null; K.p.sit = false; K.p.lie = null; K.x = n[0]; K.y = n[1]; K.z = n[2]; api().walkTo(t.x, t.y, z); } };
+    K.path = null; K.hold = null; if (api().cur().id === t.a) { land(); return true; }
+    jumpTo = { a: t.a, land }; api().enter(t.a, null); setTimeout(() => { if (jumpTo && jumpTo.a === t.a) jumpTo = null; }, 20000); return true;
+  }
+  Castle.on('enter', a => { try { been()[a.id] = 1; } catch (e) { } if (jumpTo && jumpTo.a === a.id) { const j = jumpTo; setTimeout(j.land, 60); } });
+  setInterval(() => { try {
+    if (!JB) { JB = document.createElement('button'); JB.id = 'jumpto'; JB.textContent = 'Jump to destination ▸'; JB.style.cssText = 'position:fixed;right:8px;z-index:4;display:none;border-left-width:2px;background:#c9a04a;color:#2a1c10;box-shadow:inset 0 2px 0 #f0d480, inset 0 -3px 0 #96702a;padding:9px 12px'; JB.onclick = e => { e.stopPropagation(); if (jump()) JB.style.display = 'none'; }; JB.addEventListener('pointerdown', e => e.stopPropagation()); document.body.appendChild(JB); }
+    const t = jumpFree() && !document.querySelector('#titlescreen.on') ? jumpTarget() : null; JB.style.display = t ? '' : 'none';
+    if (t) { const h = document.getElementById('hud'); JB.style.top = ((h ? h.getBoundingClientRect().bottom : 0) + 8) + 'px'; }
+  } catch (e) { } }, 300);
+
+  const A_ = { ready: true, jump, jumpTarget, _wp: () => autoWp(), AMB, add, open, summon, bell, say, note, teach, now, lead, guide, stopGuide, guideOn: () => !!GD, guideStep: () => GD && GD.wp ? Object.assign({ area: api().cur().id, target: GD.t.label || GD.t.a }, GD.wp) : null, route, resolve,
     setWith, DAY1, restage: () => stage(), setKnights, withKing: () => !gone() && AD().with, knights: () => knightList().length, where: whereText, gone, isHim: m => !!(m && m.rost && m.rost.name === AMB), tapped, hud, dawn, atDoor, giveWord, resume, objective, sections: () => SEC, LINES, TEACH, state: AD, line };
   return A_;
 })();
