@@ -99,7 +99,9 @@ const Phase = (function () {
   function go(id) {
     if (!DEF[id]) return; const p = P(), prev = p.id; p.id = id; p.st = ''; delete p.ask; latch = false; watch = null;
     if (id === 'supper') p.meals0 = S().today.meals;
-    Game.setClock(DEF[id].min, DEF[id].shown); family(); refresh();
+    if (id === 'court' && !p.battle && !window.COURT_FULL) Game.setClock(450, '07:30');      // the hall is still empty: he sits and watches it fill (game_court.js moves the clock to eight)
+    else Game.setClock(DEF[id].min, DEF[id].shown);
+    family(); refresh();
     Game.save(); emit(id, prev); if (UI.music) UI.music(); UI.hud();
   }
   const refresh = () => { const st = STAFF(); try { if (st && st.refresh && api() && api().cur() && !UI.isTown(api().cur().id)) st.refresh(); } catch (e) { console.error(e); } };

@@ -323,3 +323,7 @@ no running clock, the player chooses only inside the two free periods. Day one i
 - `Stories.clearSeats()` hides bystanders around staged figures; a tap on a heard guest passes to an unheard neighbour.
 - Known: an event guest is now and then out of the finger's reach in a full run; story text can contradict a lost ride or battle;
   the red box piles up late in the month; the return from `war.html` into the debrief is untested.
+- **The hall fills again**: under the railroad the court phase begins at 07:30 with the hall empty (`game_phase.js` `go`); the king
+  sits, the townsfolk, courtiers and petitioners walk in while `game_court.js` moves the clock to eight (about fourteen seconds), then
+  the sitting opens. One button, "Call them to order now", skips the wait. `window.COURT_FULL = 1` restores the hall already full.
+  Battle-day councils are unchanged.

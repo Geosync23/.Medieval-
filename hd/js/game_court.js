@@ -244,16 +244,24 @@ window.Court = (function () {
     arrivals();
     if (waiting) {
       const K = api().K(); if (!K.p.sit || K.path || K.hold) { stopWait(true); return; }
-      if (waiting.fast) { Game.pass(dt * (960 / 1800) * 11); for (const a of H.actors) if (a.m && a.m.path) follow(a.m, dt, 1.2); for (const m of H.staff) if (m.rost && m.path) follow(m, dt, 1.0); }
-      if (Game.hour() >= OPEN) { const c = ctx; stopWait(false); begin(c); } else if (waiting.fast) waitText();
+      if (waiting.fast) { if (RAIL()) { const m = Math.min(OPEN * 60 + 1, S().min + dt * 2.2); Game.setClock(m, hhmm(m)); } else Game.pass(dt * (960 / 1800) * 11); for (const a of H.actors) if (a.m && a.m.path) follow(a.m, dt, 1.2); for (const m of H.staff) if (m.rost && m.path) follow(m, dt, 1.0); }
+      if (Game.hour() >= OPEN) { const c = ctx; stopWait(false); if (RAIL()) Game.setClock(495, '08:00'); begin(c); } else if (waiting.fast) waitText();
     }
   });
+  // Under the railroad the clock stands still, so the court phase begins at half past seven (game_phase.js) and the wait itself
+  // moves it to eight: the king takes the chair and watches the hall fill, as before the phases.  (window.COURT_FULL = 1: the hall already full.)
+  const RAIL = () => !!(Game.railroad && Game.railroad());
+  const hhmm = m => { m = Math.floor(m); return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
   function waitText() { const e = P.box.querySelector('.ssay'); if (e) e.textContent = 'The hall is filling. ' + Game.clock() + '. ' + (H ? H.actors.filter(a => a.m).length : 0) + ' have come up the hill so far.'; }
   function startWait() {
     waiting = { fast: false }; ctx.seat(true); document.body.classList.add('courting'); view = 'hall'; wide = false; zoom0 = api().zoom(); Castle.look = { w: 1 };
     show({ who: 'Lord Aldous Finch', sub: 'Chancellor · ' + Game.clock(), text: 'The court sits at eight, Your Grace. They are still coming up the hill; Rowan has not finished with his staff. You may sit and watch them arrive, if it please you.', keep: true,
       ops: [{ t: 'Wait for eight o\'clock', on: () => { waiting.fast = true; show({ who: 'The throne room', text: '', tell: true, keep: true, ops: [{ t: 'Rise, and come back at eight', go: true, on: () => stopWait(true) }] }); waitText(); } }, { t: 'Rise, and come back at eight', on: () => stopWait(true) }] });
     const f = figure('Lord Finch'); P.mark = f || null;
+    if (RAIL()) {      // no choice to make: he sits, and they come in
+      waiting.fast = true;
+      show({ who: 'The throne room', text: '', tell: true, keep: true, ops: [{ t: 'Call them to order now', go: true, on: () => { if (waiting) Game.setClock(OPEN * 60 + 1, '08:00'); } }] }); waitText();
+    }
   }
   function stopWait(unseat) { if (!waiting) return; waiting = null; hide(); document.body.classList.remove('courting'); if (unseat !== false) { Castle.look = { w: $('view').width / zoom0 }; lookT = { t: 1.2 }; } if (unseat && ctx) { const K = api().K(); if (K.p.sit) ctx.seat(false); } }
 
