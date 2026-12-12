@@ -143,7 +143,13 @@ const Sim = {};
     G.fill(-1);
     const cx = 15, role = p.role, kingly = role === 'king', fem = p.fem, ch = p.child;
     const back = (p.fx + p.fy) < -0.25, flip = (p.fx - p.fy) < 0;
-    const fr = p.moving ? (Math.floor(p.phase) & 3) : 0, bob = (fr & 1) ? 1 : 0, sit = p.sit;
+    /* Poses. The figure is always painted standing; a seated or lying figure is that sprite cut at the hip, with the legs drawn in the
+     * world (thigh along the facing, shin down to the floor) and, lying, the trunk turned down along the bed. p.pose (set every frame by
+     * the castle runtime, see castle.js "poses") = { a: 0..1 seated, floor: z of the ground under the feet, fx, fy: where the knees point,
+     * flat: 0..1 legs up on the bed, rec: 0..1 reclined, hx, hy: where the head lies }; p.x, p.y, p.z are then the hip. Plain p.sit / p.lie
+     * (older callers, other pages) give the held pose. */
+    const zs0 = p.z || 0, PZ = p.pose || (p.lie ? { a: 1, flat: 1, rec: 1, hx: p.lie.hx, hy: p.lie.hy, floor: zs0 } : p.sit ? { a: 1, floor: zs0 - (zs0 > 0.05 ? (p.seatH || 0.3) : 0) } : null);
+    const fr = p.moving && !PZ ? (Math.floor(p.phase) & 3) : 0, bob = (fr & 1) ? 1 : 0, sit = false;
     const legH = ch ? 5 : 9, torH = ch ? 8 : 11, hs = ch ? 7 : 8;
     const robe = fem || role === 'monk' || kingly;
     let top = p.top; if (role === 'guard') top = 0x8a8e98; if (role === 'monk') top = 0x7a5638; if (kingly) top = 0x3a4f9a;
@@ -215,13 +221,30 @@ const Sim = {};
     else if (p.hat === 3) { const hc = fem ? 0xf0ece0 : p.hatc; rect(cx - 5, hb + 1, cx - 4, ht - 1, hc); rect(cx - 4, ht - 3, cx + 2, ht - 1, hc); rect(cx - 3, ht, cx + 1, ht, dk(hc, 1.1)); rect(cx + 2, hb + 1, cx + 3, ht - 2, dk(hc, 0.8)); if (!back) { sp(cx - 2, ht - 3, skin); sp(cx - 1, ht - 3, skin); sp(cx, ht - 3, skin); } }
     if (p.outfit && Sim.dress) { const r = Sim.dress(p, DRESS, { fr, bob, s, back, sit, time }); if (r) ht = r; }
     // --- blit with outline + lighting ---
-    const zs = p.z || 0, sc = p.scale || 1, ox = Math.round((flip ? -cx : cx) * sc), fl = p.flash || 0, fade = p.fade || 0;
-    const sx = Math.round(E.sx(p.x, p.y)) - ox, sy = Math.round(E.sy(p.x, p.y, zs)), d0 = p.x + p.y + zs + 0.08;
-    const L = E.lightAt(p.x, p.y, zs);
-    if (!zs) for (let dy = -3; dy <= 3; dy++) { const hw = Math.round(8 * Math.sqrt(1 - dy * dy / 12)); for (let dx = -hw; dx <= hw; dx++) E.dark(sx + ox + dx, sy + dy, d0, 0.66); }
+    // on the bare ground (no seat under him) a figure kneels back on the heels: the hip a hand above the ground, the knees forward on it
+    const kneel = PZ && !PZ.flat && zs0 - (PZ.floor === undefined ? zs0 : Math.min(zs0, PZ.floor)) < 0.12 ? 0.1 * (PZ.a === undefined ? 1 : PZ.a) * (ch ? 0.62 : 1) * (p.scale || 1) : 0;
+    const zs = zs0 + kneel, sc = p.scale || 1, ox = Math.round((flip ? -cx : cx) * sc), fl = p.flash || 0, fade = p.fade || 0;
+    const sx = Math.round(E.sx(p.x, p.y)) - ox, sy = Math.round(E.sy(p.x, p.y, zs)), d0 = p.x + p.y + zs + 0.08 + (PZ && PZ.flat ? 0.7 * PZ.flat : 0);      // (on a bed: over the bedclothes)
+    const L = E.lightAt(p.x, p.y, zs), cut = PZ ? legH + 1 : 0, rec = PZ ? PZ.rec || 0 : 0;
+    if (PZ) ht -= cut;
+    if (PZ && PZ.bare) { const tt = (legH + 1) + torH - 1; for (let y = 0; y <= tt; y++) for (let x = 0; x < GWd; x++) { const c = G[y * GWd + x]; if (c < 0) continue; if (x < cx - 6 || x > cx + 5) { G[y * GWd + x] = -1; continue; } const l = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 5 + (c & 255)) / 2295; G[y * GWd + x] = dk(skin, x >= cx + 2 ? 0.8 : l < 0.25 ? 0.86 : 1); } }      // in the bath: the trunk and arms in the bather's own skin, no mantle
+    if (!zs && !PZ) for (let dy = -3; dy <= 3; dy++) { const hw = Math.round(8 * Math.sqrt(1 - dy * dy / 12)); for (let dx = -hw; dx <= hw; dx++) E.dark(sx + ox + dx, sy + dy, d0, 0.66); }
     const OUT = T.mul(0x2a2230, Math.min(1.2, (L[0] + L[1] + L[2]) / 3));
-    for (let yy = 0; yy < GHt * sc; yy++) for (let xx = 0; xx < GWd * sc; xx++) {
-      const x = (xx / sc) | 0, y = (yy / sc) | 0, c = G[y * GWd + x], px = sx + (flip ? -xx : xx), py = sy - yy, d = d0 + yy / 40;
+    if (PZ && (back || rec > 0.5)) legs(p, PZ, L, OUT, legH, ch, fade, kneel);
+    if (rec > 0) {      // the trunk turned about the hip: rows run from upright to along the bed, columns flatten across it
+      const hx = PZ.hx || 0, hy = PZ.hy === undefined ? -1 : PZ.hy, th = rec * 1.5708, sn = Math.sin(th), cs = Math.cos(th), f1 = flip ? -1 : 1;
+      const Ax = sn * (hx - hy) * 0.8, Ay = -cs + sn * (hx + hy) * 0.4; let Lx = (-hy - hx) * 0.5, Ly = (hx - hy) * 0.25; if (Lx * f1 < 0) { Lx = -Lx; Ly = -Ly; }
+      const Cx = f1 + (Lx - f1) * rec, Cy = Ly * rec, bx = E.sx(p.x, p.y), by = E.sy(p.x, p.y, zs), d = d0 + 0.45;
+      for (let pass = 0; pass < 2; pass++) for (let y = cut; y < GHt; y++) for (let x = 0; x < GWd; x++) {
+        const c = G[y * GWd + x]; if (c < 0) continue; if (fade && h2(x, y) < fade) continue;
+        const X = Math.round(bx + ((x - cx) * Cx + (y - cut) * Ax) * sc), Y = Math.round(by + ((x - cx) * Cy + (y - cut) * Ay) * sc);
+        if (!pass) { E.px(X - 1, Y, d, OUT); E.px(X + 2, Y, d, OUT); E.px(X, Y - 1, d, OUT); E.px(X + 1, Y - 1, d, OUT); E.px(X, Y + 2, d, OUT); E.px(X + 1, Y + 2, d, OUT); continue; }
+        let r = (c >> 16 & 255) * L[0], g = (c >> 8 & 255) * L[1], b = (c & 255) * L[2]; if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255; const col = (r << 16) | (g << 8) | (b | 0);
+        E.px(X, Y, d, col); E.px(X + 1, Y, d, col); E.px(X, Y + 1, d, col); E.px(X + 1, Y + 1, d, col);
+      }
+    } else
+    for (let yy = 0; yy < (GHt - cut) * sc; yy++) for (let xx = 0; xx < GWd * sc; xx++) {
+      const x = (xx / sc) | 0, y = ((yy / sc) | 0) + cut, c = G[y * GWd + x], px = sx + (flip ? -xx : xx), py = sy - yy, d = d0 + yy / 40;
       if (fade && h2(xx, yy) < fade) continue;
       if (c < 0) { if ((x > 0 && G[y * GWd + x - 1] >= 0) || (x < GWd - 1 && G[y * GWd + x + 1] >= 0) || (y > 0 && G[(y - 1) * GWd + x] >= 0) || (y < GHt - 1 && G[(y + 1) * GWd + x] >= 0)) E.px(px, py, d, OUT); continue; }
       let r = (c >> 16 & 255) * L[0], g = (c >> 8 & 255) * L[1], b = (c & 255) * L[2];
@@ -229,6 +252,7 @@ const Sim = {};
       if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
       E.px(px, py, d, (r << 16) | (g << 8) | (b | 0));
     }
+    if (PZ && !(back || rec > 0.5)) legs(p, PZ, L, OUT, legH, ch, fade, kneel);
     p.scrX = sx + ox; p.scrY = sy - 16; p.scrTop = sy - Math.round((ht + 3) * sc);
     if (p.bubble > 0 && !p.moving) {
       const bx = p.scrX + 6, by = sy - (ht + 16), dd = d0 + 2;
@@ -237,6 +261,29 @@ const Sim = {};
       const n = 1 + (Math.floor(time * 3) % 3); for (let i = 0; i < n; i++) rect2(bx + 4 + i * 4, by + 4, 0x3a3038, dd);
     }
     if (p === Sim.selected) { const mx = p.scrX, my = sy - (ht + 12) - (Math.floor(time * 3) & 1) * 2; for (let i = 0; i < 5; i++) for (let j = -(4 - i); j <= 4 - i; j++) E.px(mx + j, my - 5 + i, d0 + 3, i === 0 || Math.abs(j) === 4 - i ? 0x3a2a10 : 0xffe27a); }
+  }
+  /* the legs of a seated or lying figure, in the colours of the standing sprite just painted (so any outfit works) */
+  function legs(p, PZ, L, OUT, legH, ch, fade, kneel) {
+    const cx = 15, row = legH > 6 ? 5 : 3, a = PZ.a === undefined ? 1 : PZ.a, flat = PZ.flat || 0, k = (ch ? 0.62 : 1) * (p.scale || 1), z = (p.z || 0) + kneel;
+    let fx = PZ.fx === undefined ? p.fx : PZ.fx, fy = PZ.fy === undefined ? p.fy : PZ.fy; const fl = Math.hypot(fx, fy) || 1; fx /= fl; fy /= fl;
+    const floor = PZ.floor === undefined ? z - kneel : Math.min(z - kneel, PZ.floor), hgt = z - floor, ground = hgt - kneel < 0.12 && !flat;
+    const g = (x, y) => G[y * GWd + x], cl = g(cx - 3, row) >= 0 ? g(cx - 3, row) : p.bot || 0x4a3a2e, cr = g(cx + 2, row) >= 0 ? g(cx + 2, row) : cl, robe = g(cx - 1, row) >= 0 && g(cx, row) >= 0;
+    const sh = g(cx - 3, 0) >= 0 ? g(cx - 3, 0) : g(cx - 2, 0) >= 0 ? g(cx - 2, 0) : SHOE, hem = robe && g(cx, 2) >= 0 ? g(cx, 2) : -1;
+    const lit = c => { const r = Math.min(255, (c >> 16 & 255) * L[0]), gg = Math.min(255, (c >> 8 & 255) * L[1]), b = Math.min(255, (c & 255) * L[2]); return (r << 16) | (gg << 8) | (b | 0); };
+    const Tl = (ground ? 0.17 : 0.2 + 0.03 * flat) * k * a, fwd = (ground ? 0 : 0.035 + 0.2 * flat) * k * a, hipZ = z + 0.055 * k, kneeZ = ground ? floor + 0.05 : hipZ - (1 - a) * Math.min(0.12, hgt * 0.5);
+    const footZ = ground ? kneeZ : floor + (hipZ - 0.03 - floor) * flat, w = ch ? 2 : 3, segs = [], sides = robe ? [-1, 0, 1] : [-1, 1]; if (-fy + fx > 0) sides.reverse();      // the far leg first
+    for (const s of sides) {
+      const ox = -fy * 0.07 * s * k, oy = fx * 0.07 * s * k, hx = p.x + ox, hy = p.y + oy, kx = hx + fx * Tl, ky = hy + fy * Tl, tx = kx + fx * fwd, ty = ky + fy * fwd, far = ox + oy < 0, c = s < 0 ? cl : s > 0 ? cr : T.mix(cl, cr, 0.5);
+      segs.push([hx, hy, hipZ, kx, ky, kneeZ, lit(dk(c, far ? 0.86 : 1.04)), w]);
+      if (!ground) segs.push([kx, ky, kneeZ, tx, ty, footZ + 0.05, lit(dk(c, far ? 0.72 : 0.86)), w]);
+      if (hem >= 0 && !ground && !flat) segs.push([tx, ty, footZ + 0.09, tx, ty, footZ + 0.07, lit(hem), w]);
+      if (s) segs.push([tx - ox * 0.25, ty - oy * 0.25, footZ + 0.04, tx - ox * 0.25 + fx * 0.045 * k, ty - oy * 0.25 + fy * 0.045 * k, footZ + (flat ? 0.07 : 0.03), lit(sh), ch ? 2 : robe ? 2 : 3]);
+    }
+    for (let pass = 0; pass < 2; pass++) for (const q of segs) {
+      const ax = E.sx(q[0], q[1]), ay = E.sy(q[0], q[1], q[2]), bx = E.sx(q[3], q[4]), by = E.sy(q[3], q[4], q[5]), n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))));
+      const ww = q[7] + (pass ? 0 : 2), d = Math.max(q[0] + q[1] + q[2], q[3] + q[4] + q[5]) + 0.3 + 0.6 * flat, c = pass ? q[6] : OUT;
+      for (let i = 0; i <= n; i++) { const X = Math.round(ax + (bx - ax) * i / n - ww / 2), Y = Math.round(ay + (by - ay) * i / n - ww / 2); for (let v = 0; v < ww; v++) for (let u = 0; u < ww; u++) { if (!pass && (u === 0 || u === ww - 1) && (v === 0 || v === ww - 1)) continue; if (fade && h2(X + u, Y + v) < fade) continue; E.px(X + u, Y + v, d, c); } }
+    }
   }
   function rect2(x, y, c, d) { E.px(x, y, d, c); E.px(x + 1, y, d, c); E.px(x, y + 1, d, c); E.px(x + 1, y + 1, d, c); }
 

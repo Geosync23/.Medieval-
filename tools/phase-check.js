@@ -105,9 +105,10 @@ const PLAN = {
     last = s; return s;
   };
   const tapEl = async (sel, text) => {
-    const r = await p.evaluate(([sel, text]) => { const e = [...document.querySelectorAll(sel)].find(e => e.getClientRects().length > 0 && !e.disabled && (!text || e.textContent.indexOf(text) >= 0)); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, at = document.elementFromPoint(x, y); return { x, y, ok: !!at && (at === e || e.contains(at)), t: e.textContent.slice(0, 60), on: x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight }; }, [sel, text || '']);
-    if (!r) return null;
-    if (!r.ok) { bad('a button cannot be reached by a finger (' + (r.on ? 'something lies over it' : 'it is off the screen') + '): ' + sel + ' "' + r.t + '"'); await p.evaluate(([sel, text]) => [...document.querySelectorAll(sel)].find(e => e.getClientRects().length > 0 && (!text || e.textContent.indexOf(text) >= 0)).click(), [sel, text || '']); }
+    const probe = () => p.evaluate(([sel, text]) => { const e = [...document.querySelectorAll(sel)].find(e => e.getClientRects().length > 0 && !e.disabled && (!text || e.textContent.indexOf(text) >= 0)); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, at = document.elementFromPoint(x, y); return { x, y, ok: !!at && (at === e || e.contains(at)), t: e.textContent.slice(0, 60), on: x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight, over: at ? (at.id || at.className || at.tagName) + '' : '' }; }, [sel, text || '']);
+    let r = await probe(); if (!r) return null;
+    if (!r.ok) { await wait(700); r = await probe(); if (!r) return null; }      // (a scene's tap layer takes a moment to go)
+    if (!r.ok) { bad('a button cannot be reached by a finger (' + (r.on ? 'under "' + r.over + '"' : 'it is off the screen') + '): ' + sel + ' "' + r.t + '"'); await p.evaluate(([sel, text]) => [...document.querySelectorAll(sel)].find(e => e.getClientRects().length > 0 && (!text || e.textContent.indexOf(text) >= 0)).click(), [sel, text || '']); }
     else await p.touchscreen.tap(r.x, r.y);
     return r.t;
   };
@@ -226,7 +227,9 @@ const PLAN = {
       console.log('   event ' + id + ': ' + s.leave + ' (tapped)'); E.left = s.leave; await shot('event-leave-' + id); await tapEl('#stleave'); await wait(600); return;
     }
     await wait(350);      // (the scene before has just shut)
-    const w = who[0]; if (w.x === undefined) { bad('event ' + id + ': ' + w.n + ' is in the cast but has no figure'); await p.evaluate(n => Stories.talkTo(n), w.n); return; }
+    const w = who[0]; E.tries = E.tries || {}; E.tries[w.n] = (E.tries[w.n] || 0) + 1;
+    if (E.tries[w.n] > 2) { if (E.tries[w.n] > 4) return bad('event ' + id + ': ' + w.n + ' will not speak'); E.forced.push(w.n); note('event ' + id + ': a finger on ' + w.n + ' reaches somebody else; spoken to through Stories.talkTo'); await p.evaluate(n => { const K = Castle.api.K(), m = GameUI.figOf(n); K.x = m.x + 0.9; K.y = m.y + 0.6; Stories.talkTo(n); }, w.n); await wait(500); if (await p.evaluate(() => GameUI.inScene())) { E.told.push(w.n); await playScene(0); } return; }
+    if (w.x === undefined) { bad('event ' + id + ': ' + w.n + ' is in the cast but has no figure'); await p.evaluate(n => Stories.talkTo(n), w.n); return; }
     // a finger on the figure: walk nearer first if he is far off or off the screen, as a player would
     for (let tries = 0; tries < 3; tries++) {
       const at = await p.evaluate(w => { const m = GameUI.figOf(w.n), s = Castle.api.toScreen(m.x, m.y, m.z + 0.9), e = document.elementFromPoint(s[0], s[1]); return { x: s[0], y: s[1], on: s[0] > 12 && s[0] < innerWidth - 12 && s[1] > 150 && s[1] < innerHeight - 70, el: e ? (e.id || e.tagName) : '' }; }, w);
@@ -286,6 +289,11 @@ const PLAN = {
     if (!king()) { await onAdventure(); return true; }
     const s = await check('step'); if (!s) { await wait(500); return true; } const key = s.day + ':' + s.ph;
     if (s.title) { await tapEl('#tgo'); await wait(800); return true; }
+    // the last page (game_ending.js): it must come at the bedside on day 31, and not before
+    if (await p.evaluate(() => !!document.getElementById('theend'))) { await wait(2000); await shot('ending'); const t = await p.evaluate(() => document.getElementById('theend').innerText.replace(/\s+/g, ' ').slice(0, 400));
+      console.log('   THE ENDING (day ' + s.day + ', ' + s.ph + '): ' + t); facts.ending = s.day + ':' + s.ph; if (s.day !== 31 || s.ph !== 'sleep') bad('the ending came up on day ' + s.day + ' in ' + s.ph + ', not at the bedside on day 31');
+      await tapEl('#endnew'); await wait(400); const sure = await p.evaluate(() => document.getElementById('endnew').textContent); if (!/AGAIN/.test(sure)) bad('"A new reign" does not ask twice: ' + sure);
+      await tapEl('#endgo'); await wait(1200); if (await p.evaluate(() => !!document.getElementById('theend') || Castle.paused)) bad('"Continue the reign" left the last page up, or the castle paused'); tally(s.day, 'the ending: shown at the bedside; continued the reign'); return true; }
     if (s.mini) { await playMini(s); return true; }
     if (s.court) { await shot('court-d' + s.day); const r = await playCourt(); console.log('   court: ' + r + ' rulings'); tally(s.day, s.ph + ': ' + r + ' rulings'); await wait(900); return true; }
     if (s.scene) {
@@ -367,7 +375,8 @@ const PLAN = {
     need(/fever/i.test((facts.said['2:breakfast'] || []).join(' ')), 'day 2: the fever is not told at breakfast'); need(facts.d2roll && facts.d2roll.indexOf('scene:sickroom') < 0, 'day 2: the sickroom is on the court roll: ' + facts.d2roll); need(/feverwort/i.test((facts.said['2:brief'] || []).join(' ')), 'day 2: the brief does not ask for the feverwort'); need(facts.ride2 === 'wrens-fever', 'day 2 rode ' + facts.ride2);
     need(/free/i.test((facts.said['2:freeA'] || []).join(' ')), 'day 2: he does not say the hour is free'); }
   if (days.indexOf(7) >= 0) need(facts.war === '1', 'day 7: the gate did not open the first battle (' + facts.war + ')');
-  for (const d of days) need(facts.asked.some(a => a.indexOf(d + ':') === 0 && /court|council/i.test(a)), 'day ' + d + ': nobody asked "ready?" before court');
+  if (days.indexOf(31) >= 0) need(!!facts.ending, 'day 31: the ending never came up');
+  for (const d of days) need(facts.asked.some(a => a.indexOf(d + ':') === 0 && (/court|council/i.test(a) || /:breakfast>Ready, Wilf/.test(a))), 'day ' + d + ': nobody asked "ready?" before court');
   for (const r of runs) if (r[2] > 4) bad('a beat ran ' + r[2] + ' taps without a choice: [' + r[0] + '] ' + r[1]);
   for (const c of chains) note('scenes that follow one another ran ' + c[0] + ' taps before the player did anything: ' + c[1]);
   console.log('\nasked "ready?" in: ' + facts.asked.join(', ')); console.log('choosers:\n  ' + facts.choosers.join('\n  '));

@@ -333,6 +333,7 @@ const GameUI = (function () {
   }
   function bath() {
     const s = S(); s.today.bath = true; s.needs.clean = 100; snd('splash'); const moved = Game.apply({ spirits: 5 }); Game.pass(45); Game.save(); react('bath'); const a = A();
+    { const c = api(), K = c.K(), q = c.seatNear && c.seatNear(K.x, K.y, 4, 'bathe'); if (q && c.seat(K, Object.assign({}, q, { bare: true }))) { const t = setInterval(() => { if (!cardOpen) { clearInterval(t); if (K.seated && K.seated.spot.bare) c.rise(K); } }, 150); } }      // he gets into the tub, and out of it when the card is shut
     card({ kicker: 'The bath house · ' + Game.clock(), title: 'The king bathes', body: ['Greta Voss has the water hot: she says she "had a feeling", by which she means Alys sent word an hour ago. For three quarters of an hour nobody petitions you for anything.'], moved: [['Cleanliness', 1]].concat(moved), advice: a ? [a.lead('bath')] : [] });
   }
   function bed() {

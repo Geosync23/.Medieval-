@@ -22,6 +22,16 @@
  *     Squad.drilled(id)      note a lesson passed;  Squad.name(id), Squad.id(name), Squad.NAMES, Squad.SCHEDULE, Squad.HOW
  *     Squad.take(ids)        the one or two he carries on the next ride -> ids kept;  Squad.carried()
  *
+ *   KIT (docs/DESIGN.md 21.6).  Each companion has two to four named sets of gear with one plain difference each; one table,
+ *   Squad.KIT [{ id, who, name, plain, fx, look, earn, by, line }].  earn is { start } | { day } | { mission, any } | { battle, won } |
+ *   { flag } | { arc }; `by` is the day it is in the armoury whatever happened.  `line` is Hale Garrick announcing it (a bubble).
+ *   fx (read by adventure.js): hp, speed (multipliers), reach (added), arrows (share of an arrow's hurt that lands), dmg, shot, quick.
+ *     Squad.kitCheck()       grant what is due -> ids newly come       Squad.kitFresh() / Squad.kitSeen()
+ *     Squad.kits(who)        the sets that companion has: [{ ..., sel, isNew }]
+ *     Squad.kitOf(who)       the set worn: the player's choice, else the newest plain one (so tapping straight through is sensible)
+ *     Squad.wearKit(who, id) choose;  Squad.lookOf(who) -> an outfit for wardrobe.js's painter (person.outfit), or null
+ *     Squad.gear()           { king: { id, fx }, kits: { who: { id, name, look, fx } } }: the ride's note if there is one, else the present choices
+ *
  *   THE RIDE.  Squad.ride({ mission, mounted }) notes what is being ridden to with the present choices (read by adventure.html);
  *   Squad.ride() reads it, Squad.ride(null) clears it.  Squad.mounted(missionId) says whether that ride is on horseback.
  *   Squad.report(detail) is called when a ride ends: the fallen are laid up, the note is cleared.
@@ -104,12 +114,72 @@ const Squad = (function () {
   function take(ids) { const ok = arms(), out = []; for (const x of ids || []) { const id = NAMES[x] ? x : wid(x); if (id && ok.indexOf(id) >= 0 && out.indexOf(id) < 0 && out.length < 2) out.push(id); } st().carry = out; save(); return out.slice(); }
   const carried = () => { const ok = arms(); return st().carry.filter(k => ok.indexOf(k) >= 0); };
 
+  /* ---- kit: what each companion wears and carries (the looks are outfits for wardrobe.js's painter) ---- */
+  const WD = () => { try { return typeof Wardrobe !== 'undefined' ? Wardrobe : null; } catch (e) { return null; } };
+  const GOLD = 0xe8c84a, STEEL = 0x9aa0ac;
+  const GARB = {
+    k_h_bryn: ['head', { k: 'helm', plume: 0x4a6ad8, tall: 1 }], k_h_wat: ['head', { k: 'helm', c: 0x7a7e88, plume: 0x8a8e98, band: 0x5a5e68 }], k_h_corwin: ['head', { k: 'feather', c: 0x4f7a48, f: 0xe8e2d4 }], k_h_hob: ['head', { k: 'kettle' }],
+    k_b_bryn: ['body', { c: 0x34508f, len: 'knee', belt: 0x3a2a20, hem: GOLD, lion: GOLD, sl: 0x8a8e98, mailsl: true }], k_b_brynplate: ['body', { c: STEEL, len: 'short', pat: 'plate', plate: true, belt: 0x34508f, emb: GOLD }],
+    k_b_isolde: ['body', { c: 0xc85a7a, len: 'short', belt: 0x3a2a20, sl: 0x8a8e98, mailsl: true, emb: 0xf4efe0 }], k_b_jack: ['body', { c: 0xd8c8a0, len: 'knee', pat: 'quilt', belt: 0x3a2a20, hem: 0xc85a7a, sl: 0xc8b890 }],
+    k_b_wat: ['body', { c: 0x7a7e88, len: 'knee', pat: 'mail', belt: 0x3a2a20, hem: 0x5a5e68, sl: 0x8a8e98, mailsl: true }], k_b_corwin: ['body', { c: 0x4f7a48, len: 'knee', pat: 'front', c2: 0xc9b48a, belt: 0x5a3a20, hem: 0x2c4a2a }],
+    k_b_hob: ['body', { c: 0xa8884e, len: 'knee', pat: 'quilt', belt: 0x4a3020, hem: 0xc9a04a, sl: 0x8a6c44 }],
+    k_m_corwin: ['mantle', { k: 'cape', c: 0x2c4a2a, trim: 0x8a6a3a }], k_m_grey: ['mantle', { k: 'cape', c: 0x6a6a62, trim: 0xd8d0c0 }],
+    k_c_long: ['hand', { k: 'sword', len: 20 }], k_c_spear: ['hand', { k: 'spear', len: 28 }], k_c_pike: ['hand', { k: 'spear', len: 38, pennon: 0xc9a04a }], k_c_bow: ['hand', { k: 'bow' }], k_c_horn: ['hand', { k: 'bow', short: 1, c: 0x2a1c14 }], k_c_maul: ['hand', { k: 'maul' }],
+    k_s_heater: ['off', { k: 'shield', shape: 'kite', w: 6, h: 9, c: 0x34508f, c2: GOLD, dev: 0xf4efe0 }], k_s_wat: ['off', { k: 'shield', shape: 'kite', w: 7, h: 10, c: 0x8a8e98, c2: 0x4a4e58, dev: 0xb23a3a }],
+    k_s_tower: ['off', { k: 'shield', shape: 'tower', w: 7, h: 15, y0: -4, c: 0xdcd8d0, c2: 0x34508f, dev: 0x34508f }], k_s_buckler: ['off', { k: 'shield', shape: 'round', w: 6, h: 6, y0: 3, c: 0xc9a04a, c2: 0x5a4020, dev: 0x8a8e98 }],
+  };
+  try { const w = WD(); if (w && w.kit) for (const k in GARB) w.kit(k, GARB[k][0], GARB[k][1]); } catch (e) { console.error(e); }
+  const LK = (head, mantle, body, legs, hand, off) => ({ head, mantle: mantle || 'm_none', body, legs, hand: hand || 'c_none', off: off || null });
+  const KIT = [
+    { id: 'bryn_mail', who: 'bryn', name: 'The captain\'s mail', plain: 'as he has stood for twenty years', fx: {}, earn: { start: 1 }, look: LK('k_h_bryn', 0, 'k_b_bryn', 'l_boots', 'c_sword') },
+    { id: 'bryn_heater', who: 'bryn', name: 'The old heater shield', plain: 'steadier against arrows', fx: { arrows: 0.55 }, earn: { day: 3 }, look: LK('k_h_bryn', 0, 'k_b_bryn', 'l_boots', 'c_sword', 'k_s_heater'),
+      line: 'Ser Bryn\'s old heater shield, sire! Twenty years in a cupboard! New strap, new paint! He has not thanked me! He nodded! From him that is a speech!' },
+    { id: 'bryn_plate', who: 'bryn', name: 'The border breastplate', plain: 'a little more health', fx: { hp: 1.18 }, earn: { battle: 1 }, by: 8, look: LK('k_h_bryn', 0, 'k_b_brynplate', 'l_greaves', 'c_sword'),
+      line: 'A breastplate for Ser Bryn, sire! Off the field at the border! I beat the dent out! He says it is vanity! He is WEARING it!' },
+    { id: 'isolde_light', who: 'isolde', name: 'Light mail, no shield', plain: 'as quick as she has always been', fx: {}, earn: { start: 1 }, look: LK('h_bare', 0, 'k_b_isolde', 'l_riding', 'c_sword') },
+    { id: 'isolde_long', who: 'isolde', name: 'The longsword from the ford', plain: 'a longer reach', fx: { reach: 0.25 }, earn: { mission: 'ford-toll' }, by: 5, look: LK('h_bare', 0, 'k_b_isolde', 'l_riding', 'k_c_long'),
+      line: 'A longsword for Ser Isolde, sire, off the ford! Aurenne steel, a hand longer than hers! She has named it! I did not ask what!' },
+    { id: 'isolde_jack', who: 'isolde', name: 'Garrick\'s padded jack', plain: 'a little more health', alt: 1, fx: { hp: 1.2 }, earn: { day: 11 }, look: LK('h_bare', 0, 'k_b_jack', 'l_riding', 'c_sword'),
+      line: 'I have MADE Ser Isolde a padded jack, sire! She says it slows her! I say so does being dead! She is trying it on! Under protest!' },
+    { id: 'wat_old', who: 'wat', name: 'The old shield', plain: 'the wall as he is', fx: {}, earn: { start: 1 }, look: LK('k_h_wat', 0, 'k_b_wat', 'l_greaves', 'c_none', 'k_s_wat') },
+    { id: 'wat_tower', who: 'wat', name: 'The tower shield from Greywall', plain: 'steadier against arrows', fx: { arrows: 0.45 }, earn: { day: 5 }, look: LK('k_h_wat', 0, 'k_b_wat', 'l_greaves', 'c_none', 'k_s_tower'),
+      line: 'These came in from Greywall, sire! A tower shield! Tall as a door! Ser Wat picked it up with ONE HAND and said thank you to the carter!' },
+    { id: 'wat_maul', who: 'wat', name: 'The post maul, no shield', plain: 'hits harder', alt: 1, fx: { dmg: 1.3 }, earn: { battle: 2 }, by: 15, look: LK('k_h_wat', 0, 'k_b_wat', 'l_greaves', 'k_c_maul'),
+      line: 'Ser Wat asked for something heavier, sire! I gave him the post maul! No shield with it! He says he will be the wall AND the gate!' },
+    { id: 'corwin_yew', who: 'corwin', name: 'The yew bow', plain: 'as he has always shot', fx: {}, earn: { start: 1 }, look: LK('k_h_corwin', 'k_m_corwin', 'k_b_corwin', 'l_riding', 'k_c_bow') },
+    { id: 'corwin_bodkin', who: 'corwin', name: 'Bodkin points', plain: 'his arrows bite deeper', fx: { shot: 1.3 }, earn: { mission: 'tally-at-thornby' }, by: 7, look: LK('k_h_corwin', 'k_m_grey', 'k_b_corwin', 'l_riding', 'k_c_bow'),
+      line: 'Bodkin points for Ser Corwin, sire, forged this week! They go through a shield! He said they were adequate! I WEPT!' },
+    { id: 'corwin_horn', who: 'corwin', name: 'The Skarn horn bow', plain: 'looses quicker', alt: 1, fx: { quick: 0.75 }, earn: { mission: 'thanes-hunt' }, by: 16, look: LK('k_h_corwin', 'k_m_corwin', 'k_b_corwin', 'l_riding', 'k_c_horn'),
+      line: 'A Skarn horn bow came back from the hunt, sire! Short, ugly, quick as a slap! Ser Corwin pretends he does not like it!' },
+    { id: 'hob_spear', who: 'hob', name: 'The long spear', plain: 'thirty years of it', fx: {}, earn: { start: 1 }, look: LK('k_h_hob', 0, 'k_b_hob', 'l_boots', 'k_c_spear') },
+    { id: 'hob_pike', who: 'hob', name: 'The twelve-foot pike', plain: 'a longer reach', fx: { reach: 0.35 }, earn: { day: 9 }, look: LK('k_h_hob', 0, 'k_b_hob', 'l_boots', 'k_c_pike'),
+      line: 'New ash from the coppice, sire! I have made the serjeant a pike! Fourteen foot! He made me cut it to twelve! TWELVE! Still longer than theirs!' },
+    { id: 'hob_buckler', who: 'hob', name: 'Spear and a bossed buckler', plain: 'steadier against arrows', alt: 1, fx: { arrows: 0.55 }, earn: { battle: 1 }, by: 8, look: LK('k_h_hob', 0, 'k_b_hob', 'l_boots', 'k_c_spear', 'k_s_buckler'),
+      line: 'A bossed buckler for the serjeant, sire, out of the spoil! He says thirty years he never needed one! He has not put it down since!' },
+  ];
+  const KBY = {}; for (const k of KIT) KBY[k.id] = k;
+  function kst() { const q = st(); if (!q.kit) q.kit = { got: {}, use: {} }; const k = q.kit; k.got = k.got || {}; k.use = k.use || {}; for (const x of KIT) if (x.earn.start && !k.got[x.id]) k.got[x.id] = { day: 1, seen: 1 }; return k; }
+  const won = (s, id, any) => { const m = s.missions || {}, G = game(); for (const k in m) { let pg = k; try { if (G && G.missionPage) pg = G.missionPage(k); } catch (e) { } if ((k === id || pg === id) && (any || m[k] === 'success')) return true; } return false; };
+  function kitDue(x, s) { const e = x.earn || {}, f = s.flags || {}, d = s.day || 1; if (e.start) return true; if (e.day && d >= e.day) return true; if (e.flag && f[e.flag]) return true; if (e.arc && f['arc_' + e.arc]) return true; if (e.mission && won(s, e.mission, e.any)) return true; if (e.battle && f['battle' + e.battle + (e.won ? '_won' : '')]) return true; return !!(x.by && d >= x.by); }
+  function kitCheck() { const k = kst(), s = S(), out = [], first = !k.checked; k.checked = 1; for (const x of KIT) if (!k.got[x.id] && kitDue(x, s)) { k.got[x.id] = { day: today(), seen: first ? 1 : 0 }; out.push(x.id); } if (out.length || first) save(); return out; }
+  const kitFresh = () => { const k = kst(); return KIT.filter(x => k.got[x.id] && !k.got[x.id].seen).map(x => x.id); };
+  const kitSeen = () => { const k = kst(); let ch = false; for (const id in k.got) if (!k.got[id].seen) { k.got[id].seen = 1; ch = true; } if (ch) save(); };
+  function kitOf(who) { who = idOf(who); const k = kst(), u = k.use[who]; if (u && k.got[u] && KBY[u].who === who) return u; const own = KIT.filter(x => x.who === who && k.got[x.id]); if (!own.length) return null; const plain = own.filter(x => !x.alt); return (plain.length ? plain : own).sort((a, b) => (k.got[b.id].day - k.got[a.id].day) || (KIT.indexOf(b) - KIT.indexOf(a)))[0].id; }
+  const kits = who => { who = idOf(who); const k = kst(), cur = kitOf(who); return KIT.filter(x => x.who === who && k.got[x.id]).map(x => Object.assign({}, x, { sel: x.id === cur, isNew: !k.got[x.id].seen })); };
+  function wearKit(who, id) { who = idOf(who); const k = kst(), x = KBY[id]; if (!x || x.who !== who || !k.got[id]) return false; k.use[who] = id; k.got[id].seen = 1; save(); return true; }
+  const lookOf = (who, id) => { const x = KBY[id || kitOf(who)]; return x && WD() ? Object.assign({}, x.look) : null; };
+  function gear() { const q = st(), note = q.ride && q.ride.gear, w = WD(), out = { king: { id: null, fx: {} }, kits: {} };
+    try { if (w && w.rideId) { const id = note && note.king && w.got(note.king) ? note.king : w.rideId(), o = w.outfit(id); out.king = { id, fx: Object.assign({}, (o && o.fx) || {}), look: o ? Object.assign({}, o.look) : null }; } } catch (e) { }
+    for (const r of ROSTER) { const id = note && note.kits && KBY[note.kits[r.id]] ? note.kits[r.id] : kitOf(r.id), x = KBY[id]; if (x) out.kits[r.id] = { id, name: x.name, plain: x.plain, fx: Object.assign({}, x.fx), look: WD() ? Object.assign({}, x.look) : null }; }
+    return out; }
+
   /* ---- the ride ---- */
   // the plan of the rides (story_rides.js) says which days are ridden on horseback; without it, the list above
   const mounted = id => { try { if (typeof Rides !== 'undefined' && Rides.forDay) { const r = Rides.forDay(S().day); if (r && (r.mission === id || r.fallback === id || (Game.missionPage && Game.missionPage(id) === r.mission))) return !!r.mounted; const d = Rides.dayOf ? Rides.dayOf(id) : 0, q = d ? Rides.forDay(d) : null; if (q) return !!q.mounted; } } catch (e) { } return MOUNTED.indexOf(id) >= 0; };
   function ride(o) {
     const q = st(); if (o === undefined) return q.ride || null; if (o === null) { q.ride = null; save(); return null; }
-    q.ride = Object.assign({ day: today(), weapons: carried(), party: picked(), mounted: mounted(o.mission) }, o); save(); return q.ride;
+    q.ride = null; const g = gear(), kits = {}; for (const id of (o.party || picked())) if (g.kits[id]) kits[id] = g.kits[id].id;
+    q.ride = Object.assign({ day: today(), weapons: carried(), party: picked(), mounted: mounted(o.mission), gear: { king: g.king.id, kits } }, o); save(); return q.ride;
   }
   function report(detail) {
     const q = st(), out = []; if (detail) for (const id of detail.knightsDown || []) if (idOf(id)) out.push({ id, until: down(id) });
@@ -147,8 +217,10 @@ const Squad = (function () {
 
   const api = { all, horse, HORSES, COATS, get: n => { const id = idOf(n), r = ROSTER.find(r => r.id === id); return r ? view(r) : null; }, fit, max, pick, picked, down, heal, laidUp, laid,
     arms, has, unlock, fresh, seen, drilled, take, carried, name: id => NAMES[id] || id, id: wid, NAMES, SCHEDULE, HOW, MOUNTED, ROSTER,
-    mounted, ride, report, last: () => st().last || null };
+    mounted, ride, report, last: () => st().last || null,
+    KIT, kitCheck, kitFresh, kitSeen, kits, kitOf, wearKit, lookOf, gear, kit: id => KBY[id] || null };
   try { arms(); } catch (e) { }
+  try { kitCheck(); } catch (e) { }
   return api;
 })();
 window.Squad = Squad;

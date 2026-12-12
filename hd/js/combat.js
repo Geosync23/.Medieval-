@@ -795,7 +795,7 @@
     const t = K.hold || K.dest; if (!t) return;
     const dx = t[0] - K.x, dy = t[1] - K.y, d = Math.hypot(dx, dy);
     if (d < 0.18) { if (K.dest) K.dest = null; return; }
-    const sp = KINDS.king.speed * (mode.id === 'duel' && K.stance < 0 ? 0.7 : 1) * (K.mounted ? 1.8 : 1);
+    const sp = KINDS.king.speed * (mode.id === 'duel' && K.stance < 0 ? 0.7 : 1) * (K.mounted ? 1.8 : 1) * (K.gearSpeed || 1);      // (gearSpeed: the king's battle dress, set by adventure.js)
     K.mx = dx / d * sp; K.my = dy / d * sp;
     if (mode.id !== 'duel') K.face = Math.atan2(dy, dx);
   }
@@ -851,7 +851,7 @@
       if (s.t > 1.4 || obst.some(o => Math.hypot(s.x - o.x, s.y - o.y) < o.r)) { s.dead = true; decals.push({ x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), t: 5 }); continue; }
       for (const o of F) if (o.alive && o.team !== s.by.team && Math.hypot(o.x - s.x, o.y - s.y) < o.r + 0.12) {
         if (o.state === 'block' && o.blockT < 0.24 && adiff(o.face, Math.atan2(-s.vy, -s.vx)) < 1.2) { s.vx = -s.vx; s.vy = -s.vy; s.by = o; s.t = 0; pop(o, 'DEFLECT', 'good'); sfx('parry'); sparks(o.x, o.y, 0.9, 0xfff2a8, 8); break; }
-        hit(o, { x: s.x - s.vx, y: s.y - s.vy, team: s.by.team }, { dmg: 10, pd: 8, arrow: true }); s.dead = true; break;
+        hit(o, { x: s.x - s.vx, y: s.y - s.vy, team: s.by.team, by: s.by }, { dmg: 10, pd: 8, arrow: true }); s.dead = true; break;      // (by: who loosed it, for adventure.js's gear)
       }
     }
     shots = shots.filter(s => !s.dead); F = F.filter(f => !(f.state === 'dead' && f.st > (BATTLE ? 9 : 1.0) && f !== K && f.kind !== 'knight'));

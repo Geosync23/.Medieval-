@@ -187,6 +187,7 @@ const Stories = (function () {
   function finish(ok) {
     const A = ARM; if (!A) return; const s = A.s, q = st(), K = api().K(), day = S().day;
     if (K.p.sit && A.kseat) { const P = A.kseat, n = api().nearest(P.ax === undefined ? P.x : P.ax, P.ay === undefined ? P.y : P.ay, P.z, 1.9); K.p.sit = false; if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } }
+    if (A.kapi && K.seated) api().rise(K);
     A.walk = null; for (const m of A.guests) m.p.moving = false; K.p.moving = false; leaveBtn(false);
     if (ok !== false) { q.done[s.id] = day; if (s.arc) q.last[s.arc] = day; Game.choose({ fx: s.fx || (A.ev ? { spirits: 4, commons: 1, xp: 5 } : { spirits: 2, xp: 3 }), flags: ['st_' + s.id].concat(s.flags || []) });
       const a = s.arc && ARCS[s.arc]; if (a && a.sits.every(x => q.done[x.id])) S().flags['arc_' + a.id] = true;
@@ -200,6 +201,7 @@ const Stories = (function () {
     const A = ARM, s = A.s, K = api().K(); A.phase = 'on'; K.path = null; K.hold = null; K.p.moving = false;
     if (A.ev) { A.phase = 'live'; const go = () => { if (ARM === A) leaveBtn(true); }; if (s.openRows.length) UI.scene(null, go, sceneOf(s.id, s.openRows, A.fig)); else go(); return; }
     const ks = s.seats && s.seats['The King'], KP = ks && GameStaff.places[ks]; if (KP && KP.sit !== undefined) { K.x = KP.x; K.y = KP.y; K.z = KP.sit; K.p.sit = true; K.p.fx = KP.fx; K.p.fy = KP.fy; A.kseat = KP; }
+    else if ((s.kind === 'sit' || s.kind === 'read') && api().seatNear) { const g = A.guests[0], ok = q => q && q.kind !== 'sleep' && q.kind !== 'bathe' && Math.abs((q.z === undefined ? K.z : q.z) - K.z) < 0.6 ? q : null, q = ok(api().seatNear(K.x, K.y, 1.7, undefined, true)) || (g && ok(api().seatNear(g.x, g.y, 2, undefined, true))); if (q && api().seat(K, q)) A.kapi = true; }      // no place written for him: he takes the free seat beside them, if the furniture has one
     const first = A.guests[0];
     if (s.kind === 'walk' && first) { const to = spot(s.to) || (A.pl.to && { x: A.pl.to[0], y: A.pl.to[1], z: A.pl.to[2] }), n = to && api().nearest(to.x, to.y, to.z, 1.8), path = n && api().findPath(K.x, K.y, n[0], n[1]); if (path && path.length) A.walk = { path, t: performance.now(), wait: 1.2 }; }
     if (!s.rows.length) return finish(true);
@@ -215,10 +217,15 @@ const Stories = (function () {
     told[c.who] = 1; UI.scene(null, () => { if (ARM !== A) return; if (castOf(A.s).every(x => told[x.who])) A.all = true; leaveBtn(true); }, sceneOf(A.s.id + ':' + c.who, rows, A.fig)); return true;      // (the button keeps count)
   }
   function leave() { const A = ARM; if (!A || !A.ev) return; leaveBtn(false); const end = () => finish(true); if (A.s.closeRows.length && Object.keys(st().ev[A.s.id] || {}).length) UI.scene(null, end, sceneOf(A.s.id + ':close', A.s.closeRows, A.fig)); else end(); }
-  let btn = null;
+  let btn = null, sitBtn = null;
   function leaveBtn(on) {
     if (!btn) { btn = document.createElement('button'); btn.id = 'stleave'; btn.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:6;display:none;font-size:13px;padding:10px 16px'; btn.onclick = e => { e.stopPropagation(); if (!UI.isOpen()) leave(); }; document.body.appendChild(btn); }
-    btn.style.display = on && ARM && ARM.ev ? 'block' : 'none'; if (on && ARM) { const n = Object.keys(st().ev[ARM.s.id] || {}).length, of = castOf(ARM.s).length; btn.textContent = ARM.all ? 'That is everyone · go on' : 'Leave · spoken to ' + n + ' of ' + of; }
+    // a supper in the hall: the king may take his own chair at the high table (and rises by the same button, or by walking off)
+    if (!sitBtn) { sitBtn = document.createElement('button'); sitBtn.id = 'stsit'; sitBtn.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 46px);z-index:6;display:none;font-size:13px;padding:10px 16px';
+      sitBtn.onclick = e => { e.stopPropagation(); if (UI.isOpen() || !ARM) return; const K = api().K(), P = GameStaff.places['w0.hk']; if (K.seated) api().rise(K); else if (P && api().seat) api().seat(K, P); }; document.body.appendChild(sitBtn);
+      setInterval(() => { if (sitBtn.style.display !== 'none') sitBtn.textContent = api().K().seated ? 'Rise from the table' : 'Take your place at the high table'; }, 300); }
+    { const P = on && ARM && ARM.ev && ARM.s.supper && api().seat && api().cur() && GameStaff.places['w0.hk'], K = api().K(); sitBtn.style.display = P && P.a === api().cur().id ? 'block' : 'none'; sitBtn.textContent = K.seated ? 'Rise from the table' : 'Take your place at the high table'; if (!on && K.seated && K.seated.spot === GameStaff.places['w0.hk']) api().rise(K); }
+    btn.style.display = on && ARM && ARM.ev ? 'block' : 'none'; if (on && ARM) { const n = Object.keys(st().ev[ARM.s.id] || {}).length, of = castOf(ARM.s).length; const told = st().ev[ARM.s.id] || {}; if (!ARM.all && of && castOf(ARM.s).every(x => told[x.who])) ARM.all = true; btn.textContent = ARM.all ? 'That is everyone · go on' : 'Leave · spoken to ' + Math.min(n, of) + ' of ' + of; }
   }
 
   /* ---------------- each frame ---------------- */
@@ -355,7 +362,10 @@ const Stories = (function () {
   let wired = false, tapT = 0;
   function tap(m) { if (ARM && ARM.staged && m && !m.story) { const g = ARM.guests.find(g => g.cast && Math.hypot(g.x - m.x, g.y - m.y) < 0.6 && Math.abs(g.z - m.z) < 0.7); if (g) m = g; }
     if (!ARM || !m || !m.story) return false; const now = performance.now(); if (now - tapT < 250) return true; tapT = now; if (UI.isOpen()) return true;
-    if (ARM.ev) { if (ARM.phase === 'go') return true; if (m.cast) return talk(m); if (m.crowd) { try { UI.prompt(m, null, { name: m.canon, text: ['A fine night for it, Your Grace.', 'We saved you a place, sire.', 'Long live the king! And the cook.', 'Mind the bench, sire, it tips.', 'My mother will never believe this.'][hash(m.canon) % 5], secs: 3 }); } catch (e) { } return true; } return true; }
+    if (ARM.ev) { if (ARM.phase === 'go') return true;
+      // players stand close on a stage: a finger that lands on somebody already heard, with somebody unheard at his elbow, means the other one
+      if (m.cast && (st().ev[ARM.s.id] || {})[m.cast.who]) { const told = st().ev[ARM.s.id], px = g => Math.hypot(E.sx(g.x, g.y) - E.sx(m.x, m.y), E.sy(g.x, g.y, g.z) - E.sy(m.x, m.y, m.z)); let b = null, bd = 34; for (const g of ARM.guests) if (g.cast && !told[g.cast.who]) { const d = px(g); if (d < bd) { bd = d; b = g; } } if (b) m = b; }
+      if (m.cast) return talk(m); if (m.crowd) { try { UI.prompt(m, null, { name: m.canon, text: ['A fine night for it, Your Grace.', 'We saved you a place, sire.', 'Long live the king! And the cook.', 'Mind the bench, sire, it tips.', 'My mother will never believe this.'][hash(m.canon) % 5], secs: 3 }); } catch (e) { } return true; } return true; }
     if (ARM.phase === 'go') { const K = api().K(); if (Math.hypot(K.x - ARM.pl.x, K.y - ARM.pl.y) < 4 && Math.abs(K.z - ARM.pl.z) < 1.3) begin(); else api().walkTo(ARM.pl.x, ARM.pl.y, ARM.pl.z); } return true; }
   function wire() {
     if (wired || typeof Castle === 'undefined') return; wired = true;

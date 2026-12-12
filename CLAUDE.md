@@ -265,3 +265,44 @@ no running clock, the player chooses only inside the two free periods. Day one i
   `War.speak`, `War.begin`); `window.WAR_PLAIN = 1` keeps the old cards.
 - Published `js/` list must include: game_phase, game_stories, story_family, story_people, story_plots, story_events, story_main,
   story_night, story_rides, story_refit, game_squad, game_prep, game_drill, game_minis, adventure, combat (king.html loads them all).
+
+## Update: outfits, the wardrobe and gear (docs/DESIGN.md 21.6)
+
+- `Wardrobe.OUTFITS` (wardrobe.js): 22 complete outfits, 17 everyday and 5 battle dresses, each `{ id, kind, name, story, look,
+  earn: { start | day | sit | mission | battle (+won) | gift }, by, from, line, fx }`. `Wardrobe.check()` runs each morning, on every
+  phase change and on a slow tick, so story files need no edits; `by` is a fallback day so nothing can be missed. News is a bubble
+  over the giver if near, else a toast. State: `Game.S.outfit.got / cur / ride / armed`.
+- The chooser (`Wardrobe.chooser({ kind })`, `Wardrobe.block(host, …)` for an embedded row of tiles): the king turns to face the
+  player, `Castle.look` moves in, a tile goes on at once, one button ("That one") goes on. Used by Alys's morning, the glass, the
+  wardrobe room and the new **Wardrobe** place in the bedchamber (N2). Everyday clothes only; battle dress is put on at the armoury
+  (`Wardrobe.arm / disarm`, taken off again when the day leaves prepare/ride/debrief). Hale Garrick gives the lion surcoat at the
+  armoury on day 1 (`garrick_dress` in game_prep.js).
+- `Squad.KIT` (game_squad.js): 15 named sets for the five companions (one plain difference each, `fx`), earned like outfits and
+  announced by Garrick at the armoury wall. `Squad.kits(who)`, `kitOf`, `wearKit`, `lookOf`, `gear()`; the ride note carries
+  `gear: { king, kits }` and adventure.js applies looks and the small effects. Companions are painted by `Wardrobe.paint` (`p.outfit`).
+- Prep: after the companions, one screen for the king and one for the party. While they are up `Prep.state().step` still reads
+  `squad` (`weapons` on a battle day) with `.gear = 'king' | 'party'`, and the way on is still `#prep .pbot button[data-id="ok"]`.
+- `adventure.html` now loads `wardrobe.js` (before `game_squad.js`). `node tools/wardrobe-check.js [outdir] [parts abcdef]`
+  (about eight minutes in all; sheets in `previews/outfits-sheet.png`, `previews/kit-sheet.png`).
+
+## Update: sitting down, getting up, lying down
+
+- **Poses are drawn, not stored.** Anyone whose `p.sit` or `p.lie` changes is eased between the states by the castle runtime
+  (`castle.js`, section "poses"; `vis()` is called for every figure from `draw`): a short walk to the seat along the nav grid, lower;
+  rise, step clear; for a bed: sit on the edge, legs up, lie back, covers. The logical figure (`m.x`, `m.y`, `m.z`, `p.sit`, `p.lie`)
+  still changes at once, so every older call site got the transition without being rewritten, and it plays while `Castle.paused`.
+  A figure put on (or a hand's breadth off) a seat that a prop published (`B.pois` with `sit`) is drawn on that seat, at its height,
+  facing as the furniture faces (stools, `poi.any`, allow any facing).
+- **API** (`Castle.api`): `seat(person, spot, done)`, `rise(person, done)`, `seats(kind)`, `seatNear(x, y, R, kind, free)`,
+  `posing(person)`. A spot is a furniture poi or `{ x, y, z, sit | lie | h, face | fx, fy, ax, ay, kind, hx, hy, bare }`. Moving the
+  king (hold or tap) while he is seated, by the api or by plain `p.sit`, makes him rise first; he does not walk until he is up.
+- `sim.js`: the figure is always painted standing; `p.pose = { a, floor, fx, fy, flat, rec, hx, hy, bare }` (set per frame by the
+  runtime) cuts the sprite at the hip and draws the legs in the world, in the colours of the sprite (so wardrobe outfits work);
+  `rec` turns the trunk down along the bed. Plain `p.sit` / `p.lie` on pages without the castle runtime give the held pose. With no
+  seat under him (`p.sit` at floor height) a figure kneels back on the heels (beggars, captives, the townsfolk's bent knee).
+- Call sites changed: day-1 breakfast seats the king (`game_phase.js`); every morning begins in the bed (`game_life.js`); the bath
+  is taken in the tub (`game_ui.js`); `sitHere` in `game_life.js` uses the furniture's own seat or bed; a sitting of kind `sit` or
+  `read` with no place written for the king seats him on the free seat beside them, and a supper event has a "Take your place at the
+  high table" button (`game_stories.js`).
+- `node tools/seat-check.js [outdir] [cases]`: each case forces the state, takes frames across the transition and asserts the pose;
+  contact sheets in `previews/seats-*.png`. About ten minutes for all cases.

@@ -22,6 +22,6 @@
     el.querySelector('#endgo').onclick = () => { S.seen.ended = 1; Game.save(); el.remove(); Castle.paused = false; try { GameUI.music(); } catch (e) { } };
     const nw = el.querySelector('#endnew'); nw.onclick = () => { if (nw.dataset.sure) { Game.reset(); location.hash = ''; location.reload(); } else { nw.dataset.sure = 1; nw.textContent = 'ERASE THIS REIGN? TAP AGAIN'; } };
   }
-  Castle.on('update', dt => { if (shown || !Game.flag('ending') || Game.S.seen.ended) return; if (GameUI.isOpen()) { quiet = 0; return; } quiet += dt; if (quiet > 1.2) show(); });
+  Castle.on('update', dt => { if (shown || !Game.flag('ending') || Game.S.seen.ended) return; try { if (typeof Phase !== 'undefined' && Phase.holdsEnding && Phase.holdsEnding()) return; } catch (e) { }      /* the row of phases shows it at the bedside on the last night (game_phase.js) */ if (GameUI.isOpen()) { quiet = 0; return; } quiet += dt; if (quiet > 1.2) show(); });
   window.GameEnding = { show };
 })();

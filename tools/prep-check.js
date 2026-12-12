@@ -52,7 +52,9 @@ const { chromium } = require('playwright');
   if (!a.drill1 || !a.drilled) bad('the lesson was not recorded'); if (a.paused || a.infight || a.k[2] !== 0) bad('the castle was not given back after the lesson');
 
   // day 1 at the armoury wall: two tags that do not overlap, the ride called what the strip calls it, Ser Bryn settled
-  await p.evaluate(() => { Game.S.open = ['orchard-boar']; Prep.begin('orchard-boar'); }); await wait(300); await walkTo(66.2, 20.4); await wait(1500); await shot('5b-day1-armoury');
+  await p.evaluate(() => { Game.S.open = ['orchard-boar']; Prep.begin('orchard-boar'); }); await wait(300); await walkTo(66.2, 20.4); await wait(1500);
+  if (await p.evaluate(() => GameUI.inScene())) { said = await scene(); console.log(said.map(s => '    ' + s.slice(0, 150)).join('\n')); await wait(900); a = await p.evaluate(() => typeof Wardrobe !== 'undefined' && Wardrobe.armed && Wardrobe.armed() && Wardrobe.worn()); console.log('  after Garrick\'s gift the king wears: ' + a); if (a !== 'lion') bad('Garrick\'s gift on day 1 did not put the king in the lion surcoat'); }   // (wardrobe.js: the first battle dress)
+  await shot('5b-day1-armoury');
   a = await p.evaluate(() => { const bs = [...document.querySelectorAll('#prep button[data-id]')].filter(e => e.dataset.id === 'whirl' || e.dataset.id === 'flail').map(e => e.getBoundingClientRect()), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return { st: Prep.state(), top: document.querySelector('#prep .ptop').textContent, n: bs.length, overlap: bs.length === 2 && hit(bs[0], bs[1]), off: bs.some(r => r.left < 0 || r.right > innerWidth) }; }); console.log('  day 1 wall: ' + JSON.stringify(a));
   if (a.n !== 2 || a.overlap || a.off) bad('the two day-1 weapon tags overlap or leave the screen'); if (!/Pigs in the orchard/i.test(a.top)) bad('the armoury does not call the ride what the strip calls it: ' + a.top);
   await tapEl('#prep .pbot button[data-id="ok"]'); await wait(900); await shot('5c-day1-squad');
@@ -79,7 +81,8 @@ const { chromium } = require('playwright');
   await tapEl('#prep button[data-id="hob"]'); await wait(700); await shot('8b-two');
   a = await p.evaluate(() => Prep.state()); console.log('  party: ' + a.party + ' (max ' + a.maxN + ')'); if (a.party.length !== 2) bad('the party is ' + a.party);
   const party = a.party.slice(), weapons = a.weapons.slice();
-  await tapEl('#prep .pbot button[data-id="ok"]'); await wait(500);
+  await tapEl('#prep .pbot button[data-id="ok"]'); await wait(900);
+  for (let i = 0; i < 3; i++) { const g = await p.evaluate(() => Prep.state().gear); if (!g) break; console.log('  gear screen: ' + g); await shot('8c-gear-' + g); await tapEl('#prep .pbot button[data-id="ok"]'); await wait(900); }   // (what the king wears, what they carry: tapped straight through)
   a = await p.evaluate(() => ({ st: Prep.state(), t: Prep.target(), paused: Castle.paused })); console.log('  then: ' + JSON.stringify(a)); if (a.st.step !== 'stable' || a.t.label !== 'The horses') bad('a mounted ride did not send him to the stable'); if (a.paused) bad('the castle stayed paused after the armoury');
   await enter('bailey', 'd8'); await p.evaluate(() => { for (let i = 0; i < 200; i++) __cs.update(1 / 30); }); await walkTo(79.5, 26.7); await wait(800); await shot('9-stable');
   a = await p.evaluate(() => Prep.state()); if (a.step !== 'horses') bad('the stable did not open: ' + a.step);
@@ -122,7 +125,8 @@ const { chromium } = require('playwright');
   for (let i = 0; i < 6; i++) { if (await p.evaluate(() => !!document.querySelector('#card.on'))) { await p.evaluate(() => { GameUI.close && GameUI.close(); }); await wait(300); } if (await p.evaluate(() => GameUI.inScene())) await scene(); }
   await enter('BK0', 'd8'); await p.evaluate(() => { for (let i = 0; i < 200; i++) __cs.update(1 / 30); }); await walkTo(66.2, 20.4); await wait(1200); await shot('15-arming');
   a = await p.evaluate(() => Prep.state()); console.log('  ' + JSON.stringify(a)); if (a.step !== 'weapons' || !a.battle) bad('arming did not open the wall');
-  await tapEl('#prep .pbot button[data-id="ok"]'); await wait(600);
+  await tapEl('#prep .pbot button[data-id="ok"]'); await wait(900);
+  for (let i = 0; i < 3; i++) { const g = await p.evaluate(() => Prep.state().gear); if (!g) break; console.log('  gear screen: ' + g); await shot('16-arming-gear-' + g); await tapEl('#prep .pbot button[data-id="ok"]'); await wait(900); }   // (what the king wears, what they carry: tapped straight through)
   a = await p.evaluate(() => ({ arm: window.__arm, active: Prep.active(), carried: Squad.carried(), paused: Castle.paused, url: location.href.split('/').pop() })); console.log('  ' + JSON.stringify(a)); if (!a.arm || a.arm.battle !== 2 || !a.arm.weapons.length || a.active || !/king\.html/.test(a.url)) bad('arming did not report back');
   console.log(problems.length ? '\nPROBLEMS (' + problems.length + '):\n  ' + problems.join('\n  ') : '\nprep-check: all good'); console.log('page errors ' + ne); await b.close(); process.exit(problems.length || ne ? 1 : 0);
 })();

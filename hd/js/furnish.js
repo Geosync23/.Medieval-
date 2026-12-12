@@ -233,7 +233,7 @@ const Fz = {};
     const c = o.c || WOOD_L, dk = flat(mul(c, 0.62));
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; nb(Math.cos(a) * 0.11 - 0.025, Math.sin(a) * 0.11 - 0.025, 0, 0.05, 0.05, 0.24, dk); }
     cyl(0, 0, 0.23, 0.17, 0.06, 8, sh(mul(c, 0.9), 0.06), { top: wt(mul(c, 1.1)) });
-    const l = o.look || [0, 1]; poi(0, 0, o.kind || 'sit', l[0], l[1], 0.29, [l[0] * -0.4, l[1] * -0.4]);
+    const l = o.look || [0, 1]; poi(0, 0, o.kind || 'sit', l[0], l[1], 0.29, [l[0] * -0.4, l[1] * -0.4]).any = true;      // (.any: a stool has no back, the sitter may face any way)
   });
   // [corner] bench, o.len long (along x) x 0.36.  o.back adds a back rest (a settle)
   def('bench', 'r', o => [o.len || 1.2, o.back ? 0.44 : 0.36], 'bench / settle (o.len, o.back, o.c, o.kind)', (o, w, d) => {

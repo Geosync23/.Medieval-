@@ -354,6 +354,8 @@ const Phase = (function () {
   const remedy = () => { const p = P(), r = p.rode || {}; return S().day === 2 && r.mission === 'wrens-fever' && r.outcome === 'success' && has('wren_remedy') && !UI.sceneSeen('wren_remedy'); };      // the feverwort is home: he carries it up himself
   // an event that is the evening's meal (the great supper of day 3, the kitchen wedding): it takes the place of the family table
   const SQ = () => { try { return typeof Squad !== 'undefined' ? Squad : null; } catch (e) { return null; } };
+  let endShown = false;
+  const endDue = () => { const s = S(); return !!(s.flags.ending && !s.seen.ended && window.GameEnding && window.GameEnding.show && !document.getElementById('theend')); };
   const STOR = () => { try { return typeof Stories !== 'undefined' ? Stories : null; } catch (e) { return null; } };
   function feastOf() { const st = STOR(), d = S().day; if (!st || !st.EVENTS) return null; const e = st.EVENTS.find(q => q.day === d && q.supper); if (!e) return null;
     return { e, done: !!((S().stories || {}).done || {})[e.id], at: { a: e.area, x: e.at[0], y: e.at[1], z: e.at[2] || 0, r: 3, label: e.title } }; }
@@ -412,7 +414,7 @@ const Phase = (function () {
         const a = ADV(); if (a && a.objective()) return;                       // day 1: the door, the bell and the ledger come first, as they always did
         if (d === 1 && !gone()) return ask('breakfast', [[AMB, 'One thing before the eggs, sire. Every day in this keep has the same shape, and I keep it.'], [AMB, 'Breakfast with the family. Court. An hour that is yours. After noon, whatever wants a king on a horse.'], [AMB, 'Then home, another hour of your own, supper, and bed. Nothing begins until you say so.']]);
         return ask('breakfast'); }
-      case 'breakfast': if (bfDone()) return ask('court'); return onArrive(now().to, () => { if (d === 1 && has('breakfast1')) UI.useSpot('sc:breakfast1'); else meal(); });
+      case 'breakfast': if (bfDone()) return ask('court'); return onArrive(now().to, () => { if (d === 1 && has('breakfast1')) { UI.useSpot('sc:breakfast1'); if (UI.inScene()) { sit(false); sat1 = true; } } else meal(); });      /* (day 1: he takes his stool for the story's own scene too) */
       case 'court': if (s.today.court) return p.battle ? ask('prepare') : go('freeA'); return onArrive('throne', () => { let c = null; try { c = p.battle && !p.done.council && STOR() && STOR().council ? STOR().council(p.battle) : null; } catch (e) { console.error(e); }
           if (c && c.play) { p.done.council = 1; Game.save(); return c.play(() => UI.useSpot('throne')); } UI.useSpot('throne'); });      /* a battle morning: the captains speak first (Stories.council), then the sitting */
       case 'freeA': case 'freeB': case 'night': if (p.st === '' || p.st === 'present') return present(p.id); return;
@@ -429,11 +431,16 @@ const Phase = (function () {
         if (supped()) return go('night');
         { const ss = suppScene(); if (ss) return onArrive(now().to, () => { p.st = 'in'; sit(false, 4); if (!UI.scene(ss, () => { stand(); suppDone(); P().st = ''; })) { stand(); p.st = ''; UI.useSpot('supper'); } }); }
         return onArrive(now().to, () => UI.useSpot(tonight() === 'family' ? 'supper' : 'table'));
-      case 'sleep': return onArrive('bed', () => UI.useSpot('bed'));
+      case 'sleep':
+        // the month ends where its days do: when the reckoning has been spoken (flag `ending`, the court of day 31) the last page
+        // comes up at the bedside that night, not in the middle of the morning (game_ending.js waits for the row of phases)
+        if (endShown && S().seen.ended) { endShown = false; latch = false; }      // "Continue the reign": now he may sleep
+        if (endDue()) return onArrive('bed', () => { endShown = true; try { window.GameEnding.show(); } catch (e) { console.error(e); UI.useSpot('bed'); } });
+        return onArrive('bed', () => UI.useSpot('bed'));
     }
   }
-  let tk = 0;
-  Castle.on('update', dt => { if (!active()) return; tk -= dt; if (tk > 0) return; tk = 0.25; try { tick(); } catch (e) { if (!tick.err) { tick.err = 1; console.error('Phase', e); } } });
+  let tk = 0, sat1 = false;
+  Castle.on('update', dt => { if (sat1 && !UI.isOpen()) { sat1 = false; stand(); } if (!active()) return; tk -= dt; if (tk > 0) return; tk = 0.25; try { tick(); } catch (e) { if (!tick.err) { tick.err = 1; console.error('Phase', e); } } });
   UI.hook('enter', () => { if (active()) { family(); latch = false; } });
   Game.on('day', () => { if (active()) startDay(); });
 
@@ -468,6 +475,7 @@ const Phase = (function () {
   return { active, cur: () => P().id, day: () => S().day, row: () => row().slice(), name, next, go, now, ask, poke, tapped, gate, page, meal, spotLabel, family, DEF, RIDES, title,
     on: fn => { subs.push(fn); }, provide: fn => { offerers.push(fn); }, brief: fn => { briefers.push(fn); }, debrief: fn => { debriefers.push(fn); }, mealTalk: fn => { talkers.push(fn); },
     mission: () => P().mission || null, doing: id => { const p = P(); return !!(p.act && p.act.id === id); }, offers: period => collect(period || P().id), state: P, breakfastAt: () => bfHall() ? 'hall' : 'solar',
+    holdsEnding: () => active() && P().id !== 'sleep',      // game_ending.js: under the railroad the last page waits for bed
     live: id => active() && id === 'breakfast1' && S().day === 1 && P().id === 'breakfast', sleeping: () => P().id === 'sleep' || P().id === 'night' };
 })();
 window.Phase = Phase;

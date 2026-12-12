@@ -45,7 +45,8 @@ const { chromium } = require('playwright');
       else { pan++; said.push('  (panel)  ' + (s.who ? s.who + ': ' : '') + text.slice(0, 150)); if (text.length > 200) bad(name + ': a paragraph of ' + text.length + ' characters: "' + text.slice(0, 50) + '"'); }
       if (!shotDone && (s.bub || n > 1)) { shotDone = true; await wait(700); await shot(name); }
       if (s.ops.length) { for (const o of s.opR) if (o[3] > 844 || o[0] < 0 || o[2] > 390) bad(name + ': a choice is off the screen'); if (s.ops.length > 4) bad(name + ': ' + s.ops.length + ' choices');
-        const k = Math.min(typeof pick === 'function' ? pick(s.ops) : pick || 0, s.ops.length - 1); said.push('     > ' + s.ops[k] + '   [of ' + s.ops.length + ']'); await tapEl('#scene .sop', s.ops[k].slice(0, 30)); worst = Math.max(worst, run + 1); run = 0; }
+        if (await p.evaluate(() => !!document.querySelector('#scene .wdr-t'))) { const ts = await p.evaluate(() => [...document.querySelectorAll('#scene .wdr-t')].map(e => e.dataset.id)); said.push('     (outfits shown: ' + ts.join(', ') + ')'); if (ts.some(t => /armour|lion|harness|brig/.test(t))) bad(name + ': battle dress is offered at waking'); await tapEl('#scene .wdr-t[data-id="campaign"]'); await wait(500); await shot(name + '-outfits'); }
+        const k = Math.max(0, Math.min(typeof pick === 'function' ? pick(s.ops) : pick || 0, s.ops.length - 1)); said.push('     > ' + s.ops[k] + '   [of ' + s.ops.length + ']'); await tapEl('#scene .sop', s.ops[k].slice(0, 30)); worst = Math.max(worst, run + 1); run = 0; }
       else { run++; await p.touchscreen.tap(195, 470 + (n % 3) * 30); }
       await wait(300);
     }
@@ -78,7 +79,7 @@ const { chromium } = require('playwright');
   await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(5000);
   await tapEl('#tgo'); await wait(500);
   beat('wake'); let c = await card(); console.log('  card: ' + (c && c.title) + ' · ' + await clock()); if (!c || c.title !== 'Before six') bad('no wake card'); await shot('0-dark'); await cardTap();
-  let r = await playScene('1-alys', ops => ops.findIndex(o => /campaign/.test(o)));
+  let r = await playScene('1-alys', 0);   // (the outfits are tiles now: the campaign coat is tapped, then the one button)
   if (!r.bub) bad('Alys did not speak in bubbles'); if (!r.said.some(l => /fortnight/i.test(l))) bad('the fever is not mentioned at waking');
   console.log('  wearing: ' + await p.evaluate(() => Wardrobe.describe()) + ' · what now: ' + await now());
   if (await card()) bad('a card opened after Alys: ' + (await card()).title);
@@ -152,6 +153,7 @@ const { chromium } = require('playwright');
   if (await p.evaluate(() => typeof Prep !== 'undefined' && Prep.active())) {      // making ready (game_prep.js): the armoury wall, who rides, the party at the east gate
     const seen = [];
     for (let i = 0; i < 16 && /king\.html/.test(p.url()); i++) { const stp = await p.evaluate(() => Prep.active() ? Prep.state().step : '').catch(() => ''); if (!stp) break; if (seen[seen.length - 1] !== stp) seen.push(stp);
+      if (await p.evaluate(() => GameUI.inScene())) { const g = await playScene('12-garrick-gift', 0); console.log(g.said.join('\n')); if (!g.bub) bad('Garrick did not give the battle dress in bubbles'); if (!(await p.evaluate(() => Wardrobe.armed && Wardrobe.armed()))) bad('the king is not in battle dress after Garrick\'s gift'); continue; }
       if (/^(armoury|stable|gate)$/.test(stp)) { const t = await p.evaluate(() => Prep.target()); if (await p.evaluate(() => __cs.cur().id) !== t.area) await enter(t.area);
         await p.evaluate(t => { const A = Castle.api, K = A.K(), n = A.nearest(t.x, t.y, t.z || 0, 2.5) || [t.x, t.y, 0]; A.walkTo(n[0], n[1], n[2]); let k = 0; while (K.path && k++ < 6000) __cs.update(1 / 30); for (let q = 0; q < 40; q++) __cs.update(1 / 30); }, t); await wait(700); }
       else { await wait(500); await shot('12-ready-' + stp); if (stp === 'horses') { await tapEl('#prep button[data-id^="h:"]'); await wait(300); } if (!(await tapEl('#prep button[data-id="ok"]'))) { bad('making ready (' + stp + ') has no way on'); break; } await wait(900); } }

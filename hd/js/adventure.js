@@ -399,6 +399,7 @@ const Adventure = (function () {
   const A = { zones: AdvZones, missions, knights: KNIGHTS, prince: PRINCE, weapons: WEAPONS.map(w => WNAMES[w]), unlocked: WEAPONS.map(w => WNAMES[w]), learned: [], results: {}, paused: true, zone: null };
   try { const s = JSON.parse(localStorage.getItem('harrowmark.learned') || '[]'); if (Array.isArray(s)) A.learned = s.filter(n => A.weapons.includes(n)); } catch (e) { }
   let RUN = null;                   // a ride in stretches: { base, n, i, zi, secs, kills, down, snap, way, taught, pending }
+  let GEAR = null, KFX = {};        // the gear chosen in the armoury (Squad.gear()): looks and one plain difference each
   let PREP = null, CARRY = [];      // a ride prepared in the castle (game_prep.js): Squad.ride() = { mission, page, weapons, party, mounted, horse }
   let api = null, KINDS = null, M = null, S = null, party = [], weapon = 'moment', training = false, lesson = null, drill = null, says = [], torch = null, tick = 0, withAmb = false, CM = { dmg: 1, hp: 1, knights: 1, morale: 1 };
 
@@ -432,6 +433,8 @@ const Adventure = (function () {
     const K = api.K(); if (training) return o === K ? 0 : 1; if (!M || !S) return 1; let m = 1; const mine = f === K || f.byK || (f.team === 0 && f.kind === undefined);
     if (mine) { m *= CM.dmg; if (performance.now() - sndT > 60) { sndT = performance.now(); snd('hit'); } } else if (f.kind === 'knight') m *= CM.knights; else if (f.team === 1) m *= 1 + (S.tier - 1) * 0.5;
     if (o === K) snd('hurt');
+    // gear: a shield or a thick coat takes some of an arrow; a heavier weapon lands harder
+    if (spec.arrow) { if (o.gear && o.gear.arrows) m *= o.gear.arrows; else if (o === K && KFX.arrows) m *= KFX.arrows; if (f.by && f.by.gear && f.by.gear.shot) m *= f.by.gear.shot; } if (f.gear && f.gear.dmg && o.team === 1) m *= f.gear.dmg;
     // what the companions are good for (game_squad.js): Isolde is first in, Wat is a wall, Corwin's arrows stop a man
     if (f.kid === 'isolde' && o.team === 1 && !o.firstIn) { o.firstIn = 1; m *= 2; if (rnd() < 0.5) api.pop(o, 'first in!', 'good'); }
     if (f.kid === 'corwin' && o.team === 1 && o.state === 'wind') { o.poise -= 22; }
@@ -489,12 +492,16 @@ const Adventure = (function () {
   A.spawn = function () {
     says.forEach(s => s.el.remove()); says = []; if (S && S.fire) { const i = B.flames.indexOf(S.fire); if (i >= 0) B.flames.splice(i, 1); const j = E.lights().indexOf(S.fireL); if (j >= 0) E.lights().splice(j, 1); }
     const K = api.K(), Z = A.zone, G = game(); CM = { dmg: 1, hp: 1, knights: 1, morale: 1 }; try { if (G && typeof G.combat === 'function') Object.assign(CM, G.combat() || {}); } catch (e) { }
+    // gear (docs/DESIGN.md 21.6): the king's battle dress and each companion's kit, chosen in the armoury (Squad.gear()); in a lesson he wears what he has on
+    GEAR = null; try { const q = SQ(); if (q && q.gear) GEAR = q.gear(); } catch (e) { }
+    try { if (typeof Wardrobe !== 'undefined' && G && G.S) K.p.outfit = training ? Wardrobe.look() : Object.assign({}, (GEAR && GEAR.king.look) || Wardrobe.rideLook()); } catch (e) { }
+    KFX = (!training && GEAR && GEAR.king.fx) || {}; if (KFX.knights) CM.knights *= KFX.knights; K.gearSpeed = KFX.speed || 1;
     if (RUN) RUN.joined = (RUN.zj || []).slice();
     if (RUN && M && RUN.i !== RUN.zi) { RUN.i = RUN.zi; M = stretchM(RUN.base, RUN.i); }      // begun again: from where this piece of ground was entered
     S = { drag: [], mount: null, t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [], tier: 1, wave: 0, waveT: 3, houses: [], caps: [], lostN: 0, talk: [], talkT: 0.6, q: [], npc: {}, plants: [], sheep: [], bag: 0, step: -1, burns: [], sights: [], walkers: [], open: false, cleared: 0, lobs: [] };
     if (training) { S.vista = null; K.hp = K.max = 100; if (lesson) { lesson.broken = 0; lesson.passed = false; for (let i = 0; i < 6; i++) dummy(i); } return; }
     if (!M) { S.vista = { x: Z.spots.camp ? Z.spots.camp[0] : K.x, y: Z.spots.camp ? Z.spots.camp[1] : K.y }; return; }
-    S.tier = 1 + (Math.max(1, rideDay(M)) - 1) * 0.02; K.hp = K.max = Math.round(130 * CM.hp);
+    S.tier = 1 + (Math.max(1, rideDay(M)) - 1) * 0.02; K.hp = K.max = Math.round(130 * CM.hp * (KFX.hp || 1));
     if (RUN && RUN.snap) { K.hp = Math.min(K.max, RUN.snap.hp); S.flags.bryn = RUN.snap.bryn; S.flags.start = S.flags.folk = S.flags.road = S.flags.tam = true; }
     if (M.startAt && Z.spots[M.startAt]) { const p = free(Z.spots[M.startAt][0] + 0.9, Z.spots[M.startAt][1] + 0.9, 0.4); K.x = p[0]; K.y = p[1]; }
     const ot = M.objective, enc = M.enc || [], vs = enc.length ? Z.spots[enc[enc.length - 1].at] : spot(ot.at) || Z.spots.green || [K.x, K.y]; S.vista = { x: (vs || [K.x])[0], y: (vs || [0, K.y])[1] };
@@ -510,7 +517,12 @@ const Adventure = (function () {
     hud();
   };
   function ally(id, i, n, at) { const K = api.K(), Z = A.zone, kn = KN(id), sp = id === 'tam' && M.prince > 1 ? kn.spec2 : kn.spec, a = (Z.start[2] || 0) + Math.PI + (i - (n - 1) / 2) * 0.8, p0 = at ? free(at[0], at[1], 0.35) : free(K.x + Math.cos(a) * 1.3, K.y + Math.sin(a) * 1.3, 0.35), k = api.mk('knight', p0[0], p0[1], 0, i);
-    k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); if (RUN && RUN.snap && RUN.snap.khp[id]) k.hp = Math.min(k.max, RUN.snap.khp[id]); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; } k.face = Z.start[2] || 0; return api.add(k); }
+    k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); if (RUN && RUN.snap && RUN.snap.khp[id]) k.hp = Math.min(k.max, RUN.snap.khp[id]); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; }
+    // kit: one plain difference, and the look of it (the companion is painted by wardrobe.js when it is loaded)
+    const gk = GEAR && id !== 'tam' ? GEAR.kits[id] : null; if (gk) { const fx = gk.fx || {}, s2 = Object.assign({}, sp, { atk: Object.assign({}, sp.atk) }); if (sp.shot) s2.shot = Object.assign({}, sp.shot);
+      if (fx.speed) s2.speed *= fx.speed; if (fx.reach) s2.atk.reach += fx.reach; if (fx.shot && s2.shot) s2.shot.dmg = Math.round(s2.shot.dmg * fx.shot); if (fx.quick && s2.shot) s2.shot.cd *= fx.quick; if (fx.hp) { k.max = Math.round(k.max * fx.hp); k.hp = Math.min(k.max, Math.round(k.hp * fx.hp)); }
+      k.spec = s2; k.gear = fx; k.kit = gk.id; if (gk.look && typeof Wardrobe !== 'undefined') { k.p.outfit = gk.look; const r = SQ().get(id); if (r && r.look) { k.p.fem = !!r.look.fem; k.p.hair = r.look.hair; } } }
+    k.face = Z.start[2] || 0; return api.add(k); }
   // people who come and do not fight: Ambrose on a quiet errand, the thane at his hunt, whoever the errand is about
   function folk(k, def, at) { const K = api.K(), q = at ? free(at[0], at[1], 0.3) : free(K.x - 1.9, K.y + 0.9, 0.3); S.npc[k] = { x: q[0], y: q[1], key: k, name: def.name, follow: !!def.follow, lines: def.lines || {}, p: Object.assign(api.look('x'), { role: 'villager', hat: 0, name: def.name, x: q[0], y: q[1], fx: 0.7, fy: 0.7 }, def.look || {}) }; }
   // everything a stretch brings: who is in it, and what its task needs on the ground

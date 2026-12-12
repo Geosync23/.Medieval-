@@ -87,12 +87,12 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
         for (const k of ['blocks', 'pois', 'flames', 'flags', 'jets', 'smokes', 'flies', 'falls', 'deer', 'gulls']) c.b[k] = B[k];
         c.px = E.W * E.H; cache.set(key, c); let tot = 0; for (const v of cache.values()) tot += v.px; while (tot > 9e6 && cache.size > 1) { const k0 = cache.keys().next().value; tot -= cache.get(k0).px; cache.delete(k0); }
       }
-      cur = a; nav = c.nav; off.width = E.W; off.height = E.H; img = octx.createImageData(E.W, E.H); frame = new Uint32Array(img.data.buffer);
+      const same = cur === a; cur = a; nav = c.nav; off.width = E.W; off.height = E.H; img = octx.createImageData(E.W, E.H); frame = new Uint32Array(img.data.buffer);
       if (!a.rt) a.rt = a.roster.map((o, i) => mkStaff(o, i)); staff = a.rt;
       let p = a.portals.find(q => q.name === at) || null, sx, sy, sz;
       if (p) { const n = nearest(p.ex === undefined ? p.x : p.ex, p.ey === undefined ? p.y : p.ey, p.z, 2); sx = n[0]; sy = n[1]; sz = n[2]; arrived = p; }
       else { const s = a.spawn || [(a.bounds[0] + a.bounds[2]) / 2, (a.bounds[1] + a.bounds[3]) / 2, 0], n = nearest(s[0], s[1], s[2] || 0, 4); sx = n[0]; sy = n[1]; sz = n[2]; arrived = null; }
-      K.x = sx; K.y = sy; K.z = sz; K.path = null; K.hold = null; K.p.z = sz;
+      K.x = sx; K.y = sy; K.z = sz; K.path = null; K.hold = null; K.p.z = sz; if (!same) K.pv = null; if (K.seated) { K.seated = null; K.p.sit = false; K.p.lie = null; }      /* (the same area baked again for a new light: whoever was getting up goes on getting up) */
       camX = E.sx(K.x, K.y); camY = E.sy(K.x, K.y, K.z + 0.6);
       seen.add(id); $('area').textContent = a.name; $('sub').textContent = a.blurb || ''; labels();
       try { location.hash = id; } catch (e) { }
@@ -119,12 +119,14 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     const z = zAt(m.x, m.y); if (z === z) m.z += (z - m.z) * Math.min(1, dt * 14);
     m.p.moving = true; m.p.phase += dt * m.speed * 5; if (!m.path.length) { m.path = null; m.p.moving = false; } return true;
   }
-  function walkTo(x, y, z) { const n = nearest(x, y, z, 1.8); if (!n) return false; const p = findPath(K.x, K.y, n[0], n[1]); if (!p) return false; K.path = p; K.hold = null; K.p.sit = false; marker = [n[0], n[1], n[2], 1]; return true; }
+  function walkTo(x, y, z) { const n = nearest(x, y, z, 1.8); if (!n) return false; if (K.seated || K.p.sit || K.p.lie) rise(K); const p = findPath(K.x, K.y, n[0], n[1]); if (!p) return false; K.path = p; K.hold = null; K.p.sit = false; marker = [n[0], n[1], n[2], 1]; return true; }
   let marker = null;
   function update(dt) {
     time += dt; if (Castle.hooks.update) Castle.hooks.update(dt);
     // king: hold = steer straight toward the finger, sliding along edges
-    if (K.hold) {
+    if ((K.seated || K.p.sit || K.p.lie) && (K.hold || K.path)) rise(K);                       // moving the king while he is seated: he rises first
+    if (K.pv && K.pv.an && K.pv.an.hold) { K.p.moving = false; vis(K, dt); K.pv.upd = true; }      // and does not walk off until he is on his feet (advanced here too, so a tool that only steps update() is not held up)
+    else if (K.hold) {
       const dx = K.hold[0] - K.x, dy = K.hold[1] - K.y, d = Math.hypot(dx, dy);
       if (d > 0.2) { const st = K.speed * dt, ux = dx / d, uy = dy / d, zc = zAt(K.x, K.y); let mv = false;
         for (const [ax, ay] of [[ux, uy], [ux, 0], [0, uy]]) { if (!ax && !ay) continue; const m = Math.hypot(ax, ay), nx = K.x + ax / m * st * (m < 1 ? Math.abs(ax + ay) : 1), ny = K.y + ay / m * st * (m < 1 ? Math.abs(ax + ay) : 1); if (canStep(nx, ny, zc) && canStep(nx + ax / m * 0.12, ny + ay / m * 0.12, zc)) { K.x = nx; K.y = ny; mv = true; break; } }
@@ -148,6 +150,110 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     for (const s of staff) if (!s.fixed && !s.path && s.poi && !s.arr) { s.arr = true; const q = s.poi; if (q.fx || q.fy) { s.p.fx = q.fx; s.p.fy = q.fy; } if (q.sit !== undefined) { s.p.sit = true; s.x = q.x; s.y = q.y; s.z = q.sit; } }
   }
 
+  /* ---------- poses: sitting down, getting up, into and out of bed ----------
+   * Anyone whose p.sit or p.lie changes is eased between the two states, whoever set it: a short walk to the seat (along the nav grid),
+   * turn, lower; rise, step clear; for a bed: sit on the edge, swing the legs up, lie back, covers. The logical figure (m.x, m.y, m.z,
+   * p.sit, p.lie) changes at once, as it always did; only what is drawn is eased, so it also plays while Castle.paused.
+   *   Castle.api.seat(person, spot, done)   spot = { x, y, z (floor), sit | lie | h (seat height: absolute, or h above z), face: [fx, fy] or fx, fy,
+   *                                           ax, ay (where to stand), kind: 'chair'|'bench'|'stool'|'throne'|'bed'|'floor', hx, hy (bed: head), c (blanket) }
+   *                                         a furniture poi (Castle.api.seats()) is a valid spot. done() when the figure has settled.
+   *   Castle.api.rise(person, done)         back on the feet where it stood before (or at the seat's approach point).
+   *   Castle.api.seats(kind)                the seats the furniture of this area published: [{ x, y, z, sit, fx, fy, ax, ay, kind }]
+   *   Castle.api.seatNear(x, y, R, kind)    the closest of them
+   *   Castle.api.posing(person)             true while a transition plays
+   * Moving the king (hold or tap) while seated through the api makes him rise first. */
+  const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), LIE = [0.36, 0.34, 0.32, 0.24], SITT = 0.44;
+  const hipOf = m => (m.p.child ? 0.15 : 0.25) * (m.p.scale || 1);
+  function floorOf(x, y, z, fx, fy) { const n = nearest(x + fx * 0.42, y + fy * 0.42, z - 0.32, 0.9); return n && n[2] <= z + 0.03 && n[2] > z - 1.1 ? n[2] : z - 0.3; }
+  function seatOf(m, mode, from) {
+    const p = m.p, sp = m.seated && m.seated.spot;
+    if (mode === 'lie') { const L = p.lie, hl = Math.hypot(L.hx || 0, L.hy === undefined ? -1 : L.hy) || 1, n = from && Math.abs(from.z - m.z) < 1.2 ? null : nearest(m.x, m.y, m.z - 0.4, 1.8);
+      return { k: 'lie', L, lx: m.x, ly: m.y, lz: m.z, x: m.x, y: m.y, z: m.z, hx: (L.hx || 0) / hl, hy: (L.hy === undefined ? -1 : L.hy) / hl, floor: Math.min(m.z, from && !n ? from.z : n ? n[2] : m.z - 0.4) }; }
+    let fx = p.fx, fy = p.fy; const l = Math.hypot(fx, fy) || 1; fx /= l; fy /= l;
+    // the furniture knows best: a figure put on (or a hand's breadth off) a seat that a prop published is drawn on that seat, at its height, facing as it faces
+    let q = null, qd = 0.36; for (const o of B.pois || []) { if (o.sit === undefined || o.kind === 'sleep' || Math.abs(o.sit - m.z) > 0.3) continue; const d = Math.hypot(o.x - m.x, o.y - m.y); if (d < qd) { qd = d; q = o; } }
+    if (q) { if (!q.any && (q.fx || q.fy)) { const ql = Math.hypot(q.fx, q.fy); fx = q.fx / ql; fy = q.fy / ql; } const floor = q.z !== undefined && q.z <= q.sit ? q.z : floorOf(q.x, q.y, q.sit, fx, fy);
+      return { k: 'sit', x: q.x, y: q.y, z: q.sit, fx, fy, floor, own: !q.any, ap: sp && sp.ax !== undefined ? [sp.ax, sp.ay] : q.ax !== undefined && !q.any ? [q.ax, q.ay] : [q.x + fx * 0.42, q.y + fy * 0.42], lx: m.x, ly: m.y, lz: m.z }; }
+    const floor = sp && sp.z !== undefined && sp.z <= m.z ? sp.z : floorOf(m.x, m.y, m.z, fx, fy);
+    return { k: 'sit', x: m.x, y: m.y, z: m.z, fx, fy, floor, ap: sp && sp.ax !== undefined ? [sp.ax, sp.ay] : [m.x + fx * 0.42, m.y + fy * 0.42], lx: m.x, ly: m.y, lz: m.z };
+  }
+  function edge(S, F) {      // the side of the bed to get in and out by: the one the figure stands on, where the floor begins (the bed is a nav obstacle)
+    const px = -S.hy, py = S.hx, s0 = ((F.x - S.x) * px + (F.y - S.y) * py) < 0 ? -1 : 1; let s = s0, e = 0.3;
+    find: for (const k of [s0, -s0]) for (let d = 0.25; d < 1.9; d += 0.08) { const z = zAt(S.x + px * k * d, S.y + py * k * d); if (z === z && Math.abs(z - S.floor) < 0.35) { s = k; e = Math.max(0.05, d - 0.4); break find; } }
+    S.ox = px * s; S.oy = py * s; S.ex = S.x + S.ox * e - S.hx * 0.08; S.ey = S.y + S.oy * e - S.hy * 0.08; }
+  function route(m, from, tx, ty, tz) {      // a walk that is only drawn: along the nav grid when there is a way, straight when it is a step
+    const d = Math.hypot(tx - from.x, ty - from.y); if (d < 0.5) return null; let pts = null;
+    if (d > 1.1) { const n = nearest(tx, ty, tz, 1.2), a = nearest(from.x, from.y, from.z, 1.2), pp = n && a && findPath(a[0], a[1], n[0], n[1]); if (pp && pp.length) { let len = 0, q = [from.x, from.y]; for (const e of pp) { len += Math.hypot(e[0] - q[0], e[1] - q[1]); q = e; } if (len < 9) pts = pp; } if (!pts && d > 2.4) return null; }
+    return { pts: pts || [[tx, ty]], x: from.x, y: from.y, z: from.z, fx: 0, fy: 1 };
+  }
+  function stride(m, w, dt) {      // true when the drawn walk has arrived
+    let st = (m === K ? 3.1 : 2.3) * dt; m.p.phase += dt * 13;
+    while (w.pts.length) { const t = w.pts[0], dx = t[0] - w.x, dy = t[1] - w.y, d = Math.hypot(dx, dy); if (d <= st) { w.x = t[0]; w.y = t[1]; st -= d; w.pts.shift(); } else { w.x += dx / d * st; w.y += dy / d * st; w.fx = dx / d; w.fy = dy / d; break; } }
+    const z = zAt(w.x, w.y); if (z === z && Math.abs(z - w.z) < 0.6) w.z += (z - w.z) * Math.min(1, dt * 14); return !w.pts.length;
+  }
+  // the held seat: on the seat; the trunk may turn to whoever speaks (p.fx, p.fy), on a chair with a back not right round
+  function held(m, S) { const p = m.p; let fx = p.fx, fy = p.fy; if (S.own && fx * S.fx + fy * S.fy < -0.2 * Math.hypot(fx, fy)) { fx = S.fx; fy = S.fy; } return { x: S.x, y: S.y, z: S.z + (m.z - S.lz), fx, fy, pose: { a: 1, floor: S.floor, fx: S.fx, fy: S.fy, bare: S.bare } }; }
+  function vis(m, dt) {
+    const p = m.p, mode = p.lie ? 'lie' : p.sit ? 'sit' : 'stand'; let v = m.pv;
+    if (!v || v.area !== cur) { v = m.pv = { area: cur, mode, an: null, c: null, last: null, seat: mode === 'stand' ? null : seatOf(m, mode, null) }; }
+    if (mode !== v.mode) {
+      const from = v.c || v.last, was = v.mode, u0 = v.an ? v.an.u : null; v.mode = mode; v.an = null;
+      if (mode === 'stand') { const S = v.seat; if (S && Math.hypot(m.x - S.x, m.y - S.y) < 7 && Math.abs(m.z - S.z) < 1.6) { const U = S.k === 'lie' ? (Sim.drawPerson.staff ? 4 : 3) : 1; v.an = { dir: -1, u: u0 === null ? U : u0, S, hold: true }; if (S.k === 'lie') edge(S, m); } }
+      else if (was === 'stand') { const S = v.seat = seatOf(m, mode, from); if (m.seated && m.seated.spot.bare) S.bare = true;
+        if (from && Math.hypot(from.x - S.x, from.y - S.y) < 7 && Math.abs(from.z - S.z) < 1.6) { let F = { x: from.x, y: from.y, z: from.z }, w = null;
+          if (S.k === 'lie') { edge(S, F); const ax = S.ex + S.ox * 0.42, ay = S.ey + S.oy * 0.42; if (Math.hypot(F.x - S.ex, F.y - S.ey) > 0.75) { w = route(m, F, ax, ay, S.floor); const n = nearest(ax, ay, S.floor, 0.8); F = { x: ax, y: ay, z: n ? n[2] : S.floor }; } }
+          else if (Math.hypot(F.x - S.x, F.y - S.y) > 0.75) { w = route(m, F, S.ap[0], S.ap[1], S.floor); const n = nearest(S.ap[0], S.ap[1], S.floor, 0.8); F = { x: S.ap[0], y: S.ap[1], z: n ? n[2] : S.floor }; }
+          v.an = { dir: 1, u: u0 === null ? 0 : u0, S, F, walk: w, hold: true }; } }
+      else v.seat = seatOf(m, mode, null);
+    }
+    if (mode !== 'stand' && !v.an && v.seat && (Math.abs(m.x - v.seat.lx) > 0.04 || Math.abs(m.y - v.seat.ly) > 0.04 || Math.abs(m.z - v.seat.lz) > 0.2)) v.seat = seatOf(m, mode, null);      // moved to another seat without standing
+    const A = v.an, S = A ? A.S : v.seat;
+    if (!A) {
+      if (m.poseCb) { const f = m.poseCb; m.poseCb = null; f(); }
+      if (mode === 'stand') { const l = v.last || (v.last = {}); l.x = m.x; l.y = m.y; l.z = m.z; v.c = l; return null; }
+      if (mode === 'lie') { v.c = null; return null; }
+      v.c = null; return held(m, S);
+    }
+    if (A.walk) { if (stride(m, A.walk, dt)) A.walk = null; else { const w = A.walk; v.c = { x: w.x, y: w.y, z: w.z }; return { x: w.x, y: w.y, z: w.z, pose: null, fx: w.fx, fy: w.fy, moving: true }; } }
+    if (A.chase) { const dx = m.x - A.chase.x, dy = m.y - A.chase.y, d = Math.hypot(dx, dy), st = 3.2 * dt; A.chase.t += dt; if (d <= st || d > 6 || A.chase.t > 1.6) { v.an = null; v.last = v.c = { x: m.x, y: m.y, z: m.z }; return null; }
+      A.chase.x += dx / d * st; A.chase.y += dy / d * st; A.chase.z += (m.z - A.chase.z) * Math.min(1, dt * 10); p.phase += dt * 13; v.c = { x: A.chase.x, y: A.chase.y, z: A.chase.z }; return { x: A.chase.x, y: A.chase.y, z: A.chase.z, pose: null, fx: dx / d, fy: dy / d, moving: true }; }
+    const lie = S.k === 'lie', U = lie ? 4 : 1, ph = Math.min(U - 1, Math.max(0, Math.floor(A.u - (A.dir < 0 ? 1e-6 : 0)))); A.u += A.dir * dt / (lie ? LIE[ph] : SITT);
+    if (A.dir > 0 && A.u >= U) { v.an = null; v.c = null; if (m.poseCb) { const f = m.poseCb; m.poseCb = null; f(); } if (lie) return null; return held(m, S); }
+    let F = A.F; if (!F) { const near = Math.hypot(m.x - S.x, m.y - S.y) < 1.5; F = A.F = near ? { x: m.x, y: m.y, z: m.z, live: true } : lie ? { x: S.ex + S.ox * 0.42, y: S.ey + S.oy * 0.42, z: S.floor } : { x: S.ap[0], y: S.ap[1], z: S.floor }; }
+    if (F.live) { F.x = m.x; F.y = m.y; F.z = m.z; }
+    if (A.dir < 0 && A.u <= 0) { if (F.live) { v.an = null; v.last = v.c = { x: m.x, y: m.y, z: m.z }; if (m.poseCb) { const f = m.poseCb; m.poseCb = null; f(); } return null; } A.chase = { x: F.x, y: F.y, z: F.z, t: 0 }; A.u = 0; return { x: F.x, y: F.y, z: F.z, pose: null }; }
+    const hip = hipOf(m), u = Math.max(0, Math.min(U, A.u)), e0 = ease(Math.min(1, u)), fl = Math.min(S.floor, F.z + 0.6) < F.z - 0.6 ? F.z : S.floor;
+    let x, y, z, pose, fx, fy, fade = 0, under = false;
+    if (!lie) { x = F.x + (S.x - F.x) * e0; y = F.y + (S.y - F.y) * e0; z = F.z + hip + (S.z - F.z - hip) * e0; fx = S.fx; fy = S.fy; pose = { a: e0, floor: F.z + (fl - F.z) * e0, fx, fy, bare: S.bare && e0 > 0.5 }; }
+    else if (u < 1) { x = F.x + (S.ex - F.x) * e0; y = F.y + (S.ey - F.y) * e0; z = F.z + hip + (S.z - F.z - hip) * e0; fx = S.ox; fy = S.oy; pose = { a: e0, floor: F.z + (fl - F.z) * e0, fx, fy }; }
+    else { const e1 = ease(Math.min(1, u - 1)), e2 = ease(Math.min(1, Math.max(0, u - 2))), e3 = ease(Math.max(0, u - 3)), hx = S.x - S.hx * 0.07, hy = S.y - S.hy * 0.07;
+      x = S.ex + (hx - S.ex) * e1; y = S.ey + (hy - S.ey) * e1; z = S.z + 0.02; const a0 = Math.atan2(S.oy, S.ox); let a1 = Math.atan2(-S.hy, -S.hx), da = a1 - a0; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const an = a0 + da * e1;
+      fx = e2 > 0 ? 0.6 : S.ox + (0.6 - S.ox) * e1; fy = e2 > 0 ? 0.6 : S.oy + (0.6 - S.oy) * e1; pose = { a: 1, floor: fl, fx: Math.cos(an), fy: Math.sin(an), flat: e1, rec: e2, hx: S.hx, hy: S.hy };
+      if (e3 > 0 && Sim.drawPerson.staff) { fade = e3; under = S.L; } }
+    v.c = { x, y, z: Math.max(F.z, z - hip) };
+    return { x, y, z, pose, fx, fy, moving: false, fade, under, ux: S.x, uy: S.y, uz: S.z };
+  }
+  function seat(m, o, done) {
+    if (!m || !o || !nav) return false; if (m.seated) rise(m);
+    const p = m.p, bed = o.kind === 'bed' || o.kind === 'sleep' || o.lie !== undefined;
+    let fx = o.face ? o.face[0] : o.fx, fy = o.face ? o.face[1] : o.fy; if (fx === undefined || (!fx && !fy)) { fx = p.fx; fy = p.fy; }
+    const fz = o.z === undefined ? m.z : o.z, sz = !bed && o.sit !== undefined ? o.sit : o.lie !== undefined ? o.lie : bed && o.sit !== undefined ? o.sit : fz + (o.h !== undefined ? o.h : o.kind === 'floor' ? 0 : o.kind === 'stool' ? 0.29 : o.kind === 'throne' ? 0.42 : bed ? 0.4 : 0.32);
+    const near = Math.hypot(m.x - o.x, m.y - o.y) < 1.7 && zAt(m.x, m.y) === zAt(m.x, m.y), ap = o.ax !== undefined ? [o.ax, o.ay] : [o.x + fx * 0.45, o.y + fy * 0.45];
+    m.seated = { spot: o, back: near && !p.sit && !p.lie ? [m.x, m.y, m.z] : [ap[0], ap[1], fz], fixed0: m.fixed }; m.poseCb = done || null;
+    m.path = null; if (m === K) K.hold = null; else m.fixed = true; m.x = o.x; m.y = o.y; m.z = sz; p.moving = false;
+    if (bed) { p.sit = false; p.lie = { hx: o.hx !== undefined ? o.hx : o.kind === 'sleep' ? -fx : 0, hy: o.hx !== undefined ? o.hy || 0 : o.kind === 'sleep' ? -fy : -1, roll: !!o.roll, c: o.c || 0x8a1e2a }; }
+    else { p.lie = null; p.sit = true; p.fx = fx; p.fy = fy; }
+    return true;
+  }
+  function rise(m, done) {
+    const p = m.p, s = m.seated; if (!s && !p.sit && !p.lie) { if (done) done(); return false; }
+    let b; if (s) { b = nearest(s.back[0], s.back[1], s.back[2], 1.8); m.seated = null; if (m !== K) m.fixed = s.fixed0; } else { const S = m.pv && m.pv.seat; b = S && S.ap ? nearest(S.ap[0], S.ap[1], S.floor, 1.8) : nearest(m.x, m.y, m.z - 0.3, 1.8); }
+    p.sit = false; p.lie = null; if (b) { m.x = b[0]; m.y = b[1]; m.z = b[2]; } if (m.poseCb) { const f = m.poseCb; m.poseCb = null; f(); } m.poseCb = done || null; return true;
+  }
+  const seats = kind => (B.pois || []).filter(q => q.sit !== undefined && (!kind || q.kind === kind || (kind === 'bed' && q.kind === 'sleep')));
+  const taken = q => (K && Math.hypot(K.x - q.x, K.y - q.y) < 0.3 && (K.p.sit || K.p.lie)) || staff.some(m => !m.off && Math.hypot(m.x - q.x, m.y - q.y) < 0.3 && Math.abs(m.z - q.sit) < 0.5);
+  function seatNear(x, y, R, kind, free) { let b = null, bd = R === undefined ? 2 : R; for (const q of seats(kind)) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd && !(free && taken(q))) { bd = d; b = q; } } return b; }
+
   /* ---------- drawing ---------- */
   function blend(ix, iy, d, c, a) { if (ix < 0 || iy < 0 || ix >= E.W || iy >= E.H) return; const i = iy * E.W + ix; if (E.dep[i] > d) return; const p = frame[i], r = (p & 255) * (1 - a) + (c >> 16 & 255) * a, g = (p >> 8 & 255) * (1 - a) + (c >> 8 & 255) * a, b = (p >> 16 & 255) * (1 - a) + (c & 255) * a; frame[i] = 0xff000000 | (b << 16) | (g << 8) | r; }
   function ring(x, y, z, R, w, col, a) { const sx = E.sx(x, y), sy = E.sy(x, y, z), rx = Math.ceil(R * HW * 1.45), ry = Math.ceil(R * HH * 1.45); for (let iy = Math.floor(sy - ry); iy <= sy + ry; iy++) for (let ix = Math.floor(sx - rx); ix <= sx + rx; ix++) { const u = (ix + 0.5 - sx) / HW, v = (iy + 0.5 - sy) / HH, dx = (v + u) / 2, dy = (v - u) / 2, d = Math.hypot(dx, dy); if (d > R || d < R - w) continue; blend(ix, iy, x + y + z + 0.04, col, ((ix + iy) & 1) ? a : a * 0.55); } }
@@ -156,7 +262,16 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     for (const p of cur.portals) { if (!p.to) continue; const pu = 0.5 + 0.5 * Math.sin(time * 3 + p.x); ring(p.x, p.y, p.z, p.r * (0.8 + 0.15 * pu), 0.1, 0xffe27a, 0.35 + 0.3 * pu); }
     if (marker) { marker[3] -= 0.03; if (marker[3] <= 0) marker = null; else ring(marker[0], marker[1], marker[2], 0.35 * marker[3] + 0.1, 0.07, 0xffffff, 0.6); }
     const list = staff.filter(m => !m.off).concat([K]).sort((a, b) => (a.x + a.y) - (b.x + b.y));
-    for (const m of list) { m.p.x = m.x; m.p.y = m.y; m.p.z = m.z; Sim.drawPerson(m.p, time); }
+    const pn = performance.now() / 1000, pdt = Math.min(0.12, Math.max(0, pn - (draw.t || pn))); draw.t = pn;
+    for (const m of list) {
+      const p = m.p, v = vis(m, m.pv && m.pv.upd ? 0 : pdt); if (m.pv) m.pv.upd = false; p.x = m.x; p.y = m.y; p.z = m.z;
+      if (!v) { Sim.drawPerson(p, time); continue; }
+      const k = [p.sit, p.lie, p.fx, p.fy, p.moving, p.fade];
+      if (v.under) { p.lie = v.under; p.x = v.ux; p.y = v.uy; p.z = v.uz; Sim.drawPerson(p, time); }      // the sleeper under the covers, while the covers are drawn up or thrown back
+      p.x = v.x; p.y = v.y; p.z = v.z; p.sit = false; p.lie = null; p.pose = v.pose; if (v.fx !== undefined) { p.fx = v.fx; p.fy = v.fy; } if (v.moving !== undefined) p.moving = v.moving; if (v.fade) p.fade = v.fade;
+      Sim.drawPerson(p, time);
+      p.pose = null; p.sit = k[0]; p.lie = k[1]; p.fx = k[2]; p.fy = k[3]; p.moving = k[4]; p.fade = k[5]; p.x = m.x; p.y = m.y; p.z = m.z;
+    }
     if (Sim.fx) for (const f of Sim.fx) f(time);
     if (Castle.hooks.draw) Castle.hooks.draw(time);
     const L = Castle.look, Lp = L && L.x !== undefined, tx = Lp ? E.sx(L.x, L.y) : E.sx(K.x, K.y), ty = Lp ? E.sy(L.x, L.y, L.z || 0) - (L.oy || 0) * dpr / zoom : E.sy(K.x, K.y, K.z + 0.6); camX += (tx - camX) * 0.1; camY += (ty - camY) * 0.1;
@@ -200,10 +315,10 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
   Castle.go = function () {
     K = { x: 0, y: 0, z: 0, speed: 2.5, path: null, hold: null, p: look({ role: 'king', name: 'The King' }, 0) };
     menu(); const h = (location.hash || '').slice(1); enter(Castle.areas[h] ? h : Castle.start[0], Castle.areas[h] ? null : Castle.start[1]); requestAnimationFrame(tick);
-    Castle.api = { K: () => K, cur: () => cur, staff: () => staff, time: () => time, tod: () => tod, zoom: () => zoom, setZoom: z => { zoom = clamp(z, 0.6, 8); }, baseZoom: () => clamp(Math.min(cv.width / 760, cv.height / 620), 0.8, 6), busy: () => busyN, enter, walkTo, nearest, findPath, zAt, mkStaff, look,
+    Castle.api = { K: () => K, cur: () => cur, staff: () => staff, time: () => time, tod: () => tod, zoom: () => zoom, setZoom: z => { zoom = clamp(z, 0.6, 8); }, baseZoom: () => clamp(Math.min(cv.width / 760, cv.height / 620), 0.8, 6), busy: () => busyN, enter, walkTo, nearest, findPath, zAt, mkStaff, look, seat, rise, seats, seatNear, posing: m => !!(m && m.pv && m.pv.an),
       setTod: k => { if (k === tod || !OUT[k]) return; tod = k; cache.clear(); menu(); if (cur) enter(cur.id, arrived ? arrived.name : null); },
       canvas: () => off,
       toScreen: (x, y, z) => [((E.sx(x, y) - camX) * zoom + cv.width / 2) / dpr, ((E.sy(x, y, z || 0) - camY) * zoom + cv.height / 2) / dpr] };
-    window.__cs = { K: () => K, cur: () => cur, nav: () => nav, enter, walkTo, update, draw, staff: () => staff, zAt, findPath, busy: () => busyN };
+    window.__cs = { K: () => K, cur: () => cur, nav: () => nav, enter, walkTo, update, draw, staff: () => staff, zAt, findPath, busy: () => busyN, seat, rise, seats, seatNear };
   };
 })();

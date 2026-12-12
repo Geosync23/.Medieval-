@@ -45,7 +45,10 @@ const Prep = (function () {
     '#prep .pbot button{position:static;transform:none;pointer-events:auto;font-size:16px;padding:11px 20px;min-height:46px;max-width:92vw;white-space:normal}#prep .pbot button.no{font-weight:400;font-size:13px;color:#e8dcc0;background:rgba(30,22,16,.86);border-color:#6a5a40;box-shadow:none;min-height:36px;padding:7px 14px}' +
     '#prep .pbot .note{font:13px Georgia,serif;color:#e8dcc0;text-shadow:0 1px 2px #000,0 0 6px #000;text-align:center;max-width:92vw}' +
     '.pbub{position:fixed;z-index:37;transform:translate(-50%,-100%);box-sizing:border-box;width:max-content;max-width:min(250px,70vw);background:#f4ecd4;color:#2a1c10;border:2px solid #3a2810;border-radius:12px;padding:7px 11px;font:14px/1.3 Georgia,serif;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}.pbub b{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7a5a2a}.pbub.loud{font-weight:700;font-size:16px;border-width:3px}' +
-    '#pnames{position:fixed;left:0;top:0;width:0;height:0;z-index:20}#pnames button{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:12px Georgia,serif;color:#f4e8c8;background:rgba(30,22,16,.78);border:1px solid #8a6a3a;border-radius:8px;padding:5px 9px;min-height:30px}body.inscene #pnames{display:none}body:has(#prep.on) #vcorner,body:has(#prep.on) #toast{display:none !important}';
+    '#pnames{position:fixed;left:0;top:0;width:0;height:0;z-index:20}#pnames button{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:12px Georgia,serif;color:#f4e8c8;background:rgba(30,22,16,.78);border:1px solid #8a6a3a;border-radius:8px;padding:5px 9px;min-height:30px}body.inscene #pnames{display:none}body:has(#prep.on) #vcorner,body:has(#prep.on) #toast{display:none !important}' +
+    /* gear (21.6): a row of named sets for each companion */
+    '#prep .grow{display:flex;flex-wrap:wrap;gap:5px;align-items:stretch;justify-content:center;width:min(380px,96vw);pointer-events:none}#prep .grow b{flex:0 0 100%;text-align:center;font:700 13px Georgia,serif;color:#ffe9a8;text-shadow:0 1px 2px #000,0 0 6px #000}' +
+    '#prep .pbot button.wdr-k{font-size:12.5px;padding:5px 9px;min-height:40px;line-height:1.15;text-align:left;max-width:47vw}#prep .pbot button.wdr-k i{display:block;font-style:normal;font-weight:400;font-size:10.5px;color:#6a4a20}#prep .pbot button.wdr-k.new{border-color:#b8323a}#prep .pbot button.wdr-k.new i::after{content:" · new";color:#b8323a;font-weight:700}';
   document.head.appendChild(css);
   const host = document.createElement('div'); host.id = 'prep'; document.body.appendChild(host);
   const names = document.createElement('div'); names.id = 'pnames'; document.body.appendChild(names);
@@ -73,11 +76,32 @@ const Prep = (function () {
         if (top < 1e9) { const y = top - 8; b.el.style.top = (y - r.height > 118 ? y : Math.max(...((tags || []).map(t => t.b ? t.b.getBoundingClientRect().bottom : 0))) + 10 + r.height) + 'px'; } } catch (e) { } } }
   const posOf = (name, fb) => () => { const m = fig(name); return m && m.x !== undefined && here() === PLACES.armoury.area || m && P && P.step !== 'squad' ? [m.x, m.y, m.z] : fb; };
 
+  /* ---- gear (docs/DESIGN.md 21.6): the king's battle dress and the companions' kit.  One screen each after the companions are named,
+     skipped when there is nothing to choose.  While they are up P.step is 'gear', but Prep.state().step still reads 'squad' (or 'weapons' on a
+     battle day) with .gear = 'king' | 'party', and the way on is still the button data-id="ok": whatever taps through the armoury gets through. ---- */
+  const WDR = () => { try { return typeof Wardrobe !== 'undefined' && Wardrobe.outfits ? Wardrobe : null; } catch (e) { return null; } };
+  const garAt = () => { const m = fig(GAR); return m && here() === 'BK0' ? [m.x, m.y, m.z] : [71.0, 20.6, 0]; };
+  const kingChoice = () => { const w = WDR(); return !!w && w.outfits('battle').length > 1; };
+  const partyChoice = () => !!P && !!Squad.kits && P.party.some(id => Squad.kits(id).length > 1);
+  function news() { const out = [], w = WDR();      // what has come in since he was last at the wall, in Garrick's voice
+    try { if (w) for (const id of w.fresh('battle')) { const q = w.outfit(id); if (q && q.line && !P.gifted) out.push(q.line); } if (Squad.kitFresh) for (const id of Squad.kitFresh()) { const k = Squad.kit(id); if (k && k.line) out.push(k.line); } } catch (e) { console.error(e); } return out; }
+  function tellNews() { if (!P || !P.news || !P.news.length || here() !== 'BK0') return false; say(GAR, P.news.shift(), garAt, true); return true; }
+  let kitted = false;
+  function dressParty() { if (!P && !kitted) return; kitted = !!P; try { for (const r of Squad.ROSTER) { const m = STAFF && STAFF.sprite ? STAFF.sprite(r.name) : null; if (!m || !m.p) continue; if (!P) { delete m.p.outfit; delete m.p.kitId; continue; }
+      const id = Squad.kitOf ? Squad.kitOf(r.id) : null; if (id && m.p.kitId !== id) { const lk = Squad.lookOf(r.id); if (lk) { m.p.outfit = lk; m.p.kitId = id; } }
+      if (P.step === 'gear' && P.gear === 'party' && P.party.indexOf(r.id) >= 0) { m.p.fx = 0.7071; m.p.fy = 0.7071; } } } catch (e) { } }
+  function openGear(which) { P.gear = which; setStep('gear'); const K = api().K();
+    if (which === 'king') { K.p.fx = 0.7071; K.p.fy = 0.7071; if (myLook) Castle.look = { x: K.x, y: K.y, z: K.z + 0.75, w: 170, oy: -Math.round(innerHeight * 0.2) }; }
+    else if (myLook) { let x = 0, y = 0, n = 0; for (const id of P.party) { const m = fig(Squad.get(id).name); if (m && here() === 'BK0') { x += m.x; y += m.y; n++; } } Castle.look = n ? { x: x / n, y: y / n, z: 0.8, w: n > 1 ? 300 : 220, oy: -Math.round(innerHeight * 0.22) } : { x: 66.4, y: 20.6, z: 0.9, w: 400, oy: -120 }; }
+    for (const b of bubs) { b.el.remove(); b.t = 0; } bubs = [];      /* nothing said over the figure being looked at */
+    draw(); }
+  function endGear() { try { if (Squad.kitSeen) Squad.kitSeen(); const w = WDR(); if (w) w.markSeen('battle'); } catch (e) { console.error(e); } P.step = P.battle ? 'weapons' : 'squad'; return tap('ok'); }
+
   /* ---- the steps ---- */
   const hushAll = () => { try { if (UI && UI.closePrompt) UI.closePrompt(); } catch (e) { } };      // whatever bubble was up (the Chamberlain on the room) gives way to the wall, the horses, the gate
   function begin(id, done) {
     id = id || (S().open || [])[0]; if (!id) { if (done) try { done({}); } catch (e) { console.error(e); } return false; }      // nothing to ride to: nothing to prepare
-    if (P) cancel(true); const m = mission(id), d1 = S().day === 1;
+    if (P) cancel(true); try { if (Squad.kitCheck) Squad.kitCheck(); } catch (e) { console.error(e); } const m = mission(id), d1 = S().day === 1;
     P = { mission: id, step: 'armoury', weapons: Squad.carried(), party: [], mounted: Squad.mounted(Game.missionPage ? Game.missionPage(id) : id), done: done || null,
       solo: !!(m && m.solo), fixed: m && m.with ? m.with.slice() : d1 ? ['bryn'] : null, prince: !!(m && m.prince) };
     P.maxN = P.solo ? 0 : P.prince ? Math.min(2, Squad.max()) : Squad.max(); if (P.fixed) P.party = P.fixed.filter(k => Squad.get(k)); else P.party = Squad.picked().filter(k => Squad.fit().some(r => r.id === k)).slice(0, P.maxN);
@@ -92,7 +116,7 @@ const Prep = (function () {
   /* a battle day: the king arms at the wall (no companions to name: the Host is his company) and is sent on to the gate.
      done({ battle: n, weapons }) when armed, done(null) if he puts it off; nothing is navigated here: the caller marches him out. */
   function arming(n, done) {
-    if (P) cancel(true);
+    if (P) cancel(true); try { if (Squad.kitCheck) Squad.kitCheck(); } catch (e) { console.error(e); }
     P = { mission: null, battle: n || 1, step: 'armoury', weapons: Squad.carried(), party: [], mounted: false, done: done || null, solo: true, fixed: null, maxN: 0 };
     if (!P.weapons.length) P.weapons = Squad.arms().slice(0, 1);
     release(); staged = []; mark('ar.gar', 'BK0', 71.0, 20.6, -1, -0.2); send(GAR, 'ar.gar', 'laying out the king\'s harness in the armoury'); staged.push(GAR); refresh();
@@ -100,8 +124,8 @@ const Prep = (function () {
     if (here() === PLACES.armoury.area) near();
     return true;
   }
-  function cancel(quiet) { if (!P) return; const d = P.done; closeUI(); release(); P = null; if (S().squad) delete S().squad.prep; Game.save(); if (!quiet && d) try { d(null); } catch (e) { console.error(e); } }
-  function setStep(s) { P.step = s; if (S().squad) S().squad.prep = { mission: P.mission, step: s === 'weapons' || s === 'squad' ? 'armoury' : s === 'horses' ? 'stable' : s, weapons: P.weapons, party: P.party }; Game.save(); }
+  function cancel(quiet) { if (!P) return; const d = P.done; closeUI(); release(); P = null; try { const w = WDR(); if (w) w.disarm(); } catch (e) { console.error(e); } if (S().squad) delete S().squad.prep; Game.save(); if (!quiet && d) try { d(null); } catch (e) { console.error(e); } }
+  function setStep(s) { P.step = s; if (S().squad) S().squad.prep = { mission: P.mission, step: s === 'weapons' || s === 'squad' || s === 'gear' ? 'armoury' : s === 'horses' ? 'stable' : s, weapons: P.weapons, party: P.party }; Game.save(); }
 
   function stageArmoury() {            // the fit companions stand ready below the racks; Garrick is at the wall, fussing
     release(); staged = []; const fit = Squad.fit(); let i = 0;
@@ -115,10 +139,19 @@ const Prep = (function () {
   }
 
   function openArmoury() {
-    if (!P || (P.step !== 'armoury' && P.step !== 'weapons' && P.step !== 'squad')) return false; setStep('weapons'); Squad.seen();
+    if (!P || (P.step !== 'armoury' && P.step !== 'weapons' && P.step !== 'squad' && P.step !== 'gear')) return false;
+    // day 1 (or whenever he has no battle dress yet): Hale Garrick hands it over before a weapon is touched, and he puts it on there and then
+    const wd = WDR(); if (wd && !P.gifted && !wd.outfits('battle').length && UI && UI.lines) { P.gifted = 1; hushAll(); noToast(); api().K().path = null; const mg = fig(GAR), Kg = api().K(); if (mg && here() === 'BK0') { const d = Math.hypot(mg.x - Kg.x, mg.y - Kg.y) || 1; Kg.p.fx = (mg.x - Kg.x) / d; Kg.p.fy = (mg.y - Kg.y) / d; }
+      UI.lines('garrick_dress', [[GAR, 'SIRE! Not one step nearer that wall in a COAT! Stand there! Arms out!', { loud: true }], [GAR, 'Your battle dress! Mail, the red, and a LION! I made it while you lay sick! Alys chose the lion! I chose the mail!', { loud: true }],
+        ['The King', 'It fits, Hale.', { on: () => { try { wd.give('lion', true); wd.arm('lion'); wd.markSeen('battle'); const K = api().K(); K.p.fx = 0.7071; K.p.fy = 0.7071; if (window.Snd) Snd.sfx('click'); } catch (e) { console.error(e); } } }],
+        [GAR, 'OF COURSE it fits! I measured you in your sleep! Twice! Now take a sword before I weep on it!', { loud: true }]], () => { try { if (!wd.got('lion')) { wd.give('lion', true); wd.arm('lion'); } } catch (e) { console.error(e); } if (P) { P.wait = 0; openArmoury(); } });
+      return true; }
+    if (wd) try { wd.arm(); } catch (e) { console.error(e); }
+    if (!P.news) P.news = news();
+    setStep('weapons'); Squad.seen();
     Castle.paused = true; document.body.classList.add('inscene'); hushAll(); if (!Castle.look) myLook = true; if (myLook) Castle.look = { x: 65.9, y: 18.6, z: 1.3, w: 560, oy: -60 }; noToast();
     const K = api().K(); K.path = null; K.p.fx = 0; K.p.fy = -1;
-    draw(); return true;
+    draw(); tellNews(); return true;
   }
   function closeUI() { host.className = ''; host.innerHTML = ''; tags = []; for (const b of bubs) b.el.remove(); bubs = []; document.body.classList.remove('inscene'); if (myLook) { myLook = false; Castle.look = null; } Castle.paused = UI ? UI.isOpen() : false; }
 
@@ -138,6 +171,16 @@ const Prep = (function () {
       if (laid.length) bot.appendChild(el('div', 'note', laid.map(r => r.name + ' is laid up until day ' + r.until).join(' · ')));
       const sel = P.party.map(k => Squad.get(k).short), go = el('button', '', sel.length ? 'Ride with ' + sel.join(' and ') + (P.prince ? ', and the prince' : '') : P.prince ? 'Ride with the prince' : 'Ride alone'); go.dataset.id = 'ok'; go.onclick = e => { e.stopPropagation(); tap('ok'); }; bot.appendChild(go);
       const no = el('button', 'no', 'Back to the wall'); no.dataset.id = 'back'; no.onclick = e => { e.stopPropagation(); tap('back'); }; bot.appendChild(no);
+    } else if (P.step === 'gear' && P.gear === 'king') {
+      const w = WDR(), cur = w.outfit(w.rideId()); top.innerHTML = '<b>What the king wears</b>' + (P.battle ? 'To the field' : 'To ride') + ': tap one to see it on him';
+      const blk = w.block(bot, { kind: 'battle', onPick: () => { draw(); } }); for (const b of blk.el.querySelectorAll('.wdr-t')) tags.push({ id: b.dataset.id, b, fixed: true });
+      const go = el('button', '', (P.battle ? 'Take the field in ' : 'Ride in ') + cur.name.replace(/^The /, 'the ')); go.dataset.id = 'ok'; go.onclick = e => { e.stopPropagation(); tap('ok'); }; bot.appendChild(go);
+      const no = el('button', 'no', P.battle ? 'Back to the wall' : 'Back'); no.dataset.id = 'back'; no.onclick = e => { e.stopPropagation(); tap('back'); }; bot.appendChild(no);
+    } else if (P.step === 'gear') {
+      top.innerHTML = '<b>What they carry</b>One plain difference each. As they stand is always sound.';
+      for (const id of P.party) { const r = Squad.get(id), ks = Squad.kits(id); if (!r || !ks.length) continue; const row = el('div', 'grow'); row.appendChild(el('b', '', r.name)); for (const k of ks) { const b = el('button', 'wdr-k' + (k.sel ? ' sel' : '') + (k.isNew ? ' new' : ''), k.name + '<i>' + k.plain + '</i>'); b.dataset.id = 'k:' + k.id; b.onclick = e => { e.stopPropagation(); tap('k:' + k.id); }; row.appendChild(b); } bot.appendChild(row); }
+      const go = el('button', '', 'They ride so'); go.dataset.id = 'ok'; go.onclick = e => { e.stopPropagation(); tap('ok'); }; bot.appendChild(go);
+      const no = el('button', 'no', 'Back'); no.dataset.id = 'back'; no.onclick = e => { e.stopPropagation(); tap('back'); }; bot.appendChild(no);
     } else if (P.step === 'horses') {
       top.innerHTML = '<b>The horses</b>Which one today?';
       Squad.HORSES.slice(0, 3).forEach((h, i) => { const b = el('button', P.horse === h[0] ? 'sel' : '', h[0]); b.dataset.id = 'h:' + h[0]; b.onclick = e => { e.stopPropagation(); tap('h:' + h[0]); }; host.appendChild(b); tags.push({ id: 'h:' + h[0], b, at: [YARD[i][0], YARD[i][1], 1.55], lead: el('div', 'lead') }); host.appendChild(tags[tags.length - 1].lead); });
@@ -152,7 +195,7 @@ const Prep = (function () {
   /* weapon tags stand in rows of three above the wall, each with a leader down to its own rack (twelve names cannot sit on six racks
      on a phone); the few horse tags float over their horses */
   function place() {
-    if (!tags.length) return; const L = tags.map(t => { const p = api().toScreen(t.at[0], t.at[1], t.at[2]); return { t, x: p[0], y: p[1] }; }).sort((a, b) => a.x - b.x);
+    if (!tags.length || tags[0].fixed) return; const L = tags.map(t => { const p = api().toScreen(t.at[0], t.at[1], t.at[2]); return { t, x: p[0], y: p[1] }; }).sort((a, b) => a.x - b.x);
     const grid = P && P.step === 'weapons', n = L.length, rows = Math.ceil(n / 3), cols = Math.ceil(n / rows), base = grid ? Math.max(150 + (rows - 1) * 46, Math.min(innerHeight * 0.5, Math.min.apply(null, L.map(q => q.y)) - 16)) : 0;
     L.forEach((q, i) => { let x, y; if (grid) { const c = (i / rows) | 0, r = rows - 1 - (i % rows); x = innerWidth * (c + 0.5) / cols; y = base - r * 46; } else { const hw = (q.t.b.offsetWidth || 90) / 2 + 4; x = Math.max(hw + 4, Math.min(innerWidth - hw - 4, q.x)); y = Math.max(128, q.y); }
       q.t.b.style.left = x + 'px'; q.t.b.style.top = y + 'px'; const ld = q.t.lead; if (ld) { const dx = q.x - x, dy = q.y + 4 - y, len = Math.hypot(dx, dy); ld.style.display = len > 12 ? 'block' : 'none'; ld.style.left = x + 'px'; ld.style.top = y + 'px'; ld.style.height = len + 'px'; ld.style.transform = 'rotate(' + (-Math.atan2(dx, dy)) + 'rad)'; } });
@@ -160,17 +203,26 @@ const Prep = (function () {
 
   function tap(id) {
     if (!P) return false;
+    if (P.step === 'gear') {
+      if (id === 'back') { if (P.gear === 'party' && kingChoice()) { openGear('king'); return true; } P.geared = 0; setStep(P.battle ? 'weapons' : 'squad'); const K = api().K(); K.p.fx = 0; K.p.fy = -1; if (myLook) Castle.look = P.battle ? { x: 65.9, y: 18.6, z: 1.3, w: 560, oy: -60 } : { x: 66.4, y: 20.6, z: 0.9, w: 400, oy: -120 }; draw(); return true; }
+      if (id === 'ok') { if (P.gear === 'king' && !P.battle && partyChoice()) { openGear('party'); return true; } return endGear(); }
+      if (String(id).slice(0, 2) === 'k:') { const k = Squad.kit(String(id).slice(2)); if (!k || P.gear !== 'party' || !Squad.wearKit(k.who, k.id)) return false; try { if (window.Snd) Snd.sfx('click'); } catch (e) { } draw(); return true; }
+      const w = WDR(); if (w && P.gear === 'king' && w.got(id) && w.outfit(id).kind === 'battle') { w.arm(id); draw(); return true; }
+      return false;
+    }
     if (P.step === 'weapons') {
       if (id === 'no') { setStep('armoury'); closeUI(); return true; }
+      if (id === 'ok' && P.battle && !P.geared && kingChoice()) { if (!P.weapons.length) return false; P.weapons = Squad.take(P.weapons); P.geared = 1; openGear('king'); return true; }      // a battle day: his battle dress too
       if (id === 'ok' && P.battle) { if (!P.weapons.length) return false; const ch = { battle: P.battle, weapons: Squad.take(P.weapons) }, d = P.done, g = fig(GAR) && here() === 'BK0'; closeUI(); P = null; Game.save();
         if (g) say(GAR, pickOf(G_WAR), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : null; }, true); setTimeout(release, 6000); toast('The bailey gate', 'Armed. The Host is drawn up at the gate.'); if (d) try { d(ch); } catch (e) { console.error(e); } return true; }
-      if (id === 'ok') { if (!P.weapons.length) return false; P.weapons = Squad.take(P.weapons); setStep('squad'); if (fig(GAR) && here() === 'BK0' && !P.garSaid) { P.garSaid = 1; say(GAR, pickOf(sick() ? G_ARM_SICK : G_ARM), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : null; }, true); } if (myLook) Castle.look = { x: 66.4, y: 20.6, z: 0.9, w: 400, oy: -120 }; draw(); return true; }
+      if (id === 'ok') { if (!P.weapons.length) return false; P.weapons = Squad.take(P.weapons); setStep('squad'); if (tellNews()) P.garSaid = 1; if (fig(GAR) && here() === 'BK0' && !P.garSaid) { P.garSaid = 1; say(GAR, pickOf(sick() ? G_ARM_SICK : G_ARM), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : null; }, true); } if (myLook) Castle.look = { x: 66.4, y: 20.6, z: 0.9, w: 400, oy: -120 }; draw(); return true; }
       if (!Squad.has(id)) return false; const i = P.weapons.indexOf(id); if (i >= 0) P.weapons.splice(i, 1); else { P.weapons.push(id); if (P.weapons.length > 2) P.weapons.shift(); }
       try { if (window.Snd) Snd.sfx('click'); } catch (e) { } draw(); return true;
     }
     if (P.step === 'squad') {
       if (id === 'back') { setStep('weapons'); draw(); return true; }
-      if (id === 'ok') { P.party = Squad.pick(P.party, Math.max(P.maxN, P.fixed ? P.fixed.length : 0)); closeUI(); if (P.mounted) { setStep('stable'); toast('Dunstan Reeve', 'This is a ride for horses, Your Grace. Dunstan has them at the rail in the yard, below the Lodgings door.'); } else { setStep('gate'); stageGate(); toast('The east gate', (P.party.length ? 'They will be waiting at the east gate of the bailey.' : 'To the east gate of the bailey, then.')); } return true; }
+      if (id === 'ok' && !P.geared) { P.party = Squad.pick(P.party, Math.max(P.maxN, P.fixed ? P.fixed.length : 0)); if (kingChoice() || partyChoice()) { P.geared = 1; openGear(kingChoice() ? 'king' : 'party'); return true; } }      // gear: what he wears, what they carry
+      if (id === 'ok') { try { if (Squad.kitSeen) Squad.kitSeen(); } catch (e) { } P.party = Squad.pick(P.party, Math.max(P.maxN, P.fixed ? P.fixed.length : 0)); closeUI(); if (P.mounted) { setStep('stable'); toast('Dunstan Reeve', 'This is a ride for horses, Your Grace. Dunstan has them at the rail in the yard, below the Lodgings door.'); } else { setStep('gate'); stageGate(); toast('The east gate', (P.party.length ? 'They will be waiting at the east gate of the bailey.' : 'To the east gate of the bailey, then.')); } return true; }
       const r = Squad.get(id); if (!r || !r.fit || P.fixed || P.solo) return false; const i = P.party.indexOf(id);
       if (i >= 0) P.party.splice(i, 1); else { if (P.party.length >= P.maxN) { if (P.maxN < 1) return false; P.party.shift(); } P.party.push(id); const q = BK.ready[Squad.fit().findIndex(x => x.id === id) % BK.ready.length]; say(r.name, pickOf(r.says), () => { const m = fig(r.name); return m && here() === 'BK0' ? [m.x, m.y, m.z] : [q[0], q[1], 0]; }); }
       draw(); return true;
@@ -204,7 +256,7 @@ const Prep = (function () {
     if (P.step === 'gate' && at(PLACES.gate)) return openGate();
     return false;
   }
-  function target() { if (!P) return null; const q = P.step === 'armoury' || P.step === 'weapons' || P.step === 'squad' ? PLACES.armoury : P.step === 'stable' || P.step === 'horses' ? PLACES.stable : PLACES.gate; return { area: q.area, x: q.x, y: q.y, z: q.z, label: q.label }; }
+  function target() { if (!P) return null; const q = P.step === 'armoury' || P.step === 'weapons' || P.step === 'squad' || P.step === 'gear' ? PLACES.armoury : P.step === 'stable' || P.step === 'horses' ? PLACES.stable : PLACES.gate; return { area: q.area, x: q.x, y: q.y, z: q.z, label: q.label }; }
 
   /* ---- the horses at the rail, and their names ---- */
   function horseNames() { names.innerHTML = ''; horseTags = []; if (here() !== 'bailey') return; Squad.HORSES.slice(0, 3).forEach((h, i) => { const b = el('button', '', h[0]); b.onclick = e => { e.stopPropagation(); if (P && P.step === 'horses') return; say(h[0], h[2].replace(/^[^.]*\.\s*/, ''), [YARD[i][0], YARD[i][1], 0.5]); }; names.appendChild(b); horseTags.push({ b, i }); }); }
@@ -218,8 +270,8 @@ const Prep = (function () {
   /* ---- wiring ---- */
   let tick = 0;
   Castle.on('update', dt => { tick -= dt; if (P && P.wait > 0) { P.wait -= dt; return; } if (tick > 0) return; tick = 0.3; if (P) near(); });
-  Castle.on('draw', t => { try { drawHorses(t); } catch (e) { } if (tags.length) place(); if (bubs.length) { for (const b of bubs) { b.t -= 1 / 60; if (b.t <= 0) b.el.remove(); } bubs = bubs.filter(b => b.t > 0); placeBubs(); } });
-  Castle.on('enter', a => { if (P && (P.step === 'weapons' || P.step === 'squad')) { closeUI(); setStep('armoury'); } if (P && P.step === 'horses') { closeUI(); setStep('stable'); } if (P && P.step === 'leave') { closeUI(); setStep('gate'); } horseNames(); if (P) { P.wait = 0.6; if (P.step === 'armoury') stageArmoury(); else if (P.step === 'gate') stageGate(); } });
+  Castle.on('draw', t => { try { drawHorses(t); } catch (e) { } dressParty(); if (tags.length) place(); if (bubs.length) { for (const b of bubs) { b.t -= 1 / 60; if (b.t <= 0) b.el.remove(); } bubs = bubs.filter(b => b.t > 0); placeBubs(); } });
+  Castle.on('enter', a => { if (P && (P.step === 'weapons' || P.step === 'squad' || P.step === 'gear')) { closeUI(); P.geared = 0; setStep('armoury'); } if (P && P.step === 'horses') { closeUI(); setStep('stable'); } if (P && P.step === 'leave') { closeUI(); setStep('gate'); } horseNames(); if (P) { P.wait = 0.6; if (P.step === 'armoury') stageArmoury(); else if (P.step === 'gate') stageGate(); } });
   Castle.on('portal', p => { if (P && (P.step === 'gate' || P.step === 'leave') && p.name === 'gate' && here() === 'bailey') { if (P.step === 'gate') openGate(); return true; } });      // the party leaves together, not through the town on foot
 
   // the places, as tappable labels: the armoury always (to look, or to arm), the stable, the gate while preparing
@@ -240,7 +292,7 @@ const Prep = (function () {
   // home again: who was carried in
   function back() { const l = Squad.last(); if (!l || l.told || l.day !== S().day) return null; l.told = 1; Game.save(); return l; }
 
-  const api_ = { begin, arming, cancel, target, active: () => !!P, state: () => P ? { mission: P.mission, battle: P.battle || 0, step: P.step, weapons: P.weapons.slice(), party: P.party.slice(), mounted: !!P.mounted, horse: P.horse || null, maxN: P.maxN, tags: tags.map(t => t.id).concat([...host.querySelectorAll('button.who')].map(e => e.dataset.id)) } : { step: null }, open: near, tap, back, PLACES, onGo: null, say };
+  const api_ = { begin, arming, cancel, target, active: () => !!P, state: () => P ? { mission: P.mission, battle: P.battle || 0, step: P.step === 'gear' ? (P.battle ? 'weapons' : 'squad') : P.step, gear: P.step === 'gear' ? P.gear : null, weapons: P.weapons.slice(), party: P.party.slice(), mounted: !!P.mounted, horse: P.horse || null, maxN: P.maxN, tags: tags.map(t => t.id).concat([...host.querySelectorAll('button.who')].map(e => e.dataset.id)) } : { step: null }, open: near, tap, back, PLACES, onGo: null, say };
   return api_;
 })();
 window.Prep = Prep;
