@@ -686,7 +686,7 @@ Every ride has a why and a who (`MISSION_WHY`); every battle has its eve, dawn a
 | Day | What happens (the roll) |
 | --- | --- |
 | 1 | **A calm, guided day; the king's first day up after a fortnight of fever.** Alys and the clothes; Ambrose at the door (the bell, the short ledger); breakfast with the family (scene). A short court: short loaves, the weir, the white stag. Garrick and Bryn in the training room: a turn with the greatsword. A ride with Ser Bryn to Appleby, where pigs are in the orchard (`orchard-boar`, cannot be lost on day 1). Family supper in the solar. Nothing is wrong |
-| 2 | **Wren's fever** (scene, before dawn). The king rides to Harrow Moor for feverwort with Ser Wat (`wrens-fever`, the first adventure). Ambrose sits outside her door. The goose; Pell |
+| 2 | **Wren's fever** (scene, before dawn). The king rides to Harrow Moor for feverwort with Ser Wat (`wrens-fever`, the first adventure). Ambrose sits outside her door. The goose; Pell; the first word of Drossen, small: the mercer's audited caravan at court, and from the moor Ser Wat sees the Fen March's fires standing in rows |
 | 3 | **The fever breaks** (scene). The cipher says HOME. Then the first shadow: the envoy of Drossen invites Harrowmark into the League of Order; drovers come home counted |
 | 4 | Branded refugees at the gate. The widow's son. The wool road |
 | 5 | Maren Dowe and her two numbered children. The man in the third cell. Queen Maud's proposal for Wren |

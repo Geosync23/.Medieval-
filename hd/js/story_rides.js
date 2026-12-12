@@ -102,6 +102,7 @@ const Rides = (function () {
     way: `
       start| Wa: Master Reed drew me the flower, sire. It looks like a small white hat. I have been looking at hats all morning.
       mid| Wa: There is a fire up at the tower, sire. Somebody is home. Wolves do not light fires. I am fairly sure.
+      mid| Wa: You can see into the Fen March from here, sire. Their fires are all in rows. I did not know a fire could be told where to stand.
       end| Wa: I will carry the bag inside my shield arm, sire. It bruises. The flower, I mean. Not me.`,
     won: `
       R: Good. Good. That is the right flower, and nobody has sat on it. Give me a quarter hour and a kettle.
