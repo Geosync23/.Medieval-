@@ -96,7 +96,8 @@ const Stories = (function () {
 
   /* ---------------- what is on offer ---------------- */
   const has = (q, d) => { if (q.indexOf('flag:') === 0) return !!S().flags[q.slice(5)]; if (q.indexOf('seen:') === 0) return !!S().seen[q.slice(5)]; return !!d[q]; };
-  const alive = (n, day) => !(n === AMB && (day > 28 || (day === 28 && !!S().flags.battle4))) && !(n === 'Ser Bryn Oakes' && S().flags.bryn_fell);
+  const laidNow = (n, day) => { try { return typeof Squad !== 'undefined' && Squad.laid ? !!Squad.laid(n, day) : false; } catch (e) { return false; } };      // carried home from a ride: in bed until fit (game_squad.js)
+  const alive = (n, day) => !(n === AMB && (day > 28 || (day === 28 && !!S().flags.battle4))) && !(n === 'Ser Bryn Oakes' && S().flags.bryn_fell) && !laidNow(n, day);
   function nextOf(a, period, day) {
     const q = st(), d = q.done; if (q.last[a.id] === day) return null;
     const live = x => x.from <= day && !(x.until && x.until < day) && (!x.when || x.when(S(), day));

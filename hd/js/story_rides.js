@@ -1112,7 +1112,7 @@ const Rides = (function () {
   /* ---------------- helpers ---------------- */
   const forDay = day => BY[day] || null;
   const all = () => LIST.slice();
-  const alive = (n, day) => !(n === AMB && day >= 28);
+  const alive = (n, day) => !(n === AMB && day >= 28) && !(typeof Squad !== 'undefined' && Squad.laid && Squad.laid(n, day));      // (the laid-up say nothing: they are in bed)
   const hasMission = id => { try { if (typeof Adventure !== 'undefined' && Adventure.missions) return Adventure.missions.some(m => m.id === id || (m.alias && m.alias.indexOf(id) >= 0)); } catch (e) { } return null; };
   function missionFor(day) { const r = BY[day]; if (!r) return null; if (!r.isNew) return r.mission; const h = hasMission(r.mission); return h ? r.mission : r.fallback; }
   const dayOf = mission => { for (const r of LIST) if (r.mission === mission || (r.isNew && r.fallback === mission)) return r.day; return 0; };

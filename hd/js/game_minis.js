@@ -289,7 +289,7 @@ const Minis = (function () {
   let el = null, cv = null, g = null, game = null, raf = 0, last = 0, cb = null, scale = 2;
   function css() {
     if (document.getElementById('minicss')) return; const s = document.createElement('style'); s.id = 'minicss';
-    s.textContent = '#mini { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 12; display: none; flex-direction: column; background: #efe2bd; border: 3px solid #1b1520; box-shadow: 0 5px 0 rgba(0,0,0,.45), 0 0 0 2px #c9b684 inset; padding: 7px; font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace; color: #1b1520; user-select: none; -webkit-user-select: none; touch-action: none; }' +
+    s.textContent = 'body.inmini .tf-b,body.inmini #moment,body.inmini #ambline{visibility:hidden}' + '#mini { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 12; display: none; flex-direction: column; background: #efe2bd; border: 3px solid #1b1520; box-shadow: 0 5px 0 rgba(0,0,0,.45), 0 0 0 2px #c9b684 inset; padding: 7px; font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace; color: #1b1520; user-select: none; -webkit-user-select: none; touch-action: none; }' +
       '#mini.on { display: flex; } #mini .mh { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 5px; } #mini .mh b { font-size: 14px; } #mini .mh i { font-style: normal; opacity: .7; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }' +
       '#mini .mh button, #mini .mr button { font: inherit; font-weight: bold; background: #3a2c4a; color: #f3e9cf; border: 2px solid #1b1520; padding: 7px 10px; } #mini canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; border: 2px solid #1b1520; background: #1b1520; touch-action: none; }' +
       '#mini .mf { margin: 5px 2px 0; min-height: 16px; } #mini .mr { display: none; flex-direction: column; gap: 6px; margin-top: 6px; } #mini.end .mr { display: flex; } #mini .mr p { margin: 0; } #mini .mr .st { font-size: 20px; letter-spacing: 4px; color: #b8860b; } #mini .mr div { display: flex; gap: 6px; } #mini .mr button { flex: 1; padding: 11px 10px; } #mini .mr button.go { background: #f6c832; color: #1b1520; }';
@@ -311,7 +311,7 @@ const Minis = (function () {
     game = GAMES[id]; if (!el) build(); size(); g = { t: 0, score: 0, over: false, fx: [], pops: [] }; game.init(g);
     try { if (window.GameUI && GameUI.closePrompt) GameUI.closePrompt(); } catch (e) { }      // one thing at a time: a bubble that was up gives way to the game
     el.className = 'on'; el.querySelector('#mtitle').textContent = game.title; el.querySelector('#mhost').textContent = 'with ' + game.host; el.querySelector('#mhow').textContent = game.how;
-    S.open = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    S.open = true; document.body.classList.add('inmini'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function step(dt) {
     g.t += dt; game.tick(g, dt); fxTick(g, dt); for (const p of g.pops) { p.t -= dt; p.y -= 12 * dt; } g.pops = g.pops.filter(p => p.t > 0);
@@ -325,13 +325,17 @@ const Minis = (function () {
     try { if (window.Game && Game.S) { const m = Game.S.minis || (Game.S.minis = {}), r = m[game.id] || (m[game.id] = { n: 0, best: 0 }); r.n++; r.best = Math.max(r.best, st); if (!quit && !g.paid) { g.paid = 1; Game.apply({ spirits: 4 + st * 3, xp: st * 5 }); } if (Game.save) Game.save(); } } catch (e) { console.error(e); }
     if (quit) close();
   }
-  function close() { const r = g ? { stars: g.stars || 0, score: g.score, id: game.id } : null; S.open = false; cancelAnimationFrame(raf); if (el) el.className = ''; g = null; const f = cb; cb = null; if (f) f(r); }
+  function close() { const r = g ? { stars: g.stars || 0, score: g.score, id: game.id } : null; S.open = false; document.body.classList.remove('inmini'); cancelAnimationFrame(raf); if (el) el.className = ''; g = null; const f = cb; cb = null; if (f) f(r); }
 
   /* ---------- offers for the free periods ---------- */
   const ORDER = ['archery', 'forge', 'conkers', 'bread', 'horseshoes', 'falconry', 'fishing', 'bellringing'];
+  // One mini about every other free period: the evening hour on odd days, the morning hour on even days, each turning through
+  // its own list, so that all eight come up within the first fortnight (day 1's evening stays "Shoes at the stake").
+  // The weir and the kitchen are morning places, conkers and the mews evening ones.
+  const TURN = { freeB: ['horseshoes', 'conkers', 'falconry', 'forge', 'bellringing', 'archery'], freeA: ['fishing', 'bread', 'archery', 'bellringing', 'forge', 'horseshoes'] };
   function offers(period, day) {
-    const fit = ORDER.filter(k => GAMES[k].period === 'any' || GAMES[k].period === period); if (!fit.length || period === 'night') return [];
-    const k = fit[(((day | 0) * 2 + (period === 'freeB' ? 1 : 0)) % fit.length + fit.length) % fit.length], G = GAMES[k];
+    day = day | 0; const due = day % 2 ? 'freeB' : 'freeA'; if (period !== due || day < 1) return [];
+    const list = TURN[period].filter(k => GAMES[k]), k = list[(day % 2 ? (day - 1) / 2 : day / 2 - 1) % list.length], G = GAMES[k]; if (!G) return [];
     return [{ id: 'mini:' + k, tier: 'activity', title: G.title, who: G.host, where: G.where, blurb: G.blurb, mini: k, run: done => S.run(k, done) }];
   }
   const S = {

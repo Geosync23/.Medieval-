@@ -243,6 +243,17 @@ const GameUI = (function () {
     const s = S(), ids = [], has = k => ids.some(q => q && q.scene === k), ok = id => D.C[id] && ids.indexOf(id) < 0 && (!D.C[id].when || D.C[id].when(s));
     const put = (it, max, again) => { const sc = sceneId(it); if (sc && PH() && (D.SCENE_AT || []).some(q => q.id === sc)) return;      // a scene that belongs somewhere else is not heard at the throne
       if (sc) { if (!sceneSeen(sc) && !has(sc) && ids.length < max + 1) ids.push({ scene: sc }); } else if (ok(it) && (again || !s.seen[it]) && ids.length < max) ids.push(it); };
+    if (PH() && !window.COURT_LONG) {
+      // Under the railroad a sitting is four matters (docs/DESIGN.md 21).  The day's written matters come first, in their order,
+      // and are never cut (two days of the month have five); any seat left of the four goes to what is due from earlier
+      // rulings, oldest first.  What is due and finds no seat waits in the queue as it always did.  A battle morning has the
+      // muster and nothing else.  No case's text or effects change: only how many are called.
+      const CAP = 4, today = D.DAYS[s.day] || [], battle = s.day % 7 === 0 && s.day <= 28;
+      for (const it of today) put(it, 99);
+      if (!battle) for (const id of Game.due()) put(id, CAP, true);
+      if (!battle || !ids.length) for (const id of D.FILL) if (ids.length < 3 && ok(id) && !s.seen[id]) ids.push(id);
+      return ids;
+    }
     for (const id of Game.due()) put(id, 7, true);
     for (const it of D.DAYS[s.day] || []) put(it, 7);
     for (const id of D.FILL) if (ids.length < 3 && ok(id) && !s.seen[id]) ids.push(id);

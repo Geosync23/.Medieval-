@@ -335,12 +335,15 @@ const GameStaff = (function () {
 
   /* ---------- where somebody is at hour h ---------- */
   const OV = {}, AWAY = {};                                    // OV[name] = { day, t0, t1, k, act }: a change to one day's timetable; AWAY[name]: not in the castle at all
+  const laidTill = n => { try { return typeof Squad !== 'undefined' && Squad.laid ? Squad.laid(n) : 0; } catch (e) { return 0; } };
+  const MEND = ['Reed says three days. I said two. We settled on his.', 'Do not look at me like that, sire. It is a scratch with opinions.', 'I can hear the yard from here. They are doing it wrong.', 'Go on, Your Grace. I am counting the beams. There are still eleven.'];
   function state(R, h) {
     const sc = R.sched, i = segI(R, h), cur = sc[i]; let k = cur.k, act = cur.act, t0 = cur.t, prev = sc[(i + sc.length - 1) % sc.length].k;
     const ek = EV && EV.map[R.name];
     const over = (ok, a0, a1, ac) => { if (h >= a0 && h < a1) { prev = sc[segI(R, a0)].k; k = ok; act = ac; t0 = a0; } else if (h >= a1 && h < a1 + 1.5 && ((h - cur.t + 24) % 24) > h - a1) { prev = ok; t0 = a1; } };
     if (ek) over(ek, EV.t0, EV.t1, EV.act);
     const ov = OV[R.name]; if (ov && ov.day === S().day && PL[ov.k]) over(ov.k, ov.t0, ov.t1, ov.act);
+    const lu = laidTill(R.name); if (lu && PL[R.bed]) { k = prev = R.bed; act = 'laid up, mending'; }      // carried home from a ride: in bed, all day, until fit
     const st = { a: PL[k].a, k, act, t0, leg: null, li: 0, f: 0 };
     if (prev === k) return st;
     const rt = route(prev, k), el = ((h - t0 + 24) % 24) * 60; if (!rt || el >= rt.total) return st;
@@ -587,6 +590,7 @@ const GameStaff = (function () {
   // what a tapped member of the household has to say for himself (game_ui.js shows it): { done } | { line, sub } | null
   function tap(m) {
     const R = m.rost; if (!R) return null;
+    { const lu = laidTill(R.name); if (lu && m.p.lie) return { line: MEND[(R.i + S().day) % MEND.length], sub: R.job + ' · laid up until day ' + lu, asleep: true }; }
     if (m.p.lie) return { line: SLEEP[R.i % SLEEP.length], sub: R.job + ' · asleep', asleep: true };
     if (R.err && R.err.kind === 'box') { GameUI.redBox(); return { done: true }; }       // the page carries the red box: tapping him opens it
     if (R.err && R.err.kind === 'esc') return { line: pick(ESCORT[R.name] || ESCORT.any), sub: R.job + ' · at your back' };

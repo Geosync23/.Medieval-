@@ -49,7 +49,7 @@ const PLAN = {
 (async () => {
   const out = process.argv[2] || '.', days = (process.argv[3] || '1,2,3').split(',').map(Number), opt = {};
   for (const a of process.argv.slice(4)) { const i = a.indexOf('='); if (i > 0) opt[a.slice(0, i)] = a.slice(i + 1); }
-  const FF = opt.mode === 'ff', lose = (opt.lose || '').split(',').filter(Boolean).map(Number), PRE = opt.shots || 'phase-';
+  const FF = opt.mode === 'ff', lose = (opt.lose || '').split(',').filter(Boolean).map(Number), PRE = opt.shots || 'phase-', loseB = (opt.loseBattle || '').split(',').filter(Boolean).map(Number);      // loseBattle=3: the third battle is reported home as lost
   if (opt.plan) Object.assign(PLAN, JSON.parse(opt.plan));
   const b = await chromium.launch(), problems = [], notes = []; let ne = 0;
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage();
@@ -172,15 +172,18 @@ const PLAN = {
   const taken = {}, cover = {}, facts = { asked: [], choosers: [], hallFamily: null, d2wake: '', d2roll: null, said: {}, table: {}, events: {}, prep: [] };
   let miniHow = 'play', evHow = 'all';
   const tally = (d, t) => { (facts.table[d] = facts.table[d] || []).push(t); };
+  // days with no plan of their own (9 onwards): a mix that turns with the day, a dressed event first whenever there is one
+  const MIX = [['appt', 'mini:play', 'any'], ['scene', 'family', 'redbox'], ['people', 'mini:quit', 'practice'], ['appt', 'walk', 'bath'], ['family', 'oldevent', 'town'], ['any', 'any', 'map']];
+  const defPlan = (d, ph) => ph === 'night' ? (d % 3 ? ['night'] : []) : ['event'].concat(MIX[(d + (ph === 'freeB' ? 3 : 0)) % MIX.length]);
   const chooser = async (s, key) => {
     const offers = await classify(s.ph); facts.choosers.push(key + ' [' + offers.map(o => o.title + ' {' + o.tags.join(',') + '}').join(' | ') + ']'); console.log('   chooser: ' + offers.map(o => o.title + ' {' + o.tags.join(',') + '}').join(' | '));
     await shot('chooser-d' + s.day + '-' + s.ph);
     if (offers.length > 4) bad(key + ': the chooser has ' + offers.length + ' offers');
     if (s.ops.length !== offers.length + 2) bad(key + ': the card has ' + s.ops.length + ' buttons for ' + offers.length + ' offers');
-    const done = taken[key] = taken[key] || { n: 0, ids: {}, want: (PLAN[key] || []).slice() }; let pickI = -1, why = '';
+    const done = taken[key] = taken[key] || { n: 0, ids: {}, want: (PLAN[key] || defPlan(s.day, s.ph)).slice() }; let pickI = -1, why = '';
     // once (day 5, the morning): "Let me walk about first"; the strip must then say how to get the list back
     if (!FF && key === '5:freeA' && !facts.walkabout) { facts.walkabout = 1; console.log('   "Let me walk about first"'); await tapEl('#card.on .cop:not(.off)', 'Let me walk about first'); await wait(500); const q = await look(); if (!/tap here/.test(q.now) || !q.act) bad(key + ': after "Let me walk about first" the strip says "' + q.now + '"'); return; }
-    if (!FF) while (done.want.length && pickI < 0) { const w = done.want[0], base = w.split(':')[0]; pickI = offers.findIndex(o => !done.ids[o.id] && o.tags.indexOf(base) >= 0); if (pickI < 0) { done.want.shift(); note(key + ': nothing of the kind "' + w + '" was on offer'); } else { why = w; done.want.shift(); } }
+    if (!FF) while (done.want.length && pickI < 0) { const w = done.want[0], base = w.split(':')[0]; pickI = offers.findIndex(o => !done.ids[o.id] && (base === 'any' || o.tags.indexOf(base) >= 0)); if (pickI < 0) { done.want.shift(); if (PLAN[key]) note(key + ': nothing of the kind "' + w + '" was on offer'); } else { why = w; done.want.shift(); } }
     if (pickI >= 0) { const o = offers[pickI]; done.ids[o.id] = 1; done.n++; for (const t of o.tags) cover[t] = (cover[t] || 0) + 1; miniHow = /:quit/.test(why) ? 'quit' : 'play'; evHow = /:some/.test(why) ? 'some' : 'all'; tally(s.day, s.ph + ': ' + o.title + ' {' + o.tags.join(',') + '}'); console.log('   takes: ' + o.title);
       await p.evaluate(i => { const e = [...document.querySelectorAll('#card.on .cop:not(.off)')][i]; e.setAttribute('data-pick', '1'); }, pickI); await tapEl('#card.on .cop[data-pick="1"]'); return; }
     const ffs = ['Straight to', 'On to the evening', 'To bed']; let t = null; for (const f of ffs) if (!t) t = s.ops.find(o => o.indexOf(f) === 0);
@@ -265,7 +268,7 @@ const PLAN = {
   const onAdventure = async () => {
     await wait(1500); const u = p.url(), h = u.split('#')[1] || '';
     if (/^drill-/.test(h)) { console.log('   (the lesson opened on the adventure page: ' + h + '; reported as passed)'); await p.evaluate(h => { const id = h.slice(6); Game.S.seen.drillBack = { id, name: 'Greatsword', passed: true, day: Game.S.day }; Game.S.seen.drill1 = Game.S.seen.drill1 || Game.S.day; Game.save(); try { localStorage.removeItem('harrowmark.drill'); } catch (e) { } }, h); await p.goto(ROOT + 'hd/king.html#BK0'); }
-    else if (u.indexOf('war.html') >= 0) { console.log('   (the gate opened the battle: war.html#' + h + '; reported as won)'); facts.war = h; await p.waitForFunction(() => window.Game && Game.battleDone, null, { timeout: 60000 }); const d = await p.evaluate(n => { Game.battleDone(+n, 'won'); return Game.S.day; }, h); tally(d, 'the battle: war.html#' + h + ' opened; reported as won'); await p.goto(ROOT + 'hd/king.html'); }
+    else if (u.indexOf('war.html') >= 0) { facts.war = h; await p.waitForFunction(() => window.Game && Game.battleDone, null, { timeout: 60000 }); const res = loseB.indexOf(+h) >= 0 ? 'lost' : 'won', d = await p.evaluate(([n, r]) => { Game.battleDone(+n, r); return Game.S.day; }, [h, res]); console.log('   (the gate opened the battle: war.html#' + h + '; reported as ' + res + ')'); tally(d, 'the battle: war.html#' + h + ' opened; reported as ' + res); await p.goto(ROOT + 'hd/king.html'); }
     else { await p.waitForFunction(() => window.Game && Game.missionDone, null, { timeout: 60000 }); const d = await p.evaluate(() => Game.S.day), lost = lose.indexOf(d) >= 0;
       const r = await p.evaluate(([h, lost]) => { let sq = null; try { sq = Squad; } catch (e) { } const ride = sq && sq.ride ? sq.ride() : null, party = ride ? ride.party || [] : [], down = lost ? party.slice(0, 1) : [];
         if (sq && sq.report) sq.report({ id: h, outcome: lost ? 'failure' : 'success', knightsDown: down, party, weapons: ride ? ride.weapons || [] : [] });

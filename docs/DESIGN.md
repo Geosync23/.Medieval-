@@ -1254,3 +1254,17 @@ Sittings are short: a walk or a seat, a dozen lines in bubbles, one or two choic
   what is said on the way, debrief, links to plots.
 - **Mini-games** for free-time activities, in the world (a picture-in-picture panel over the scene, never a full screen): visual,
   kinetic, short; a king who will turn his hand to anything. `game_minis.js` (`Minis`), offered through `Phase.provide`.
+
+### 21.6 Sitting, dressing and gear (the owner, after the railroad was published)
+
+- **The king sits.** At every meal, on the throne, at the map table, in a sitting, at an event's table, on a bench: he and whoever
+  is with him are seated properly, on the seat, facing the right way. Sitting down, getting up, lying down and rising from bed are
+  short eased movements (a few tenths of a second), never a pop. This holds for everyone, and above all for the player's figure.
+- **Dressing is seen.** When Alys offers clothes the king turns to face the player (or a close picture of him is shown), each outfit
+  can be tapped to see it on him, and one button goes on. A wardrobe stands in the king's bedchamber and can be used at any time.
+- **Fifteen or so outfits for the king**, all everyday clothes at the start (no armour among the first choices). The first battle
+  dress comes on day 1 (from Garrick, before the first ride). The rest are earned at intervals: given by people at the end of their
+  stories, at appointments, brought back from rides, for a battle won.
+- **Gear in the preparation.** In the armoury the king also chooses what he wears to ride, and what his companions wear and carry.
+  New kit arrives through the story, said aloud by Garrick ("these came in from…"), never chests or drops. Choices are real but
+  light: a few named sets per knight with one plain difference each.

@@ -107,6 +107,7 @@ const Phase = (function () {
   function startDay() {
     const p = P(), s = S(), d = s.day, n = Game.battleNo(); p.day = d; p.st = '';
     p.battle = d % 7 === 0 && d <= 28 && !s.flags['battle' + n] ? n : 0;
+    if (p.battle) try { const q = SQ(); if (q && q.laidUp) for (const l of q.laidUp()) q.heal(l.id); } catch (e) { console.error(e); }      // nobody lies abed on the day of a battle: the council and the line want them (Master Reed is overruled)
     if (p.id === 'wake') Game.setClock(DEF.wake.min, DEF.wake.shown); else if (!p.shown) Game.setClock(DEF[p.id].min, DEF[p.id].shown);
     family(); Game.save(); emit(p.id, 'sleep');
   }
@@ -231,7 +232,10 @@ const Phase = (function () {
   function collect(period) {
     const p = P(), list = all(period).filter(o => !p.done[o.id]).sort((a, b) => ORDER.indexOf(a.tier || 'activity') - ORDER.indexOf(b.tier || 'activity'));
     const main = list.filter(o => (o.tier || 'activity') !== 'activity').slice(0, 4), acts = list.filter(o => (o.tier || 'activity') === 'activity');
-    return main.length ? (acts.length ? main.slice(0, 3) : main).concat(acts.slice(0, 1)) : acts.slice(0, 4);      // four at most; one standing activity, unless nothing else is on
+    // four at most.  One standing activity; two when a mini-game is due this hour (game_minis.js), the mini beside the bath or the
+    // practice and not behind them; all standing ones when nothing else is on
+    const mini = acts.find(o => /^mini:/.test(o.id)), other = acts.find(o => o !== mini), two = mini && other ? [other, mini] : acts.slice(0, 1);
+    return main.length ? main.slice(0, 4 - two.length).concat(two) : (mini ? [mini] : []).concat(acts.filter(o => o !== mini)).slice(0, 4);
 
   }
   const hasRide = () => { const p = P(); return !p.battle && !p.noride && !!todayRide(false); };
@@ -297,6 +301,7 @@ const Phase = (function () {
     const out = [], s = S();
     for (const q of D.SCENE_AT || []) { if (q.day !== d || HELD[q.id] || !has(q.id) || UI.sceneSeen(q.id) || (q.when && !q.when(s))) continue;
       const per = (q.from || 0) >= 20 ? 'night' : (q.from || 0) >= 13 ? 'freeB' : 'freeA'; if (per !== period) continue;
+      if (q.person && SQ() && SQ().laid && SQ().laid(q.person)) continue;      // carried home from a ride: no words on the wall until fit
       const fam = q.id === 'feverbreaks', who = q.person || '', to = q.person ? 'person:' + q.person : q.area ? (q.x === undefined ? 'area:' + q.area : { a: q.area, x: q.x, y: q.y, z: q.z, r: 2.4, label: q.label || 'A word' }) : null;
       out.push({ id: 'sc:' + q.id, tier: fam ? 'family' : 'plot', title: fam ? 'Sit with Wren' : q.label || (who ? 'A word with ' + who.replace(/^(Lord|Lady|Master|Mistress|Father|Brother|Ser|Dame) /, '') : 'Someone would have a word'), who: fam ? 'the nursery' : who, at: to, whereText: q.area && Castle.areas[q.area] ? (Castle.areas[q.area].short || Castle.areas[q.area].name).replace(/^.*?: /, '') : '', run: done => { if (!UI.scene(q.id, () => done())) done(false); } }); }
     return out;
@@ -348,6 +353,7 @@ const Phase = (function () {
   }
   const remedy = () => { const p = P(), r = p.rode || {}; return S().day === 2 && r.mission === 'wrens-fever' && r.outcome === 'success' && has('wren_remedy') && !UI.sceneSeen('wren_remedy'); };      // the feverwort is home: he carries it up himself
   // an event that is the evening's meal (the great supper of day 3, the kitchen wedding): it takes the place of the family table
+  const SQ = () => { try { return typeof Squad !== 'undefined' ? Squad : null; } catch (e) { return null; } };
   const STOR = () => { try { return typeof Stories !== 'undefined' ? Stories : null; } catch (e) { return null; } };
   function feastOf() { const st = STOR(), d = S().day; if (!st || !st.EVENTS) return null; const e = st.EVENTS.find(q => q.day === d && q.supper); if (!e) return null;
     return { e, done: !!((S().stories || {}).done || {})[e.id], at: { a: e.area, x: e.at[0], y: e.at[1], z: e.at[2] || 0, r: 3, label: e.title } }; }

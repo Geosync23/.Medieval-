@@ -116,6 +116,8 @@ const Squad = (function () {
     q.ride = null; q.last = detail ? { id: detail.id, outcome: detail.outcome, day: today(), down: out.map(o => o.id), party: (detail.party || []).filter(idOf), weapons: detail.weapons || [] } : null; save(); return out;
   }
   // a line for the debrief: who is laid up and for how long
+  // the day a named person is fit again, or 0: read by the timetable (bed), the stories and the offers
+  const laid = (name, day) => { const id = idOf(name), u = id ? st().down[id] || 0 : 0; return u > today(day) ? u : 0; };
   function laidUp(day) { return all(day).filter(r => r.until).map(r => ({ id: r.id, name: r.name, until: r.until, days: r.until - today(day) })); }
 
   /* ---- a horse, drawn into the engine's frame (castle and rides alike).  (x, y, z) are its feet; dir = +1 looks right on screen, -1 left ---- */
@@ -143,7 +145,7 @@ const Squad = (function () {
   }
   const HORSES = [['Barley', 'dun', 'Barley. Steady as a church, and about as fast.'], ['Pepper', 'grey', 'Pepper. Bites pages. Has never bitten a king, that anybody saw.'], ['Russet', 'chestnut', 'Russet. Ser Isolde\'s favourite, and knows it.'], ['Old Thunder', 'black', 'Old Thunder. Carried the king home from Harkness. Deaf as a post now.'], ['Magpie', 'piebald', 'Magpie. The prince feeds her apples she is not supposed to have.']];
 
-  const api = { all, horse, HORSES, COATS, get: n => { const id = idOf(n), r = ROSTER.find(r => r.id === id); return r ? view(r) : null; }, fit, max, pick, picked, down, heal, laidUp,
+  const api = { all, horse, HORSES, COATS, get: n => { const id = idOf(n), r = ROSTER.find(r => r.id === id); return r ? view(r) : null; }, fit, max, pick, picked, down, heal, laidUp, laid,
     arms, has, unlock, fresh, seen, drilled, take, carried, name: id => NAMES[id] || id, id: wid, NAMES, SCHEDULE, HOW, MOUNTED, ROSTER,
     mounted, ride, report, last: () => st().last || null };
   try { arms(); } catch (e) { }
