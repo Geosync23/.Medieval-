@@ -104,10 +104,10 @@ const Drill = (function () {
     if (phase || fight) return true; const s = S(), w = who(), d1 = s.day === 1 && !s.seen.drill1; s.seen.gTrain = 1; stage();
     if (!w.g && !w.b) { UI.lines('drill_empty', [['', 'Straw men, a rack, and nobody to shout at you. Garrick keeps the hall from breakfast to supper.']], () => showRack()); return true; }
     const L = [], fresh = SQ ? SQ.fresh() : [];
-    if (d1) { if (w.g) { L.push([GAR, HELLO_SICK[0], 1]); if (w.b) L.push([BRYN, 'Master Garrick has been sharpening things at me since dawn, Your Grace.']);
+    if (d1) { if (w.g) { L.push([GAR, HELLO_SICK[0], 1]);      // (four lines at most: nobody taps five times running without a choice)
         L.push([GAR, 'A fortnight on your back. Arms like wet string, I\'ll wager. So: two on the rack today, and only two. Your old greatsword. Pick her up!', 1]);
-        L.push([GAR, 'And the ball and chain! Finished her while you lay sweating. You swing her round your head and everybody near you regrets it!', 1]);
-        L.push([GAR, 'The rest of the wall comes when you are stronger. A week of me shouting and you will carry all twelve!', 1]); }
+        L.push([GAR, 'And the ball and chain! Finished her while you lay sweating. Swing her round your head and everybody near you regrets it!', 1]);
+        L.push(w.b ? [BRYN, 'The rest of the wall when you are stronger, Your Grace. He has been sharpening it at me since dawn.'] : [GAR, 'The rest of the wall comes when you are stronger. A week of me shouting and you will carry all twelve!', 1]); }
       else L.push([BRYN, 'Your Grace. The greatsword and the flail are on the rack. Five straw men, and we shall see what the fever left.']); }
     else { if (w.g) L.push([GAR, fresh.length ? 'SIRE! Something NEW on the rack: the ' + NAMES[fresh[0]].toLowerCase() + '! ' + (TAKE[fresh[0]] || [''])[0] : pickOf(sick() ? HELLO_SICK.slice(1) : HELLO), 1]);
       if (w.b) L.push([BRYN, fresh.length ? 'One weapon a lesson, Your Grace. On straw first. Straw does not have a family.' : 'A turn with what you know, then. It does not hurt. Much.']); }
@@ -179,7 +179,7 @@ const Drill = (function () {
     const s = S(); s.seen.drillBack = { id: f.id, name: NAMES[f.id], passed: !!passed, day: s.day, here: 1 };
     if (passed) { s.seen.drill1 = s.seen.drill1 || s.day; if (SQ) SQ.drilled(f.id); if (Game.pass && typeof Phase === 'undefined') Game.pass(45); }
     Game.save(); Castle.paused = UI.isOpen(); back = 1; backT = 0.5; backW = 0;
-    if (Math.hypot(K.x - KING.x, K.y - KING.y) > 3) { try { const q = api().nearest(KING.x, KING.y, 0, 2); if (q && api().walkTo(q[0], q[1], q[2])) backW = 9; } catch (e) { } }      // back across the sand to Garrick, who has things to say
+    // (he is not walked back to the rack: a path across the hall can brush the door; Garrick shouts the length of the hall instead)
   }
   function stop() { if (fight && typeof Adventure !== 'undefined') Adventure.hostStop(); }
   if (HOST) HOST.el('leave').onclick = e => { e.stopPropagation(); stop(); };
@@ -189,9 +189,9 @@ const Drill = (function () {
   function verdict() {
     const s = S(), b = s.seen.drillBack; if (!b) return; delete s.seen.drillBack; Game.save(); const w = { g: nearK(fig(GAR), 30) ? GAR : null, b: nearK(fig(BRYN), 30) ? BRYN : null }, d1 = b.day === 1 && s.day === 1, L = [];
     if (!b.passed) { if (w.g) L.push([GAR, 'Stopping? Good! A wise man stops before his arm does. She will keep, sire. I shall oil her! Go on, you are free to go.', { loud: true }]); else if (w.b) L.push([BRYN, 'Another time, Your Grace. The straw will wait. It has nowhere to be.']); }
-    else if (d1) { if (w.g) L.push([GAR, w.b ? 'DID YOU SEE THAT? Five! I counted five! Bryn, tell him it was five!' : 'DID YOU SEE THAT? Five! I counted five! I counted them twice to be sure!', { loud: true }]); if (w.b) L.push([BRYN, 'It was five. Acceptable, Your Grace.']); if (w.g && w.b) L.push([GAR, 'Acceptable, he says! From him that is a parade and fireworks. Welcome back, sire!', { loud: true }]);
-      if (w.g) L.push([GAR, 'That is the lesson, sire, and you are DONE. Go on! Both of them will be on the wall in the armoury when you ride.', { loud: true }]);
-      L.push(['', 'Your arms ache, and it is the good kind. The lesson is over: you may go.']); }
+    else if (d1) { if (w.g) L.push([GAR, w.b ? 'DID YOU SEE THAT? Five! I counted five! Bryn, tell him it was five!' : 'DID YOU SEE THAT? Five! I counted five! I counted them twice to be sure!', { loud: true }]); if (w.b) L.push([BRYN, 'It was five. Acceptable, Your Grace.']);
+      if (w.g) L.push([GAR, (w.b ? 'Acceptable, he says! From him that is fireworks. ' : '') + 'That is the lesson, sire, and you are DONE. Go on! Both will be on the armoury wall when you ride.', { loud: true }]);
+      if (!w.g) L.push(['', 'Your arms ache, and it is the good kind. The lesson is over: you may go.']); }
     else { if (w.g) L.push([GAR, 'The ' + b.name.toLowerCase() + '! Did you hear it SING? I made that. Well. I made most of that!', { loud: true }]); if (w.b) L.push([BRYN, b.name + '. Acceptable. Carry it where it matters, Your Grace.']); if (w.g) L.push([GAR, pickOf(DONE), { loud: true }]); else L.push(['', 'The lesson is over: you may go.']); }
     if (L.length) UI.lines('drill_back', L, () => { if (UI.hud) UI.hud(); if (Drill.onDone) try { Drill.onDone(b); } catch (e) { console.error(e); } });
   }

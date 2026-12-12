@@ -28,6 +28,7 @@ const Prep = (function () {
   /* what Garrick shouts as the king arms, and at the gate */
   const G_ARM = ['SIRE! Take the heavy one! They are all the heavy one, I made them properly!', 'Mind the edges, sire! I did them this morning. And again after breakfast!', 'Pick what you like, sire, they all bite! I tested them on a ham!', 'Whatever you take, bring her back! Bent is fine! Bent I can mend!'];
   const G_ARM_SICK = ['Two at most, sire! A fortnight in bed and you want the whole wall? Two!', 'Easy on the arm, sire! It was wet string a week ago. Good string now. But string!', 'Take what feels light! Nothing I make is light! Take it anyway!'];
+  const G_WAR = ['Every edge in that Host went over MY stone, sire! Go and show them what it was for!', 'Harness is sound, sire! I hit it myself this morning to be sure! Go on, they are waiting!', 'Come back with her notched, sire! A notched sword is a letter home!'];
   const G_GATE = ['BRING HER BACK SHARP, SIRE! Or blunt! Blunt means you used her!', 'Go on, sire! Hit them once from me! I cannot leave the forge, I have a kettle on!', 'Ride well, sire! If the edge turns, it was the other fellow\'s fault!', 'There he goes! That is MY sword on that saddle! Tell them who made it!'];
   const G_GATE_SICK = ['Not too far, sire! First week on your feet! Ser Bryn, you bring him back or I melt your helmet!', 'Look at him! Upright AND armed! I said so! I said a fever would not do it!'];
   const DUNSAY = ['They are fed and they are bored, Your Grace. Take your pick.', 'Saddled since noon, Your Grace. Mind Pepper. He has opinions.', 'Good legs on all of them, Your Grace. Better than mine.'];
@@ -53,7 +54,8 @@ const Prep = (function () {
   let tags = [], bubs = [], told = 0, myLook = false, staged = null, horseTags = [];
   const here = () => api() && api().cur() ? api().cur().id : null;
   const mission = id => { try { if (typeof Adventure !== 'undefined' && Adventure.missions) { const pg = Game.missionPage ? Game.missionPage(id) : id; return Adventure.missions.find(m => m.id === id || m.id === pg || (m.alias || []).indexOf(id) >= 0) || null; } } catch (e) { } return null; };
-  const title = id => { const m = mission(id); if (m) return m.title; try { return UI && UI.missionName ? UI.missionName(id) : id; } catch (e) { return id; } };
+  const title = id => { if (!id) return 'The Host is drawn up'; try { if (UI && UI.missionName) { const n = UI.missionName(id); if (n && n !== id.replace(/-/g, ' ')) return n.charAt(0).toUpperCase() + n.slice(1); } } catch (e) { } const m = mission(id); if (m) return m.title;      // the strip's name for the ride first
+    try { return UI && UI.missionName ? UI.missionName(id) : id; } catch (e) { return id; } };
   const sick = () => S().day <= 3;
   const toast = (who, line) => { try { if (UI && UI.toast) UI.toast(who || 'The ride', '', line); } catch (e) { } };
   const noToast = () => { const t = document.getElementById('toast'); if (t) t.classList.remove('on'); };
@@ -65,7 +67,7 @@ const Prep = (function () {
 
   /* ---- bubbles of our own: a line over a figure for a few seconds, no tap needed ---- */
   function say(who, text, at, loud) { for (const b of bubs) if (b.who === who) { b.el.remove(); b.t = 0; } const el = document.createElement('div'); el.className = 'pbub' + (loud ? ' loud' : ''); el.innerHTML = '<b>' + who + '</b>' + text; document.body.appendChild(el); bubs.push({ who, el, at, t: 3.2 + text.length * 0.035 }); bubs = bubs.filter(b => b.t > 0); placeBubs(); try { if (window.Snd) Snd.sfx('click'); } catch (e) { } }
-  function placeBubs() { for (const b of bubs) { const a = typeof b.at === 'function' ? b.at() : b.at; if (!a) continue; const p = api().toScreen(a[0], a[1], (a[2] || 0) + 1.25); b.el.style.left = Math.max(110, Math.min(innerWidth - 110, p[0])) + 'px'; b.el.style.top = Math.max(150, Math.min(innerHeight * 0.55, p[1])) + 'px'; } }
+  function placeBubs() { for (const b of bubs) { const a = typeof b.at === 'function' ? b.at() : b.at; if (!a) continue; const p = api().toScreen(a[0], a[1], (a[2] || 0) + 1.25); const hw = (b.el.offsetWidth || 220) / 2 + 6; b.el.style.left = Math.max(hw, Math.min(innerWidth - hw, p[0])) + 'px'; b.el.style.top = Math.max(150, Math.min(innerHeight * 0.55, p[1])) + 'px'; } }
   const posOf = (name, fb) => () => { const m = fig(name); return m && m.x !== undefined && here() === PLACES.armoury.area || m && P && P.step !== 'squad' ? [m.x, m.y, m.z] : fb; };
 
   /* ---- the steps ---- */
@@ -78,6 +80,17 @@ const Prep = (function () {
     if (!P.weapons.length) P.weapons = Squad.arms().slice(0, 1);
     S().squad.prep = { mission: id, step: 'armoury' }; Game.save(); stageArmoury();
     toast('Arm yourself', 'To the armoury, in the barracks across the bailey: weapons off the wall, and who rides with you.');
+    if (here() === PLACES.armoury.area) near();
+    return true;
+  }
+  /* a battle day: the king arms at the wall (no companions to name: the Host is his company) and is sent on to the gate.
+     done({ battle: n, weapons }) when armed, done(null) if he puts it off; nothing is navigated here: the caller marches him out. */
+  function arming(n, done) {
+    if (P) cancel(true);
+    P = { mission: null, battle: n || 1, step: 'armoury', weapons: Squad.carried(), party: [], mounted: false, done: done || null, solo: true, fixed: null, maxN: 0 };
+    if (!P.weapons.length) P.weapons = Squad.arms().slice(0, 1);
+    release(); staged = []; mark('ar.gar', 'BK0', 71.0, 20.6, -1, -0.2); send(GAR, 'ar.gar', 'laying out the king\'s harness in the armoury'); staged.push(GAR); refresh();
+    toast('Arm yourself', 'To the armoury, in the barracks across the bailey. The Host is waiting on its king.');
     if (here() === PLACES.armoury.area) near();
     return true;
   }
@@ -143,6 +156,8 @@ const Prep = (function () {
     if (!P) return false;
     if (P.step === 'weapons') {
       if (id === 'no') { setStep('armoury'); closeUI(); return true; }
+      if (id === 'ok' && P.battle) { if (!P.weapons.length) return false; const ch = { battle: P.battle, weapons: Squad.take(P.weapons) }, d = P.done, g = fig(GAR) && here() === 'BK0'; closeUI(); P = null; Game.save();
+        if (g) say(GAR, pickOf(G_WAR), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : null; }, true); setTimeout(release, 6000); toast('The bailey gate', 'Armed. The Host is drawn up at the gate.'); if (d) try { d(ch); } catch (e) { console.error(e); } return true; }
       if (id === 'ok') { if (!P.weapons.length) return false; P.weapons = Squad.take(P.weapons); setStep('squad'); if (fig(GAR) && here() === 'BK0' && !P.garSaid) { P.garSaid = 1; say(GAR, pickOf(sick() ? G_ARM_SICK : G_ARM), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : null; }, true); } if (myLook) Castle.look = { x: 66.4, y: 20.6, z: 0.9, w: 400, oy: -120 }; draw(); return true; }
       if (!Squad.has(id)) return false; const i = P.weapons.indexOf(id); if (i >= 0) P.weapons.splice(i, 1); else { P.weapons.push(id); if (P.weapons.length > 2) P.weapons.shift(); }
       try { if (window.Snd) Snd.sfx('click'); } catch (e) { } draw(); return true;
@@ -219,7 +234,7 @@ const Prep = (function () {
   // home again: who was carried in
   function back() { const l = Squad.last(); if (!l || l.told || l.day !== S().day) return null; l.told = 1; Game.save(); return l; }
 
-  const api_ = { begin, cancel, target, active: () => !!P, state: () => P ? { mission: P.mission, step: P.step, weapons: P.weapons.slice(), party: P.party.slice(), mounted: !!P.mounted, horse: P.horse || null, maxN: P.maxN, tags: tags.map(t => t.id).concat([...host.querySelectorAll('button.who')].map(e => e.dataset.id)) } : { step: null }, open: near, tap, back, PLACES, onGo: null, say };
+  const api_ = { begin, arming, cancel, target, active: () => !!P, state: () => P ? { mission: P.mission, battle: P.battle || 0, step: P.step, weapons: P.weapons.slice(), party: P.party.slice(), mounted: !!P.mounted, horse: P.horse || null, maxN: P.maxN, tags: tags.map(t => t.id).concat([...host.querySelectorAll('button.who')].map(e => e.dataset.id)) } : { step: null }, open: near, tap, back, PLACES, onGo: null, say };
   return api_;
 })();
 window.Prep = Prep;

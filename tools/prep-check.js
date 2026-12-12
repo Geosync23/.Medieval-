@@ -51,6 +51,14 @@ const { chromium } = require('playwright');
   a = await p.evaluate(() => ({ url: location.href.split('/').pop(), drill1: Game.S.seen.drill1, drilled: Game.S.arms.flail.drilled, k: [__cs.K().x.toFixed(1), __cs.K().y.toFixed(1), __cs.K().z], paused: Castle.paused, infight: document.body.classList.contains('infight') })); console.log('  after: ' + JSON.stringify(a)); await shot('5-after-lesson');
   if (!a.drill1 || !a.drilled) bad('the lesson was not recorded'); if (a.paused || a.infight || a.k[2] !== 0) bad('the castle was not given back after the lesson');
 
+  // day 1 at the armoury wall: two tags that do not overlap, the ride called what the strip calls it, Ser Bryn settled
+  await p.evaluate(() => { Game.S.open = ['orchard-boar']; Prep.begin('orchard-boar'); }); await wait(300); await walkTo(66.2, 20.4); await wait(1500); await shot('5b-day1-armoury');
+  a = await p.evaluate(() => { const bs = [...document.querySelectorAll('#prep button[data-id]')].filter(e => e.dataset.id === 'whirl' || e.dataset.id === 'flail').map(e => e.getBoundingClientRect()), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return { st: Prep.state(), top: document.querySelector('#prep .ptop').textContent, n: bs.length, overlap: bs.length === 2 && hit(bs[0], bs[1]), off: bs.some(r => r.left < 0 || r.right > innerWidth) }; }); console.log('  day 1 wall: ' + JSON.stringify(a));
+  if (a.n !== 2 || a.overlap || a.off) bad('the two day-1 weapon tags overlap or leave the screen'); if (!/Pigs in the orchard/i.test(a.top)) bad('the armoury does not call the ride what the strip calls it: ' + a.top);
+  await tapEl('#prep .pbot button[data-id="ok"]'); await wait(900); await shot('5c-day1-squad');
+  a = await p.evaluate(() => [...document.querySelectorAll('.pbub')].map(e => { const r = e.getBoundingClientRect(); return { t: e.textContent.slice(0, 40), l: Math.round(r.left), r: Math.round(r.right) }; })); console.log('  bubbles: ' + JSON.stringify(a)); if (a.some(q => q.l < 0 || q.r > 390)) bad('a bubble at the armoury runs off the screen');
+  await p.evaluate(() => Prep.cancel(true));
+
   /* ---------- 2. day 4: armoury, companions, stable, gate ---------- */
   console.log('== day 8: preparing for a mounted ride');
   const save = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('soldierking.v1')); s.day = 8; s.min = 13 * 60; s.today = { court: true, box: true, meals: 2, bath: false, start: 1 }; s.open = ['wool-cart']; s.arms = null; s.squad = null; s.flags.met_family = true; return JSON.stringify(s); });
@@ -107,5 +115,13 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { const e = document.getElementById('tgo'); if (e && e.getClientRects().length) e.click(); }); await wait(1200);
   a = await p.evaluate(() => { if (typeof Phase === 'undefined' || !Phase.active()) return null; try { Phase.go('prepare'); } catch (e) { return { err: String(e) }; } return 1; }); await wait(2500); if (a) a = await p.evaluate(() => { return { cur: Phase.cur(), prep: Prep.state(), target: Prep.target(), now: typeof Advisor !== 'undefined' && Advisor.now ? Advisor.now() : null }; });
   console.log('  ' + JSON.stringify(a)); if (!a) console.log('  (no phase machine on this page: skipped)'); else if (a.err || !a.prep || a.prep.step !== 'armoury') bad('the phase "prepare" did not begin the preparation');
+  /* ---------- 5. a battle day: Prep.arming ---------- */
+  console.log('== arming for a battle');
+  await p.evaluate(() => { Prep.cancel(true); window.__arm = 0; Prep.arming(2, ch => { window.__arm = ch; }); }); await wait(300);
+  for (let i = 0; i < 6; i++) { if (await p.evaluate(() => !!document.querySelector('#card.on'))) { await p.evaluate(() => { GameUI.close && GameUI.close(); }); await wait(300); } if (await p.evaluate(() => GameUI.inScene())) await scene(); }
+  await enter('BK0', 'd8'); await p.evaluate(() => { for (let i = 0; i < 200; i++) __cs.update(1 / 30); }); await walkTo(66.2, 20.4); await wait(1200); await shot('15-arming');
+  a = await p.evaluate(() => Prep.state()); console.log('  ' + JSON.stringify(a)); if (a.step !== 'weapons' || !a.battle) bad('arming did not open the wall');
+  await tapEl('#prep .pbot button[data-id="ok"]'); await wait(600);
+  a = await p.evaluate(() => ({ arm: window.__arm, active: Prep.active(), carried: Squad.carried(), paused: Castle.paused, url: location.href.split('/').pop() })); console.log('  ' + JSON.stringify(a)); if (!a.arm || a.arm.battle !== 2 || !a.arm.weapons.length || a.active || !/king\.html/.test(a.url)) bad('arming did not report back');
   console.log(problems.length ? '\nPROBLEMS (' + problems.length + '):\n  ' + problems.join('\n  ') : '\nprep-check: all good'); console.log('page errors ' + ne); await b.close(); process.exit(problems.length || ne ? 1 : 0);
 })();
