@@ -268,6 +268,11 @@ const AdvZones = {};
    * ===================================================================== */
   AdvZones.pass = (function () {
     const D0 = -32, D1 = 25, S0 = 38, S1 = 73, ZT = 9.5, ZB = -6;
+    /* The surround.  The mountain already ran to the top and sides of this picture; what it lacked was the world below and the sense that the
+     * road and the hill go on.  So: the valley is baked further out, with a hamlet, its fields and a bridge down by the river and cloud lying
+     * in it; the drovers' track runs off the left edge; a bothy, a second fall and scree on the terraces; and when the sky is snow the lower
+     * terraces, the ledge and the valley are white.  window.ADV_DIORAMA = 1 gives the old frame and the old build. */
+    const WIDE = !window.ADV_DIORAMA, VS1 = WIDE ? 80.5 : S1, HAM = [10.5, 13.6]; let snowy = false;
     const TR = [[-30, 62.4, 1.7], [-23, 61.4, 1.6], [-15, 59.6, 3.5], [-8, 58.8, 1.5], [-2.4, 57.8, 1.45], [3, 57.2, 1.6], [12, 55.2, 4.9]];
     const TARN = [-2.4, 52.0, 1.55], BEACON = [15.2, 50.2];
     const paths = [toWorld(TR)], locate = locator(paths);
@@ -309,12 +314,23 @@ const AdvZones = {};
       const c = [0x2a4a34, 0x31563a, 0x3a6240, 0x466e46][clamp((n * 4 + h2(tx >> 1, ty >> 2) * 1.2) | 0, 0, 3)];
       return fe < 1.6 && h2(tx >> 2, ty >> 1) < (1.6 - fe) * 0.5 ? 0xaab8c4 : c;
     }
+    const TRX = locator([toWorld([[-44, 64.6, 1.7], [-36, 63.2, 1.7], [-30, 62.4, 1.7]])]), white = (x, y) => h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? 0xe8eef6 : 0xdce4f0;
+    function groundW(x, y) {      // the same ground, with the track running on out of the picture, and snow lying when it has snowed
+      let c = ground(x, y); if (c > 0xffffff) return c; const d = x - y;
+      if (d < -29.5) { const q = TRX(x, y), dt = q[3] + q[2], n = T.fbm(x * 0.6, y * 0.6); if (dt < 0.8 + n * 0.4) { c = mul(T.dirt(x, y), 0.9); if (Math.abs(dt - 0.36) < 0.06) c = mul(c, 0.84); } }
+      if (snowy) { const q = locate(x, y), path = q[3] + q[2] < 1.2, k = T.fbm(x * 0.8 + 9, y * 0.8); if (k > (path ? 0.6 : 0.4)) return k > 0.66 ? 0xf6f8fc : white(x, y); }
+      return c; }
+    function valleyW(x, y) {      // strips of field round the hamlet; white under snow
+      const c = valley(x, y); if (c > 0xffffff) return c; const d = x - y, fe = x + y - front(d), hd = Math.hypot((d - HAM[0]) * 0.6, fe - HAM[1] - 1.5);
+      if (fe > 11.2 && hd < 4.2 + T.vn(d * 0.9, 3) * 0.8) { const st = Math.floor((d * 0.8 + fe * 0.25)), tx = Math.floor(x * U), ty = Math.floor(y * U), f = [0x8a9a48, 0xb8a85a, 0x6c8a40, 0xa08a50][((st % 4) + 4) % 4]; const fc = ((d * 0.8 + fe * 0.25) % 1 + 1) % 1 < 0.07 ? 0x4a5a34 : mul(f, 0.88 + h2(tx >> 1, ty) * 0.18); return snowy ? mix(fc, 0xe8eef6, 0.75) : fc; }
+      if (snowy && T.fbm(x * 0.7 + 4, y * 0.7) > 0.36) return mix(c, white(x, y), 0.8); return c; }
     function build(obst) {
       const F = B.flora, ob = (x, y, r, extra) => obst.push(Object.assign({ x, y, r }, extra || {}));
+      snowy = WIDE && /snow/.test(this.sky || ''); const alp0 = alp, alpS = snowy ? snow : alp0;
       const X0 = Math.floor((S0 - 10 + D0) / 2) - 1, X1 = Math.ceil((S1 + D1) / 2) + 1;
-      groundQuad(D0, D1, S0, S1 + 8, ZB, valley, { noShadow: true });
-      const cols = shelf({ x0: X0, x1: X1, sBack: S0 - 12, sFront: S1, edge: front, behind: back, z1: 0, z0: ZB, side: rock, top: ground, seed: 1 });
-      const TIERS = [[0, 0, 1.9, alp, 3, 0], [2.0, 1.4, 3.8, alp, 5, 1.6], [5.2, 3.2, 5.9, snow, 7, 2.2], [9.0, 5, 7.9, snow, 9, 2.6], [13.5, 7, 9.6, snow, 11, 3]];
+      groundQuad(D0, D1, S0, VS1 + 8, ZB, WIDE ? valleyW : valley, { noShadow: true });
+      const cols = shelf({ x0: X0, x1: X1, sBack: S0 - 12, sFront: S1, edge: front, behind: back, z1: 0, z0: ZB, side: rock, top: WIDE ? groundW : ground, seed: 1 });
+      const TIERS = [[0, 0, 1.9, alpS, 3, 0], [2.0, 1.4, 3.8, alpS, 5, 1.6], [5.2, 3.2, 5.9, snow, 7, 2.2], [9.0, 5, 7.9, snow, 9, 2.6], [13.5, 7, 9.6, snow, 11, 3]];
       const tEdge = (k, d) => back(d) - k[0] - (k[5] ? T.vn(d * 0.33 + k[4], 5) * k[5] : 0), tZ = (k, x) => k[2] + Math.round((T.vn(Math.floor((Math.floor(x * 2) / 2) / 1.5) * 0.7 + k[4], 9) - 0.5) * 3) * 0.4;
       TIERS.forEach((k, i) => shelf({ x0: X0, x1: X1, sBack: S0 - 12, sFront: S1, edge: d => tEdge(k, d), behind: TIERS[i + 1] ? d => tEdge(TIERS[i + 1], d) : null, z0: k[1], z1: (d, x) => tZ(k, x), side: rock, top: k[3], seed: k[4] }));
       const onTier = (x, y) => { for (let i = TIERS.length - 1; i >= 0; i--) if (x + y < tEdge(TIERS[i], x - y) - 0.45) return [i, tZ(TIERS[i], x)]; return null; };
@@ -333,7 +349,7 @@ const AdvZones = {};
         fall(ci[0] - 0.12, ci[0] + 0.62, ci[1] + 0.34, ZB, -0.05);
         for (let i = 0; i < 7; i++) rockBlob(fx + 1.6 + (h2(i, 3) - 0.5) * 2.6, fyy + 1.6 + (h2(i, 4) - 0.5) * 2.6, ZB + 0.1, 0.25 + h2(i, 5) * 0.3, i + 40); }
       /* pines far below, and a few clinging to the terraces */
-      for (let i = 0; i < 120; i++) { const d = D0 + h2(i, 51) * (D1 - D0), s = front(d) + 2.2 + h2(i, 52) * 12, [x, y] = W2(d, s); if (Math.abs(s - front(d) - 9 - Math.sin(d * 0.22) * 1.6) < 2.3) continue; F.pine(x, y, ZB, 0.75 + h2(i, 53) * 0.5); }
+      for (let i = 0; i < 120; i++) { const d = D0 + h2(i, 51) * (D1 - D0), s = front(d) + 2.2 + h2(i, 52) * 12, [x, y] = W2(d, s); if (Math.abs(s - front(d) - 9 - Math.sin(d * 0.22) * 1.6) < 2.3) continue; if (WIDE && Math.hypot((d - HAM[0]) * 0.6, s - front(d) - HAM[1] - 1.5) < 5) continue; F.pine(x, y, ZB, 0.75 + h2(i, 53) * 0.5); }
       for (let i = 0; i < 420; i++) { const d = D0 + 1 + h2(i, 61) * (D1 - D0 - 2), s = back(d) - 0.6 - h2(i, 62) * 19, [x, y] = W2(d, s), t = onTier(x, y), r = h2(i, 64); if (!t || Math.hypot(x - tx0, y - (ty0 - 3)) < 2.6) continue;
         const up = onTier(x - 0.6, y - 0.6), dn = onTier(x + 0.6, y + 0.6); if (!up || !dn || up[1] !== t[1] || dn[1] !== t[1]) continue;      // keep off the lips
         if (t[0] < 2) { if (r < 0.3) F.pine(x, y, t[1], 0.6 + h2(i, 65) * 0.4); else if (r < 0.6) B.bush(x, y, { z: t[1], s: 0.7 + h2(i, 65) * 0.4, n: 3, pal: T.LEAF_D, flowers: null, noBlock: true }); else if (r < 0.8) rockBlob(x, y, t[1] + 0.08, 0.16 + h2(i, 65) * 0.3, i); }
@@ -358,17 +374,39 @@ const AdvZones = {};
         const [wx, wy] = W2(8.5, 50.6); for (let i = 0; i < 7; i++) { const hh = [1.5, 1.2, 0.5, 0.9, 0.35, 0.3, 0.6][i]; B.box(wx + i * 0.62, wy - 0.25, 0, 0.6, 0.5, hh, { side: T.facade, P: { mat: 'stone', seed: 80 + i, tint: 0x9a968e }, top: T.flat(0x8a867e) }); if (hh > 0.4) ob(wx + i * 0.62 + 0.3, wy, 0.36); }
         for (const p of [[8.2, 58.6, 0.5], [16.5, 57.6, 0.44], [12.4, 60.6, 0.36]]) { const [x, y] = W2(p[0], p[1]); F.boulder(x, y, p[2]); ob(x, y, p[2] * 0.95); }
         const c = W2(19.2, 56.5); F.cairn && F.cairn(c[0], c[1]); F.windTree && F.windTree(...W2(19.8, 52.6), 0, 1.15); }
+      if (WIDE) {
+        /* the valley goes on: the wood beyond the river, a hamlet with its bridge, cloud lying below */
+        for (let i = 0; i < 330; i++) { const d = D0 - 1 + h2(i, 151) * (D1 - D0 + 2), fe = 12.5 + h2(i, 152) * 16, s = front(d) + fe, [x, y] = W2(d, s); if (Math.hypot((d - HAM[0]) * 0.6, fe - HAM[1] - 1.5) < 5.2) continue; F.pine(x, y, ZB, 0.7 + h2(i, 153) * 0.6); }
+        { const cot = (d, fe, w, dd, ax, sd, roof) => { const [x, y] = W2(d, front(d) + fe), P = { mat: 'timber', seed: sd, plaster: 0xe2d2a8, beam: 0x4d3528, kinds: [0], feats: [{ k: ax === 'x' ? 'door' : 'win', x: 0.5, y: 14, w: 12, h: ax === 'x' ? 30 : 16, box: false, lamp: false }] };
+            B.box(x, y, ZB, w, dd, 1.45, { side: T.facade, P, noTop: true }); B.gable(x, y, ZB + 1.45, w, dd, 1.15, ax, { P: { pal: roof, seed: sd }, GP: { mat: 'timber', seed: sd + 1, plaster: 0xe2d2a8, beam: 0x4d3528 }, ov: 0.2 }); B.box(x + w * 0.6, y + dd * 0.3, ZB + 1.45, 0.34, 0.34, 1.3, { side: T.facade, P: { mat: 'stone', seed: sd + 2, tint: 0x8a8278 } }); if (snowy) E.blob([x + w / 2, y + dd / 2, ZB + 2.5], 0.5, () => 0xf4f6fa, { f: E.F_NOAO }); };
+          cot(8.4, 13.2, 2.6, 2.0, 'x', 301, T.ROOF_BROWN); cot(11.6, 14.6, 2.0, 2.6, 'y', 305, T.ROOF_RED); cot(13.2, 12.4, 2.4, 1.9, 'x', 309, T.ROOF_BROWN); cot(9.8, 16.6, 2.2, 1.8, 'x', 313, T.ROOF_BROWN);
+          const fb = 9 + Math.sin(9.6 * 0.22) * 1.6 + Math.sin(9.6 * 0.6) * 0.5, [bx2, by2] = W2(9.6, front(9.6) + fb); B.box(bx2 - 1.5, by2 - 1.5, ZB, 3.0, 3.0, 0.2, { side: T.flat(0x5a4636), top: (s, t) => T.planks(s, t, 0x7a5c40) });
+          for (let i = 0; i < 9; i++) { const [x, y] = W2(6.4 + i * 1.05, front(6.4 + i * 1.05) + 11.5 + (i & 1) * 0.1); B.box(x - 0.04, y - 0.04, ZB, 0.08, 0.08, 0.5, { side: T.flat(0x5a4030), noShadow: true }); }
+          for (let i = 0; i < 5; i++) { const [x, y] = W2(7.4 + h2(i, 31) * 6.5, front(10) + 12.4 + h2(i, 32) * 4.6); E.blob([x, y, ZB + 0.22], 0.2, (a, b, ix, iy) => ((ix + iy) & 7) === 0 ? 0xc8c0b0 : 0xf0ece0, { f: E.F_NOAO }); E.blob([x + 0.22, y + 0.05, ZB + 0.3], 0.1, () => 0x3a3430, { f: E.F_NOAO }); } }      // sheep
+        const cloud = (dx, dy, ix, iy) => { const r = h2(ix >> 1, iy >> 1); return dy < -0.25 ? (r < 0.3 ? 0xffffff : 0xf2f5fa) : dy < 0.2 ? (r < 0.25 ? 0xf2f5fa : 0xe2e8f2) : (r < 0.3 ? 0xe2e8f2 : 0xcdd6e6); };
+        for (const b of [[-27, 86, 7], [-12, 90, 9], [3, 87.5, 6], [19, 90, 8], [-20, 77, 3], [22, 80, 4]]) for (let i = 0; i < b[2] * 5; i++) { const a = h2(i, b[0] + 70), d = b[0] + (a - 0.5) * b[2] * 2.2, s = b[1] + (h2(i, b[0] + 71) - 0.5) * 3.2, [x, y] = W2(d, s); E.blob([x, y, -3.6 + h2(i, b[0] + 72) * 1.1 - Math.abs(a - 0.5) * 1.4], 0.9 + h2(i, b[0] + 73) * 1.1, cloud, { f: E.F_NOAO, noShadow: true, seed: i }); }
+        /* up on the terraces: a drovers' bothy, a thread of water coming down, scree where the faces shed */
+        { const d = -24.5, [x, y] = W2(d, tEdge(TIERS[1], d) - 1.9), t = onTier(x + 0.9, y + 0.7); if (t) { const z = t[1], P = { mat: 'stone', seed: 201, tint: 0x8f8c86, feats: [{ k: 'door', x: 0.5, w: 12, h: 30, lamp: false }] };
+            B.box(x, y, z, 1.9, 1.5, 1.2, { side: T.facade, P, noTop: true }); B.gable(x, y, z + 1.2, 1.9, 1.5, 0.8, 'x', { tex: (s, tt) => snowy ? (h2(Math.floor(s * U) >> 1, Math.floor(tt * V) >> 1) < 0.15 ? 0xd4dcea : 0xf4f6fa) : mul(ALP[(h2(Math.floor(s * U) >> 1, Math.floor(tt * V) >> 2) * 5) | 0], 0.85), gtex: T.facade, P: {}, GP: { mat: 'stone', seed: 203, tint: 0x8f8c86 }, ov: 0.12 });
+            for (let i = 0; i < 6; i++) B.box(x + 2.3 + i * 0.4, y + 1.3 - (i > 3 ? (i - 3) * 0.4 : 0), z, 0.36, 0.3, 0.3 + h2(i, 9) * 0.2, { side: rock, P: { seed: i }, top: T.flat(ROCK[i % 6]) }); } }
+        { const d = 20.5, [x, y] = W2(d, tEdge(TIERS[2], d) + 0.1), t = onTier(x + 0.2, y + 1.2); if (t && t[0] === 1) { const z = t[1], hgt = 3.4;
+            B.box(x - 0.9, y - 1.5, z, 1.8, 1.6, hgt, { side: rock, P: { seed: 61 }, top: (s, tt) => snow(s + x, tt + y) }); fall(x - 0.3, x + 0.3, y + 0.12, z, z + hgt); Q([x - 0.3, y - 1.4, z + hgt + 0.015], [0.6, 0, 0], [0, 1.5, 0], (s, tt) => T.water(s + 5, tt), { n: [0, 0, 1], noShadow: true });
+            Q([x - 0.7, y + 0.1, z + 0.015], [1.4, 0, 0], [0, 1.0, 0], (s, tt) => { const r = Math.hypot(s - 0.7, (tt - 0.45) * 1.4); return r > 0.66 ? -1 : (r > 0.52 ? 0x8fc4cc : 0x3f8c9c) | FWA; }, { n: [0, 0, 1], cut: true, noShadow: true }); rockBlob(x - 0.8, y + 0.9, z + 0.08, 0.24, 8); rockBlob(x + 0.8, y + 0.7, z + 0.06, 0.2, 9); } }
+        for (const sc of [[-27.5, 0, 14], [-9.5, 0, 12], [6.5, 0, 14], [22.5, 0, 10], [-18, 1, 12], [1, 2, 12], [13, 1, 10], [-4, 3, 10]]) for (let i = 0; i < sc[2]; i++) { const k = TIERS[sc[1]], d = sc[0] + (h2(i, sc[0] + 9) - 0.5) * 3.4, u = h2(i, sc[0] + 10), [x, y] = W2(d, (sc[1] ? tEdge(TIERS[sc[1] - 1], d) : back(d)) - 0.25 + u * u * 1.5), t = sc[1] ? onTier(x, y) : null, z = sc[1] ? (t ? t[1] : -1) : 0;
+          if (z < 0 || (sc[1] && t[0] !== sc[1] - 1) || (!sc[1] && (locate(x, y)[3] < 0.45 || Math.hypot(x - tx0, y - ty0) < TARN[2] + 0.6 || x + y < back(x - y) + 0.1))) continue; rockBlob(x, y, z + 0.05, 0.08 + (1 - u) * 0.2, i + sc[0] * 7, 0.95); }
+        if (snowy) for (let i = 0; i < 70; i++) { const d = D0 + 1 + h2(i, 171) * (D1 - D0 - 2), s = back(d) + 0.3 + h2(i, 172) * (front(d) - back(d) - 0.7), [x, y] = W2(d, s); if (locate(x, y)[3] < 0.5 || Math.hypot(x - tx0, y - ty0) < TARN[2] + 0.6) continue; E.blob([x, y, 0.02], 0.2 + h2(i, 173) * 0.3, (dx, dy, ix, iy) => h2(ix >> 1, iy >> 1) < 0.14 ? 0xd4dcea : 0xf4f6fa, { f: E.F_NOAO, noShadow: true }); }      // drifts
+      }
       /* alpine scrub wherever nobody walks */
-      const HEATH = T.pal(['#9a6ab8', '#b88ad0', '#7a4a9a', '#c9a0dc']);
+      const HEATH = snowy ? null : T.pal(['#9a6ab8', '#b88ad0', '#7a4a9a', '#c9a0dc']);
       for (let i = 0; i < 260; i++) {
         const d = D0 + 1 + h2(i, 601) * (D1 - D0 - 2), s = back(d) + 0.4 + h2(i, 602) * (front(d) - back(d) - 0.9), [x, y] = W2(d, s), r = h2(i, 603), m = locate(x, y)[3];
         if (m < 0.3 || Math.hypot(x - tx0, y - ty0) < TARN[2] + 0.5 || (Math.abs(d - TARN[0]) < 0.9 && s > TARN[1]) || Math.hypot(x - bx, y - by) < 1.8) continue;
         if (r < 0.4) B.bush(x, y, { s: 0.55 + h2(i, 604) * 0.4, n: 3, pal: T.LEAF_D, flowers: HEATH, fp: 0.3, noBlock: true }); else if (r < 0.7) rockBlob(x, y, 0.06, 0.12 + h2(i, 604) * 0.22, i);
-        else if (r < 0.9) B.bush(x, y, { s: 0.5 + h2(i, 604) * 0.3, n: 3, pal: ALP, flowers: null, noBlock: true }); else B.flowers(x - 0.3, y, x + 0.3, y + 0.2, 0.02, 5, i, 1.1);
+        else if (r < 0.9) B.bush(x, y, { s: 0.5 + h2(i, 604) * 0.3, n: 3, pal: ALP, flowers: null, noBlock: true }); else if (!snowy) B.flowers(x - 0.3, y, x + 0.3, y + 0.2, 0.02, 5, i, 1.1);
       }
     }
     const st = W2(-29, 62.3);
-    return { id: 'pass', name: 'Greywall Pass', wall: 'INTO THE ROCK', view: { d0: D0, d1: D1, s0: S0, s1: S1, z: ZT, zmin: ZB }, bounds: bandBounds(D0, D1, S0 - 12, S1 + 8, ZB, ZT),
+    return { id: 'pass', name: 'Greywall Pass', wall: 'INTO THE ROCK', wide: WIDE, view: { d0: D0, d1: D1, s0: S0, s1: VS1, z: ZT, zmin: ZB }, bounds: bandBounds(D0, D1, S0 - 12, VS1 + 8, ZB, ZT),
       light: { L: [-0.62, 0.5, 0.62], amb: [0.5, 0.56, 0.7], sun: [0.95, 0.84, 0.66], fill: [0.12, 0.13, 0.16], bg: [26, 30, 44] }, paths, locate, build, start: [st[0], st[1], -0.6], exit: [st[0], st[1], 1.5],
       spots: { trail: W2(-23, 61.4), fold: W2(-15, 59.8), ledge: W2(-8, 58.8), bridge: W2(-2.4, 57.8), plateau: W2(12, 55.4), beacon: [bx + 0.9, by + 1.9], beaconTop: [bx, by, 3.7], far: W2(17, 55) } };
   })();

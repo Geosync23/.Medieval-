@@ -344,3 +344,18 @@ no running clock, the player chooses only inside the two free periods. Day one i
   out of sight. Nothing of it can be walked; paths, spots and gameplay are unchanged. `window.ADV_DIORAMA = 1` keeps the old frame.
 - Only **Appleby Orchard** has it so far (bake 1600x1048 against 1088x664). Shots: `previews/surround-orchard-*.png`; the old look is
   `previews/env-01-orchard-boar.png`. The other small places take the same flag; the big ones (greenwood, pass, mine) are built otherwise.
+- **Seven more small places have their own surround** (each 1.5 to 1.8 million pixels, about 1.5 to 2.6 s to bake; shots
+  `previews/surround-<id>-phone.png` and `-wide.png`): `hamlet` (strip fields, hedges, a lane to a field gate, a cottage and a barn where
+  the road leaves), `ford` (the river runs out of the top and the bottom between willow banks; plank bridge, fisher's hut, weir, punt),
+  `moor` (no wood: three gritstone edges climbing to a skyline with a beacon that burns at night, tors, standing stones, a stone ring, a
+  sheepfold, a tarn), `ring` (the angle of the town wall of Underwall with towers, a gate and the town's roofs over it; the knights' camp
+  and horse lines in front), `quarry` (the benches run on round both sides; spoil heaps, dressed stone, masons' lodge, lime kiln, scrub),
+  `fen` (water, reeds and pollard willows mixed toward the mist colour with distance, so there is no edge; stilt hut, ward stones, eel
+  stakes), `hollow` (more giants, darker floor, fallen giant, spring pool and brook, the Hart Stone).
+- New `wide` hooks in `place()`: `before(ctx, tools)` (set pieces before the scatter; `tools.clear(x, y, r)` keeps the scatter off a
+  circle, `tools.tall(x, y, h)` is the test that keeps tall things off the fighting) and `water(colour, k, dapple, x, y)` (like `floor`,
+  for flagged ground). `ctx` gained `wide`, `V` (the baked band), `edge(d, s)`, `sky`, `frost(colour, x, y)`. Anything standing in front
+  hides 2.5 units of ground behind it per unit of height, so a front belt of big trees covers whatever is put between it and the played
+  ground: where the foreground matters (fields, the camp) keep the trees far out or sparse (`keep`, or `tree` returning true for nothing).
+  Pieces for surrounds sit above `AdvZones.kit`: `fade`, `willow`, `hedge`, `drystone`, `menhir`, `tor`, `sheep`, `horse`, `stook`,
+  `rick`, `shed`, `spoil`. The quarry keeps its old rock edge only when `ADV_DIORAMA` is set at load.
