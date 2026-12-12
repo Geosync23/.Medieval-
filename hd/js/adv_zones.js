@@ -498,6 +498,9 @@ const AdvZones = {};
   const flagTex = (c, c2) => (s, t, q, a, b) => { if (a > 0.82 && Math.abs(b - 0.5) < (a - 0.82) * 2.6) return -1; return mul(Math.abs(b - 0.5) < 0.16 ? c2 : c, 0.9 + h2(Math.floor(s * U) >> 2, Math.floor(t * V) >> 2) * 0.12); };
   function pennon(x, y, h, c, c2) { B.box(x - 0.04, y - 0.04, 0, 0.08, 0.08, h, { side: T.flat(0x5a4030), noShadow: true }); Q([x + 0.04, y, h - 0.75], [0.95, 0, 0], [0, 0, 0.7], flagTex(c, c2), { n: [0, 1, 0], cut: true, noShadow: true }); }
 
+  // the helpers the dungeon pieces (adv_rooms.js) are built with
+  AdvZones.kit = { place, road, reeds, fence, hay, deadTree, cottage, pennon, tent, campfire, torch, post, rockBlob, strata, shelf, groundQuad, bandBounds, toWorld, locator, canvasTex, fall };
+
   /* ---- 5. Thornby: a hamlet on the east road ---- */
   AdvZones.hamlet = place({ id: 'hamlet', name: 'Thornby, on the East Road', wall: 'INTO THE WALL',
     paths: [[[-16, 57.5, 1.8], [-8, 57, 2.1], [0, 56.5, 4.3], [8, 57, 2.1], [16, 57.5, 1.8]]], start: [-15, 57.5], exit: [-15, 57.5],
