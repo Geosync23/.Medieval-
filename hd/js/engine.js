@@ -59,6 +59,25 @@ const E = {};
     nrm[j] = n[0] * 127; nrm[j + 1] = n[1] * 127; nrm[j + 2] = n[2] * 127;
     flg[i] = ((c >> 24) & 127) | f;
   }
+  // The picture is the same whatever order the pieces are drawn in: a pixel goes to the deepest piece, and between two at
+  // exactly the same depth to the one added later (`own` remembers who holds each pixel). So the bake draws the nearest
+  // pieces first and most hidden pixels are thrown out before their texture is worked out. E.fastBake = false (or
+  // window.BAKE_PLAIN before load) draws in the order added, as before.
+  let own = null, texN = 0;
+  E.fastBake = !(typeof window !== 'undefined' && window.BAKE_PLAIN);
+  function nearKey(p) {
+    if (p.k === 1) return p.c[0] + p.c[1] + p.c[2] + p.r * 1.75;
+    const o = p.o, u = p.u, v = p.v, d = o[0] + o[1] + o[2] + (p.bias || 0), du = u[0] + u[1] + u[2], dv = v[0] + v[1] + v[2];
+    // a flat piece of ground or floor is ranked by its far edge: what stands on it is nearer than it wherever they share a pixel
+    if (Math.abs(u[2]) + Math.abs(v[2]) < 0.01) return d + Math.min(0, du, dv, du + dv);
+    return d + Math.max(0, du, dv, du + dv);
+  }
+  function rasterAll() {
+    const list = []; for (let i = 0; i < prims.length; i++) { const p = prims[i]; p.qi = i; if (!p.shadowOnly) list.push(p); }
+    if (E.fastBake) { own = new Uint32Array(N); for (const p of list) p.nk = nearKey(p); list.sort((a, b) => b.nk - a.nk || a.qi - b.qi); } else own = null;
+    for (const p of list) { if (p.k === 1) rasterBlobCam(p); else rasterCam(p); }
+    own = null;
+  }
   function rasterCam(q) {
     const o = q.o, u = q.u, v = q.v;
     const ox = (o[0] - o[1]) * HW + OX, oy = (o[0] + o[1]) * HH - o[2] * ZS + OY;
@@ -68,27 +87,37 @@ const E = {};
     let x0 = Math.min(ox, ox + ux, ox + vx, ox + ux + vx), x1 = Math.max(ox, ox + ux, ox + vx, ox + ux + vx);
     let y0 = Math.min(oy, oy + uy, oy + vy, oy + uy + vy), y1 = Math.max(oy, oy + uy, oy + vy, oy + uy + vy);
     x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(W - 1, Math.ceil(x1)); y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1));
-    const e = 1e-4, tri = q.tri, bias = q.bias, n = q.n, tex = q.tex, ul = q.ul, vl = q.vl, s0 = q.s0, t0 = q.t0, f = q.f;
+    const e = 1e-4, qi = q.qi, tri = q.tri, bias = q.bias, n = q.n, tex = q.tex, ul = q.ul, vl = q.vl, s0 = q.s0, t0 = q.t0, f = q.f;
     const du = u[0] + u[1] + u[2], dv = v[0] + v[1] + v[2], d0 = o[0] + o[1] + o[2] + bias;
+    const ka = vy / det, kb = -uy / det;
     for (let iy = y0; iy <= y1; iy++) {
       const dy = iy + 0.5 - oy;
-      for (let ix = x0; ix <= x1; ix++) {
+      // the stretch of this row the quad can cover (a and b run straight along a row); the exact test below still decides
+      let xa = x0, xb = x1;
+      {
+        const a0 = -dy * vx / det, b0 = ux * dy / det; let lo = -1e9, hi = 1e9, t;
+        if (Math.abs(ka) > 1e-9) { const p = (-e - a0) / ka, q2 = (1 + e - a0) / ka; t = Math.min(p, q2); if (t > lo) lo = t; t = Math.max(p, q2); if (t < hi) hi = t; } else if (a0 < -e || a0 > 1 + e) continue;
+        if (Math.abs(kb) > 1e-9) { const p = (-e - b0) / kb, q2 = (1 + e - b0) / kb; t = Math.min(p, q2); if (t > lo) lo = t; t = Math.max(p, q2); if (t < hi) hi = t; } else if (b0 < -e || b0 > 1 + e) continue;
+        if (hi < lo) continue;
+        lo = Math.floor(lo + ox - 0.5) - 1; hi = Math.ceil(hi + ox - 0.5) + 1; if (lo > xa) xa = lo; if (hi < xb) xb = hi;
+      }
+      for (let ix = xa; ix <= xb; ix++) {
         const dx = ix + 0.5 - ox;
         const a = (dx * vy - dy * vx) / det, b = (ux * dy - uy * dx) / det;
         if (a < -e || a > 1 + e || b < -e || b > 1 + e) continue;
         if (tri && a + b > 1 + e) continue;
         const d = d0 + a * du + b * dv, i = iy * W + ix;
-        if (d < dep[i]) continue;
-        let c = tex(a * ul + s0, b * vl + t0, q, a, b);
+        if (d < dep[i] || (own && Math.fround(d) === dep[i] && own[i] > qi)) continue;
+        texN++; let c = tex(a * ul + s0, b * vl + t0, q, a, b);
         if (c < 0) continue;
         if (q.back) c = 0x4a382c;
-        put(i, c, d, n, f);
+        put(i, c, d, n, f); if (own) own[i] = qi;
       }
     }
   }
   const nb = [0, 0, 0];
   function rasterBlobCam(bl) {
-    const c = bl.c, r = bl.r, rp = r * 21 * S, f = E.F_SOFT | (bl.f || 0);
+    const c = bl.c, r = bl.r, rp = r * 21 * S, f = E.F_SOFT | (bl.f || 0), qi = bl.qi;
     const cx = (c[0] - c[1]) * HW + OX, cy = (c[0] + c[1]) * HH - c[2] * ZS + OY;
     const x0 = Math.max(0, Math.floor(cx - rp)), x1 = Math.min(W - 1, Math.ceil(cx + rp)), y0 = Math.max(0, Math.floor(cy - rp)), y1 = Math.min(H - 1, Math.ceil(cy + rp));
     const cd = c[0] + c[1] + c[2];
@@ -98,10 +127,10 @@ const E = {};
       const nz = Math.sqrt(1 - d2);
       nb[0] = dx * RV[0] - dy * UV[0] + nz * DN[0]; nb[1] = dx * RV[1] - dy * UV[1] + nz * DN[1]; nb[2] = dx * RV[2] - dy * UV[2] + nz * DN[2];
       const d = cd + (nb[0] + nb[1] + nb[2]) * r, i = iy * W + ix;
-      if (d < dep[i]) continue;
-      const col = bl.tex(dx, dy, ix, iy, bl, d2);
+      if (d < dep[i] || (own && Math.fround(d) === dep[i] && own[i] > qi)) continue;
+      texN++; const col = bl.tex(dx, dy, ix, iy, bl, d2);
       if (col < 0) continue;
-      put(i, col, d, nb, f);
+      put(i, col, d, nb, f); if (own) own[i] = qi;
     }
   }
 
@@ -168,34 +197,42 @@ const E = {};
   const AOK = [[5, 0], [-5, 0], [0, -5], [0, 4], [9, -6], [-9, -6], [0, -12], [7, 7], [-7, 7], [14, -2], [-14, -2], [0, -20]];
 
   function computeAO() {
-    const P = [0, 0, 0];
+    // the step between two pixels in the world depends only on their offset on screen and the difference of their depths
+    const K = HH + ZS, AX = AOK.map(k => k[0] / HW), AY = AOK.map(k => k[1]), AQ = AOK.map(k => k[1] * W + k[0]);
+    const FX = E.F_EMIS | E.F_NOAO, grain = E.grain;
     for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
       const i = iy * W + ix; aoB[i] = 255;
-      if (dep[i] < -1e8 || (flg[i] & (E.F_EMIS | E.F_NOAO))) continue;
-      wpos(i); P[0] = WP[0]; P[1] = WP[1]; P[2] = WP[2];
+      const d0 = dep[i];
+      if (d0 < -1e8 || (flg[i] & FX)) continue;
       const j = i * 3, nx = nrm[j] / 127, ny = nrm[j + 1] / 127, nz = nrm[j + 2] / 127;
       let occ = 0;
       for (let k = 0; k < 12; k++) {
-        const qx = ix + AOK[k][0], qy = iy + AOK[k][1]; if (qx < 0 || qy < 0 || qx >= W || qy >= H) continue;
-        const q = qy * W + qx; if (dep[q] < -1e8) continue;
-        wpos(q); const vx = WP[0] - P[0], vy = WP[1] - P[1], vz = WP[2] - P[2], dd = Math.sqrt(vx * vx + vy * vy + vz * vz);
-        if (dd > 1.1 || dd < 1e-3) continue;
-        const c = (vx * nx + vy * ny + vz * nz) / dd - 0.2; if (c > 0) occ += c * (1 - dd / 1.1);
+        const qx = ix + AOK[k][0], qy = iy + AY[k]; if (qx < 0 || qy < 0 || qx >= W || qy >= H) continue;
+        const d1 = dep[i + AQ[k]]; if (d1 < -1e8) continue;
+        const dd0 = d1 - d0, dp = (AY[k] + dd0 * ZS) / K, vx = (dp + AX[k]) / 2, vy = (dp - AX[k]) / 2, vz = dd0 - dp, d2 = vx * vx + vy * vy + vz * vz;
+        if (d2 > 1.21 || d2 < 1e-6) continue;
+        const dd = Math.sqrt(d2), c = (vx * nx + vy * ny + vz * nz) / dd - 0.2; if (c > 0) occ += c * (1 - dd / 1.1);
       }
+      if (occ === 0 && grain === 0) continue;
       let a = 1 - occ * ((flg[i] & E.F_SOFT) ? 0.14 : 0.3); if (a < 0.45) a = 0.45;
       // quantise to 4 steps with ordered dither
-      { const aq = Math.floor(a * 6 + BAYER[(iy & 3) * 4 + (ix & 3)] / 16) / 6; a = a + (aq - a) * E.grain; } if (a > 1) a = 1;
+      { const aq = Math.floor(a * 6 + BAYER[(iy & 3) * 4 + (ix & 3)] / 16) / 6; a = a + (aq - a) * grain; } if (a > 1) a = 1;
       aoB[i] = a * 255;
     }
   }
 
   E.bake = function (bounds) {
     const Lt = E.light, L = Lt.L, sun = Lt.sun, amb = Lt.amb, fill = Lt.fill, FD = Lt.fillDir;
+    const PF = E.prof = { prims: prims.length, lights: lights.length }, now = () => performance.now(); let t0 = now();
+    const lap = k => { const t = now(); PF[k] = Math.round(t - t0); t0 = t; };
     dep.fill(-1e9); flg.fill(0); alb.fill(0);
     setupShadow(bounds);
     for (const p of prims) rasterShadow(p);
-    for (const p of prims) { if (p.shadowOnly) continue; if (p.k === 1) rasterBlobCam(p); else rasterCam(p); }
+    lap('shadow');
+    texN = 0; rasterAll();
+    lap('raster'); PF.tex = texN;
     computeAO();
+    lap('ao');
     E.water = [];
     const glow = Lt.glow;
     for (let i = 0; i < N; i++) {
@@ -222,6 +259,7 @@ const E = {};
       lit[j + 2] = b * ((amb[2] + fill[2] * fl) * (ao * 0.9 + 0.1) + sun[2] * k * ao2);
       if (f & E.F_WATER) E.water.push(i);
     }
+    lap('sun');
     if (Lt.lampScale > 0) for (const lt of lights) {
       const cx = (lt.x - lt.y) * HW + OX, cy = (lt.x + lt.y) * HH - lt.z * ZS + OY, rp = lt.r * 24 * S;
       const x0 = Math.max(0, Math.floor(cx - rp)), x1 = Math.min(W - 1, Math.ceil(cx + rp)), y0 = Math.max(0, Math.floor(cy - rp)), y1 = Math.min(H - 1, Math.ceil(cy + rp * 1.3));
@@ -240,6 +278,7 @@ const E = {};
         lit[j] += alb[j] * lt.col[0] * v; lit[j + 1] += alb[j + 1] * lt.col[1] * v; lit[j + 2] += alb[j + 2] * lt.col[2] * v;
       }
     }
+    lap('lamps');
     // outlines, edge highlights, pack
     for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
       const i = iy * W + ix, j = i * 3, d0 = dep[i];
@@ -257,6 +296,7 @@ const E = {};
       if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
       base[i] = 0xff000000 | (b << 16) | (g << 8) | (r | 0);
     }
+    lap('pack');
   };
 
   // keep / reinstate a whole baked scene, so walking back into an area does not re-bake it

@@ -359,3 +359,17 @@ no running clock, the player chooses only inside the two free periods. Day one i
   ground: where the foreground matters (fields, the camp) keep the trees far out or sparse (`keep`, or `tree` returning true for nothing).
   Pieces for surrounds sit above `AdvZones.kit`: `fade`, `willow`, `hedge`, `drystone`, `menhir`, `tor`, `sheep`, `horse`, `stook`,
   `rick`, `shed`, `spoil`. The quarry keeps its old rock edge only when `ADV_DIORAMA` is set at load.
+
+## Update: the surround everywhere, and a faster bake
+
+- **Every ride place has a surround now**: the `place()` zones in `adv_zones.js` and `adv_rooms.js` through `wide: { … }`, the indoor
+  rooms through `room()` (hook `outBuild(c, P, { gapU, g0, g1, mid })`), and the four hand-built zones (greenwood, pass, mine, yard)
+  in their own code (`WIDE`). `window.ADV_DIORAMA = 1` gives every one of them its old frame. Shots: `previews/surround-<id>-phone.png`
+  and `-wide.png`. Multi-stretch rides need a long cap in the bot (`… whirl bryn 400`).
+- **The bake draws nearest first** (`engine.js`, `rasterAll`): a pixel goes to the deepest piece, and between two at the same stored
+  depth to the one added later (`own`), so the order of drawing no longer matters and hidden pixels are thrown out before their
+  texture is worked out. Rows of a quad are clipped to the stretch they cover, and the AO pass no longer rebuilds world positions.
+  Ride places bake in about half the time (mine 5.7 s to 3.1 s, pass 5.3 s to 2.5 s, greenwood 3.7 s to 1.8 s, orchard 2.6 s to
+  1.2 s on the build machine); castle areas gain little. The picture is the same except where two pieces lie in the same plane
+  (a few hundred stippled pixels at wall ends). `window.BAKE_PLAIN = 1` (or `E.fastBake = false`) draws in the order added, as before.
+  `E.prof` holds the stage times of the last bake (`shadow, raster, ao, sun, lamps, pack`, `tex` calls, and `build` on ride pages).

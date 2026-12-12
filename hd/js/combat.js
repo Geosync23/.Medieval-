@@ -66,9 +66,9 @@
     if (HOST) { obst.length = 0; if (Adventure.zone.build) Adventure.zone.build(obst); return; }      // the castle has already painted the room
     if (ADV) {
       const Z = Adventure.zone, v = Z.view, zm = v.zmin || 0; E.init(Math.ceil((v.d1 - v.d0) * HW), Math.ceil((v.s1 - v.s0) * HH + (v.z - zm) * E.ZS) + 8, Math.round(-v.d0 * HW), Math.round(-v.s0 * HH + v.z * E.ZS) + 4);
-      B.reset(); obst.length = 0; Z.build(obst);
+      const tb = performance.now(); B.reset(); obst.length = 0; Z.build(obst); const tb1 = performance.now();
       const Lt = E.light, Lg = Object.assign({}, LIGHT, Z.light || {}); Lt.L = E.norm(Lg.L); Lt.sun = Lg.sun; Lt.amb = Lg.amb; Lt.fill = Lg.fill; Lt.night = !!Lg.night; Lt.lampScale = Lg.lamp; Lt.bg = Lg.bg;
-      E.bake(Z.bounds); if (Adventure.afterBake) Adventure.afterBake();
+      E.bake(Z.bounds); if (E.prof) E.prof.build = Math.round(tb1 - tb); if (Adventure.afterBake) Adventure.afterBake();
       off.width = E.W; off.height = E.H; img = octx.createImageData(E.W, E.H); frame = new Uint32Array(img.data.buffer); return;
     }
     if (BATTLE) {

@@ -232,7 +232,9 @@ const AdvZones = {};
         const pale = (s, t) => mul(0xb4ad9e, 0.9 + h2(Math.floor(s * U) >> 2, Math.floor(t * V) >> 2) * 0.14); B.box(x + 1.5, y - 0.3, 0, 1.5, 0.5, 0.46, { side: pale, top: pale }); B.box(x - 0.6, y + 2.6, 0, 0.5, 1.3, 0.44, { side: pale, top: pale }); placed.push([x, y, 0], [x + 2, y, 0]); }
       { const [x, y] = W2(-9, 34.5), ledge = (a, b, w, dd, z0, hh, sd, top) => B.box(a, b, z0, w, dd, hh, { side: F.rockTex, P: { seed: sd }, top: (s, t) => (top || F.deepFloor)(s + a, t + b) });      // a grey crag standing out of the wood, and the brook's head falling from it
         ledge(x - 5, y - 4, 0, 10, 4.6, 3.6, 31); ledge(x - 3.6, y - 5.2, 0, 6.5, 3.4, 5.4, 32); ledge(x + 5, y - 3, 0, 2.6, 3.2, 2.2, 33); ledge(x - 7.4, y - 2.6, 0, 2.6, 3.0, 1.8, 34); ledge(x - 1.2, y - 6, 0, 3, 2.4, 6.6, 35);
-        const fx = (BRD + 34.5) / 2 + 0.1; fall(fx - 0.45, fx + 0.45, y + 0.62, 0, 3.6, 0.9); Q([fx - 0.45, y - 1.8, 3.615], [0.9, 0, 0], [0, 2.4, 0], (s, t) => T.water(s + 3, t), { n: [0, 0, 1], noShadow: true }); fall(fx - 0.4, fx + 0.4, y - 1.78, 3.6, 5.4, 0.9);
+        const fx = (BRD + 34.5) / 2 + 0.1; fall(fx - 0.45, fx + 0.45, y + 0.62, 0, 3.6, 0.9); Q([fx - 0.45, y - 1.8, 3.615], [0.9, 0, 0], [0, 2.4, 0], (s, t) => { const w = Math.abs(s - 0.45 - Math.sin(t * 2.6) * 0.1), wd = 0.24 + t * 0.07; if (w > wd) return w < wd + 0.07 && h2(Math.floor(s * 16), Math.floor(t * 16)) < 0.6 ? 0x6a665e : -1;      // a beck in its own bed across the shelf, white where it goes over (not a slab of water)
+            return (t > 2.15 || (t < 0.25) || h2(Math.floor(s * U) >> 1, Math.floor(t * U - s * 8) >> 2) < 0.16 ? 0xb8e4ea : T.fbm(s * 3, t * 3) > 0.5 ? 0x3f8c90 : 0x2f7480) | FWA; }, { n: [0, 0, 1], noShadow: true });
+        for (let i = 0; i < 9; i++) { const t = i / 8 * 2.3, sd = i & 1 ? 1 : -1; rockBlob(fx + sd * (0.42 + h2(i, 41) * 0.14) + Math.sin(t * 2.6) * 0.1, y - 1.75 + t, 3.62, 0.13 + h2(i, 42) * 0.1, 60 + i); } rockBlob(fx - 0.62, y + 0.75, 0.1, 0.3, 71); rockBlob(fx + 0.6, y + 0.8, 0.08, 0.24, 72); fall(fx - 0.4, fx + 0.4, y - 1.78, 3.6, 5.4, 0.9);
         F.pine(x - 3.6, y - 2.2, 3.6, 0.8); F.pine(x + 3.2, y - 1.6, 3.6, 0.9); F.pine(x - 2.2, y - 4.2, 5.4, 0.8); F.pine(x + 1.6, y - 3.6, 5.4, 0.7); F.pine(x + 0.4, y - 5.2, 6.6, 0.8); F.pine(x + 6, y - 2, 2.2, 0.8); F.pine(x - 6.4, y - 1.6, 1.8, 0.9);
         for (let i = -9; i <= 9; i++) for (let j = -7; j <= 1; j++) if (!(i & 1) && !(j & 1)) placed.push([x + i * 0.85, y + j * 0.85, 0]); }
       { const [x, y] = W2(27, 40), ledge = (a, b, w, dd, hh, sd) => B.box(a, b, 0, w, dd, hh, { side: F.rockTex, P: { seed: sd }, top: (s, t) => F.deepFloor(s + a, t + b) });      // the outcrop behind the camp is the end of a longer scar
@@ -666,7 +668,7 @@ const AdvZones = {};
         B.gable(x, y, 2.5, 4.2, 3.8, 1.6, 'x', { P: { pal: T.ROOF_RED, seed: 8 }, GP: { mat: 'stone', seed: 74, tint }, ov: 0.3 }); B.box(x + 0.5, y + 0.5, 2.5, 0.7, 0.7, 2.6, { side: T.facade, P: { mat: 'stone', seed: 76, tint: 0x8a8278 } });
         B.box(x + 4.9, y + 1.5, 0, 0.5, 0.3, 0.5, { side: T.flat(0x3a3a44), top: T.flat(0x55555e) }); B.box(x + 4.8, y + 1.4, 0.5, 0.7, 0.5, 0.14, { side: T.flat(0x4a4a56), top: T.flat(0x6a6a76) }); B.barrel(x + 4.7, y + 2.8, 0, 0x5a4636);
         B.flames.push({ x: x + 4.25, y: y + 1.9, z: 0.5, s: 1.1 }); E.addLight(x + 4.8, y + 1.9, 0.9, 5, [1.0, 0.55, 0.22], 1.3); }
-      { const x = 38.6, y = 38.2, wd = T.flat(0x5a4030); B.cyl(x, y, 0, 0.72, 0.7, 12, T.facade, { P: st(81), top: T.flat(0x2a4a56), inner: 0.72 }); B.box(x - 0.78, y - 0.05, 0, 0.1, 0.1, 1.8, { side: wd }); B.box(x + 0.68, y - 0.05, 0, 0.1, 0.1, 1.8, { side: wd });
+      { const x = 38.0, y = 33.5, wd = T.flat(0x5a4030); B.cyl(x, y, 0, 0.72, 0.7, 12, T.facade, { P: st(81), top: T.flat(0x2a4a56), inner: 0.72 }); B.box(x - 0.78, y - 0.05, 0, 0.1, 0.1, 1.8, { side: wd }); B.box(x + 0.68, y - 0.05, 0, 0.1, 0.1, 1.8, { side: wd });
         B.gable(x - 0.95, y - 0.5, 1.8, 1.9, 1.0, 0.5, 'x', { P: { pal: T.ROOF_RED, seed: 9 }, GP: { mat: 'timber', seed: 82, plaster: 0x6a4c36, beam: 0x4d3528 }, ov: 0.1 }); B.box(x + 1.0, y + 0.5, 0, 0.34, 0.34, 0.36, { side: T.wood, P: { c: 0x7a5a40 }, top: T.flat(0x2a4a56) }); }
       for (let i = 0; i < 4; i++) { const x = 33.4 + i * 1.15, y = 41.2 - i * 1.15; B.cyl(x, y, 0, 0.1, 1.45, 6, F.bark(0x5c4432), { top: T.flat(0x6a5038) }); B.box(x - 0.4, y - 0.04, 1.05, 0.8, 0.08, 0.08, { side: T.flat(0x6a4c36), noShadow: true }); E.blob([x, y, 1.5], 0.16, () => 0xc9b070, { f: E.F_NOAO }); }
       B.cart(34.6, 44.2); B.lamp(37.4, 35.4, 2.2); B.lamp(35.4, 37.4, 2.2); E.addLight(37.4, 35.4, 2.0, 4, [1, 0.72, 0.36], 0.6);
@@ -793,12 +795,60 @@ const AdvZones = {};
     for (let i = 0; i <= n; i++) { const u = i / n, k = h2(i, seed); E.blob([x0 + (x1 - x0) * u + (k - 0.5) * 0.12, y0 + (y1 - y0) * u + (h2(i, seed + 1) - 0.5) * 0.12, h * (0.42 + k * 0.2)], h * (0.5 + h2(i, seed + 2) * 0.16), tex, { seed: seed * 7 + i }); } }
   function drystone(x0, y0, x1, y1, h, seed, z) { const F = B.flora, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 0.36));
     for (let i = 0; i <= n; i++) { const u = i / n, k = h2(i, seed), hh = h * (k < 0.08 ? 0.35 : 0.8 + k * 0.3); B.box(x0 + (x1 - x0) * u - 0.2, y0 + (y1 - y0) * u - 0.2, z || 0, 0.4, 0.4, hh, { side: F.rockTex, P: { seed: seed + i }, top: T.flat(k < 0.5 ? 0x8a857c : 0x7c776e), noShadow: (i & 1) === 1 }); } }
-  function menhir(x, y, z, h, sd, tex) { const F = B.flora, lx = (h2(sd, 1) - 0.5) * 0.3, r = 0.2 + h * 0.07; B.taper(x, y, z, r, x + lx, y - lx * 0.5, z + h, r * 0.62, 5, tex || F.rockTex, { P: { seed: sd } }); E.blob([x + lx, y - lx * 0.5, z + h - r * 0.2], r * 0.66, tex ? () => tex(0.5, 0.5, { P: { seed: sd } }) : F.boulderTex(sd), { f: E.F_NOAO }); }
-  // a tor: weathered blocks heaped on one another
-  function tor(x, y, z, s, sd) { const F = B.flora; let zz = z;
-    for (let i = 0; i < 4; i++) { let lo = 9; for (let j = 0; j < (i < 2 ? 2 : 1); j++) { const w = (1.7 - i * 0.36) * s * (0.7 + h2(sd + j, i) * 0.5), d = (1.4 - i * 0.3) * s * (0.7 + h2(sd + 1 + j, i) * 0.5), hh = (0.3 + h2(sd + 2 + j, i) * 0.24) * s, k = 0.42 * s * (1 - i * 0.22), ox = (h2(sd + 3, i + j * 5) - 0.5) * 2 * k, oy = (h2(sd + 4, i + j * 5) - 0.5) * 2 * k;
-        B.box(x - w / 2 + ox, y - d / 2 + oy, zz, w, d, hh, { side: F.rockTex, P: { seed: sd + i * 5 + j }, top: T.flat((i + j) & 1 ? 0x8e8a80 : 0x7c776e) }); lo = Math.min(lo, hh); } zz += lo * 0.96; }
-    for (let i = 0; i < 5; i++) { const a = h2(sd + 9, i) * TAU, rr = (0.9 + h2(sd + 8, i) * 0.5) * s; E.blob([x + Math.cos(a) * rr, y + Math.sin(a) * rr, z + 0.1 * s], (0.2 + h2(sd + 7, i) * 0.16) * s, F.boulderTex(sd + i)); } }
+  /* Natural rock for moors and fells: massive weathered gritstone.  No courses: big soft patches of colour, a few wandering bedding
+   * planes that start and stop, runnels, lichen.  o.cap(X, Y) is what grows (or lies) over the brow; o.sn puts snow on the ledges. */
+  const GRIT = T.pal(['#8a8276', '#7c756a', '#989082', '#6e685e', '#a49a88', '#847a6c']), LICHEN = [0x9a9a5a, 0x7a8a4a, 0xa8a078];
+  const capGreen = (X, Y) => h2(X >> 1, Y >> 1) < 0.5 ? 0x5a7a3a : h2(X, Y + 3) < 0.25 ? 0x8a54c0 : 0x4e6a34, capSnow = (X, Y) => h2(X >> 1, Y >> 1) < 0.62 ? 0xdfe6ee : 0xc4cedc;
+  function grit(o) { o = o || {}; const PAL = o.pal || GRIT, cap = o.cap === undefined ? (o.sn ? capSnow : capGreen) : o.cap, cd = o.capDepth || 5, sn = o.sn;
+    return function (s, t, q) {
+      const sd = ((q.P && q.P.seed) | 0) * 37, X = Math.floor(s * U) + sd, Y = Math.floor(t * V), Ht = Math.round(q.vl * V);
+      if (cap && Ht - Y - T.vn(X * 0.21, 9) * cd * 1.6 < cd * 0.5) return cap(X, Y);
+      const n = T.fbm(X * 0.016, Y * 0.026 + sd); let c = PAL[Math.min(PAL.length - 1, Math.max(0, ((n * 1.5 - 0.25) * PAL.length) | 0))];
+      let f = 0.9 + h2(X >> 1, Y >> 1) * 0.1 + (T.fbm(X * 0.07 + 5, Y * 0.07) - 0.5) * 0.3;
+      const yy = Y + T.vn(X * 0.022, 3) * 16 + T.vn(X * 0.09, 8) * 4, bed = T.vn(7.3, yy * 0.11), on = T.vn(X * 0.03 + 11, Math.floor(yy * 0.11) * 3.7) > 0.3;
+      if (on && bed > 0.8) f *= 0.58; else if (on && bed > 0.7) { if (sn) return capSnow(X, Y); f *= 0.84; } else if (bed < 0.16) f *= 1.1;
+      const cr = T.vn((X + T.vn(Y * 0.045, 5) * 9) * 0.1, 17 + Math.floor(yy * 0.03)); if (cr > 0.9) f *= 0.6; else if (cr > 0.84) f *= 0.86;
+      const m = T.fbm(X * 0.05 + 30, Y * 0.05); if (m > 0.62 && h2(X >> 1, Y >> 1) < (m - 0.6) * 3.5) c = mix(c, LICHEN[(h2(X >> 2, Y >> 2) * 3) | 0], 0.6);
+      return mul(c, f * (0.76 + 0.24 * Math.min(1, Y / 14)));
+    };
+  }
+  // the top of a rock: bare stone with turf and heather in the hollows, or snow
+  const gritTop = sn => (x, y) => { const X = Math.floor(x * U), Y = Math.floor(y * U), n = T.fbm(x * 1.4 + 2, y * 1.4); if (sn) return n > 0.3 ? capSnow(X, Y) : 0x9a968e;
+    return n > 0.52 && h2(X >> 1, Y >> 1) < (n - 0.48) * 6 ? capGreen(X, Y) : mul(GRIT[(T.fbm(x * 0.7, y * 0.7 + 4) * 5.9) | 0], 1.08 + h2(X >> 1, Y >> 1) * 0.08); };
+  const gritBlob = (sd, sn) => (dx, dy, ix, iy) => { if (dy < -0.32 + (h2((ix + sd) >> 2, iy >> 2) - 0.5) * 0.5) { if (sn) return capSnow(ix, iy); if (sd & 1) return capGreen(ix, iy); }
+    return mul(GRIT[(h2((ix + sd) >> 3, (iy + (ix >> 1)) >> 3) * GRIT.length) | 0], 0.95 + h2(ix >> 1, iy >> 1) * 0.1); };
+  // a crag: one rounded, weathered mass.  An irregular many-sided prism that leans and narrows a little; o = { tex, top, n, tk, stretch }
+  function crag(x, y, z, r, h, sd, o) { o = o || {}; const n = o.n || 9, tex = o.tex || grit(o), top = o.top || gritTop(o.sn), ex = 1 + (h2(sd, 77) - 0.5) * (o.stretch === undefined ? 0.7 : o.stretch), tk = o.tk || 0.8 + h2(sd, 78) * 0.14;
+    const lx = (h2(sd, 79) - 0.5) * r * 0.3, ly = (h2(sd, 80) - 0.5) * r * 0.3, bs = [], ts = [], P = { seed: sd & 255 }; let s0 = 0, X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9;
+    for (let i = 0; i < n; i++) { const a = 2.35619 - (i + (h2(sd, 40 + i) - 0.5) * 0.5) / n * TAU, rr = r * (0.74 + h2(sd, i) * 0.46), cx = Math.cos(a) * rr * ex, cy = Math.sin(a) * rr / ex; bs.push([x + cx, y + cy, z]);
+      const p = [x + lx + cx * tk, y + ly + cy * tk, z + h]; ts.push(p); X0 = Math.min(X0, p[0]); X1 = Math.max(X1, p[0]); Y0 = Math.min(Y0, p[1]); Y1 = Math.max(Y1, p[1]); }
+    for (let i = 0; i < n; i++) { const b0 = bs[i], b1 = bs[(i + 1) % n], t0 = ts[i], t1 = ts[(i + 1) % n], ux = b1[0] - b0[0], uy = b1[1] - b0[1], L = Math.hypot(ux, uy) || 1e-6, vis = (ux - uy) / L > -0.05, k = Math.hypot(h, r * (1 - tk));
+      const op = { P, n: vis ? [-uy / L * h / k, ux / L * h / k, r * (1 - tk) / k] : undefined, tri: true, shadowOnly: !vis, noShadow: o.noShadow }, a0 = s0;
+      Q(b0, [ux, uy, 0], [t0[0] - b0[0], t0[1] - b0[1], h], (s, t, q, u, v) => tex(a0 + u * L, v * h, q, u, v), op);
+      Q(t1, [t0[0] - t1[0], t0[1] - t1[1], 0], [b1[0] - t1[0], b1[1] - t1[1], -h], (s, t, q, u, v) => tex(a0 + (1 - u) * L, (1 - v) * h, q, u, v), Object.assign({}, op)); s0 += L; }
+    const inside = (px, py) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = ts[i], b = ts[j]; if ((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    Q([X0, Y0, z + h], [X1 - X0, 0, 0], [0, Y1 - Y0, 0], (s, t) => inside(X0 + s, Y0 + t) ? top(X0 + s, Y0 + t) : -1, { n: [0, 0, 1], cut: true, noShadow: o.noShadow }); }
+  function menhir(x, y, z, h, sd, tex, sn) { const lx = (h2(sd, 1) - 0.5) * 0.3, r = 0.2 + h * 0.07; B.taper(x, y, z, r, x + lx, y - lx * 0.5, z + h, r * 0.62, 5, tex || grit({ cap: null }), { P: { seed: sd } }); E.blob([x + lx, y - lx * 0.5, z + h - r * 0.2], r * 0.66, tex ? () => tex(0.5, 0.5, { P: { seed: sd }, vl: 1 }) : gritBlob(sd, sn), { f: E.F_NOAO }); }
+  // a tor: rounded slabs of weathered rock lying on one another, a shoulder beside them and fallen stones round the foot
+  function tor(x, y, z, s, sd, sn) { const tex = grit({ cap: sn ? capSnow : null, capDepth: 3, sn }), top = gritTop(sn); let zz = z, cx = x, cy = y, r = 1.08 * s;
+    { const a = h2(sd, 60) * TAU; crag(x + Math.cos(a) * 1.0 * s, y + Math.sin(a) * 1.0 * s, z, 0.66 * s, (0.28 + h2(sd, 61) * 0.22) * s, sd + 50, { tex, top, n: 7 }); }
+    for (let i = 0; i < 4; i++) { const hh = (0.32 + h2(sd + 2, i) * 0.3) * s * (i ? 1 : 1.3); crag(cx, cy, zz, r, hh, sd + i * 7, { tex, top, tk: 0.84 + h2(sd, 90 + i) * 0.12, stretch: 0.5 }); zz += hh;
+      const nr = r * (0.68 + h2(sd + 3, i) * 0.16), k = Math.max(0, r * 0.84 - nr) * 0.9; cx += (h2(sd + 4, i) - 0.5) * 2 * k; cy += (h2(sd + 5, i) - 0.5) * 2 * k; r = nr; }
+    if (h2(sd, 62) < 0.6) E.blob([cx, cy, zz + r * 0.25], r * 0.62, gritBlob(sd, sn));
+    for (let i = 0; i < 6; i++) { const a = h2(sd + 9, i) * TAU, rr = (1.05 + h2(sd + 8, i) * 0.6) * s, br = (0.16 + h2(sd + 7, i) * 0.2) * s; E.blob([x + Math.cos(a) * rr, y + Math.sin(a) * rr, z + br * 0.4], br, gritBlob(sd + i, sn)); } }
+  /* a scarp: land at z1(d) from sBack up to the line s = edge(d), ending in a rock face that follows the line (true diagonal faces, not
+   * columns), with a turfed bank at the foot.  o = { d0, d1, step, edge, z0, z1, back | behind, side, top, bank, seed } */
+  function scarp(o) { const st = o.step || 0.5, n = Math.ceil((o.d1 - o.d0) / st), ed = [], runs = [], bank = o.bank || 0, bw = o.bankW || 0.45; let run = null, s0 = 0;
+    for (let i = 0; i <= n; i++) ed.push(o.edge(o.d0 + i * st));
+    for (let i = 0; i < n; i++) { const da = o.d0 + i * st, a = W2(da, ed[i]), b = W2(da + st, ed[i + 1]), z1 = o.z1(da + st / 2), z0 = o.z0(da + st / 2);
+      if (z1 > z0) { const ux = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(ux, uy), nx = -uy / L, ny = ux / L, bk = Math.min(bank, (z1 - z0) * 0.4);
+        Q([a[0], a[1], z0 + bk], [ux, uy, 0], [0, 0, z1 - z0 - bk], o.side, { n: [nx, ny, 0], s0, P: { seed: o.seed || 0 } });
+        if (bk > 0) { const k = Math.hypot(bk, bw); Q([a[0], a[1], z0 + bk], [ux, uy, 0], [nx * bw, ny * bw, -bk], (s, t, q, u, v) => o.top(a[0] + ux * u + nx * bw * v, a[1] + uy * u + ny * bw * v), { n: [nx * bk / k, ny * bk / k, bw / k], noShadow: true }); }
+        s0 += L; }
+      if (!run || run.z !== z1) { run = { z: z1, i0: i, i1: i + 1 }; runs.push(run); } else run.i1 = i + 1; }
+    for (const r of runs) { if (r.z <= 0 && !o.flat) continue; let sF = -1e9, sB = o.back; for (let i = r.i0; i <= r.i1; i++) sF = Math.max(sF, ed[i]); if (o.behind) { sB = 1e9; for (let i = r.i0; i <= r.i1; i++) sB = Math.min(sB, o.behind(o.d0 + i * st)); sB = Math.max(o.back, sB - 2); }
+      if (sF <= sB) continue; const dA = o.d0 + r.i0 * st, dd = (r.i1 - r.i0) * st, ds = sF - sB, p = W2(dA, sB);
+      Q([p[0], p[1], r.z], [dd / 2, -dd / 2, 0], [ds / 2, ds / 2, 0], (s, t, q, u, v) => { const f = r.i0 + u * (r.i1 - r.i0), i = Math.min(r.i1 - 1, Math.floor(f)), e = ed[i] + (ed[i + 1] - ed[i]) * (f - i), sv = sB + v * ds; if (sv > e) return -1; const d = dA + u * dd; return o.top((sv + d) / 2, (sv - d) / 2); }, { n: [0, 0, 1], cut: true }); } }
   function sheep(x, y, sd) { const k = h2(sd, 3) < 0.5 ? 1 : -1, w = () => 0xe4dcc8; for (const l of [-0.14, 0.14]) B.box(x + l - 0.03, y - 0.03, 0, 0.06, 0.06, 0.16, { side: T.flat(0x2a2428), noShadow: true });
     E.blob([x - 0.1, y, 0.3], 0.19, w, {}); E.blob([x + 0.1, y, 0.3], 0.19, w, {}); E.blob([x + 0.28 * k, y + 0.1, 0.36], 0.09, () => 0x2a2428, { f: E.F_NOAO }); }
   function horse(x, y, c, sd) { const dk = mul(c, 0.7); for (const l of [0.06, 0.74]) for (const m of [0.02, 0.22]) B.box(x + l, y + m, 0, 0.08, 0.08, 0.48, { side: T.flat(dk), noShadow: true });
@@ -911,7 +961,7 @@ const AdvZones = {};
     const eA = d => 35.2 + T.vn(d * 0.17, 21) * 2.4 + Math.max(0, Math.abs(d) - 19) * 1.5, eB = d => eA(d) - 3.0 - T.vn(d * 0.2, 31) * 2.2, eC = d => eB(d) - 3.2 - T.vn(d * 0.15, 41) * 2.4;
     const zA = d => T.vn(d * 0.07, 5) > 0.5 ? 1.0 : 0.65, zB = d => zA(d) + (T.vn(d * 0.06, 7) > 0.5 ? 1.25 : 0.9), zC = d => zB(d) + (T.vn(d * 0.05, 9) > 0.45 ? 1.4 : 1.0);
     const GORSE0 = GORSE, tiers = [], TARN = W2(-5.5, 73), tarn = (x, y) => Math.hypot(x - TARN[0], y - TARN[1]) / (2.5 + T.fbm(x * 0.7, y * 0.7) * 0.9);
-    const hz = (x, y) => { for (const t of tiers) { const i = Math.floor((x - t.x0) * 2), c = t.cols[i]; if (c && y < c[1]) return c[2]; } return 0; };
+    const hz = (x, y) => { for (const t of tiers) if (x + y < t.e(x - y)) return t.z(x - y); return 0; };
     const level = (x, y) => { const z = hz(x, y); return hz(x + 0.7, y) === z && hz(x - 0.7, y) === z && hz(x, y + 0.7) === z && hz(x, y - 0.7) === z ? z : -1; };
     const heath = T.leaves(T.LEAF_D, T.pal(['#a56be0', '#8a54c0', '#c98ae8']), 0.3), turf = T.leaves(TURF, null, 0);
   return place({ id: 'moor', name: 'The Broken Watch, Harrow Moor', wall: 'INTO THE STONES', light: { L: [-0.6, 0.55, 0.6], amb: [0.47, 0.5, 0.6], sun: [0.9, 0.8, 0.62] },
@@ -919,20 +969,23 @@ const AdvZones = {};
       keep: (x, y) => tarn(x, y) < 1.25,
       floor: (c, k, dap, x, y) => { const s = x + y; return s < 40 ? mix(c, HAZE, clamp((40 - s) / 50, 0, 0.4)) : dap > 0.5 ? mul(c, 1 - k * 0.14) : c; },
       tree(x, y, t, c) { const F = B.flora, z = level(x, y), GORSE = c.snow ? null : GORSE0; if (z < 0) return true;
-        if (t.r < 0.11) F.windTree(x, y, z, 0.9 + t.k * 0.7); else if (t.r < 0.2) return true; else if (t.r < 0.28 && z === 0) tor(x, y, 0, t.front ? 0.9 + t.k * 0.7 : 0.5 + t.k * 0.5, t.i);
-        else if (t.r < 0.4) menhir(x, y, z, 0.9 + t.k * 1.1, t.i); else if (t.r < 0.47 && z === 0) F.cairn(x, y);
+        if (t.r < 0.11) F.windTree(x, y, z, 0.9 + t.k * 0.7); else if (t.r < 0.2) return true; else if (t.r < 0.28 && z === 0) tor(x, y, 0, t.front ? 0.9 + t.k * 0.7 : 0.5 + t.k * 0.5, t.i, c.snow);
+        else if (t.r < 0.4) menhir(x, y, z, 0.9 + t.k * 1.1, t.i, null, c.snow); else if (t.r < 0.47 && z === 0) F.cairn(x, y);
         else if (t.r < 0.74) { B.bush(x, y, { z, s: 1.0 + t.k * 0.9, pal: T.LEAF_D, flowers: GORSE, fp: 0.22, noBlock: true }); B.bush(x + 0.5, y - 0.3, { z, s: 0.8 + t.k * 0.5, pal: T.LEAF_D, flowers: GORSE, fp: 0.18, noBlock: true }); }
         return true; },
       under(x, y, t, c) { const F = B.flora, z = level(x, y), r = t.r, GORSE = c.snow ? null : GORSE0; if (z < 0) return true;
-        if (r < 0.55) E.blob([x, y, z + 0.1], 0.22 + r * 0.3, heath, { seed: t.i }); else if (r < 0.68) { if (z) rockBlob(x, y, z + 0.03, 0.14 + r * 0.1, t.i); else F.boulder(x, y, 0.14 + r * 0.2); }
+        if (r < 0.55) E.blob([x, y, z + 0.1], 0.22 + r * 0.3, heath, { seed: t.i }); else if (r < 0.68) { { const br = 0.14 + r * 0.2; E.blob([x, y, z + br * 0.4], br, gritBlob(t.i, c.snow)); } }
         else if (r < 0.8) B.bush(x, y, { z, s: 0.6, n: 3, pal: TURF, flowers: null, noBlock: true }); else if (r < 0.92) B.bush(x, y, { z, s: 0.7, pal: T.LEAF_D, flowers: GORSE, fp: 0.2, noBlock: true });
         return true; },
       before(c, tl) { const F = B.flora, V = c.V, x0 = (V.S0 - 26 + V.D0) / 2 - 1, x1 = (54 + V.D1) / 2 + 1, top = (x, y) => c.frost(mix(F.moor(x, y), HAZE, clamp((40 - x - y) / 50, 0, 0.4)), x, y);
-        tiers.length = 0;
-        for (const t of [[eC, zB, zC, eC, 3], [eB, zA, zB, eC, 2], [eA, () => 0, zA, eB, 1]]) { const cols = shelf({ x0, x1, sBack: V.S0 - 26, sFront: V.S1, edge: t[0], behind: t[0] === eC ? null : t[3], z0: t[1], z1: t[2], side: F.rockTex, top, seed: t[4] });
-          cols.forEach((q, i) => { q[2] = t[2](q[0] + 0.25 - q[1]); if (h2(i, t[4] + 50) < 0.6) E.blob([q[0] + 0.25, q[1] - 0.06, q[2] - 0.04], 0.2 + h2(i, t[4]) * 0.12, h2(i, 7) < 0.3 ? heath : turf, { seed: i }); }); tiers.push({ x0, cols }); }
+        tiers.length = 0; const rock = grit({ sn: c.snow, capDepth: 6 });
+        for (const t of [[eC, zB, zC, null, 3], [eB, zA, zB, eC, 2], [eA, () => 0, zA, eB, 1]]) { scarp({ d0: V.D0 - 3, d1: V.D1 + 3, edge: t[0], z0: t[1], z1: t[2], behind: t[3], back: V.S0 - 26, side: rock, top, seed: t[4], bank: 0.3 }); tiers.push({ e: t[0], z: t[2] });
+          for (let d = V.D0 - 2, i = 0; d < V.D1 + 2; d += 0.5, i++) { const e = t[0](d), z = t[2](d), z0 = t[1](d), p = W2(d, e - 0.1); if (!c.snow && h2(i, t[4] + 50) < 0.6) E.blob([p[0], p[1], z - 0.04], 0.2 + h2(i, t[4]) * 0.12, h2(i, 7) < 0.3 ? heath : turf, { seed: i });
+            const r = h2(i, t[4] + 60);      // buttresses standing out of the face, and what has fallen from it
+            if (r < 0.1) { const q = W2(d, e + 0.25); crag(q[0], q[1], z0, 0.55 + h2(i, 61) * 0.5, (z - z0) * (0.45 + h2(i, 62) * 0.5), i * 3 + t[4] * 100, { sn: c.snow, capDepth: 3 }); }
+            else if (r < 0.42) { const q = W2(d + h2(i, 63) - 0.5, e + 0.5 + h2(i, 64) * 1.1), br = 0.14 + h2(i, 65) * 0.22; E.blob([q[0], q[1], z0 + br * 0.4], br, gritBlob(i + t[4], c.snow)); } } }
         // the stone ring
-        { const o = W2(-20, 67.5); tl.clear(o[0], o[1], 3.2); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, x = o[0] + Math.cos(a) * 2.2, y = o[1] + Math.sin(a) * 2.2; if (i === 4) B.box(x - 0.6, y - 0.2, 0, 1.3, 0.4, 0.3, { side: F.rockTex, P: { seed: 3 }, top: T.flat(0x86827a) }); else if (!tl.tall(x, y, 1.9)) menhir(x, y, 0, 1.0 + h2(i, 91) * 0.8, 200 + i); } F.cairn(o[0], o[1]); }
+        { const o = W2(-20, 67.5); tl.clear(o[0], o[1], 3.2); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, x = o[0] + Math.cos(a) * 2.2, y = o[1] + Math.sin(a) * 2.2; if (i === 4) B.box(x - 0.6, y - 0.2, 0, 1.3, 0.4, 0.3, { side: F.rockTex, P: { seed: 3 }, top: T.flat(0x86827a) }); else if (!tl.tall(x, y, 1.9)) menhir(x, y, 0, 1.0 + h2(i, 91) * 0.8, 200 + i, null, c.snow); } F.cairn(o[0], o[1]); }
         // the fold, and the wall that runs from it over the hill
         { const o = W2(10.5, 69), R = 2.2; tl.clear(o[0], o[1], 3.3); for (let i = 0; i < 18; i++) { if (i === 12) continue; const a = i / 18 * TAU, b = (i + 1) / 18 * TAU; drystone(o[0] + Math.cos(a) * R, o[1] + Math.sin(a) * R, o[0] + Math.cos(b) * R, o[1] + Math.sin(b) * R, Math.cos(a) + Math.sin(a) > 0.3 ? 0.5 : 0.7, 300 + i * 9); }
           for (let i = 0; i < 6; i++) sheep(o[0] - 1.2 + h2(i, 61) * 2.4, o[1] - 1.2 + h2(i, 62) * 2.4, i); for (let i = 0; i < 5; i++) { const p = W2(1 + h2(i, 63) * 7, 64.5 + h2(i, 64) * 3); if (c.locate(p[0], p[1])[3] > 1) sheep(p[0], p[1], i + 9); }
@@ -940,12 +993,12 @@ const AdvZones = {};
         // a shepherd's hut under the edge
         { const o = W2(23, 51.5); tl.clear(o[0], o[1], 2.6); B.box(o[0] - 1.1, o[1] - 0.9, 0, 2.2, 1.8, 1.2, { side: T.facade, P: { mat: 'stone', seed: 77, tint: 0x8e8a84, feats: [{ k: 'door', x: 0.5, w: 12, h: 30 }] }, noTop: true }); B.gable(o[0] - 1.1, o[1] - 0.9, 1.2, 2.2, 1.8, 0.8, 'x', { P: { pal: TURF, seed: 4 }, GP: { mat: 'stone', seed: 78, tint: 0x8e8a84 }, ov: 0.12 }); drystone(o[0] + 1.3, o[1] + 1.1, o[0] + 3.6, o[1] + 1.1, 0.6, 620); drystone(o[0] + 3.6, o[1] + 1.1, o[0] + 3.6, o[1] - 1.2, 0.6, 640); }
         // the beacon on the skyline
-        { const d = -7, sB = eB(d) - 1.6, o = W2(d, sB), z = Math.max(0, hz(o[0], o[1])); tl.clear(o[0], o[1], 2.4); tor(o[0], o[1], z, 0.7, 41); B.box(o[0] - 0.06, o[1] - 0.06, z + 1.4, 0.12, 0.12, 1.5, { side: T.flat(0x4a3626) }); B.cyl(o[0], o[1], z + 2.9, 0.34, 0.26, 8, T.flat(0x2a2428), { top: T.flat(c.night ? 0xe0521e : 0x3a3038) });
+        { const d = -7, sB = eB(d) - 1.6, o = W2(d, sB), z = Math.max(0, hz(o[0], o[1])); tl.clear(o[0], o[1], 2.4); tor(o[0], o[1], z, 0.7, 41, c.snow); B.box(o[0] - 0.06, o[1] - 0.06, z + 1.4, 0.12, 0.12, 1.5, { side: T.flat(0x4a3626) }); B.cyl(o[0], o[1], z + 2.9, 0.34, 0.26, 8, T.flat(0x2a2428), { top: T.flat(c.night ? 0xe0521e : 0x3a3038) });
           if (c.night) { B.flames.push({ x: o[0], y: o[1], z: z + 3.2, s: 1.8 }); E.addLight(o[0], o[1], z + 3.4, 9, [1.0, 0.6, 0.25], 1.6); } }
         // the tarn
         { tl.clear(TARN[0], TARN[1], 3.6); for (let i = 0; i < 26; i++) { const a = h2(i, 71) * TAU, rr = 2.6 + h2(i, 72) * 1.0, x = TARN[0] + Math.cos(a) * rr, y = TARN[1] + Math.sin(a) * rr; if (tarn(x, y) > 0.8 && Math.cos(a) + Math.sin(a) < 0.9) reeds(x, y, 0.4 + h2(i, 73) * 0.4, 0.5 + h2(i, 74) * 0.5, i); } const p = [TARN[0] - 2.9, TARN[1] - 1.6]; F.windTree(p[0], p[1], 0, 1.5); F.boulder(TARN[0] + 2.2, TARN[1] - 2.6, 0.5); }
         // tors that stand up into the bottom of the picture, and one at each side
-        for (const p of [[-13, 76, 2.0], [5, 78.5, 2.3], [19, 75.5, 1.9], [-24, 74.5, 2.2], [26, 60.5, 1.5], [-25.5, 53, 1.4], [0.5, 71.5, 1.0]]) { const o = W2(p[0], p[1]); if (tl.tall(o[0], o[1], p[2] * 1.9)) continue; tl.clear(o[0], o[1], p[2] * 1.5); tor(o[0], o[1], 0, p[2], (p[0] * 7 + 99) | 0); F.windTree(o[0] - p[2] * 1.1, o[1] + 0.3, 0, 0.8 + p[2] * 0.25); } } },
+        for (const p of [[-13, 76, 2.0], [5, 78.5, 2.3], [19, 75.5, 1.9], [-24, 74.5, 2.2], [26, 60.5, 1.5], [-25.5, 53, 1.4], [0.5, 71.5, 1.0]]) { const o = W2(p[0], p[1]); if (tl.tall(o[0], o[1], p[2] * 1.9)) continue; tl.clear(o[0], o[1], p[2] * 1.5); tor(o[0], o[1], 0, p[2], (p[0] * 7 + 99) | 0, c.snow); F.windTree(o[0] - p[2] * 1.1, o[1] + 0.3, 0, 0.8 + p[2] * 0.25); } } },
     paths: [[[-16, 58, 1.8], [-8, 57, 2.2], [1, 55.6, 5.8], [10, 57.5, 2.1], [16, 58, 1.8]]], start: [-15, 58], exit: [-15, 58],
     spots: { west: [-14, 58], east: [14.5, 58], fire: [0.4, 56.4], camp: [1, 55.6], tower: [3.4, 52.2], north: [-3.6, 51.2], south: [1.5, 61.6], green: [1, 55.6], ne: [6, 52.6] },
     ground(x, y, c) { const q = c.locT(x, y), r = road(x, y, q, 0.7); if (r) return mul(r, 0.9); const g = W2(1, 55.6), dg = Math.hypot(x - g[0], y - g[1]); if (dg < 5.2 && T.fbm(x * 1.2, y * 1.2) > 0.56) return mul(T.dirt(x, y), 0.85);
@@ -955,7 +1008,7 @@ const AdvZones = {};
       B.cyl(t[0], t[1], 0, 1.7, 2.2, 14, T.facade, { P: st, top: T.cobble }); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, hh = [1.9, 1.4, 0.5, 0, 0, 0.3, 0.9, 1.6, 2.4, 2.8, 2.6, 1.2, 0.4, 1.0][i]; if (hh) B.box(t[0] + Math.cos(a) * 1.45 - 0.3, t[1] + Math.sin(a) * 1.45 - 0.3, 2.2, 0.6, 0.6, hh, { side: T.facade, P: Object.assign({}, st, { seed: 62 + i }), top: T.flat(0x7c7870) }); }
       B.ivy('y', t[0] - 0.4, t[1] + 1.7, 1.8, 7, 0.3); c.ob(t[0], t[1], 1.9); for (let i = 0; i < 7; i++) { const p = W2(4.5 + h2(i, 3) * 4.5, 50.4 + h2(i, 4) * 2.6); B.box(p[0], p[1], 0, 0.5 + h2(i, 5) * 0.4, 0.4, 0.2 + h2(i, 6) * 0.3, { side: T.facade, P: st, top: T.flat(0x86827a) }); }
       { const w0 = W2(-4.4, 50.2); for (let i = 0; i < 6; i++) B.box(w0[0] + i * 0.62, w0[1] - i * 0.1, 0, 0.62, 0.5, [1.3, 1.1, 0.5, 0.9, 0.3, 0.6][i], { side: T.facade, P: Object.assign({}, st, { seed: 70 + i }), top: T.flat(0x7c7870) }); c.ob(w0[0] + 1.0, w0[1], 0.9); c.ob(w0[0] + 2.6, w0[1] - 0.3, 0.8); }
-      const g = c.sp.camp; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.4, R = 6.15, x = g[0] + Math.cos(a) * R, y = g[1] + Math.sin(a) * R, front = Math.cos(a) + Math.sin(a), hh = front > 0.4 ? 0.5 : 1.5 + h2(i, 8) * 0.9; if (Math.abs(a - 2.4) < 0.3 || Math.abs(a - 5.5) < 0.3) continue; B.box(x - 0.22, y - 0.16, 0, 0.44, 0.32, hh, { side: F.rockTex, P: { seed: 80 + i }, top: T.flat(0x7c776e) }); }
+      const g = c.sp.camp; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.4, R = 6.15, x = g[0] + Math.cos(a) * R, y = g[1] + Math.sin(a) * R, front = Math.cos(a) + Math.sin(a), hh = front > 0.4 ? 0.5 : 1.5 + h2(i, 8) * 0.9; if (Math.abs(a - 2.4) < 0.3 || Math.abs(a - 5.5) < 0.3) continue; menhir(x, y, 0, hh, 80 + i, null, c.snow); }
       { const f = c.sp.fire; if (c.night) campfire(c.obst, f[0], f[1], 2.6, 8.5); else { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; E.blob([f[0] + Math.cos(a) * 0.36, f[1] + Math.sin(a) * 0.36, 0.05], 0.1, F.boulderTex(900 + i), { f: E.F_NOAO }); } c.ob(f[0], f[1], 0.45); } B.box(f[0] - 1.5, f[1] + 0.6, 0, 0.34, 1.2, 0.24, { side: F.bark(0x5c4432), top: F.bark(0x6a5038) }); c.ob(f[0] - 1.35, f[1] + 1.2, 0.5); }
       c.woods(60, 1401, 'wind', 3.5); for (const p of [[-12, 54.6], [8.6, 60.6], [-6, 61], [13, 55]]) { const [x, y] = W2(p[0], p[1]); F.cairn(x, y); }
       c.low(220, 1411, (x, y, r, i) => { if (r < 0.5) E.blob([x, y, 0.1], 0.22 + r * 0.3, heath, { seed: i }); else if (r < 0.62) F.boulder(x, y, 0.14 + r * 0.2); else if (r < 0.7) F.fern(x, y, 0.5); }); } }); })();
@@ -1104,10 +1157,11 @@ const AdvZones = {};
   /* ---- 12. Hart's Hollow: a glade, a cold fire, a way out the far side ---- */
   /* The surround: deep old wood.  More of the giants, a darker floor with few pools of light, fern, fungus and windfall; a spring pool
    * with its brook running away to the front, a fallen giant, the Hart Stone in its ring of pale caps. */
-  AdvZones.hollow = (function () { let TL = null; const POND = W2(7, 70.5), pond = (x, y) => Math.hypot(x - POND[0], y - POND[1]) / (2.0 + T.fbm(x * 0.8, y * 0.8) * 0.9), brook = (x, y) => { const s = x + y; return s < 71 ? 9 : Math.abs(x - y - 7 - Math.sin((s - 71) * 0.45) * 1.6 - (s - 71) * 0.25); };
+  AdvZones.hollow = (function () { let TL = null; const gap = (x, y) => { const d = x - y, s = x + y; return s > 70 && ((d > 2.6 && d < 11.4) || (d > -12.8 && d < -6.6 && s > 72.5)); };      // no big timber in front of the pool or the fallen giant: a crown hides twenty feet of ground behind it
+    const POND = W2(7, 70.5), pond = (x, y) => Math.hypot(x - POND[0], y - POND[1]) / (2.0 + T.fbm(x * 0.8, y * 0.8) * 0.9), brook = (x, y) => { const s = x + y; return s < 71 ? 9 : Math.abs(x - y - 7 - Math.sin((s - 71) * 0.45) * 1.6 - (s - 71) * 0.25); };
   return place({ id: 'hollow', name: 'Hart\'s Hollow', wall: 'INTO THE TREES', light: { amb: [0.4, 0.47, 0.53], sun: [1.0, 0.88, 0.55] },
-    wide: { trees: 1500, low: 1300, dense: 1.15, hgt: f => f ? 9 : 9.5, keep: (x, y, d, s, low) => pond(x, y) < (low ? 1.05 : 1.5) || brook(x, y) < (low ? 0.5 : 1.0),
-      floor: (c, k, dap) => mul(c, 1 - k * (dap > 0.6 ? 0.1 : dap > 0.52 ? 0.36 : 0.56)),
+    wide: { trees: 1500, low: 1300, dense: 1.15, hgt: f => f ? 9 : 9.5, keep: (x, y, d, s, low) => pond(x, y) < (low ? 1.05 : 1.5) || brook(x, y) < (low ? 0.5 : 1.0) || (!low && gap(x, y)),
+      floor: (c, k, dap, x, y) => mul(c, 1 - k * (gap(x, y) ? 0.5 : 1) * (dap > 0.6 ? 0.1 : dap > 0.52 ? 0.36 : 0.56)),
       tree(x, y, t) { const g = 0.9 + t.k * 0.45; if (t.r < 0.7 || (t.front && TL.tall(x, y, g * 8.6))) return false; B.flora.giant(x, y, g); return true; },
       under(x, y, t, c) { const F = B.flora, r = t.r; if (r < 0.4) F.fern(x, y, 0.7 + r * 1.2); else if (r < 0.48) { F.mushroom(x, y, 1.3); F.mushroom(x + 0.2, y + 0.1, 0.9); F.mushroom(x - 0.1, y + 0.2, 1.1); } else if (r < 0.53) { F.glowshroom(x, y, 1.2); F.glowshroom(x + 0.16, y + 0.1, 0.9); if (c.night && t.i % 3 === 0) E.addLight(x, y, 0.4, 2.4, [0.3, 0.85, 0.8], 0.7); }
         else if (r < 0.57 && t.s < c.S1 + 2) F.log(x, y, 1.3 + r); else return false; return true; },

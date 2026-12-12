@@ -33,16 +33,25 @@
    * is an obstacle or stands where it could cover the floor: whatever is taller than a hand stands further out than it is high. */
   const WIDE = !window.ADV_DIORAMA, EON = 7.5;
   const dissolve = (c, f, x, y, dim) => { if (c < 0 || f <= 0) return c; if (f >= 1) return -1; const g = f * f * (3 - 2 * f), tx = Math.floor(x * U), ty = Math.floor(y * U); return g * 1.25 - 0.2 > h2(tx, ty) * 0.7 + ((tx + ty) & 1) * 0.3 ? -1 : mul(c, 1 - (dim === undefined ? 0.55 : dim) * g); };
+  // a fire that costs no light: an iron basket with a flame; the glow is painted on the ground round it (beyondOf's `glows`)
+  function ember(x, y, z) { z = z || 0; for (const [a, b] of [[-0.16, -0.1], [0.16, -0.1], [0, 0.18]]) B.box(x + a - 0.025, y + b - 0.025, z, 0.05, 0.05, 0.5, { side: T.flat(0x2a2428), noShadow: true });
+    B.cyl(x, y, z + 0.5, 0.25, 0.16, 8, T.flat(0x2e2a30), { top: () => 0xe8702a | (E.F_EMIS << 24) }); B.flames.push({ x, y, z: z + 0.7, s: 1.0 }); }
+  const PAGE = [20, 17, 26];      // the colour the page is cleared to (combat.js): what a room under a roof dissolves into, whatever the sky
   function beyondOf(o, W, D, H, Pw, wall, capc) {
     const kind = o.out || 'house', camp = kind === 'camp', st = o.start, gapU = W - st[0] <= D - st[1], g0 = (gapU ? st[1] : st[0]) - 0.8, g1 = g0 + 1.6;
     const capTex = (x, y) => { const u = x - X0, v = y - Y0, X = Math.floor((u + 50) * U), Y = Math.floor((v + 50) * U), al = (u < 0 && v >= 0) || (v > D && u < 0.6) ? Y : X, ac = al === Y ? X : Y; return mul(capc, (al % 22 === 0 || ac % 18 === 0 ? 0.78 : 1) + h2(X >> 2, Y >> 2) * 0.1); };
     const far = (u, v) => Math.hypot(Math.max(u - W, 0), Math.max(v - D, 0), Math.max(-u, 0), Math.max(-v, 0));
+    const glows = [], FE = E.F_EMIS << 24, lit = (c, x, y) => { if (c < 0) return c; for (const g of glows) { const dd = Math.hypot(x - g[0], y - g[1]) / g[2]; if (dd >= 1) continue; const k = (1 - dd) * (1 - dd), tx = Math.floor(x * U), ty = Math.floor(y * U);
+      c = mix(c & 0xffffff, 0xd88a44, k * 0.4); if (g[3] && h2(tx, ty) * 0.75 + ((tx + ty) & 1) * 0.25 < k * 1.1) return mul(mix(c, 0xf0a050, 0.3 + k * 0.3), 0.75 + k * 0.4) | FE; } return c; };
     const B_ = {
-      kind, capTex, front: 19, back: camp ? 9 : 7, side: 6,
+      kind, capTex, front: 19, back: camp ? 9 : 7, side: 6, glows,
       // the ground at floor level, outside the room
       ground(u, v, x, y, c) { const n = (T.fbm(x * 0.7, y * 0.7) - 0.5) * 2.2;
-        if (camp) { const d = far(u, v), m = d - 1.6 + n; return dissolve(m < 0 ? mul(T.dirt(x, y), 0.86) : m < 0.5 && h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? mul(T.dirt(x, y), 0.8) : mul(T.grass(x, y), 0.82), (d + n * 0.8 - 1.5) / EON, x, y, 0.4); }
-        if (u < 0 || v < 0) return -1; const d = far(u, v); return dissolve(mul(o.floor(u, v, x, y), 0.84), (d + n * 0.7 - 0.8) / (EON - 1), x, y); },
+        if (camp) {      // real ground to the edge of the picture: trodden earth round the tent, ways worn between the tents, grass going dim with distance
+          const d = far(u, v), m = d - 1.6 + n, way = Math.abs(T.vn(x * 0.16 + 7, y * 0.16) - 0.5), worn = m < 0 || way < 0.02 || (way < 0.04 && h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5);
+          const g = worn ? mul(T.dirt(x, y), 0.86) : m < 0.5 && h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? mul(T.dirt(x, y), 0.8) : mul(T.grass(x, y), 0.76 - (T.fbm(x * 0.5, y * 0.5 + 3) > 0.55 ? 0.08 : 0));
+          return lit(mul(g, 1 - 0.38 * Math.min(1, Math.max(0, (d - 2.5) / 9))), x, y); }
+        if (u < 0 || v < 0) return -1; const d = far(u, v); return lit(dissolve(mul(o.floor(u, v, x, y), 0.84), (d + n * 0.7 - 0.8) / (EON - 1), x, y), x, y); },
       build(c, P) {
         if (camp) {      // poles at the corners, the front walls rolled up, ropes pegged out
           const cv = T.flat(mul(o.tint, 0.92)), rp = T.flat(0xc9b48a), pole = 0x6a5038;
@@ -66,7 +75,7 @@
           if (gapU) { stub(X0 + W, Y0, TW, g0); stub(X0 + W, Y0 + g1, TW, D - g1 + TW); stub(X0, Y0 + D, W, TW); } else { stub(X0, Y0 + D, g0, TW); stub(X0 + g1, Y0 + D, W - g1 + TW, TW); stub(X0 + W, Y0, TW, D); }
           for (const g of [g0 - 0.16, g1]) { const jx = gapU ? X0 + W : X0 + g, jy = gapU ? Y0 + g : Y0 + D; B.box(jx, jy, 0, gapU ? TW : 0.16, gapU ? 0.16 : TW, 0.5, { side: wall, P: Pr, top: (s, t) => capTex(s + jx, t + jy), noShadow: true }); }
         }
-        const n0 = B.blocks.length; if (o.outBuild) o.outBuild(c, P, { gapU, g0, g1, mid: (g0 + g1) / 2 }); B.blocks.length = n0;      // nothing out there is in anybody's way
+        const n0 = B.blocks.length; glows.length = 0; if (o.outBuild) o.outBuild(c, P, { gapU, g0, g1, mid: (g0 + g1) / 2, glow: (x, y, r) => glows.push([x, y, r, !camp || /night|dusk|dawn/.test(c.sky || '')]), ember: (x, y, r) => { ember(x, y); glows.push([x, y, r || 2.2, !camp || /night|dusk|dawn/.test(c.sky || '')]); } }); B.blocks.length = n0;      // nothing out there is in anybody's way
       } };
     return B_;
   }
@@ -92,12 +101,15 @@
           torchY: u => Fz.torch(X0 + u, Y0, 0, { face: 'y', h: 1.7 }), torchX: v => Fz.torch(X0, Y0 + v, 0, { face: 'x', h: 1.7 }) };
         o.build(c, P); blocks(c, n0); if (BY) BY.build(c, P);
       } });
+    /* The sky a ride is under (adventure.js skyZone) must not show round a room: a vault keeps its own light altogether, a house takes the
+     * sky's light through its windows but dissolves into the dark (and it neither rains nor snows in either); only a tent stands under the sky.  (build runs before the light is read.) */
+    if (BY) { const b0 = z.build, L0 = z.light; z.build = function (obst) { if (BY.kind !== 'camp') this.sky = ''; b0.call(this, obst); if (BY.kind !== 'camp') this.light = Object.assign({}, BY.kind === 'vault' ? L0 : this.light, { bg: PAGE }); }; }
     z.indoor = true; if (o.dark) z.dark = true; z.small = true; AdvZones[o.id] = z; return z;
   }
 
   /* ---------- 1. a hall: long tables, a fire, a door at the far end ---------- */
   function hallOf(id, name, th) {
-    room({ id, name, w: 13, d: 9, h: 3.5, seed: th.seed, tint: th.tint, floor: th.floor, start: [11.6, 6.6], face: -2.6,
+    room({ id, name, w: 13, d: 9, h: 3.5, seed: th.seed, tint: th.tint, floor: th.floor, start: [11.6, 6.6], face: -2.6, outBuild: th.out,
       doors: [{ wall: 'x', at: 4.6, name: 'inner' }, { wall: 'y', at: 10.6, name: 'side', grate: th.grate }],
       featsY: [{ k: 'awin', x: 0.2, y: 60, w: 14, h: 34 }, { k: 'awin', x: 0.55, y: 60, w: 14, h: 34 }],
       spots: { door: [11.6, 6.6], mid: [6.5, 4.6], west: [11, 6], east: [2.6, 4.6], dais: [2.4, 4.6], table: [6.4, 2.6], hearth: [6.6, 1.6], south: [6.5, 7.6], north: [8.5, 1.8], green: [6.5, 4.6], desk: [3.2, 2.4], far: [2.2, 6.6] },
@@ -111,6 +123,11 @@
       Fz.feastTable(P.u(4.6), P.v(5.6), 0, { len: 3.4, food: true }); Fz.feastTable(P.u(8.4), P.v(1.2), 0, { len: 2.6, benches: false });
       Fz.weaponRack(P.u(0.1), P.v(6.6), 0, { face: 'x', kind: 'spears', w: 1.4 }); Fz.stack(P.u(0.2), P.v(0.3), 0, { seed: 3 }); Fz.runner(P.u(1.2), P.v(4.0), 0, { face: 'x', w: 1.2, len: 5, c: 0x4a4c56, c2: GREY2 });
       B.barrel(P.u(12.2), P.v(0.5)); B.barrel(P.u(12.3), P.v(1.2)); Fz.brazier(P.u(11.4), P.v(3.4), 0, {});
+    },
+    out(c, P, g) {      // the screens passage beyond the doorway: benches under the wall, a fire basket for those kept waiting; the buttery end the other way
+      const W = P.W, D = P.D; Fz.bench(P.u(W + 1.1), P.v(0.06), 0, { len: 2.0 }); Fz.bench(P.u(W + 3.5), P.v(0.06), 0, { len: 1.6 }); B.barrel(P.u(W + 5.5), P.v(0.5)); g.ember(P.u(W + 2.6), P.v(g.mid - 2.6), 2.4);
+      Fz.stoneBench ? Fz.bench(P.u(W + 2.0), P.v(g.mid + 1.5), 0, { len: 1.6 }) : 0; Fz.stack(P.u(W + 4.0), P.v(2.2), 0, { seed: 6, kind: 'crates' });
+      Fz.weaponRack(P.u(0.1), P.v(D + 1.3), 0, { face: 'x', kind: 'spears', w: 1.4 }); Fz.feastTable(P.u(3.6), P.v(D + 2.3), 0, { len: 3.0 }); B.barrel(P.u(0.6), P.v(D + 3.6)); B.barrel(P.u(0.5), P.v(D + 4.3)); B.crate(P.u(8.6), P.v(D + 1.5), 0, 0.6); B.crate(P.u(9.3), P.v(D + 1.7), 0, 0.5);
     } });
   hallOf('tallyhall', 'The Counting Room of the Tally', { seed: 23, tint: 0x9a968e, floor: boards(0x7a6a54), grate: true,
     build(c, P) {
@@ -120,10 +137,20 @@
       for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) Fz.desk(P.u(3.4 + i * 3.6), P.v(1.9 + j * 4.1), 0, { chair: true });
       Fz.lectern(P.u(1.3), P.v(4.3), 0, { face: 'x' }); Fz.chest(P.u(0.5), P.v(3.0), 0, { face: 'x' }); Fz.banner(P.u(11.9), P.v(0), 0, { face: 'y', c: 0x2e2e36, c2: GREY2, dev: 'bars', h: 2.9 });
       Fz.stack(P.u(11.4), P.v(1.0), 0, { seed: 9, kind: 'crates' });
+    },
+    out(c, P, g) {      // more of the Tally: shelves along the wall that runs on, the next rank of desks, chests waiting to be counted
+      const W = P.W, D = P.D; for (const u of [W + 1.0, W + 2.9]) Fz.bookcase(P.u(u), P.v(0.02), 0, { w: 1.6, h: 2.4, seed: u * 5 | 0 }); Fz.chest(P.u(W + 1.4), P.v(g.mid - 3.4), 0, {}); Fz.stack(P.u(W + 3.4), P.v(2.4), 0, { seed: 4, kind: 'crates' }); Fz.bench(P.u(W + 1.2), P.v(g.mid + 1.4), 0, { len: 1.8 });
+      Fz.scrollRack(P.u(0.02), P.v(D + 1.2), 0, { face: 'x', w: 1.4, h: 2.2 }); Fz.feastTable(P.u(3.0), P.v(D + 2.0), 0, { len: 2.4, benches: false }); Fz.bench(P.u(3.2), P.v(D + 1.4), 0, { len: 1.8 }); Fz.lectern(P.u(7.6), P.v(D + 1.8), 0, { face: 'x' }); Fz.chest(P.u(0.5), P.v(D + 3.2), 0, { face: 'x' }); B.crate(P.u(10.2), P.v(D + 1.4), 0, 0.6);
     } });
 
   /* ---------- 2. a cellar: casks, cells, the dark ---------- */
-  room({ id: 'cellar', name: 'The Cellar', out: 'vault', w: 12, d: 8.4, h: 2.7, dark: true, seed: 31, tint: 0x6e6a66, floor: flags(0x5e5a58), start: [10.8, 6.4], face: -2.6,
+  room({ id: 'cellar', name: 'The Cellar', out: 'vault',
+    outBuild(c, P, g) {      // the next bays of the undercroft: the row of casks goes on under the wall, the piers go on, stores stand about
+      const W = P.W, D = P.D; for (const u of [W + 0.9, W + 2.2, W + 3.5]) Fz.cask(P.u(u), P.v(0.1), 0, {}); Fz.wineRack(P.u(W + 5.0), P.v(0.02), 0, { w: 1.4, h: 2.0 });
+      Fz.column(P.u(W + 4.2), P.v(3.2), 0, { h: 2.7, r: 0.26, square: true }); Fz.column(P.u(4.2), P.v(D + 3.7), 0, { h: 2.7, r: 0.26, square: true }); Fz.column(P.u(8.2), P.v(D + 3.7), 0, { h: 2.7, r: 0.26, square: true });
+      Fz.stack(P.u(W + 1.3), P.v(g.mid - 3.6), 0, { seed: 7, kind: 'sacks' }); B.barrel(P.u(W + 2.6), P.v(g.mid + 1.5)); B.barrel(P.u(W + 3.3), P.v(g.mid + 1.7)); B.crate(P.u(W + 2.0), P.v(g.mid + 2.2), 0, 0.6);
+      Fz.wineRack(P.u(0.02), P.v(D + 1.0), 0, { face: 'x', w: 1.4, h: 2.0 }); Fz.cask(P.u(1.6), P.v(D + 1.5), 0, {}); Fz.cask(P.u(2.9), P.v(D + 1.5), 0, {}); Fz.cask(P.u(5.6), P.v(D + 1.5), 0, {}); Fz.stack(P.u(9.6), P.v(D + 1.6), 0, { seed: 11, kind: 'sacks' }); B.barrel(P.u(0.6), P.v(D + 3.4));
+    }, w: 12, d: 8.4, h: 2.7, dark: true, seed: 31, tint: 0x6e6a66, floor: flags(0x5e5a58), start: [10.8, 6.4], face: -2.6,
     light: { L: [-0.5, 0.62, 0.6], amb: [0.2, 0.22, 0.3], sun: [0.4, 0.4, 0.5], fill: [0.05, 0.05, 0.08], night: true, lamp: 1.0, bg: [8, 8, 14] },
     doors: [{ wall: 'x', at: 6.4, name: 'inner', grate: true }, { wall: 'y', at: 10.4, name: 'stair' }],
     spots: { door: [10.8, 6.4], west: [10.4, 6], mid: [6, 4.4], green: [6, 4.4], east: [2.4, 4.4], cells: [2.6, 2.3], cage: [1.3, 1.1], cageDoor: [2.6, 2.4], chest: [1.2, 5.4], casks: [7, 2.2], south: [6, 7.2], north: [8.6, 1.9], far: [2.2, 6.8] },
@@ -140,7 +167,18 @@
   const canvas = c => (s, t, q) => { const X = Math.floor(s * U), Y = Math.floor(t * V), Ht = q.vl * V; if (q.P && q.P.feats) for (const f of q.P.feats) { const xc = Math.round(f.x * q.ul * U); if (Math.abs(X - xc) < 11 && Y < 44) return Math.abs(X - xc) < 9 && Y < 42 ? (Y > 38 || Math.abs(X - xc) > 7 ? 0x3a3038 : 0x1e1a22) : mul(c, 0.6); }
     return mul(c, (X % 40 < 2 ? 0.8 : 0.96) + h2(X >> 2, Y >> 2) * 0.07 - (Y > Ht - 5 ? 0.2 : 0) - (Y < 3 ? 0.18 : 0) + Math.sin(X * 0.16) * 0.035); };
   function tentOf(id, name, th) {
-    room({ id, name, out: 'camp', w: 9.6, d: 8.6, h: 3.0, wallTex: canvas(th.c), tint: th.c, wallWord: 'INTO THE CANVAS', floor: (u, v, x, y) => { const r = Math.hypot(u - 4.4, v - 4.6); return r < 2.6 ? mul(th.rug, ((Math.floor(u * 8) + Math.floor(v * 8)) & 1 ? 0.9 : 1) * (Math.abs(r - 2.2) < 0.12 ? 1.3 : 1)) : mul(T.dirt(x, y), 0.9); },
+    room({ id, name, out: 'camp', w: 9.6, d: 8.6, h: 3.0,
+      outBuild(c, P, g) {      // the rest of the camp: the lines of tents, a picket's fire by the way in, arms stacked, stores, the horse rope
+        const W = P.W, D = P.D, tc = [th.c, mul(th.c, 0.9), mix(th.c, 0x9a8a6a, 0.4)], bake = (u, v, m) => { const d = u - v, s = u + v; return d > -D - 7.5 + m && d < W + 7.5 - m && s > -9 && s < W + D + 19; };
+        [[1.2, -5.6, 'x'], [6.6, -6.0, 'x'], [-6.0, 0.6, 'y'], [-6.4, 5.8, 'y'], [W + 4.6, -3.4, 'y'], [-3.4, D + 4.4, 'x'], [W + 5.2, D + 2.6, 'y'], [W + 1.0, D + 6.4, 'x'], [W + 6.4, D + 7.6, 'x'], [3.2, D + 9.0, 'y'], [W - 2.0, D + 11.4, 'x'], [W + 9.5, D + 4.0, 'y'], [5.5, D + 14, 'x']].forEach((t, i) => {
+          if (!bake(t[0] + 1.3, t[1] + 1.3, 1.5)) return; const w = t[2] === 'x' ? 2.7 : 2.3, d = t[2] === 'x' ? 2.3 : 2.7; K.tent(P.u(t[0]), P.v(t[1]), w, d, 1.5 + h2(i, 3) * 0.3, t[2], tc[i % 3]); });
+        const f = [P.u(W + 2.4), P.v(g.mid - 2.9)]; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; E.blob([f[0] + Math.cos(a) * 0.32, f[1] + Math.sin(a) * 0.32, 0.05], 0.09, B.flora.boulderTex(700 + i), { f: E.F_NOAO }); }
+        B.box(f[0] - 0.22, f[1] - 0.05, 0, 0.44, 0.1, 0.1, { side: B.flora.bark(0x4a3626), noShadow: true }); B.box(f[0] - 0.05, f[1] - 0.2, 0.05, 0.1, 0.4, 0.1, { side: B.flora.bark(0x3a2a1e), noShadow: true }); B.flames.push({ x: f[0], y: f[1], z: 0.16, s: 1.5 }); g.glow(f[0], f[1], 2.6);
+        B.box(f[0] + 0.9, f[1] - 0.6, 0, 0.3, 1.2, 0.22, { side: B.flora.bark(0x5c4432), top: B.flora.bark(0x6a5038) }); arms(P.u(W + 1.2), P.v(g.mid + 1.6)); arms(P.u(W + 4.2), P.v(1.4));
+        B.barrel(P.u(W + 1.3), P.v(0.6)); B.barrel(P.u(W + 2.0), P.v(0.4)); B.crate(P.u(W + 1.5), P.v(1.3), 0, 0.6); K.hay(P.u(1.0), P.v(D + 2.2)); K.hay(P.u(2.2), P.v(D + 2.4)); B.crate(P.u(6.2), P.v(D + 2.0), 0, 0.6); B.barrel(P.u(7.1), P.v(D + 2.3));
+        // the horse rope: posts and a line
+        { const a = [P.u(4.0), P.v(D + 5.2)], b = [P.u(9.0), P.v(D + 4.2)]; for (let k = 0; k <= 2; k++) K.post(a[0] + (b[0] - a[0]) * k / 2, a[1] + (b[1] - a[1]) * k / 2, 1.0, 0.07, 0x6a5038); B.taper(a[0], a[1], 0.95, 0.02, b[0], b[1], 0.95, 0.02, 4, T.flat(0xc9b48a), { noShadow: true }); }
+      }, wallTex: canvas(th.c), tint: th.c, wallWord: 'INTO THE CANVAS', floor: (u, v, x, y) => { const r = Math.hypot(u - 4.4, v - 4.6); return r < 2.6 ? mul(th.rug, ((Math.floor(u * 8) + Math.floor(v * 8)) & 1 ? 0.9 : 1) * (Math.abs(r - 2.2) < 0.12 ? 1.3 : 1)) : mul(T.dirt(x, y), 0.9); },
       light: { L: [-0.5, 0.62, 0.6], amb: [0.4, 0.37, 0.36], sun: [0.95, 0.8, 0.56], bg: [14, 12, 18], lamp: 0.9 },
       start: [8.4, 6.6], face: -2.6, doors: [{ wall: 'x', at: 6.6, name: 'back' }],
       spots: { door: [8.4, 6.6], west: [8, 6.2], mid: [4.6, 4.5], green: [4.6, 4.5], table: [3.6, 2.9], desk: [3.6, 2.9], east: [2.2, 4.4], south: [4.6, 7.4], north: [6.6, 1.8], chest: [1.2, 5.6], far: [2.0, 6.8] },
@@ -176,9 +214,10 @@
     for (let i = 0; i < n - 1; i++) { const o = 0.12 + i * 0.24; if (ax === 'x') B.taper(x + 0.1, y + o, 0.31, 0.1, x + len - 0.1, y + o, 0.31, 0.075, 6, F.bark(0x5c4432)); else B.taper(x + o, y + 0.1, 0.31, 0.1, x + o, y + len - 0.1, 0.31, 0.075, 6, F.bark(0x5c4432)); } }
   function shot(x, y, n) { for (let l = 0; l < n; l++) for (let i = 0; i < n - l; i++) for (let j = 0; j < n - l; j++) E.blob([x + (i + l * 0.5) * 0.27, y + (j + l * 0.5) * 0.27, 0.13 + l * 0.2], 0.15, B.flora.boulderTex(40 + i * 3 + j + l * 7), { f: E.F_NOAO }); }
   // a great tree long down: the trunk along d, the root plate at one end, moss and fern on it
-  function windfall(x, y, len, r, sd) { const F = B.flora, bk = F.bark(0x4a372b), ux = 0.7071, uy = -0.7071, x1 = x + ux * len, y1 = y + uy * len, moss = T.leaves(T.pal(['#4a9a3c', '#5cae46', '#3c8a36']), null, 0);
+  function windfall(x, y, len, r, sd) { const F = B.flora, bk = F.bark(0x6e5c4a), ux = 0.7071, uy = -0.7071, x1 = x + ux * len, y1 = y + uy * len, moss = T.leaves(T.pal(['#4a9a3c', '#5cae46', '#3c8a36']), null, 0);
     B.taper(x, y, r * 0.9, r, x1, y1, r * 0.7, r * 0.55, 10, bk); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; B.taper(x, y, r * 0.9, r * 0.3, x - ux * 0.5 + Math.cos(a) * 0.2, y - uy * 0.5 + Math.sin(a) * 0.2, r * 0.9 + Math.sin(a * 1.7 + sd) * r * 1.4, 0.05, 5, bk, { noShadow: true }); }
-    E.blob([x - ux * 0.15, y - uy * 0.15, r * 0.8], r * 1.15, (a, b, c, d) => mul(0x4a3a2c, 0.8 + h2(c, d) * 0.3), { seed: sd });
+    E.blob([x - ux * 0.15, y - uy * 0.15, r * 0.9], r * 1.5, (a, b, c, d) => h2(c >> 1, d >> 1) < 0.16 ? 0x8a7a66 : mul(0x4a3a2c, 0.8 + h2(c, d) * 0.3), { seed: sd });      // the root plate, torn up, with pale roots in it
+    Q([x1 + 0.02, y1 + 0.02 - r * 0.55, r * 0.15], [0, r * 1.1, 0], [0, 0, r * 1.1], (s, t, q, a, b) => { const dd = Math.hypot(a - 0.5, b - 0.5); return dd > 0.5 ? -1 : dd > 0.42 ? 0x5a4a3a : mul(0xc9a878, (Math.floor(dd * 16) & 1) ? 0.84 : 1); }, { n: [0.7071, -0.7071, 0], cut: true, noShadow: true });
     for (let i = 0; i < 9; i++) { const t = 0.12 + h2(sd, i) * 0.8; E.blob([x + ux * len * t, y + uy * len * t, r * 1.7 - t * r * 0.3], 0.16 + h2(sd + 1, i) * 0.14, moss, { seed: sd + i }); }
     B.taper(x + ux * len * 0.55, y + uy * len * 0.55, r * 1.3, 0.09, x + ux * len * 0.62 + 0.3, y + uy * len * 0.62 + 0.5, r * 1.3 + 1.1, 0.03, 5, bk, { noShadow: true }); F.fern(x + 0.5, y + 0.7, 0.8); F.fern(x1 + 0.2, y1 + 0.6, 0.7); F.mushroom(x + ux * 1.2 + 0.4, y + uy * 1.2 + 0.55, 1.3); }
   /* the countries */
@@ -300,8 +339,9 @@
   /* past the old frame: old woodland at dusk.  Great trees close in on every side, one of them long down in the fern; the League's supply
    * carts are drawn up under the trees by the road in, with the shot for the engines stacked beside them; lanterns, and fireflies. */
   const parkWide = WIDE && Object.assign({ front: 16, back: 9, side: 8 }, DEEP, {
+    keep: (x, y, d, s, low) => !low && s > 68.6 && d > -13.6 && d < -2.6,      // no big timber in front of the fallen tree: it is there to be seen
     after(c, S) { const F = B.flora, at = (d, s, h, fn) => { const w = W2(d, s); if (!S.tall(w[0], w[1], h) && c.locate(w[0], w[1])[3] > 1.6) fn(w[0], w[1]); };
-      at(-12.5, 69.6, 1.6, (x, y) => windfall(x, y, 5.2, 0.5, 5)); at(9.5, 71.5, 1.3, (x, y) => { for (let i = 0; i < 5; i++) K.rockBlob(x + h2(i, 51) * 2.2, y + h2(i, 52) * 1.6, 0.1, 0.4 + h2(i, 53) * 0.45, 60 + i, 0.85); F.fern(x + 0.6, y + 1.5, 0.9); F.fern(x + 2.0, y + 0.9, 0.8); });
+      at(-12.5, 69.6, 1.6, (x, y) => windfall(x, y, 6.4, 0.68, 5)); at(9.5, 71.5, 1.3, (x, y) => { for (let i = 0; i < 5; i++) K.rockBlob(x + h2(i, 51) * 2.2, y + h2(i, 52) * 1.6, 0.1, 0.4 + h2(i, 53) * 0.45, 60 + i, 0.85); F.fern(x + 0.6, y + 1.5, 0.9); F.fern(x + 2.0, y + 0.9, 0.8); });
       at(-3.4, 67.6, 1.2, (x, y) => shot(x, y, 3)); at(4.6, 68.4, 1.2, (x, y) => { shot(x, y, 3); shot(x + 1.3, y - 0.9, 2); });
       // the carts by the road in, north of it, and their lantern
       at(-21.5, 54.2, 2.2, (x, y) => { B.cart(x, y); B.cart(x - 2.3, y + 0.5); shot(x + 2.0, y - 0.3, 3); B.barrel(x + 0.4, y + 1.6); B.barrel(x + 1.0, y + 1.9); K.torch(x + 2.9, y + 1.2, 1.7, 5.5, 1.3); B.box(x + 2.86, y + 1.16, 0, 0.08, 0.08, 1.25, { side: T.flat(0x4a3626), noShadow: true }); });
@@ -321,19 +361,19 @@
     } });
 
   /* 7. the stream: a narrow way out under the trees, to the ford stones */
-  { const sd = d => 58.6 + Math.sin(d * 0.35) * 0.9, FWA = E.F_WATER << 24;
+  { const sd = d => 58.6 + Math.sin(d * 0.35) * 0.9, FWA = E.F_WATER << 24, SW = 3.5;      // SW: how far the water reaches from the near bank (it was 1.7: a thread; the near bank, by the played ground, has not moved)
     /* past the old frame: the water comes out of the wood on one side and goes back into it on the other, stones and reed along both
      * banks; a great tree lies across it upstream; over the ford stones a footpath climbs away between the trees on the far bank. */
-    const fordT = WIDE ? K.locator([K.toWorld([[14.3, 61.0, 0.4], [15.6, 63.4, 0.4], [18.4, 66.8, 0.4], [20.6, 72.5, 0.4], [22.5, 83, 0.4]])]) : null, wet = (d, s, m) => { const bd = s - sd(d); return bd > -0.7 - (m || 0) && bd < 2.5 + (m || 0); };
+    const fordT = WIDE ? K.locator([K.toWorld([[14.3, 61.0, 0.4], [15.6, 63.4, 0.4], [18.4, 66.8, 0.4], [20.6, 72.5, 0.4], [22.5, 83, 0.4]])]) : null, wet = (d, s, m) => { const bd = s - sd(d); return bd > -0.7 - (m || 0) && bd < SW + 0.8 + (m || 0); };
     const streamWide = WIDE && Object.assign({ front: 15, back: 9, side: 8 }, DEEP, {
       keep: (x, y, d, s, low) => wet(d, s, low ? -0.2 : 0.5) || onRoad(fordT, x, y, low ? 0 : 8, 1.0),
       // in front the trees are kept smaller than in the park, so that their crowns stop short of the water
       tree(x, y, q, c) { if (!q.front) return DEEP.tree(x, y, q, c); if (q.r < 0.3) B.flora.pine(x, y, 0, 1.25 + q.k * 0.4); else B.tree(x, y, { s: 1.45 + q.k * 0.55, pal: [T.LEAF_D, T.LEAF_D, T.LEAF_G, T.LEAF_Y][q.i & 3], flowers: null, n: 11 }); },
-      under(x, y, q, c) { const bd = q.s - sd(q.d); if (bd > -1.6 && bd < 3.4) { if (q.r < 0.5) K.reeds(x, y, 0.6, 0.6 + q.r * 0.6, q.i); else if (q.r < 0.8) K.rockBlob(x, y, 0.02, 0.14 + q.r * 0.14, q.i); else B.flora.fern(x, y, 0.7); return; } return DEEP.under(x, y, q, c); },
+      under(x, y, q, c) { const bd = q.s - sd(q.d); if (bd > -1.6 && bd < SW + 1.7) { if (q.r < 0.5) K.reeds(x, y, 0.6, 0.6 + q.r * 0.6, q.i); else if (q.r < 0.8) K.rockBlob(x, y, 0.02, 0.14 + q.r * 0.14, q.i); else B.flora.fern(x, y, 0.7); return; } return DEEP.under(x, y, q, c); },
       after(c, S) { const F = B.flora;
-        for (let i = 0; i < 44; i++) { const d = i < 22 ? S.VD0 - 1 + i * 0.42 : 16.6 + (i - 22) * 0.42, p = W2(d + h2(i, 4), sd(d) + (i & 1 ? -0.3 : 2.0)); K.rockBlob(p[0], p[1], 0.02, 0.14 + h2(i, 6) * 0.2, i + 30); if (i % 3 === 0) K.reeds(p[0] + 0.3, p[1] + 0.3, 0.6, 0.8, i); }
-        for (const d of [-21.6, -19.2, 19.4, 22.8]) { const p = W2(d, sd(d) + 0.5 + h2(d | 0, 9) * 0.7); K.rockBlob(p[0], p[1], 0.04, 0.3 + h2(d | 0, 7) * 0.16, 90 + (d | 0)); K.rockBlob(p[0] + 0.5, p[1] - 0.2, 0.02, 0.18, 95 + (d | 0)); }
-        { const p = W2(-23.2, sd(-23.2) - 1.3), bk = F.bark(0x4a372b), q = W2(-21.9, sd(-21.9) + 3.3); B.taper(p[0], p[1], 0.5, 0.36, q[0], q[1], 0.62, 0.24, 9, bk); E.blob([p[0], p[1], 0.5], 0.62, (a, b, cc, dd) => mul(0x4a3a2c, 0.8 + h2(cc, dd) * 0.3), { seed: 4 });
+        for (let i = 0; i < 44; i++) { const d = i < 22 ? S.VD0 - 1 + i * 0.42 : 16.6 + (i - 22) * 0.42, p = W2(d + h2(i, 4), sd(d) + (i & 1 ? -0.3 : SW + 0.3)); K.rockBlob(p[0], p[1], 0.02, 0.14 + h2(i, 6) * 0.2, i + 30); if (i % 3 === 0) K.reeds(p[0] + 0.3, p[1] + 0.3, 0.6, 0.8, i); }
+        for (const d of [-21.6, -19.2, 19.4, 22.8]) { const p = W2(d, sd(d) + 0.5 + h2(d | 0, 9) * (SW - 1.0)); K.rockBlob(p[0], p[1], 0.04, 0.3 + h2(d | 0, 7) * 0.16, 90 + (d | 0)); K.rockBlob(p[0] + 0.5, p[1] - 0.2, 0.02, 0.18, 95 + (d | 0)); }
+        { const p = W2(-23.2, sd(-23.2) - 1.3), bk = F.bark(0x4a372b), q = W2(-21.4, sd(-21.4) + SW + 1.6); B.taper(p[0], p[1], 0.5, 0.36, q[0], q[1], 0.62, 0.24, 9, bk); E.blob([p[0], p[1], 0.5], 0.62, (a, b, cc, dd) => mul(0x4a3a2c, 0.8 + h2(cc, dd) * 0.3), { seed: 4 });
           for (let i = 0; i < 7; i++) { const t = 0.15 + i * 0.12; E.blob([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 0.9], 0.15 + h2(i, 3) * 0.1, T.leaves(T.pal(['#4a9a3c', '#5cae46', '#3c8a36']), null, 0), { seed: i }); } }
         { const p = W2(-7, 68.8); if (!S.tall(p[0], p[1], 1.6)) windfall(p[0], p[1], 4.4, 0.42, 11); const q = W2(6.5, 67.6); if (!S.tall(q[0], q[1], 1.4)) { for (let i = 0; i < 4; i++) K.rockBlob(q[0] + h2(i, 51) * 1.8, q[1] + h2(i, 52) * 1.4, 0.1, 0.36 + h2(i, 53) * 0.4, 70 + i, 0.85); for (let i = 0; i < 5; i++) F.glowshroom(q[0] + 0.3 + h2(i, 54) * 1.6, q[1] + 1.3 + h2(i, 55) * 0.6, 1.1); } }
         for (let i = 0; i < 80; i++) { const d = S.VD0 + h2(i, 61) * (S.VD1 - S.VD0), s = S.VS0 + 4 + h2(i, 62) * (S.VS1 - S.VS0 - 4), w = W2(d, s); if (S.edgeOf(d, s) > 0.05) B.flies.push([w[0], w[1], 0.5 + h2(i, 63) * 1.8, 100 + i]); }
@@ -341,13 +381,14 @@
     AdvZones.stream = K.place({ id: 'stream', name: 'The Stream below the Hollow', wide: streamWide, wall: 'INTO THE BANK', sky: 'dusk', light: { L: [-0.2, 0.86, 0.46], amb: [0.4, 0.37, 0.54], sun: [0.9, 0.56, 0.36], bg: [44, 30, 46] },
       paths: [[[-16, 56.4, 1.7], [-10, 56.0, 1.8], [-4, 56.6, 2.1], [2, 56.0, 1.8], [8, 56.6, 2.0], [13.4, 57.4, 2.4]]], start: [-15, 56.4], exit: [-15, 56.4],
       spots: { west: [-14, 56.4], a: [-10, 56], mid: [-4, 56.6], green: [-4, 56.6], b: [2, 56], c: [8, 56.6], east: [13.2, 57.4], ford: [13.4, 57.6], north: [-4, 53.4], south: [2, 58.4], behind: [-15, 56.4] },
-      ground: (x, y, c) => { const d = x - y, s = x + y, bd = s - sd(d), n = T.fbm(x * 0.9, y * 0.9); if (bd > -0.1 + n * 0.3 && bd < 1.7 + n * 0.4) { if (d > 11.6 && h2(Math.floor(x * 3), Math.floor(y * 3)) < 0.5 && T.fbm(x * 2.2, y * 2.2) > 0.42) return 0x8a8478; return (T.fbm(x * 2, y * 2 + 4) > 0.5 ? 0x3f8c94 : 0x2f747e) | FWA; }
-        if (Math.abs(bd + 0.2) < 0.4 || Math.abs(bd - 1.9) < 0.35) return h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.4 ? 0x8a8478 : mul(0x5e5040, 0.9);
+      ground: (x, y, c) => { const d = x - y, s = x + y, bd = s - sd(d), n = T.fbm(x * 0.9, y * 0.9); if (bd > -0.1 + n * 0.3 && bd < SW + n * 0.4) { if (d > 11.6 && d < 16.5 && h2(Math.floor(x * 3), Math.floor(y * 3)) < 0.5 && T.fbm(x * 2.2, y * 2.2) > 0.42) return 0x8a8478; if (bd > SW - 0.5 || bd < 0.35) return (h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? 0x4a9ca0 : 0x3c8890) | FWA;      // shallows over the gravel at each bank
+          return (T.vn(d * 0.8 + 2, bd * 3.2) > 0.82 ? 0x8cc8cc : T.fbm(x * 2, y * 2 + 4) > 0.5 ? 0x469aa2 : bd > 1.2 && bd < SW - 1.1 ? 0x2a6a78 : 0x327c86) | FWA; }
+        if (Math.abs(bd + 0.2) < 0.4 || Math.abs(bd - SW - 0.2) < 0.35) return h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.4 ? 0x8a8478 : mul(0x5e5040, 0.9);
         if (fordT) { const q = fordT(x, y); if (q[3] + q[2] < 0.42 + n * 0.3) return mul(T.dirt(x, y), h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.2 ? 0.7 : 0.82); }
         return wild(x, y, c, 0.6); },
-      build(c) { const F = B.flora; for (let i = 0; i < 26; i++) { const d = -16 + i * 1.25, p = W2(d + h2(i, 4), sd(d) + (i & 1 ? -0.3 : 2.0)); K.rockBlob(p[0], p[1], 0.02, 0.14 + h2(i, 6) * 0.16, i); if (i % 3 === 0) K.reeds(p[0] + 0.3, p[1] + 0.3, 0.6, 0.7, i); }
-        { const f = c.sp.ford; for (let i = 0; i < 5; i++) { const q = W2(13.0 + i * 0.25, 58.4 + i * 0.55); B.cyl(q[0], q[1], 0, 0.3, 0.12, 7, T.flat(0x8f8a80), { top: T.flat(0xa8a294) }); } F.log(f[0] - 2.4, f[1] - 1.6, 1.8); }
-        c.woods(760, 2401, 'deep', 1.25, (x, y, d, s) => { const bd = s - sd(d); return bd > -0.6 && bd < 2.4; }); c.low(260, 2411, (x, y, r, i, d, s) => { const bd = s - sd(d); if (bd > -0.4 && bd < 2.2) return; if (r < 0.55) F.fern(x, y, 0.55 + r * 0.6); else if (r < 0.66) B.bush(x, y, { s: 0.8, pal: T.LEAF_D, noBlock: true }); else if (r < 0.74) F.glowshroom(x, y, 1.0); });
+      build(c) { const F = B.flora; for (let i = 0; i < 26; i++) { const d = -16 + i * 1.25, p = W2(d + h2(i, 4), sd(d) + (i & 1 ? -0.3 : SW + 0.3)); K.rockBlob(p[0], p[1], 0.02, 0.14 + h2(i, 6) * 0.16, i); if (i % 3 === 0) K.reeds(p[0] + 0.3, p[1] + 0.3, 0.6, 0.7, i); }
+        { const f = c.sp.ford; for (let i = 0; i < 9; i++) { const q = W2(13.0 + i * 0.25, 58.4 + i * 0.55); B.cyl(q[0], q[1], 0, 0.3, 0.12, 7, T.flat(0x8f8a80), { top: T.flat(0xa8a294) }); } F.log(f[0] - 2.4, f[1] - 1.6, 1.8); }
+        c.woods(760, 2401, 'deep', 1.25, (x, y, d, s) => { const bd = s - sd(d); return bd > -0.6 && bd < SW + 0.7; }); c.low(260, 2411, (x, y, r, i, d, s) => { const bd = s - sd(d); if (bd > -0.4 && bd < SW + 0.5) return; if (r < 0.55) F.fern(x, y, 0.55 + r * 0.6); else if (r < 0.66) B.bush(x, y, { s: 0.8, pal: T.LEAF_D, noBlock: true }); else if (r < 0.74) F.glowshroom(x, y, 1.0); });
         for (let i = 0; i < 30; i++) B.flies.push([c.sp.mid[0] - 9 + h2(i, 41) * 18, c.sp.mid[1] - 9 + h2(i, 42) * 18, 0.5 + h2(i, 43) * 1.6, i]); } }); }
 
   /* 8. the border stones: the fen road in sunlight, two standing stones, a folding desk */

@@ -1049,8 +1049,8 @@ const Adventure = (function () {
     const K = api.K(), cx = Math.round(E.sx(K.x, K.y)), cy = Math.round(E.sy(K.x, K.y, 1)), W = 1500, H = 1000, x0 = cx - W / 2, y0 = cy - H / 2, px = E.px;
     if (sky === 'rain') for (let i = 0; i < 300; i++) { const sp = 700 + (i % 5) * 90, x = x0 + ((h2(i, 1) * W - t * 140) % W + W) % W, y = y0 + (h2(i, 2) * H + t * sp) % H; for (let j = 0; j < 7; j++) px(Math.round(x - j * 0.3), Math.round(y - j), 1e6, j < 2 ? 0xd0dce8 : 0x8fa2b8); }
     else if (sky === 'snow') for (let i = 0; i < 240; i++) { const sp = 40 + (i % 4) * 16, x = Math.round(x0 + ((h2(i, 3) * W + Math.sin(t * 0.8 + i) * 18 - t * 12) % W + W) % W), y = Math.round(y0 + (h2(i, 4) * H + t * sp) % H); px(x, y, 1e6, 0xffffff); if (i % 3 === 0) { px(x + 1, y, 1e6, 0xe8eef6); px(x, y + 1, 1e6, 0xe8eef6); } }
-    else if (sky === 'mist') {      // slow drifting wisps: a coarse noise field, dithered, never over the sky
-      const G = 24, gw = 52, gh = 36, mx0 = cx - gw * G / 2, my0 = cy - gh * G / 2; if (!mistG) mistG = new Float32Array((gw + 1) * (gh + 1));
+    else if (sky === 'mist') {      // slow drifting wisps: a coarse noise field over the whole baked picture, dithered, never over the sky
+      const G = 24, gw = Math.ceil(E.W / G), gh = Math.ceil(E.H / G), mx0 = 0, my0 = 0; if (!mistG || mistG.length !== (gw + 1) * (gh + 1)) mistG = new Float32Array((gw + 1) * (gh + 1));      // the whole bake, so no window of it shows
       for (let gy = 0; gy <= gh; gy++) for (let gx = 0; gx <= gw; gx++) { const X = mx0 + gx * G, Y = my0 + gy * G, n = T.vn(X * 0.0045 + t * 0.035, Y * 0.011) * 0.75 + T.vn(X * 0.012 - t * 0.05, Y * 0.03 + 7) * 0.35 - 0.56; mistG[gy * (gw + 1) + gx] = n > 0 ? Math.min(0.4, n * 2.4) : 0; }
       const dep = E.dep, EW = E.W, EH = E.H;
       for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const q = gy * (gw + 1) + gx, a = mistG[q], b = mistG[q + 1], c = mistG[q + gw + 1], d = mistG[q + gw + 2]; if (a + b + c + d <= 0) continue;
