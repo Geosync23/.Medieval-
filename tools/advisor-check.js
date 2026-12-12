@@ -10,6 +10,9 @@ const { chromium } = require('playwright');
 (async () => {
   const out = process.argv[2], b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage(); let ne = 0, bad = 0;
+  // PHASE_OFF: this tool checks the older free-roaming day (running clock, the page's red-box errand, the old guide), which is kept on standby
+  // behind this flag; the railroad of phases (hd/js/game_phase.js) is played by tools/phase-check.js.  Pass "rail" as the last argument to run without it.
+  if (process.argv[process.argv.length - 1] !== 'rail') await p.addInitScript(() => { window.PHASE_OFF = 1; });
   p.on('pageerror', e => { if (ne++ < 10) console.log('[error]', e.message, (e.stack || '').split('\n')[1]); });
   p.on('console', m => { if (m.type() === 'error') { ne++; console.log('[console]', m.text().slice(0, 300)); } });
   const fail = (...a) => { bad++; console.log('  FAIL', ...a); }, wait = ms => p.waitForTimeout(ms);

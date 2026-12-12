@@ -26,7 +26,7 @@
     '#cb_pops .say{width:max-content;position:absolute;transform:translate(-50%,-100%);max-width:min(250px,64vw);background:#e9dcb8;color:#2a1c10;border:2px solid #1b1520;padding:5px 8px;font-size:13px;line-height:1.3;font-weight:700}#cb_pops .say b{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7a5a2a}' +
     '#cb_help{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);pointer-events:auto;background:#e9dcb8;color:#2a1c10;border:2px solid #1b1520;box-shadow:inset 0 0 0 2px #c9b684,0 3px 0 #0b090e;padding:8px 12px;font-size:13px;line-height:1.4;max-width:min(330px,70vw)}#cb_help b{font-size:14px}#cb_help i{color:#6a4a2a;font-style:normal}#cb_help p{margin:5px 0 0}#cb_help .pass{color:#7a1e22;font-weight:700}#cb_help.min p,#cb_help.min i,#cb_help.min ul{display:none}#cb_help ul{margin:4px 0 0;padding-left:16px}' +
     '#cb_leave{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);pointer-events:auto;font:13px Georgia,serif;color:#e8dcc0;background:rgba(30,22,16,.9);border:1px solid #6a5a40;border-radius:8px;padding:9px 13px;min-height:40px}' +
-    'body.infight #hud,body.infight #labels,body.infight #spots,body.infight #bell,body.infight #garrow,body.infight #gmark,body.infight #pnames{display:none !important}';
+    'body.infight #hud,body.infight #labels,body.infight #spots,body.infight #bell,body.infight #garrow,body.infight #gmark,body.infight #pnames,body.infight #vcorner,body.infight #toast{display:none !important}';
   document.head.appendChild(css); document.body.appendChild(box);
   const cv = document.getElementById('view');
   window.COMBAT_HOST = {
@@ -78,7 +78,7 @@ const Drill = (function () {
   document.head.appendChild(css);
   const host = document.createElement('div'); host.id = 'drack'; document.body.appendChild(host);
 
-  let phase = null, tags = [], back = null, backT = 0, staged = 0, myLook = false, fight = null, lastT = 0, gsay = 0;
+  let phase = null, tags = [], back = null, backT = 0, backW = 0, staged = 0, myLook = false, fight = null, lastT = 0, gsay = 0;
   const here = () => api() && api().cur() ? api().cur().id : null;
   const fig = n => { const m = STAFF && STAFF.sprite(n); return m && !m.off && !m.p.lie && here() === 'BK0' ? m : null; };
   const nearK = (m, r) => { const K = api().K(); return !!m && Math.hypot(m.x - K.x, m.y - K.y) < (r || 9); };
@@ -94,8 +94,8 @@ const Drill = (function () {
   /* Garrick keeps the hall: he is by the rack from after breakfast to supper, whatever his old timetable said.  On day 1 Bryn comes too. */
   function stage() {
     if (!STAFF || !STAFF.over) return; const s = S(), h = Game.hour();
-    if (!Drill.free && !(typeof Prep !== 'undefined' && Prep.active()) && h >= 7.6 && h < 17.6 && staged !== s.day + ':g') { staged = s.day + ':g';
-      try { STAFF.over(GAR, { t0: Math.min(7.6, h - 2), t1: 17.6, k: 'bk.rack', act: 'in the training hall, by the rack' }); if (s.day === 1) STAFF.over(BRYN, { t0: 10.9, t1: 17, k: 'bk.teach', act: 'waiting in the training hall' }); if (STAFF.refresh) STAFF.refresh(); } catch (e) { console.error(e); } }
+    if (!Drill.free && !(typeof Prep !== 'undefined' && Prep.active()) && h >= 7.6 && h < 21.3 && staged !== s.day + ':g') { staged = s.day + ':g';
+      try { STAFF.over(GAR, { t0: Math.min(7.6, h - 2), t1: 21.3, k: 'bk.rack', act: 'in the training hall, by the rack' }); if (s.day === 1) STAFF.over(BRYN, { t0: 9.4, t1: 17, k: 'bk.teach', act: 'waiting in the training hall' }); if (STAFF.refresh) STAFF.refresh(); } catch (e) { console.error(e); } }
   }
 
   const HELLO_SICK = ['THERE he is! On his feet! I told them: you cannot kill that man with a fever. I have seen him eat army bread!', 'Sire! Up again! Let me look at you. Thinner. We shall fix that with a sword, it is quicker than soup!', 'Back for more! Good! Yesterday the arm, today the legs. Master Reed says rest. Master Reed has never forged anything!'];
@@ -178,7 +178,8 @@ const Drill = (function () {
     const n = api().nearest(ck ? ck.x : f.k0[0], ck ? ck.y : f.k0[1], 0, 2.5) || f.k0; K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; K.hold = null; K.p.sit = false;
     const s = S(); s.seen.drillBack = { id: f.id, name: NAMES[f.id], passed: !!passed, day: s.day, here: 1 };
     if (passed) { s.seen.drill1 = s.seen.drill1 || s.day; if (SQ) SQ.drilled(f.id); if (Game.pass && typeof Phase === 'undefined') Game.pass(45); }
-    Game.save(); Castle.paused = UI.isOpen(); back = 1; backT = 0.5;
+    Game.save(); Castle.paused = UI.isOpen(); back = 1; backT = 0.5; backW = 0;
+    if (Math.hypot(K.x - KING.x, K.y - KING.y) > 3) { try { const q = api().nearest(KING.x, KING.y, 0, 2); if (q && api().walkTo(q[0], q[1], q[2])) backW = 9; } catch (e) { } }      // back across the sand to Garrick, who has things to say
   }
   function stop() { if (fight && typeof Adventure !== 'undefined') Adventure.hostStop(); }
   if (HOST) HOST.el('leave').onclick = e => { e.stopPropagation(); stop(); };
@@ -186,9 +187,9 @@ const Drill = (function () {
   /* the lesson is over: they say what they saw, and Garrick says plainly that he is done and may go */
   const DONE = ['That is the lesson, sire. You are DONE! Off you go, the kingdom wants you. The rack will be here, and so will I!', 'DONE! Enough for one day, sire, go and be a king! Come back any hour, I am always here!', 'Lesson over, sire! You may go! I shall sweep up the straw and tell it you were merciful!'];
   function verdict() {
-    const s = S(), b = s.seen.drillBack; if (!b) return; delete s.seen.drillBack; Game.save(); const w = who(), d1 = b.day === 1 && s.day === 1, L = [];
+    const s = S(), b = s.seen.drillBack; if (!b) return; delete s.seen.drillBack; Game.save(); const w = { g: nearK(fig(GAR), 30) ? GAR : null, b: nearK(fig(BRYN), 30) ? BRYN : null }, d1 = b.day === 1 && s.day === 1, L = [];
     if (!b.passed) { if (w.g) L.push([GAR, 'Stopping? Good! A wise man stops before his arm does. She will keep, sire. I shall oil her! Go on, you are free to go.', { loud: true }]); else if (w.b) L.push([BRYN, 'Another time, Your Grace. The straw will wait. It has nowhere to be.']); }
-    else if (d1) { if (w.g) L.push([GAR, 'DID YOU SEE THAT? Five! I counted five! Bryn, tell him it was five!', { loud: true }]); if (w.b) L.push([BRYN, 'It was five. Acceptable, Your Grace.']); if (w.g && w.b) L.push([GAR, 'Acceptable, he says! From him that is a parade and fireworks. Welcome back, sire!', { loud: true }]);
+    else if (d1) { if (w.g) L.push([GAR, w.b ? 'DID YOU SEE THAT? Five! I counted five! Bryn, tell him it was five!' : 'DID YOU SEE THAT? Five! I counted five! I counted them twice to be sure!', { loud: true }]); if (w.b) L.push([BRYN, 'It was five. Acceptable, Your Grace.']); if (w.g && w.b) L.push([GAR, 'Acceptable, he says! From him that is a parade and fireworks. Welcome back, sire!', { loud: true }]);
       if (w.g) L.push([GAR, 'That is the lesson, sire, and you are DONE. Go on! Both of them will be on the wall in the armoury when you ride.', { loud: true }]);
       L.push(['', 'Your arms ache, and it is the good kind. The lesson is over: you may go.']); }
     else { if (w.g) L.push([GAR, 'The ' + b.name.toLowerCase() + '! Did you hear it SING? I made that. Well. I made most of that!', { loud: true }]); if (w.b) L.push([BRYN, b.name + '. Acceptable. Carry it where it matters, Your Grace.']); if (w.g) L.push([GAR, pickOf(DONE), { loud: true }]); else L.push(['', 'The lesson is over: you may go.']); }
@@ -198,7 +199,7 @@ const Drill = (function () {
   Castle.on('enter', a => { if (fight) endFight(false); if (phase === 'pick') closeRack(); phase = null; back = null; if (a.id === 'BK0') { staged = 0; stage(); if (S().seen.drillBack) { const K = api().K(), n = api().nearest(KING.x + 1.2, KING.y, KING.z, 2); if (n && !S().seen.drillBack.here) { K.x = n[0]; K.y = n[1]; K.z = n[2]; K.p.fx = -0.9; K.p.fy = 0.3; } back = 1; backT = 0.9; } } });
   let tick = 0;
   Castle.on('update', dt => {
-    if (back && !UI.isOpen() && !api().busy()) { backT -= dt; if (backT <= 0) { back = null; verdict(); } }
+    if (back && backW > 0) { backW -= dt; if (!api().K().path) backW = 0; } else if (back && !UI.isOpen() && !api().busy()) { backT -= dt; if (backT <= 0) { back = null; verdict(); } }
     tick -= dt; if (tick > 0) return; tick = 1; stage();
   });
   Castle.on('draw', () => { if (phase === 'pick') place(); if (fight) frame(); });

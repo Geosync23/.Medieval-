@@ -16,11 +16,13 @@ const Prep = (function () {
   const api = () => Castle.api, S = () => Game.S, UI = typeof GameUI !== 'undefined' ? GameUI : null;
   let STAFF = null; try { STAFF = GameStaff; } catch (e) { }
   const BK = (typeof Rooms !== 'undefined' && Rooms.BK0 && Rooms.BK0.spots) || { armoury: [66.2, 20.2], wall: [[61.9, 17.5], [63.5, 17.5], [65.1, 17.5], [66.7, 17.5], [68.3, 17.5], [69.9, 17.5]], ready: [[62.6, 20.9], [64.4, 21.2], [67.9, 21.2], [69.7, 20.9], [70.7, 19.6]] };
-  const PLACES = { armoury: { area: 'BK0', x: BK.armoury[0], y: BK.armoury[1], z: 0, r: 2.6, label: 'The armoury' }, stable: { area: 'bailey', x: 84.2, y: 20.9, z: 0, r: 2.2, label: 'The stable' }, gate: { area: 'bailey', x: 83.6, y: 28, z: 0, r: 2.0, label: 'The east gate' } };
+  const PLACES = { armoury: { area: 'BK0', x: BK.armoury[0], y: BK.armoury[1], z: 0, r: 2.6, label: 'The armoury' }, stable: { area: 'bailey', x: 79.3, y: 27.0, z: 0, r: 2.2, label: 'The horses' }, gate: { area: 'bailey', x: 82.5, y: 29.4, z: 0, r: 2.0, label: 'The east gate' } };
   const ORDER = ['whirl', 'flail', 'bow', 'hammer', 'moment', 'hook', 'pots', 'drum', 'leap', 'horde', 'bat', 'lode'];
   const GAR = 'Hale Garrick', DUN = 'Dunstan Reeve';
-  const YARD = [[82.7, 19.9, 1], [84.5, 20.1, -1], [86.2, 19.8, -1]];            // horses at the rail in front of the stalls: x, y, facing
-  const GATEK = [[84.7, 26.7, -0.4, 0.9], [84.9, 29.4, -0.5, -0.8], [83.2, 29.7, 0.3, -1]], GATEH = [[85.7, 27.3, -1], [85.9, 28.8, -1], [84.1, 30.6, 1], [82.6, 27.0, 1]];
+  const YARD = [[78.0, 25.25, 1], [79.6, 25.3, -1], [81.0, 26.5, -1]];            // horses at the rail in the yard below the Lodgings: x, y, facing
+  // (the east wall and the gatehouse hide the ground right under them: the party gathers on the open cobbles before the gatehouse, where it can be seen)
+  const GATEK = [[81.3, 28.0, 0.6, 0.5], [81.5, 30.4, 0.5, -0.6], [83.4, 31.0, -0.2, -1]], GATEH = [[82.6, 27.7, -1], [80.3, 29.3, 1], [82.3, 31.9, 1], [80.6, 31.4, 1]];
+  const SHORT = { bryn: 'once, when you are badly hurt, he steps in front', isolde: 'her first blow on anyone lands twice as hard', wat: 'near him, blows on you land a third lighter', corwin: 'shoots their archers first; stops a man mid-swing', hob: 'passes the flask: the party mends more' };
   const pickOf = a => a[(Math.random() * a.length) | 0];
 
   /* what Garrick shouts as the king arms, and at the gate */
@@ -34,15 +36,15 @@ const Prep = (function () {
   css.textContent = '#prep{position:fixed;left:0;top:0;width:0;height:0;z-index:36;display:none}#prep.on{display:block}' +
     '#prep button{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 13px Georgia,serif;color:#2a1c10;background:#f0e2c0;border:2px solid #7a5a2c;border-radius:9px;padding:6px 9px;min-height:36px;box-shadow:0 3px 0 #5a4020,0 6px 14px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}' +
     '#prep button.sel{background:#c9a04a;border-color:#3a2810;box-shadow:0 3px 0 #3a2810,0 0 0 3px rgba(255,226,122,.55)}#prep button.sel::after{content:" \\2713"}' +
-    '#prep button.who{font-size:14px;padding:7px 11px;text-align:left;line-height:1.15}#prep button.who i{display:block;font-style:normal;font-weight:400;font-size:11px;color:#6a4a20}#prep button.fixed{pointer-events:none}' +
+    '#prep .pbot button.who{font-size:14px;padding:5px 12px;text-align:left;line-height:1.15;width:min(340px,92vw);min-height:42px;white-space:normal}#prep .pbot{gap:6px}#prep button.who i{display:block;font-style:normal;font-weight:400;font-size:11px;color:#6a4a20}#prep button.fixed{pointer-events:none}' +
     '#prep .lead{position:absolute;width:2px;background:rgba(240,226,192,.75);transform-origin:top center;pointer-events:none}' +
-    '#prep .ptop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);max-width:92vw;text-align:center;font:italic 14px Georgia,serif;color:#f4e8c8;text-shadow:0 1px 2px #000,0 0 8px #000;pointer-events:none}' +
+    '#prep .ptop{max-width:92vw;text-align:center;font:italic 14px Georgia,serif;color:#f4e8c8;text-shadow:0 1px 2px #000,0 0 8px #000;pointer-events:none}' +
     '#prep .ptop b{display:block;font:700 16px Georgia,serif;font-style:normal;letter-spacing:.3px}' +
     '#prep .pbot{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}' +
     '#prep .pbot button{position:static;transform:none;pointer-events:auto;font-size:16px;padding:11px 20px;min-height:46px;max-width:92vw;white-space:normal}#prep .pbot button.no{font-weight:400;font-size:13px;color:#e8dcc0;background:rgba(30,22,16,.86);border-color:#6a5a40;box-shadow:none;min-height:36px;padding:7px 14px}' +
     '#prep .pbot .note{font:13px Georgia,serif;color:#e8dcc0;text-shadow:0 1px 2px #000,0 0 6px #000;text-align:center;max-width:92vw}' +
     '.pbub{position:fixed;z-index:37;transform:translate(-50%,-100%);max-width:min(250px,70vw);background:#f4ecd4;color:#2a1c10;border:2px solid #3a2810;border-radius:12px;padding:7px 11px;font:14px/1.3 Georgia,serif;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}.pbub b{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7a5a2a}.pbub.loud{font-weight:700;font-size:16px;border-width:3px}' +
-    '#pnames{position:fixed;left:0;top:0;width:0;height:0;z-index:20}#pnames button{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:12px Georgia,serif;color:#f4e8c8;background:rgba(30,22,16,.78);border:1px solid #8a6a3a;border-radius:8px;padding:5px 9px;min-height:30px}body.inscene #pnames{display:none}';
+    '#pnames{position:fixed;left:0;top:0;width:0;height:0;z-index:20}#pnames button{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:12px Georgia,serif;color:#f4e8c8;background:rgba(30,22,16,.78);border:1px solid #8a6a3a;border-radius:8px;padding:5px 9px;min-height:30px}body.inscene #pnames{display:none}body:has(#prep.on) #vcorner,body:has(#prep.on) #toast{display:none !important}';
   document.head.appendChild(css);
   const host = document.createElement('div'); host.id = 'prep'; document.body.appendChild(host);
   const names = document.createElement('div'); names.id = 'pnames'; document.body.appendChild(names);
@@ -54,6 +56,7 @@ const Prep = (function () {
   const title = id => { const m = mission(id); if (m) return m.title; try { return UI && UI.missionName ? UI.missionName(id) : id; } catch (e) { return id; } };
   const sick = () => S().day <= 3;
   const toast = (who, line) => { try { if (UI && UI.toast) UI.toast(who || 'The ride', '', line); } catch (e) { } };
+  const noToast = () => { const t = document.getElementById('toast'); if (t) t.classList.remove('on'); };
   const fig = n => { const m = STAFF && STAFF.sprite ? STAFF.sprite(n) : null; return m && !m.off ? m : null; };
   function mark(k, a, x, y, fx, fy) { if (STAFF && STAFF.places) STAFF.places[k] = { k, a, x, y, z: 0, fx: fx || 0, fy: fy === undefined ? 1 : fy }; }
   function send(name, k, act, hours) { try { if (!STAFF || !STAFF.over) return; const h = Game.hour(); STAFF.over(name, { t0: h - 2, t1: h + (hours || 3), k, act }); } catch (e) { console.error(e); } }
@@ -62,11 +65,12 @@ const Prep = (function () {
 
   /* ---- bubbles of our own: a line over a figure for a few seconds, no tap needed ---- */
   function say(who, text, at, loud) { for (const b of bubs) if (b.who === who) { b.el.remove(); b.t = 0; } const el = document.createElement('div'); el.className = 'pbub' + (loud ? ' loud' : ''); el.innerHTML = '<b>' + who + '</b>' + text; document.body.appendChild(el); bubs.push({ who, el, at, t: 3.2 + text.length * 0.035 }); bubs = bubs.filter(b => b.t > 0); placeBubs(); try { if (window.Snd) Snd.sfx('click'); } catch (e) { } }
-  function placeBubs() { for (const b of bubs) { const a = typeof b.at === 'function' ? b.at() : b.at; if (!a) continue; const p = api().toScreen(a[0], a[1], (a[2] || 0) + 1.25); b.el.style.left = Math.max(110, Math.min(innerWidth - 110, p[0])) + 'px'; b.el.style.top = Math.max(120, p[1]) + 'px'; } }
+  function placeBubs() { for (const b of bubs) { const a = typeof b.at === 'function' ? b.at() : b.at; if (!a) continue; const p = api().toScreen(a[0], a[1], (a[2] || 0) + 1.25); b.el.style.left = Math.max(110, Math.min(innerWidth - 110, p[0])) + 'px'; b.el.style.top = Math.max(150, Math.min(innerHeight * 0.55, p[1])) + 'px'; } }
   const posOf = (name, fb) => () => { const m = fig(name); return m && m.x !== undefined && here() === PLACES.armoury.area || m && P && P.step !== 'squad' ? [m.x, m.y, m.z] : fb; };
 
   /* ---- the steps ---- */
   function begin(id, done) {
+    id = id || (S().open || [])[0]; if (!id) { if (done) try { done({}); } catch (e) { console.error(e); } return false; }      // nothing to ride to: nothing to prepare
     if (P) cancel(true); const m = mission(id), d1 = S().day === 1;
     P = { mission: id, step: 'armoury', weapons: Squad.carried(), party: [], mounted: Squad.mounted(Game.missionPage ? Game.missionPage(id) : id), done: done || null,
       solo: !!(m && m.solo), fixed: m && m.with ? m.with.slice() : d1 ? ['bryn'] : null, prince: !!(m && m.prince) };
@@ -87,15 +91,14 @@ const Prep = (function () {
   }
   function stageGate() {
     release(); staged = []; P.party.forEach((id, i) => { const r = Squad.get(id), q = GATEK[i % GATEK.length]; mark('pg.k' + i, 'bailey', q[0], q[1], q[2], q[3]); send(r.name, 'pg.k' + i, 'waiting at the gate, ready to ride', 2); staged.push(r.name); });
-    if (S().day <= 3 || (S().day * 7 + P.mission.length) % 3 === 0) { mark('pg.gar', 'bailey', 82.4, 26.3, 0.8, 0.5); send(GAR, 'pg.gar', 'come to the gate to see the king off', 2); staged.push(GAR); P.garGate = 1; }
+    if (S().day <= 3 || (S().day * 7 + P.mission.length) % 3 === 0) { mark('pg.gar', 'bailey', 80.6, 26.9, 0.6, 0.8); send(GAR, 'pg.gar', 'come to the gate to see the king off', 2); staged.push(GAR); P.garGate = 1; }
     refresh();
   }
 
   function openArmoury() {
     if (!P || (P.step !== 'armoury' && P.step !== 'weapons' && P.step !== 'squad')) return false; setStep('weapons'); Squad.seen();
-    Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) myLook = true; if (myLook) Castle.look = { x: 66.0, y: 18.4, z: 1.3, w: 400 * Math.min(3, window.devicePixelRatio || 1) / 1.02, oy: 10 };
+    Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) myLook = true; if (myLook) Castle.look = { x: 65.9, y: 18.6, z: 1.3, w: 560, oy: -60 }; noToast();
     const K = api().K(); K.path = null; K.p.fx = 0; K.p.fy = -1;
-    if (fig(GAR) && here() === 'BK0') say(GAR, pickOf(sick() ? G_ARM_SICK : G_ARM), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : null; }, true);
     draw(); return true;
   }
   function closeUI() { host.className = ''; host.innerHTML = ''; tags = []; for (const b of bubs) b.el.remove(); bubs = []; document.body.classList.remove('inscene'); if (myLook) { myLook = false; Castle.look = null; } Castle.paused = UI ? UI.isOpen() : false; }
@@ -103,7 +106,7 @@ const Prep = (function () {
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   function draw() {
     host.innerHTML = ''; host.className = 'on'; tags = [];
-    const top = el('div', 'ptop'), bot = el('div', 'pbot'); host.appendChild(top); host.appendChild(bot);
+    const top = el('div', 'ptop'), bot = el('div', 'pbot'); host.appendChild(bot); bot.appendChild(top);      // (the heading sits on the bottom panel: the top of the screen belongs to the strip and the Chamberlain)
     if (P.step === 'weapons') {
       const have = Squad.arms(); top.innerHTML = '<b>' + title(P.mission) + '</b>' + (have.length > 1 ? 'Take one or two weapons from the wall' : 'Take your weapon from the wall');
       ORDER.filter(k => have.indexOf(k) >= 0).forEach(k => { const i = ORDER.indexOf(k), w = BK.wall[(i / 2) | 0], b = el('button', P.weapons.indexOf(k) >= 0 ? 'sel' : '', Squad.name(k)); b.dataset.id = k; b.onclick = e => { e.stopPropagation(); tap(k); }; host.appendChild(b); tags.push({ id: k, b, at: [w[0] + (i % 2 ? 0.28 : -0.28), w[1], i % 2 ? 1.25 : 1.75], lead: el('div', 'lead') }); host.appendChild(tags[tags.length - 1].lead); });
@@ -112,14 +115,13 @@ const Prep = (function () {
     } else if (P.step === 'squad') {
       const all = Squad.all(), fit = all.filter(r => r.fit), laid = all.filter(r => r.until);
       top.innerHTML = '<b>Who rides with you?</b>' + (P.solo ? 'This one you go to alone.' : P.fixed ? 'It is settled who comes today.' : P.prince ? 'Prince Tam is coming. Up to ' + P.maxN + ' more.' : 'Up to ' + P.maxN + (P.maxN === 1 ? ' companion' : ' companions') + ', or none.');
-      if (!P.solo) fit.forEach((r, i) => { if (P.fixed && P.fixed.indexOf(r.id) < 0) return; const b = el('button', 'who' + (P.party.indexOf(r.id) >= 0 ? ' sel' : '') + (P.fixed ? ' fixed' : ''), r.name + '<i>' + r.ability.name + ': ' + r.role.toLowerCase().replace(/"/g, '') + '</i>'); b.dataset.id = r.id; b.onclick = e => { e.stopPropagation(); tap(r.id); }; host.appendChild(b);
-        const q = BK.ready[i % BK.ready.length]; tags.push({ id: r.id, b, who: r.name, at: [q[0], q[1], 1.3], lead: el('div', 'lead') }); host.appendChild(tags[tags.length - 1].lead); });
+      if (!P.solo) fit.forEach((r, i) => { if (P.fixed && P.fixed.indexOf(r.id) < 0) return; const b = el('button', 'who' + (P.party.indexOf(r.id) >= 0 ? ' sel' : '') + (P.fixed ? ' fixed' : ''), r.name + '<i>' + r.ability.name + ': ' + (SHORT[r.id] || r.role) + '</i>'); b.dataset.id = r.id; b.onclick = e => { e.stopPropagation(); tap(r.id); }; bot.appendChild(b); });      // a list, not tags over their heads: five people in a row overlap on a phone
       if (laid.length) bot.appendChild(el('div', 'note', laid.map(r => r.name + ' is laid up until day ' + r.until).join(' · ')));
       const sel = P.party.map(k => Squad.get(k).short), go = el('button', '', sel.length ? 'Ride with ' + sel.join(' and ') + (P.prince ? ', and the prince' : '') : P.prince ? 'Ride with the prince' : 'Ride alone'); go.dataset.id = 'ok'; go.onclick = e => { e.stopPropagation(); tap('ok'); }; bot.appendChild(go);
       const no = el('button', 'no', 'Back to the wall'); no.dataset.id = 'back'; no.onclick = e => { e.stopPropagation(); tap('back'); }; bot.appendChild(no);
     } else if (P.step === 'horses') {
-      top.innerHTML = '<b>The stable</b>Which horse today?';
-      Squad.HORSES.slice(0, 3).forEach((h, i) => { const b = el('button', P.horse === h[0] ? 'sel' : '', h[0]); b.dataset.id = 'h:' + h[0]; b.onclick = e => { e.stopPropagation(); tap('h:' + h[0]); }; host.appendChild(b); tags.push({ id: 'h:' + h[0], b, at: [YARD[i][0], YARD[i][1], 0.2], lead: el('div', 'lead') }); host.appendChild(tags[tags.length - 1].lead); });
+      top.innerHTML = '<b>The horses</b>Which one today?';
+      Squad.HORSES.slice(0, 3).forEach((h, i) => { const b = el('button', P.horse === h[0] ? 'sel' : '', h[0]); b.dataset.id = 'h:' + h[0]; b.onclick = e => { e.stopPropagation(); tap('h:' + h[0]); }; host.appendChild(b); tags.push({ id: 'h:' + h[0], b, at: [YARD[i][0], YARD[i][1], 1.55], lead: el('div', 'lead') }); host.appendChild(tags[tags.length - 1].lead); });
       const go = el('button', '', P.horse ? 'Take ' + P.horse + ' to the gate' : 'Choose a horse'); go.dataset.id = 'ok'; go.disabled = !P.horse; go.onclick = e => { e.stopPropagation(); tap('ok'); }; bot.appendChild(go);
     } else if (P.step === 'leave') {
       const sel = P.party.map(k => Squad.get(k).short); top.innerHTML = '<b>' + title(P.mission) + '</b>' + (sel.length ? sel.join(', ') + (sel.length > 1 ? ' are' : ' is') + ' ready' : 'You ride alone') + ' · ' + P.weapons.map(Squad.name).join(', ') + (P.mounted ? ' · mounted' : '');
@@ -128,24 +130,26 @@ const Prep = (function () {
     }
     place();
   }
-  /* tags float over their racks and people; where they would overlap they are raised a row, with a leader down to the thing */
+  /* weapon tags stand in rows of three above the wall, each with a leader down to its own rack (twelve names cannot sit on six racks
+     on a phone); the few horse tags float over their horses */
   function place() {
-    if (!tags.length) return; const rows = [], L = tags.map(t => { const m = t.who ? fig(t.who) : null, a = m && here() === 'BK0' && P.step === 'squad' ? [m.x, m.y, 1.3] : t.at, p = api().toScreen(a[0], a[1], a[2]); return { t, x: p[0], y: p[1], w: t.b.offsetWidth || 90 }; }).sort((a, b) => a.x - b.x);
-    for (const q of L) { const hw = q.w / 2 + 4, x = Math.max(hw + 4, Math.min(innerWidth - hw - 4, q.x)); let r = 0; for (; r < 8; r++) { const row = rows[r] = rows[r] || []; if (!row.some(o => Math.abs(o.x - x) < o.hw + hw && Math.abs(o.y - (q.y - r * 42)) < 40)) { row.push({ x, hw, y: q.y - r * 42 }); break; } }
-      const y = Math.max(128, q.y - r * 42); q.t.b.style.left = x + 'px'; q.t.b.style.top = y + 'px'; const ld = q.t.lead; if (ld) { const dx = q.x - x, dy = q.y + 4 - y, len = Math.hypot(dx, dy); ld.style.display = len > 12 ? 'block' : 'none'; ld.style.left = x + 'px'; ld.style.top = y + 'px'; ld.style.height = len + 'px'; ld.style.transform = 'rotate(' + (-Math.atan2(dx, dy)) + 'rad)'; } }
+    if (!tags.length) return; const L = tags.map(t => { const p = api().toScreen(t.at[0], t.at[1], t.at[2]); return { t, x: p[0], y: p[1] }; }).sort((a, b) => a.x - b.x);
+    const grid = P && P.step === 'weapons', n = L.length, rows = Math.ceil(n / 3), cols = Math.ceil(n / rows), base = grid ? Math.max(150 + (rows - 1) * 46, Math.min(innerHeight * 0.5, Math.min.apply(null, L.map(q => q.y)) - 16)) : 0;
+    L.forEach((q, i) => { let x, y; if (grid) { const c = (i / rows) | 0, r = rows - 1 - (i % rows); x = innerWidth * (c + 0.5) / cols; y = base - r * 46; } else { const hw = (q.t.b.offsetWidth || 90) / 2 + 4; x = Math.max(hw + 4, Math.min(innerWidth - hw - 4, q.x)); y = Math.max(128, q.y); }
+      q.t.b.style.left = x + 'px'; q.t.b.style.top = y + 'px'; const ld = q.t.lead; if (ld) { const dx = q.x - x, dy = q.y + 4 - y, len = Math.hypot(dx, dy); ld.style.display = len > 12 ? 'block' : 'none'; ld.style.left = x + 'px'; ld.style.top = y + 'px'; ld.style.height = len + 'px'; ld.style.transform = 'rotate(' + (-Math.atan2(dx, dy)) + 'rad)'; } });
   }
 
   function tap(id) {
     if (!P) return false;
     if (P.step === 'weapons') {
       if (id === 'no') { setStep('armoury'); closeUI(); return true; }
-      if (id === 'ok') { if (!P.weapons.length) return false; P.weapons = Squad.take(P.weapons); setStep('squad'); if (myLook) Castle.look = { x: 66.4, y: 20.6, z: 0.9, w: 400 * Math.min(3, window.devicePixelRatio || 1) / 1.02, oy: 0 }; draw(); return true; }
+      if (id === 'ok') { if (!P.weapons.length) return false; P.weapons = Squad.take(P.weapons); setStep('squad'); if (fig(GAR) && here() === 'BK0' && !P.garSaid) { P.garSaid = 1; say(GAR, pickOf(sick() ? G_ARM_SICK : G_ARM), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : null; }, true); } if (myLook) Castle.look = { x: 66.4, y: 20.6, z: 0.9, w: 400, oy: -120 }; draw(); return true; }
       if (!Squad.has(id)) return false; const i = P.weapons.indexOf(id); if (i >= 0) P.weapons.splice(i, 1); else { P.weapons.push(id); if (P.weapons.length > 2) P.weapons.shift(); }
       try { if (window.Snd) Snd.sfx('click'); } catch (e) { } draw(); return true;
     }
     if (P.step === 'squad') {
       if (id === 'back') { setStep('weapons'); draw(); return true; }
-      if (id === 'ok') { P.party = Squad.pick(P.party, Math.max(P.maxN, P.fixed ? P.fixed.length : 0)); closeUI(); if (P.mounted) { setStep('stable'); toast('Dunstan Reeve', 'This is a ride for horses, Your Grace. They are at the stable, by the north wall of the bailey.'); } else { setStep('gate'); stageGate(); toast('The east gate', (P.party.length ? 'They will be waiting at the east gate of the bailey.' : 'To the east gate of the bailey, then.')); } return true; }
+      if (id === 'ok') { P.party = Squad.pick(P.party, Math.max(P.maxN, P.fixed ? P.fixed.length : 0)); closeUI(); if (P.mounted) { setStep('stable'); toast('Dunstan Reeve', 'This is a ride for horses, Your Grace. Dunstan has them at the rail in the yard, below the Lodgings door.'); } else { setStep('gate'); stageGate(); toast('The east gate', (P.party.length ? 'They will be waiting at the east gate of the bailey.' : 'To the east gate of the bailey, then.')); } return true; }
       const r = Squad.get(id); if (!r || !r.fit || P.fixed || P.solo) return false; const i = P.party.indexOf(id);
       if (i >= 0) P.party.splice(i, 1); else { if (P.party.length >= P.maxN) { if (P.maxN < 1) return false; P.party.shift(); } P.party.push(id); const q = BK.ready[Squad.fit().findIndex(x => x.id === id) % BK.ready.length]; say(r.name, pickOf(r.says), () => { const m = fig(r.name); return m && here() === 'BK0' ? [m.x, m.y, m.z] : [q[0], q[1], 0]; }); }
       draw(); return true;
@@ -157,11 +161,11 @@ const Prep = (function () {
     if (P.step === 'leave') { if (id === 'no') { setStep('gate'); closeUI(); P.wait = 4; return true; } if (id === 'ok') { leave(); return true; } }
     return false;
   }
-  function openStable() { if (!P || P.step !== 'stable') return false; setStep('horses'); Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) { myLook = true; Castle.look = { x: 84.4, y: 19.4, z: 0.8, oy: 0 }; } api().K().path = null;
-    say(DUN, pickOf(DUNSAY), () => { const m = fig(DUN); return m && here() === 'bailey' ? [m.x, m.y, m.z] : [83.4, 18.6, 0]; }); draw(); return true; }
-  function openGate() { if (!P || P.step !== 'gate') return false; setStep('leave'); Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) { myLook = true; Castle.look = { x: 84.4, y: 28, z: 0.8, oy: 0 }; } api().K().path = null;
+  function openStable() { if (!P || P.step !== 'stable') return false; setStep('horses'); Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) { myLook = true; Castle.look = { x: 79.6, y: 25.6, z: 0.8, w: 330, oy: 0 }; } noToast(); api().K().path = null;
+    say(DUN, pickOf(DUNSAY), () => { const m = fig(DUN); return m && here() === 'bailey' ? [m.x, m.y, m.z] : [80.9, 24.1, 0]; }); draw(); return true; }
+  function openGate() { if (!P || P.step !== 'gate') return false; setStep('leave'); Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) { myLook = true; Castle.look = { x: 82.3, y: 29.8, z: 0.8, w: 330, oy: 0 }; } noToast(); api().K().path = null;
     const first = P.party[0] && Squad.get(P.party[0]);
-    if (P.garGate && fig(GAR)) say(GAR, pickOf(sick() ? G_GATE_SICK : G_GATE), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : [82.4, 26.3, 0]; }, true);
+    if (P.garGate && fig(GAR)) say(GAR, pickOf(sick() ? G_GATE_SICK : G_GATE), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : [80.6, 26.9, 0]; }, true);
     else if (first) say(first.name, pickOf(first.says), () => { const m = fig(first.name); return m ? [m.x, m.y, m.z] : [GATEK[0][0], GATEK[0][1], 0]; });
     draw(); return true; }
   function leave() {
@@ -187,7 +191,7 @@ const Prep = (function () {
     if (here() !== 'bailey') return; const K = api().K();
     YARD.forEach((q, i) => { const h = Squad.HORSES[i]; if (P && (P.step === 'gate' || P.step === 'leave') && P.mounted && (i < 1 + P.party.length)) return; Squad.horse(q[0], q[1], 0, q[2], h[1], t + i * 1.7, { rein: true }); });
     if (P && (P.step === 'gate' || P.step === 'leave')) { const n = 1 + P.party.length; for (let i = 0; i < Math.min(n, GATEH.length); i++) { const q = GATEH[i], h = Squad.HORSES[P.mounted ? i : (i + 3) % 5]; Squad.horse(q[0], q[1], 0, q[2], P.mounted && i === 0 && P.horse ? (Squad.HORSES.find(x => x[0] === P.horse) || h)[1] : h[1], t + i * 2.3, { saddle: true, rein: true }); } }
-    const show = Math.hypot(K.x - 84.4, K.y - 19.5) < 6.5; for (const ht of horseTags) { const q = YARD[ht.i], p = api().toScreen(q[0], q[1], 1.15); ht.b.style.display = show ? 'block' : 'none'; ht.b.style.left = p[0] + 'px'; ht.b.style.top = p[1] + 'px'; }
+    const show = Math.hypot(K.x - 79.6, K.y - 25.5) < 5.5; for (const ht of horseTags) { const q = YARD[ht.i], p = api().toScreen(q[0], q[1], 1.15); ht.b.style.display = show ? 'block' : 'none'; ht.b.style.left = p[0] + 'px'; ht.b.style.top = p[1] + 'px'; }
   }
 
   /* ---- wiring ---- */
@@ -198,10 +202,11 @@ const Prep = (function () {
   Castle.on('portal', p => { if (P && (P.step === 'gate' || P.step === 'leave') && p.name === 'gate' && here() === 'bailey') { if (P.step === 'gate') openGate(); return true; } });      // the party leaves together, not through the town on foot
 
   // the places, as tappable labels: the armoury always (to look, or to arm), the stable, the gate while preparing
+  mark('ba.horses', 'bailey', 80.9, 24.0, -0.6, 0.8);      // where Dunstan holds the horses ready: at the rail now, not by the court gate
   if (UI && UI.addSpot) {
     UI.addSpot({ id: 'armoury', name: 'The armoury', where: 'barracks, lower bailey', why: 'The king\'s weapons hang on the wall here. Before a ride: take one or two, and say who comes.', a: 'BK0', x: PLACES.armoury.x, y: PLACES.armoury.y, z: 0, r: 2.4, label: () => P && (P.step === 'armoury') ? 'Arm yourself' : P ? null : 'The armoury',
       go: () => { if (P) return openArmoury(); const have = Squad.arms(), laid = Squad.laidUp(); UI.lines('armoury_look', [['', 'The armoury. On the wall: ' + have.map(Squad.name).join(', ') + '.' + (have.length < 12 ? ' The other pegs are empty yet.' : '')]].concat(laid.length ? [['', laid.map(r => r.name + ' is laid up until day ' + r.until).join('. ') + '.']] : []), () => { }); } });
-    UI.addSpot({ id: 'stable', name: 'The stable', where: 'lower bailey, north wall', why: 'Dunstan Reeve keeps the horses. Some rides are made on horseback.', a: 'bailey', x: PLACES.stable.x, y: PLACES.stable.y, z: 0, r: 2.0, label: () => P && P.step === 'stable' ? 'Choose a horse' : null, go: () => openStable() });
+    UI.addSpot({ id: 'stable', name: 'The horses', where: 'lower bailey, the rail below the Lodgings', why: 'Dunstan Reeve keeps the horses. Some rides are made on horseback.', a: 'bailey', x: PLACES.stable.x, y: PLACES.stable.y, z: 0, r: 2.0, label: () => P && P.step === 'stable' ? 'Choose a horse' : null, go: () => openStable() });
     UI.addSpot({ id: 'eastgate', name: 'The east gate', where: 'lower bailey', why: 'Where the party gathers and rides out.', a: 'bailey', x: PLACES.gate.x, y: PLACES.gate.y, z: 0, r: 1.9, label: () => P && P.step === 'gate' ? 'The party is waiting' : null, go: () => openGate() });
     // the old place where the horses waited: with no phase machine to send him, it starts the preparation; while preparing it points the way
     try { const g = UI.SPOTS.find(q => q.id === 'gate'), old = g && g.go; if (g) g.go = function () {
@@ -214,7 +219,7 @@ const Prep = (function () {
   // home again: who was carried in
   function back() { const l = Squad.last(); if (!l || l.told || l.day !== S().day) return null; l.told = 1; Game.save(); return l; }
 
-  const api_ = { begin, cancel, target, active: () => !!P, state: () => P ? { mission: P.mission, step: P.step, weapons: P.weapons.slice(), party: P.party.slice(), mounted: !!P.mounted, horse: P.horse || null, maxN: P.maxN, tags: tags.map(t => t.id) } : { step: null }, open: near, tap, back, PLACES, onGo: null, say };
+  const api_ = { begin, cancel, target, active: () => !!P, state: () => P ? { mission: P.mission, step: P.step, weapons: P.weapons.slice(), party: P.party.slice(), mounted: !!P.mounted, horse: P.horse || null, maxN: P.maxN, tags: tags.map(t => t.id).concat([...host.querySelectorAll('button.who')].map(e => e.dataset.id)) } : { step: null }, open: near, tap, back, PLACES, onGo: null, say };
   return api_;
 })();
 window.Prep = Prep;

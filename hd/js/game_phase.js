@@ -215,7 +215,7 @@ const Phase = (function () {
   }
   // arriving and standing still begins the business of the place, once; walking off and coming back begins it again
   function onArrive(t, fn) { if (!arrived(t)) { latch = false; return; } if (latch) return; latch = true; fn(); }
-  const whereOf = o => { if (o.whereText) return o.whereText; const t = targetOf(o); if (!t) return typeof o.where === 'string' ? o.where : ''; const sp = typeof t === 'string' && spot(t); if (sp) return sp.where || sp.name || ''; const r = resolved(t); return r ? (r.label || '') : ''; };
+  const whereOf = o => { if (o.whereText) return o.whereText; const t = targetOf(o); if (!t) return typeof o.where === 'string' ? o.where : ''; const sp = typeof t === 'string' && spot(t); if (sp) return sp.where || sp.name || ''; const r = resolved(t), ar = r && Castle.areas[r.a], an = ar ? String(ar.short || ar.name || '').replace(/^.*?: /, '') : ''; return r ? (r.label && r.label !== o.title ? r.label : an) : ''; };
 
   /* ---------------- free periods ---------------- */
   const TIER = { plot: 'the war', family: 'family', people: 'the people', event: 'today', activity: '' }, ORDER = ['event', 'plot', 'family', 'people', 'activity'];
@@ -256,7 +256,7 @@ const Phase = (function () {
     const line = first ? (g ? 'That is all of it, Your Grace. Or none of it: he wrote that too.' : offers.length === 1 ? 'One thing today, sire. Take it, or tell me to get on.' : 'Any of them, in any order, or none. Say when you have had enough.')
       : (g ? 'Anything else, Your Grace? Or shall we get on?' : nx === 'brief' ? 'Anything else, sire, or shall we see about the ride?' : nx === 'supper' ? 'Anything else, sire, or shall we go up to supper?' : nx === 'sleep' ? 'Anything else, sire, or bed?' : 'Anything else, sire, or shall we get on?');
     UI.card({ kicker: 'Day ' + S().day + ' · ' + (period === 'freeA' ? 'the morning is yours' : period === 'freeB' ? 'the evening is yours' : 'before bed'), title: period === 'night' ? 'Before bed' : 'Free time', cls: 'ledger', advice: [[who, line]],
-      options: offers.map(o => ({ t: o.title, note: [o.who, whereOf(o), o.blurb].filter(Boolean).join(' · '), badge: TIER[o.tier] || '', on: () => take(o) }))
+      options: offers.map(o => ({ t: o.title, note: [Array.isArray(o.who) ? o.who.slice(0, 3).join(', ') + (o.who.length > 3 ? ' and others' : '') : o.who, whereOf(o), o.blurb].filter(Boolean).join(' · '), badge: TIER[o.tier] || '', on: () => take(o) }))
         .concat([{ t: ff.t, note: ff.note, on: () => { if (nx === 'brief' || nx === 'freeB') go(nx); else if (nx === 'supper') go('supper'); else go('sleep'); } }, { t: 'Let me walk about first', quiet: true, on: () => { UI.hud(); } }]) });
   }
   function take(o) { const p = P(); p.act = { id: o.id, st: 'go', period: p.id }; p.st = 'act'; latch = false; Game.save(); UI.hud(); if (!targetOf(o)) begin(o); }
@@ -302,7 +302,10 @@ const Phase = (function () {
   /* ---------------- the ride: which, the news of it, and coming home ---------------- */
   function todayRide(set) {
     const p = P(), s = S(); if (p.mission) return p.mission; if (p.battle) return null;
-    const m = s.open.length ? s.open[s.open.length - 1] : (RIDES[s.day] && !s.missions[RIDES[s.day][0]] ? RIDES[s.day][0] : null);
+    // the day's own ride first (a provider's, then the table: docs/DESIGN.md 21.5); a ride promised at court only when the day has none left
+    const done = id => !!(s.missions && s.missions[id]); let m = null, tb = null;
+    for (const src of ['Rides', 'Stories']) { try { const o = src === 'Rides' ? Rides : Stories; if (!tb && o && o.rideOf) tb = o.rideOf(s.day); } catch (e) { } }
+    if (tb && !done(tb)) m = tb; else if (RIDES[s.day] && !done(RIDES[s.day][0])) m = RIDES[s.day][0]; else if (s.open.length) m = s.open[s.open.length - 1];
     if (set && m) p.mission = m; return m;
   }
   function play(sc, id, done) {
@@ -319,7 +322,7 @@ const Phase = (function () {
     if (s.open.indexOf(m) < 0) Game.choose({ mission: m }); Game.save();
     if (sc) return play(sc, 'ph_brief', () => ask('prepare'));
     const W = (D.MISSION_WHY || {})[m] || (D.MISSION_WHY || {})[Game.missionPage(m)] || {}, r = rideOf(m); let pre;
-    if (d === 1 && m === 'orchard-boar') pre = [[who, 'Appleby, sire. Goodwife Annet\'s orchard has pigs in it: wild ones, with tusks, and a temper about the windfalls.'], [who, 'Appleby\'s apples are our cider and half the town\'s winter. A small matter. A king is mostly small matters, attended to.'], [who, 'Ser Bryn rides with you, and you will be home for supper. He has promised me, and I have it in writing.']];
+    if (d === 1 && m === 'orchard-boar') pre = [[who, 'Appleby, sire. Goodwife Annet\'s orchard has pigs in it: wild ones, with tusks, and a temper about the windfalls.'], [who, 'A small matter. A king is mostly small matters, attended to. Ser Bryn rides with you, and has promised me in writing that you will be home for supper.']];
     else if (m === 'wrens-fever') pre = [[who, 'Master Reed has been to me, sire. The willow bark has not held. He will not say he is worried, so I shall say it for him.'], [who, 'One thing breaks the river fever: white feverwort, picked and steeped the same day. It grows among the stones by the Broken Watch, on the high moor.'], [who, 'Nobody rides faster than a father. Ser Wat goes with you; he asked before I could tell him to.']];
     else { pre = [[who, g ? 'A rider came, Your Grace. I\'m to read it out and not have opinions.' : 'News, sire' + (W.asks ? ', by way of ' + String(W.asks).replace(/[.;]\s*$/, '').replace(/^[A-Z]/, c => /^(A|The|An) /.test(W.asks) ? c.toLowerCase() : c) : r ? ', by way of ' + r[2] : '') + '. ' + title(m) + '.']];
       for (const t of chop(W.why || '', 185).slice(0, 3)) pre.push([who, t]); }
@@ -368,12 +371,15 @@ const Phase = (function () {
   }
 
   /* ---------------- the turn of the wheel: what has been done, and what follows ---------------- */
+  let booted = false, stale = 0;
   function tick() {
     const p = P(), s = S(), d = s.day, A = api(); if (!A || !A.cur() || UI.isOpen() || A.busy()) return;
     if (p.day !== d) startDay();
     if (watch) { watch(); if (UI.isOpen()) return; }
     if (p.rode && idx(p.id) <= idx('ride') && (p.id !== 'wake')) return go('debrief');
-    if (p.st === 'ask' || p.st === 'asking') { if (p.st === 'asking') p.st = p.ask ? 'ask' : ''; else return; }      // (a scene that was shut from outside leaves 'asking' behind: begin again)
+    // 'asking': he is speaking, or about to (a bubble may wait for him to walk up).  Left behind by a reload, or by a scene shut from outside, it begins again.
+    if (p.st === 'asking') { if (booted && ++stale < 60) return; p.st = p.ask ? 'ask' : ''; } booted = true; stale = 0;
+    if (p.st === 'ask') return;
     if (p.act) { const o = offerNow(); if (!o) { p.act = null; p.st = 'present'; return; }
       if (p.act.st === 'go') { const t = targetOf(o); if (!t) return begin(o); return onArrive(t, () => begin(o)); }
       if (running !== o.id) { running = o.id; if (o.resume) { try { o.resume(ok => finish(o, ok)); } catch (e) { console.error(e); finish(o, false); } } else finish(o); }
@@ -392,7 +398,7 @@ const Phase = (function () {
         if (p.st === 'in' && prepOn) return; p.st = 'in'; prepOn = true; const pr = PREP(), done = ch => { prepOn = false; if (P().id !== 'prepare') return; if (ch === null) { P().st = 'ask'; P().ask = 'prepare'; Game.save(); return; } go('ride'); };
         if (p.battle) { if (pr && pr.arming) { try { return pr.arming(p.battle, done); } catch (e) { console.error(e); } }
           return UI.lines('ph_arm', [[gone() ? 'Wilf' : AMB, gone() ? 'Alys has it all laid out, Your Grace. She says stand still.' : 'Harness, sire. Alys has checked every strap twice, and I have checked Alys.'], ['', 'The breastplate, the gorget, the old sword. It all still fits. That is either very good news or very bad.']], done); }
-        if (pr && pr.begin) { try { return pr.begin(p.mission, done); } catch (e) { console.error(e); } }
+        if (pr && pr.begin) { try { if (pr.active && pr.active() && pr.state().mission === p.mission) return; return pr.begin(p.mission, done); } catch (e) { console.error(e); } }
         return done(); }
       case 'ride': return onArrive('gate', () => UI.useSpot('gate'));
       case 'debrief': if (p.done.debrief) return p.battle ? ask('supper') : go('freeB'); if (remedy()) return onArrive('person:' + REED, () => { p.st = 'asking'; UI.scene('wren_remedy', () => { p.done.debrief = 1; Game.save(); go('freeB'); }); }); return runDebrief();

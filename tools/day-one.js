@@ -1,7 +1,10 @@
 // Plays the whole of day 1 of hd/king.html from a fresh save on a phone-sized screen (390x844), in the order the
 // day is meant to go: wake (Alys), the Chamberlain at the door, the bell and the short ledger, family breakfast,
-// the staged court, the lesson that begins at the rack in the training room and runs on the adventure page, the
-// ride to Appleby, the family supper, bed, and the second morning (which must open with Wren's fever).
+// the staged court, the lesson that begins at the rack and is fought in the training hall itself, the
+// ride to Appleby, the family supper, bed, and the second morning.
+// The day runs on the railroad of phases (hd/js/game_phase.js, docs/DESIGN.md 21): between the beats the Chamberlain asks
+// "ready?", after court and after the ride he lays out a free hour (here: the lesson, then straight to supper), the news of
+// the ride comes before the armoury (game_prep.js), and day 2 opens at six with no summons and no nursery errand.
 //   Usage: node tools/day-one.js [outdir]
 // What is done by real taps (touchscreen): every card button, every scene line and choice, the bell, the ledger
 // tile, place tags, the weapon tag on the rack, and the whole court sitting. Walking between areas is not: the king
@@ -53,13 +56,23 @@ const { chromium } = require('playwright');
   };
   const enter = async (a, port) => { await p.evaluate(([a, port]) => __cs.enter(a, port || null), [a, port]); await p.waitForFunction(a => !__cs.busy() && __cs.cur().id === a, a, { timeout: 60000 }); await wait(900); };
   const walk = () => p.evaluate(() => { const c = __cs, K = c.K(); let n = 0; while (K.path && n++ < 5000) c.update(1 / 30); for (let i = 0; i < 4; i++) c.update(1 / 30); });
-  const useTag = async label => { for (let i = 0; i < 12; i++) { if (await p.evaluate(l => [...document.querySelectorAll('.slabel')].some(e => e.textContent === l && e.getClientRects().length > 0), label)) break; await wait(300); }
+  const opened = () => p.evaluate(() => GameUI.isOpen() || !!(window.Court && Court.state && (Court.state().active || Court.state().waiting)) || !!(typeof Drill !== 'undefined' && Drill.state().phase));
+  const useTag = async label => { for (let i = 0; i < 12; i++) { if (await opened()) { console.log('  ("' + label + '" began by itself on arrival: the phase does that)'); return true; } if (await p.evaluate(l => [...document.querySelectorAll('.slabel')].some(e => e.textContent === l && e.getClientRects().length > 0), label)) break; await wait(300); }
     const r = await p.evaluate(l => { const e = [...document.querySelectorAll('.slabel')].find(e => e.textContent === l && e.getClientRects().length > 0); if (!e) return null; const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, at = document.elementFromPoint(x, y); return { x, y, ok: at === e && x > 0 && x < innerWidth && y > 0 && y < innerHeight }; }, label);
     if (!r) { bad('no place tagged "' + label + '" in ' + await p.evaluate(() => __cs.cur().id) + ' (tags: ' + await p.evaluate(() => [...document.querySelectorAll('.slabel')].filter(e => e.getClientRects().length > 0).map(e => e.textContent).join(', ')) + ')'); return false; }
     if (r.ok) await p.touchscreen.tap(r.x, r.y); else { console.log('  (the tag "' + label + '" is off the screen or under another; clicked instead of tapped)'); await p.evaluate(l => [...document.querySelectorAll('.slabel')].find(e => e.textContent === l && e.getClientRects().length > 0).click(), label); }
     await wait(200); await walk(); await wait(400); return true; };
   const toSpot = id => p.evaluate(id => { const sp = GameUI.SPOTS.find(q => q.id === id), c = __cs, K = c.K(); if (!sp) return false; const n = Castle.api.nearest(sp.x, sp.y, sp.z, 1.2) || [sp.x, sp.y, sp.z]; Castle.api.walkTo(n[0], n[1], n[2]); let k = 0; while (K.path && k++ < 5000) c.update(1 / 30); for (let i = 0; i < 6; i++) c.update(1 / 30); return Math.hypot(K.x - sp.x, K.y - sp.y) < 2.5; }, id).then(async ok => { await wait(500); return ok; });
   const now = () => p.evaluate(() => document.getElementById('hnow').textContent);
+  const phase = () => p.evaluate(() => typeof Phase !== 'undefined' && Phase.active() ? Phase.cur() : '');
+  // the railroad between two beats: his "ready?" (the first answer is always yes), and in a free hour the chooser (take `choose`, or go straight on)
+  const rail = async (name, choose) => { const said = []; let idle = 0, took = false;
+    for (let i = 0; i < 16 && idle < 3; i++) { await p.evaluate(() => { for (let k = 0; k < 24 && !GameUI.isOpen(); k++) __cs.update(1 / 30); }); await wait(350);
+      if (await p.evaluate(() => GameUI.inScene())) { idle = 0; said.push(...(await playScene(name, 0)).said); continue; }
+      const c = await card(); if (c && /^(Free time|Before bed)$/.test(c.title)) { idle = 0; console.log('  chooser: ' + c.ops.join(' | ')); await shot(name + '-chooser'); if (c.ops.length > 6) bad(name + ': the chooser offers ' + (c.ops.length - 2) + ' things');
+        if (choose && !took) { took = true; if (!(await cardTap(choose))) bad(name + ': the chooser has no "' + choose + '"'); if (!/^(Straight|To bed|On to)/.test(choose)) break; } else if (!(await cardTap('Straight to')) && !(await cardTap('To bed')) && !(await cardTap('On to the evening'))) { bad(name + ': the chooser has no way on'); break; } continue; }
+      if (c) break; idle++; }
+    console.log('  ' + name + ': phase ' + await phase() + ' · what now: ' + await now()); return said; };
 
   // ---- a fresh reign ----
   await p.goto(ROOT + 'hd/king.html'); await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(5000);
@@ -79,6 +92,7 @@ const { chromium } = require('playwright');
   c = await card(); console.log('  ledger: ' + (c ? c.title + ' · ' + c.ops.join(' | ') : 'did not open')); await shot('3-ledger');
   if (!c) bad('the bell did not bring the ledger'); else { if (c.ops.length > 5) bad('the day-1 ledger has ' + c.ops.length + ' buttons'); await cardTap('next'); }
   await wait(500); if (await card()) await cardTap(); console.log('  what now: ' + await now() + ' · guide ' + await p.evaluate(() => Advisor.guideOn()));
+  { const sd = await rail('3b-shape'); if (!sd.some(l => /same shape/i.test(l))) bad('the Chamberlain does not explain the shape of the day'); if (await phase() !== 'breakfast') bad('after his explanation the phase is ' + await phase() + ', not breakfast'); }
 
   beat('family breakfast');
   await enter('T2'); await useTag('Breakfast with the family'); await wait(300);
@@ -86,6 +100,7 @@ const { chromium } = require('playwright');
   r = await playScene('4-breakfast', 0); if (r.bub < 6) bad('breakfast was not mostly bubbles (' + r.bub + ')');
   let st = await p.evaluate(() => ({ meals: Game.S.today.meals, fam: !!Game.S.flags.met_family, open: Game.S.open.slice(), clock: Game.clock() })); console.log('  after breakfast: ' + JSON.stringify(st) + ' · what now: ' + await now());
   if (!st.fam || st.meals < 1) bad('breakfast did not count'); if (st.open.indexOf('orchard-boar') < 0) bad('breakfast did not raise the ride to Appleby');
+  await rail('4b-ready-court'); if (await phase() !== 'court') bad('after breakfast the phase is ' + await phase() + ', not court');
 
   beat('court');
   await p.evaluate(() => { if (Game.S.min < 7.7 * 60) Game.S.min = 7.7 * 60; }); await enter('W1', 'd2'); await wait(5000);
@@ -103,6 +118,7 @@ const { chromium } = require('playwright');
     const lg = await p.evaluate(() => Court.log.map(l => l.id + ': ' + l.option + ' (advisers spoke ' + (l.advised || 0) + ' times over the ruling)')); console.log('  ' + lg.join('\n  ')); }
   await wait(1500); c = await card(); console.log('  risen at ' + await clock() + (c ? ' · card: ' + c.title : ' · no card, no red box: the Chamberlain speaks instead')); await shot('6-risen'); if (c) bad('day 1 should rise without a card (got "' + c.title + '")');
   await wait(400); await p.evaluate(() => { let n = 0; while (Court.hall() && n++ < 3000) __cs.update(1 / 30); }); await wait(400); while (await card()) await cardTap();
+  await rail('6b-free-hour', 'greatsword'); if (await phase() !== 'freeA') bad('after court the phase is ' + await phase() + ', not the free hour');
   st = await p.evaluate(() => ({ court: Game.S.today.court, box: Game.S.today.box, clock: Game.clock() })); console.log('  after court: ' + JSON.stringify(st) + ' · what now: ' + await now()); if (!st.court) bad('court not held');
   if (!/train|Garrick|sword/i.test(await now())) bad('after court the strip does not point at the training room: ' + await now());
 
@@ -110,30 +126,44 @@ const { chromium } = require('playwright');
   await enter('BK0'); await wait(1500); await p.evaluate(() => { for (let i = 0; i < 90; i++) __cs.update(1 / 30); }); await wait(600);
   console.log('  Garrick here: ' + await p.evaluate(() => { const m = GameStaff.sprite('Hale Garrick'); return !!m && !m.off; }) + ' · Bryn here: ' + await p.evaluate(() => { const m = GameStaff.sprite('Ser Bryn Oakes'); return !!m && !m.off; }));
   if (!(await toSpot('train'))) bad('could not walk to the training spot'); await shot('7-training-room'); await useTag('Training'); r = await playScene('7-garrick', 0); if (r.bub < 2) bad('the training room did not open in bubbles'); if (!r.said.some(l => /Garrick/i.test(l))) bad('Garrick does not speak');
-  await wait(500); st = await p.evaluate(() => Drill.state()); console.log('  rack: ' + JSON.stringify(st)); await shot('8-rack'); if (st.phase !== 'pick' || st.tags.length !== 1) bad('the rack should offer exactly one weapon on day 1');
+  await wait(500); st = await p.evaluate(() => Drill.state()); console.log('  rack: ' + JSON.stringify(st)); await shot('8-rack'); if (st.phase !== 'pick' || st.tags.join() !== 'whirl,flail') bad('the rack should offer exactly the Greatsword and the Ball & chain on day 1');
   if (await card()) bad('a card opened in the training room');
   if (!(await tapEl('#drack button', 'Greatsword'))) bad('no Greatsword tag on the rack'); r = await playScene('9-take', 0);
-  await p.waitForURL(/adventure\.html#drill-whirl/, { timeout: 20000 }).catch(() => bad('the lesson did not open on the adventure page'));
-  beat('the lesson');
-  await p.waitForFunction(() => window.__ct && typeof Adventure !== 'undefined' && Adventure.state().lesson, null, { timeout: 60000 }).catch(() => bad('the lesson did not start by itself'));
-  await wait(1200); await shot('10-lesson'); console.log('  on the straw: ' + JSON.stringify(await p.evaluate(() => ({ drill: Adventure.drill(), lesson: Adventure.state().lesson, cardOpen: !!document.querySelector('#card.on, .card.on') }))));
-  { const look = () => p.evaluate(() => { const c = __ct, K = c.K(), k = c.kscreen(), d = c.F().filter(f => f.team === 1 && f.alive).map(f => ({ s: c.scr(f.x, f.y, 0.5), d: Math.hypot(f.x - K.x, f.y - K.y) })).sort((a, b) => a.d - b.d), st = Adventure.state(); return { k, d, les: st.lesson }; }).catch(() => null);
-    const toward = (k, t, L) => { const dx = t[0] - k[0], dy = t[1] - k[1], d = Math.hypot(dx, dy) || 1; return [k[0] + dx / d * L, k[1] + dy / d * L]; }, t0 = Date.now();
-    while (Date.now() - t0 < 60000 && p.url().indexOf('adventure.html') >= 0) { const s = await look(); if (!s || !s.les || s.les.passed || !s.d.length) { await wait(300); if (!s || !s.les || s.les.passed) break; continue; } const k = s.k, t = s.d[0].s;
-      try { for (let i = 0; i < 3; i++) { const e = toward(k, t, 110); await p.mouse.move(k[0], k[1]); await p.mouse.down(); await p.mouse.move((k[0] + e[0]) / 2, (k[1] + e[1]) / 2); await wait(20); await p.mouse.move(e[0], e[1]); await p.mouse.up(); await wait(120); } await p.mouse.move(t[0], t[1]); await p.mouse.down(); await wait(1200); await p.mouse.up(); } catch (e) { break; } }
+  // the lesson is fought in the training hall itself now (game_drill.js hosts combat.js on the castle page): no page load
+  await p.waitForFunction(() => Drill.state().fight && Drill.state().fight.live && typeof Adventure !== 'undefined' && Adventure.state().lesson, null, { timeout: 30000 }).catch(() => bad('the lesson did not start in the hall'));
+  beat('the lesson'); if (!/king\.html/.test(p.url())) bad('the lesson left the castle page');
+  await wait(1200); await shot('10-lesson'); console.log('  on the sand: ' + JSON.stringify(await p.evaluate(() => ({ area: __cs.cur().id, lesson: Adventure.state().lesson, cardOpen: !!document.querySelector('#card.on, .card.on') }))));
+  { const look = () => p.evaluate(() => { const c = __ct, K = c.K(), k = c.kscreen(), d = c.F().filter(f => f.team === 1 && f.alive).map(f => ({ s: c.scr(f.x, f.y, 0.5), d: Math.hypot(f.x - K.x, f.y - K.y) })).sort((a, b) => a.d - b.d), st = Adventure.state(); return { k, d, les: st.lesson, on: !!Drill.state().fight }; }).catch(() => null);
+    const toward = (k, t, L) => { const dx = t[0] - k[0], dy = t[1] - k[1], d = Math.hypot(dx, dy) || 1; return [k[0] + dx / d * L, k[1] + dy / d * L]; }, t0 = Date.now(), cl = q => [Math.max(8, Math.min(382, q[0])), Math.max(100, Math.min(770, q[1]))];
+    while (Date.now() - t0 < 90000) { const s = await look(); if (!s || !s.on || !s.les || s.les.passed || !s.d.length) { await wait(300); if (!s || !s.on || !s.les || s.les.passed) break; continue; } const k = s.k, t = cl(s.d[0].s);
+      try { for (let i = 0; i < 3; i++) { const e = cl(toward(k, t, 110)); await p.mouse.move(k[0], k[1]); await p.mouse.down(); await p.mouse.move((k[0] + e[0]) / 2, (k[1] + e[1]) / 2); await wait(20); await p.mouse.move(e[0], e[1]); await p.mouse.up(); await wait(120); } await p.mouse.move(t[0], t[1]); await p.mouse.down(); await wait(1200); await p.mouse.up(); } catch (e) { break; } }
     console.log('  lesson played for ' + Math.round((Date.now() - t0) / 1000) + ' s'); }
-  await p.waitForURL(/king\.html#BK0/, { timeout: 30000 }).catch(() => bad('passing the lesson did not bring the king back to the training room'));
-  beat('back in the training room'); await wait(5000);
+  await p.waitForFunction(() => !Drill.state().fight, null, { timeout: 30000 }).catch(() => bad('passing the lesson did not end it'));
+  if (!/king\.html/.test(p.url()) || await p.evaluate(() => __cs.cur().id) !== 'BK0') bad('the king is not in the training hall after the lesson');
+  await p.evaluate(() => { for (let i = 0; i < 300 && __cs.K().path; i++) __cs.update(1 / 30); });      // he walks back across the sand to Garrick
+  beat('back in the training room'); await wait(1500);
   if (await p.evaluate(() => { const t = document.getElementById('titlescreen'); return !!t && t.classList.contains('on'); })) { console.log('  (title screen on the way back: tapped through)'); await tapEl('#tgo'); await wait(600); }
   r = await playScene('11-verdict', 0); if (!r.said.some(l => /five/i.test(l))) bad('no verdict on the lesson');
+  { const sd = r.said.concat(await rail('11b-news')); if (!sd.some(l => /lesson (is )?(done|over)|you are DONE/i.test(l))) bad('nobody says the lesson is over'); if (!sd.some(l => /Appleby/.test(l))) bad('no news of Appleby before the ride'); if (await phase() !== 'prepare') bad('after the news the phase is ' + await phase() + ', not making ready'); }
   st = await p.evaluate(() => ({ drill1: Game.S.seen.drill1, back: !!Game.S.seen.drillBack, clock: Game.clock(), area: __cs.cur().id, learned: Game.S.learned.slice() })); console.log('  ' + JSON.stringify(st) + ' · what now: ' + await now());
   if (!st.drill1 || st.back) bad('the lesson was not recorded'); if (!/Appleby|pigs|gate/i.test(await now())) bad('after the lesson the strip does not point at the ride: ' + await now());
 
   beat('the gate');
+  if (await p.evaluate(() => typeof Prep !== 'undefined' && Prep.active())) {      // making ready (game_prep.js): the armoury wall, who rides, the party at the east gate
+    const seen = [];
+    for (let i = 0; i < 16 && /king\.html/.test(p.url()); i++) { const stp = await p.evaluate(() => Prep.active() ? Prep.state().step : '').catch(() => ''); if (!stp) break; if (seen[seen.length - 1] !== stp) seen.push(stp);
+      if (/^(armoury|stable|gate)$/.test(stp)) { const t = await p.evaluate(() => Prep.target()); if (await p.evaluate(() => __cs.cur().id) !== t.area) await enter(t.area);
+        await p.evaluate(t => { const A = Castle.api, K = A.K(), n = A.nearest(t.x, t.y, t.z || 0, 2.5) || [t.x, t.y, 0]; A.walkTo(n[0], n[1], n[2]); let k = 0; while (K.path && k++ < 6000) __cs.update(1 / 30); for (let q = 0; q < 40; q++) __cs.update(1 / 30); }, t); await wait(700); }
+      else { await wait(500); await shot('12-ready-' + stp); if (stp === 'horses') { await tapEl('#prep button[data-id^="h:"]'); await wait(300); } if (!(await tapEl('#prep button[data-id="ok"]'))) { bad('making ready (' + stp + ') has no way on'); break; } await wait(900); } }
+    console.log('  making ready: ' + seen.join(' > ')); if (seen.indexOf('weapons') < 0 || seen.indexOf('leave') < 0) bad('making ready did not go by the armoury wall and the gate: ' + seen.join(' > '));
+  } else {
   await enter('bailey'); await toSpot('gate'); await useTag('Ride out'); await wait(300); c = await card(); console.log('  gate card: ' + (c ? c.title + ' · ' + c.ops.join(' | ') : 'none')); await shot('12-gate'); if (!c || c.ops.length !== 2) bad('the day-1 gate should offer one ride and a way out');
-  await cardTap('Ride out'); await p.waitForURL(/adventure\.html#orchard-boar/, { timeout: 20000 }).catch(() => bad('the gate did not open the ride'));
-  beat('the ride'); await p.waitForFunction(() => window.__ct && typeof Adventure !== 'undefined' && !!document.querySelector('button.go'), null, { timeout: 60000 }).catch(() => bad('no brief for the ride'));
-  await wait(600); await shot('13-brief'); console.log('  brief: ' + (await p.evaluate(() => document.querySelector('h2') ? document.querySelector('h2').textContent + ' · ' + [...document.querySelectorAll('p.sub')].map(e => e.textContent).join(' / ') : '')).slice(0, 260));
+  await cardTap('Ride out'); }
+   await p.waitForURL(/adventure\.html#orchard-boar/, { timeout: 20000 }).catch(() => bad('the gate did not open the ride'));
+  // a ride made ready in the castle (weapons, companions and the gate: game_prep.js) begins by itself, with no card here;
+  // a ride begun any other way still opens on its brief
+  beat('the ride'); await p.waitForFunction(() => window.__ct && typeof Adventure !== 'undefined' && (!!document.querySelector('button.go') || (Adventure.state().mission && !Adventure.paused)), null, { timeout: 60000 }).catch(() => bad('the ride did not open'));
+  await wait(600); await shot('13-brief'); if (await p.evaluate(() => !document.querySelector('#card.on button.go'))) console.log('  the ride began by itself (made ready in the castle): ' + JSON.stringify(await p.evaluate(() => typeof Squad !== 'undefined' ? Squad.ride() : null))); else console.log('  brief: ' + (await p.evaluate(() => document.querySelector('h2') ? document.querySelector('h2').textContent + ' · ' + [...document.querySelectorAll('p.sub')].map(e => e.textContent).join(' / ') : '')).slice(0, 260));
   for (let i = 0; i < 4 && await p.evaluate(() => Adventure.paused); i++) { await tapEl('button.go'); await wait(700); }
   st = await p.evaluate(() => ({ s: Adventure.state(), nofail: !!Adventure.missions.find(m => m.id === 'orchard-boar').nofail })); console.log('  riding: weapon ' + st.s.weapon + ' · with ' + st.s.party.join(',') + ' · cannot be lost ' + st.nofail); if (!st.nofail || st.s.party.join() !== 'bryn') bad('the day-1 ride should be Ser Bryn\'s, and safe');
   await wait(1500); await shot('14-ride');
@@ -147,23 +177,30 @@ const { chromium } = require('playwright');
   await p.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.dataset.v === 'keep' && b.getClientRects().length > 0), null, { timeout: 20000 }).catch(() => bad('no result card after the ride'));
   await wait(500); await shot('15-result'); await tapEl('button[data-v="keep"]'); await p.waitForURL(/king\.html/, { timeout: 20000 }).catch(() => bad('no way home from the ride'));
   beat('home'); if (p.url().indexOf('king.html') < 0) { console.log('  (still on the adventure page: going home by hand so that the rest can be checked)'); await p.evaluate(() => { Game.missionDone('orchard-boar', 'success', {}); }); await p.goto(ROOT + 'hd/king.html#bailey'); } await wait(5000); if (await p.evaluate(() => { const t = document.getElementById('titlescreen'); return !!t && t.classList.contains('on'); })) { await tapEl('#tgo'); await wait(600); }
-  for (let i = 0; i < 6; i++) { if (await p.evaluate(() => GameUI.inScene())) await playScene('16-home', 0); else if (await card()) await cardTap(); else break; await wait(400); }
+  await rail('16-home', 'Straight to supper');
   st = await p.evaluate(() => ({ clock: Game.clock(), mission: Game.S.missions['orchard-boar'], needs: Object.fromEntries(Object.entries(Game.S.needs).map(([k, v]) => [k, Math.round(v)])) })); console.log('  ' + JSON.stringify(st) + ' · what now: ' + await now());
   if (st.mission !== 'success') bad('the ride was not reported home'); if (!/supper/i.test(await now())) bad('after the ride the strip does not point at supper: ' + await now());
 
   beat('family supper');
   await enter('T2'); await toSpot('supper'); await useTag('Family supper'); await wait(600); console.log('  family at table: ' + await p.evaluate(() => ['Queen Elinor', 'Prince Tam', 'Princess Wren'].filter(n => { const m = GameStaff.sprite(n); return m && m.p.sit; }).length)); r = await playScene('17-supper', 0); if (r.bub < 3) bad('supper was not in bubbles');
   await wait(1500); st = await p.evaluate(() => ({ clock: Game.clock(), supper: Life.state().today.supper, meals: Game.S.today.meals })); console.log('  ' + JSON.stringify(st) + ' · what now: ' + await now()); if (st.supper !== 'family') bad('supper did not count');
-  while (await card()) await cardTap();
+  await rail('17b-night'); while (await card()) await cardTap();
 
   beat('bed');
   await enter('N2'); await wait(2500); await toSpot('bed'); await useTag('To bed'); await wait(600);
-  for (let i = 0; i < 8; i++) { if (await p.evaluate(() => GameUI.inScene())) { r = await playScene('18-bed', 0); } else { c = await card(); if (!c) { await wait(500); if (!(await card()) && !(await p.evaluate(() => GameUI.inScene()))) break; continue; } console.log('  card: ' + c.title + ' · ' + c.ops.join(' | ')); if (i === 0) await shot('18-bed'); if (/middle of the night/i.test(c.title)) break; await cardTap(); } await wait(500); }
+  for (let i = 0; i < 8; i++) { if (await p.evaluate(() => GameUI.inScene())) { r = await playScene('18-bed', 0); } else { c = await card(); if (!c) { await wait(500); if (!(await card()) && !(await p.evaluate(() => GameUI.inScene()))) break; continue; } console.log('  card: ' + c.title + ' · ' + c.ops.join(' | ')); if (i === 0) await shot('18-bed'); if (/middle of the night|Before six/i.test(c.title)) break; await cardTap(); } await wait(500); }
   st = await p.evaluate(() => ({ day: Game.S.day, clock: Game.clock(), bedLine: (window.__lastBed || '') })); c = await card(); console.log('  day ' + st.day + ' · ' + st.clock + ' · card: ' + (c && c.title)); await shot('19-day2');
-  if (st.day !== 2) bad('the day did not end'); if (!c || !/middle of the night/i.test(c.title)) bad('day 2 does not open with the night call for Wren\'s fever (card: ' + (c && c.title) + ')');
+  if (st.day !== 2) bad('the day did not end');
+  if (await p.evaluate(() => typeof Phase !== 'undefined' && Phase.active())) {      // the railroad: day 2 opens at six like any other, the fever is told at breakfast, and nothing is on the court roll but cases
+    if (!c || c.title !== 'Before six') bad('day 2 does not open at six (card: ' + (c && c.title) + ')');
+    const d2 = await p.evaluate(() => ({ roll: GameUI.buildDocket().map(it => typeof it === 'string' ? it : 'scene:' + it.scene), phase: Phase.cur(), row: Phase.row().join(' > '), hall: Phase.breakfastAt ? Phase.breakfastAt() : '' })); console.log('  day 2: phase ' + d2.phase + ' · breakfast ' + JSON.stringify(d2.hall) + ' · roll: ' + d2.roll.join(', '));
+    if (d2.roll.indexOf('scene:sickroom') >= 0) bad('day 2 still has the sickroom on the court roll'); if (d2.phase !== 'wake') bad('day 2 does not begin with the wake phase');
+  } else {
+  if (!c || !/middle of the night/i.test(c.title)) bad('day 2 does not open with the night call for Wren\'s fever (card: ' + (c && c.title) + ')');
   if (c) { await cardTap(); const said = await p.waitForFunction(() => { const e = document.querySelector('.wprompt .wtext') || document.querySelector('#card.on'); return e && /fever/i.test(e.textContent) ? e.textContent : null; }, null, { timeout: 40000 }).then(h => h.jsonValue()).catch(() => null);
     console.log('  day 2, Alys: ' + (said || 'nothing about the fever').slice(0, 200)); if (!said) bad('day 2 does not open with Alys and the news of Wren\'s fever'); await shot('20-day2-alys');
     const d2 = await p.evaluate(() => ({ roll: GameUI.buildDocket().map(it => typeof it === 'string' ? it : 'scene:' + it.scene), now: document.getElementById('hnow').textContent })); console.log('  day 2 roll: ' + d2.roll.join(', ') + ' · what now: ' + d2.now); if (d2.roll[0] !== 'scene:sickroom' && !/nursery/i.test(d2.now)) bad('day 2 does not lead to the sickroom'); }
+  }
 
   const order = ['wake', 'ambrose at the door', 'the bell and the ledger', 'family breakfast', 'court', 'the training room', 'the lesson', 'back in the training room', 'the gate', 'the ride', 'home', 'family supper', 'bed'];
   if (beats.join() !== order.join()) bad('beats out of order: ' + beats.join(' > '));

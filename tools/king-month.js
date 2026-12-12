@@ -11,7 +11,8 @@ const { chromium } = require('playwright');
 (async () => {
   const seeds = +process.argv[2] || 3, out = process.argv[3], b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage(); let ne = 0;
-  await p.addInitScript(() => { window.COURT_PLAIN = 1; });      // court through the parchment cards here; the staged sitting (game_court.js) is played by tools/court-check.js
+  await p.addInitScript(() => { window.COURT_PLAIN = 1; window.PHASE_OFF = 1; });      // PHASE_OFF: the old free-roaming day with its running clock (kept on standby); the railroad of phases is played by tools/phase-check.js
+       // court through the parchment cards here; the staged sitting (game_court.js) is played by tools/court-check.js
   p.on('pageerror', e => { if (ne++ < 12) console.log('[error]', e.message, (e.stack || '').split('\n')[1]); });
   const wait = ms => p.waitForTimeout(ms), shots = {};
   const shot = async n => { if (out && !shots[n]) { shots[n] = 1; await wait(80); await p.screenshot({ path: out + '/month-' + n + '.png' }); } };

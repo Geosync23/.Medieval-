@@ -8,7 +8,7 @@
 
   /* ---- Hale Garrick: the smith and master-at-arms.  Loud, loyal, boisterous; teaches the weapons, any day ---- */
   arc('garrick', { tier: 'people', title: 'Hale Garrick, master-at-arms', who: 'Hale Garrick', about: 'The loudest man in Harrow Keep, and the gladdest to see you on your feet.' });
-  sit({ id: 'garrick1', arc: 'garrick', title: 'Garrick: back on your feet', blurb: 'The master-at-arms wants to see for himself that the fever left you an arm.', where: 'forge', from: 2, mini: 'forge', lines: `
+  sit({ id: 'garrick1', until: 20, arc: 'garrick', title: 'Garrick: back on your feet', blurb: 'The master-at-arms wants to see for himself that the fever left you an arm.', where: 'forge', from: 2, mini: 'forge', lines: `
 G: THERE he is! Upright! I told them. I said, you cannot kill that one with a fever, I have seen him eat camp stew!
 K: Good morning, Garrick. Half the bailey heard you.
 G: Only half? I am losing my voice. Give me your hand. No, the sword hand. GRIP.
@@ -17,7 +17,7 @@ G: Hm. Like a wet fish. A good fish, mind. A king among fish. We shall have it b
 > warm | I am glad to see you, Hale. | G: HA! And I you, sire, and I do not care who hears it. HEAR THAT, STABLE? I AM GLAD!
 G: Every morning, you come to me. Ten swings. Then twenty. I ground your edge the week you fell ill and I mean to see it used.
 G: And eat! Brask says you pick. A man who picks cannot lift. That is smithing, that is, not opinion.` });
-  sit({ id: 'garrick2', arc: 'garrick', title: 'Garrick and the six arrows', blurb: 'There is a dispute between the armourer and the captain about an arrow. It is conducted at volume.', where: 'trainroom', who: ['Hale Garrick', 'Ser Bryn Oakes'], from: 5, mini: 'archery', lines: `
+  sit({ id: 'garrick2', until: 27, arc: 'garrick', title: 'Garrick and the six arrows', blurb: 'There is a dispute between the armourer and the captain about an arrow. It is conducted at volume.', where: 'trainroom', who: ['Hale Garrick', 'Ser Bryn Oakes'], from: 5, mini: 'archery', lines: `
 G: SIX! I made six! A man makes six arrows, he expects to see six arrows!
 B: You made five arrows and a thing with feathers on it. I confiscated the thing.
 G: It was my BEST one! It had a whistle in it!
@@ -28,7 +28,7 @@ G: So they would know to be AFRAID!
 G: On the wall! Over the rack! With a little card! Hale Garrick made this!
 B: I will write the card.
 G: He is my oldest friend, sire. Twenty years. He has never once said a kind thing. I would die for him. PICK UP A BOW.` });
-  sit({ id: 'garrick3', arc: 'garrick', title: 'Garrick at the anvil', blurb: 'He is quiet this morning. For Garrick. He has a thing on the anvil he does not want to touch.', where: 'forge', from: 14, after: ['garrick2'], lines: `
+  sit({ id: 'garrick3', until: 27, arc: 'garrick', title: 'Garrick at the anvil', blurb: 'He is quiet this morning. For Garrick. He has a thing on the anvil he does not want to touch.', where: 'forge', from: 14, after: ['garrick2'], lines: `
 G: They brought it down from the quarry, sire. The iron. Three strokes and a bar.
 G: Somebody made that. A smith. Sat at a forge like this one and thought about the shape, and got it right.
 K: You have not shouted once.
@@ -38,7 +38,7 @@ G: They said, make something useful of it. I have had it in the fire twice. I ke
 > blunt | Hit it, Garrick. It is only iron. | G: It is, sire. That is the worst of it. It is good iron. It did not ask.
 G: A bell. YES. A small one. And I shall put my mark on it, so it is known who had it last.
 G: THERE. That is better. Stand back, sire. I am going to hit this very hard and I may sing.` });
-  sit({ id: 'garrick4', arc: 'garrick', title: 'Garrick the night before', blurb: 'By the forge, the evening before the Host marches for the Gate. He has made you something.', where: 'forge', from: 26, period: 'freeB', after: ['garrick3'], lines: `
+  sit({ id: 'garrick4', until: 27, arc: 'garrick', title: 'Garrick the night before', blurb: 'By the forge, the evening before the Host marches for the Gate. He has made you something.', where: 'forge', from: 26, period: 'freeB', after: ['garrick3'], lines: `
 G: Sire! Over here! Do not look at it yet. LOOK AWAY. Now look.
 -: It is a plain steel cap, with a nasal. Inside the brim, small and deep, somebody has cut a hart, a hammer, and the number twenty.
 G: Twenty years. You and Bryn and Brose and me. I counted. Well. Brose counted. I hit things.
@@ -51,7 +51,7 @@ G: So. You mind your head. That is an order from your armourer. I do not get to 
 
   /* ---- Alys Fenn: the king's body servant.  The hour, the weather, and nothing else ---- */
   arc('alys', { tier: 'people', title: 'Alys Fenn', who: 'Alys Fenn', about: 'She says the hour and the weather. She has mended the good cloak twelve times.' });
-  sit({ id: 'alys1', arc: 'alys', title: 'Alys and the good cloak', blurb: 'Alys Fenn is mending by your fire. You have never once asked her about herself.', where: 'kfire', from: 3, lines: `
+  sit({ id: 'alys1', until: 27, arc: 'alys', title: 'Alys and the good cloak', blurb: 'Alys Fenn is mending by your fire. You have never once asked her about herself.', where: 'kfire', from: 3, lines: `
 Al: Half past the hour, Your Grace. Fine, with a wind. I shall be done directly.
 K: That is my cloak.
 Al: It is, Your Grace. The good one. It has caught on something again.
@@ -61,7 +61,7 @@ Al: Twelve, Your Grace. This is the thirteenth. It is no trouble.
 > wry | I should stop catching it on things. | Al: Your Grace catches it on the same nail every time. By the stable. I have never liked to say.
 K: Why did you never say?
 Al: Nobody asked, Your Grace. It is a quarter to. I shall take the nail out myself.` });
-  sit({ id: 'alys2', arc: 'alys', title: 'Alys speaks', blurb: 'She has something to say that is not the hour or the weather. It is costing her an effort.', where: 'kfire', from: 9, after: ['alys1'], lines: `
+  sit({ id: 'alys2', until: 27, arc: 'alys', title: 'Alys speaks', blurb: 'She has something to say that is not the hour or the weather. It is costing her an effort.', where: 'kfire', from: 9, after: ['alys1'], lines: `
 Al: Your Grace. It is a quarter past. I wish to say a thing. It is not the weather.
 K: Go on, Alys.
 Al: I dressed the old king nine years. He never knew my name. He called me girl. I was forty.
@@ -81,7 +81,7 @@ Al: It is seven o'clock. It is raining a little. I think it is allowed to.` });
 
   /* ---- Mistress Hilde Brask: three kings fed, none poisoned ---- */
   arc('brask', { tier: 'people', title: 'Mistress Brask', who: 'Mistress Hilde Brask', about: 'Three kings fed and none of them stayed for pudding.' });
-  sit({ id: 'brask1', arc: 'brask', title: 'Brask: sit and eat', blurb: 'The head cook has heard you pick at your food. She has cleared a corner of the kitchen.', where: 'kitchen', from: 2, mini: 'bread', lines: `
+  sit({ id: 'brask1', until: 27, arc: 'brask', title: 'Brask: sit and eat', blurb: 'The head cook has heard you pick at your food. She has cleared a corner of the kitchen.', where: 'kitchen', from: 2, mini: 'bread', lines: `
 Br: There you are. Sit. No, there, by the warm. Tobin! A bowl! The good bowl!
 K: Mistress Brask, I only came to say...
 Br: You came to say thank you for the broth and you can say it with your mouth full.
@@ -91,7 +91,7 @@ Br: A fortnight I fed you through a spoon. Fourteen days! I have a right to see 
 Br: You will stay for pudding. I am not asking as a subject. I am telling you as the cook.
 K: What is the pudding?
 Br: You will find out when you have finished that. Eat.` });
-  sit({ id: 'brask2', arc: 'brask', title: 'Brask and the butter', blurb: 'There is a war in the kitchen. It is about fifty pounds of butter and it is not really about butter.', where: 'kitchen', who: ['Mistress Hilde Brask', 'Master Godwin Pike'], from: 10, after: ['brask1'], lines: `
+  sit({ id: 'brask2', until: 21, arc: 'brask', title: 'Brask and the butter', blurb: 'There is a war in the kitchen. It is about fifty pounds of butter and it is not really about butter.', where: 'kitchen', who: ['Mistress Hilde Brask', 'Master Godwin Pike'], from: 10, after: ['brask1'], lines: `
 Br: Fifty pounds! For a household of fifty! That is a pound a head for a MONTH, you bloodless man!
 Pk: It is the allowance, Mistress Brask. It has been the allowance since the old queen. Quite so.
 Br: The old queen ate dry toast and died of it!
@@ -113,7 +113,7 @@ Br: Go on. Sit. I am not crying, it is the onions. There are always onions.` });
 
   /* ---- Master Godwin Pike: the steward who was passed over ---- */
   arc('pike', { tier: 'people', title: 'Master Pike', who: 'Master Godwin Pike', about: 'Economy. He was passed over for Chamberlain and has been civil about it ever since.' });
-  sit({ id: 'pike1', arc: 'pike', title: 'Pike and the candle ends', blurb: 'The steward wishes to raise the matter of candles. It is the nearest he comes to conversation.', where: 'hall', from: 4, lines: `
+  sit({ id: 'pike1', until: 27, arc: 'pike', title: 'Pike and the candle ends', blurb: 'The steward wishes to raise the matter of candles. It is the nearest he comes to conversation.', where: 'hall', from: 4, lines: `
 Pk: Your Grace. A word on candle ends, if I may. We burn forty a night and recover the ends of nine.
 K: Where do the others go?
 Pk: The maids read by them, Your Grace. In the dormitory. It is against the rule. I made the rule.
@@ -142,7 +142,7 @@ Pk: Quite so.` });
 
   /* ---- Wilf: the page who can add ---- */
   arc('wilf', { tier: 'people', title: 'Wilf the page', who: 'Wilf', about: 'He would like not to be noticed. He can add, and is ashamed of it.' });
-  sit({ id: 'wilf1', arc: 'wilf', title: 'Wilf and the sums', blurb: 'The page is scratching something in the dust by the court well and rubs it out when you come.', where: 'cwell', from: 5, lines: `
+  sit({ id: 'wilf1', until: 27, arc: 'wilf', title: 'Wilf and the sums', blurb: 'The page is scratching something in the dust by the court well and rubs it out when you come.', where: 'cwell', from: 5, lines: `
 Wi: I was not doing anything, Your Grace.
 K: You were doing a sum. I saw a seven.
 Wi: ...It was the kitchen eggs, Your Grace. They said two hundred. It is a hundred and eighty-eight. I only looked.
@@ -152,7 +152,7 @@ Wi: Nobody, Your Grace. It just does it. In my head. I cannot make it stop. Col 
 > wry | Twelve eggs short. Who has them? | Wi: Jess, Your Grace. For the stable cat. She has kittens. Please do not enter it.
 K: Does Master Thistlewood know you can do this?
 Wi: I think he looks at me, Your Grace. I thought it was because I was in trouble.` });
-  sit({ id: 'wilf2', arc: 'wilf', title: 'Wilf teaches Jess', blurb: 'In the garden cloister, where nobody goes, the page is giving a lesson.', where: 'cloister', who: ['Wilf', 'Jess'], from: 15, after: ['wilf1'], lines: `
+  sit({ id: 'wilf2', until: 27, arc: 'wilf', title: 'Wilf teaches Jess', blurb: 'In the garden cloister, where nobody goes, the page is giving a lesson.', where: 'cloister', who: ['Wilf', 'Jess'], from: 15, after: ['wilf1'], lines: `
 Je: That one is a J. It has a hook. Like for a pot.
 Wi: And the next one. Go on. You know it.
 Je: E. And two snakes. J, E, snake, snake. That is ME. That is my whole name!
@@ -173,7 +173,7 @@ Wi: I think the bottom line is where you put what you are worried about. So I ha
 
   /* ---- Pip: the fool ---- */
   arc('pip', { tier: 'people', title: 'Pip the fool', who: 'Pip', about: 'The only person allowed to tell the king the truth, and he overuses it.' });
-  sit({ id: 'pip1', arc: 'pip', title: 'Pip tells the truth', blurb: 'The fool is sitting on the rim of the fountain with his feet in it. He has a truth for you, as usual.', where: 'fountain', from: 3, lines: `
+  sit({ id: 'pip1', until: 27, arc: 'pip', title: 'Pip tells the truth', blurb: 'The fool is sitting on the rim of the fountain with his feet in it. He has a truth for you, as usual.', where: 'fountain', from: 3, lines: `
 P: Nuncle! Come and be told the truth. It is free today. Tomorrow I am putting it up.
 K: Go on, Pip.
 P: You sit that throne like a man waiting for a horse. Everyone says so. I only say it to your face.
@@ -183,7 +183,7 @@ P: Second truth. Your herald is in love. Third truth. The goose is going to win.
 K: Does the knee hurt?
 P: Only when it rains or when I am sincere. So I avoid the both.
 P: Go on. Go and sit your horse. I mean your throne. See? Free.` });
-  sit({ id: 'pip2', arc: 'pip', title: 'Pip writes a song', blurb: 'The fool is making a song for the play and cannot find the last line. He would like to try it on a king.', where: 'games', from: 16, after: ['pip1'], lines: `
+  sit({ id: 'pip2', until: 18, arc: 'pip', title: 'Pip writes a song', blurb: 'The fool is making a song for the play and cannot find the last line. He would like to try it on a king.', where: 'games', from: 16, after: ['pip1'], lines: `
 P: Nuncle. Listen. There was a king who came home lame, from other people's wars...
 P: He found a crown upon a nail and a goose behind the doors.
 K: That is not bad.
@@ -204,7 +204,7 @@ P: There. That was nearly a jest. I felt it move.` });
 
   /* ---- Maud Kettle: the gaoler ---- */
   arc('kettle', { tier: 'people', title: 'Maud Kettle, gaoler', who: 'Maud Kettle', about: 'She wants an orderly gaol and feels sorry for all of it at once.' });
-  sit({ id: 'kettle1', arc: 'kettle', title: 'Kettle and the blankets', blurb: 'The gaoler has a count that does not come out. She would rather you heard it from her.', where: 'cells', from: 6, lines: `
+  sit({ id: 'kettle1', until: 23, arc: 'kettle', title: 'Kettle and the blankets', blurb: 'The gaoler has a count that does not come out. She would rather you heard it from her.', where: 'cells', from: 6, lines: `
 M: Six blankets on the roll, Your Grace. Nine in the cells. I want that understood before Master Gault finds it.
 K: Where did the three come from?
 M: My own bed. And my sister's. And one I will not say. It is cold down here and they are only poachers.
@@ -213,7 +213,7 @@ M: The one in the third cell does not get one. He has not asked. He sits and loo
 > blunt | You are soft for a gaoler. | M: I am an orderly gaoler, Your Grace. A cold man makes noise. I like a quiet gaol. That is all it is.
 M: I have turned the key on forty men. I never once liked the sound.
 M: Do not tell them upstairs about the blankets. They think I am fierce. It saves trouble.` });
-  sit({ id: 'kettle2', arc: 'kettle', title: 'Kettle and the third cell', blurb: 'The gaoler has been watching the man in the third cell. She has noticed a thing that frightens her.', where: 'cells', from: 13, after: ['kettle1'], lines: `
+  sit({ id: 'kettle2', until: 23, arc: 'kettle', title: 'Kettle and the third cell', blurb: 'The gaoler has been watching the man in the third cell. She has noticed a thing that frightens her.', where: 'cells', from: 13, after: ['kettle1'], lines: `
 M: He counts, Your Grace. The man in the third. Under his breath. All day.
 M: Steps to the door. Bricks in the wall. How many times I pass. He is never wrong. I tried him.
 K: What did you do?
@@ -234,7 +234,7 @@ M: Nine blankets, Your Grace. All mine. You may enter them now, if you like.` })
 
   /* ---- Ser Bryn Oakes ---- */
   arc('bryn', { tier: 'people', title: 'Ser Bryn Oakes', who: 'Ser Bryn Oakes', about: 'Twenty years behind you, never in front. Disapproval is how he pays attention.' });
-  sit({ id: 'bryn1', arc: 'bryn', title: 'Bryn disapproves', blurb: 'The captain of the guard is inspecting the wall and would like to inspect you while he is at it.', where: 'wall', kind: 'walk', from: 3, lines: `
+  sit({ id: 'bryn1', until: 16, arc: 'bryn', title: 'Bryn disapproves', blurb: 'The captain of the guard is inspecting the wall and would like to inspect you while he is at it.', where: 'wall', kind: 'walk', from: 3, lines: `
 B: You are favouring the left leg.
 K: Good morning to you, Bryn.
 B: A fortnight in bed. Then straight out to Appleby to wrestle pigs. Then the moor. I do not approve.
@@ -253,7 +253,7 @@ B: I told him he was not to march. He said wagons go where the Host goes. I had 
 > warm | You are fond of him. | B: I am used to him. At my age it comes to the same. Pass me that pin.
 B: There. Sound. It will take a ditch. It will not take a hill at speed, so he is not to be let near one.
 B: If you say a word of this I shall deny it, and I am a very good liar. I learned from him.` });
-  sit({ id: 'bryn3', arc: 'bryn', title: 'Bryn asks for the post', blurb: 'On the wall at evening. The captain has something to ask, and for once he looks at you while he asks it.', where: 'wall2', kind: 'walk', from: 26, period: 'freeB', after: ['bryn2'], lines: `
+  sit({ id: 'bryn3', until: 27, arc: 'bryn', title: 'Bryn asks for the post', blurb: 'On the wall at evening. The captain has something to ask, and for once he looks at you while he asks it.', where: 'wall2', kind: 'walk', from: 26, period: 'freeB', after: ['bryn2'], lines: `
 B: At the Gate there will be a place where the line is thinnest. There always is. I want it.
 K: Reed says you have a knee that will not last an hour.
 B: Reed is a physician. He thinks everything should last.
@@ -265,7 +265,7 @@ B: Whatever comes, sire. It has been a good twenty years. I disapproved of all o
 
   /* ---- Ser Isolde Marrin ---- */
   arc('isolde', { tier: 'people', title: 'Ser Isolde Marrin', who: 'Ser Isolde Marrin', about: 'Twenty-three, brilliant, reckless. Born in Fenwick. Her mother went back.' });
-  sit({ id: 'isolde1', arc: 'isolde', title: 'Isolde on the roof', blurb: 'Your youngest knight is sitting somewhere she should not be, looking east.', where: 'wall', from: 4, lines: `
+  sit({ id: 'isolde1', until: 20, arc: 'isolde', title: 'Isolde on the roof', blurb: 'Your youngest knight is sitting somewhere she should not be, looking east.', where: 'wall', from: 4, lines: `
 I: Sire! I am not on the roof. I was on the roof. I came down when I saw you. Mostly.
 K: What were you looking at?
 I: East. You can see the fen from the top on a clear day. It is only a grey line. I like to know it is there.
@@ -274,7 +274,7 @@ I: I was born in Fenwick. Did you know? We left when I was nine. My mother went 
 > blunt | Stay off the roof. I have four knights and I need all four. | I: Yes, sire. It is a very safe roof. ...Yes, sire.
 I: Those people at the gate, with the hands. Two of them are from our street. I knew the baker's boy.
 I: I am going to go and hit something, sire. With permission. Or without, but I thought I would ask.` });
-  sit({ id: 'isolde2', arc: 'isolde', title: 'Isolde at the smithy', blurb: 'She is having her sword ground, again, and standing far too close to the wheel.', where: 'forge', who: ['Ser Isolde Marrin', 'Hale Garrick'], from: 13, after: ['isolde1'], lines: `
+  sit({ id: 'isolde2', until: 20, arc: 'isolde', title: 'Isolde at the smithy', blurb: 'She is having her sword ground, again, and standing far too close to the wheel.', where: 'forge', who: ['Ser Isolde Marrin', 'Hale Garrick'], from: 13, after: ['isolde1'], lines: `
 G: THIRD time this week! There is no more edge to put on it, girl! You will have a needle!
 I: Then make me a good needle, Master Garrick.
 G: Sire! Tell her! A blade wants its weight! She fights like she has somewhere else to be!
@@ -283,7 +283,7 @@ I: I do have somewhere else to be. It is forty miles east and it has my mother i
 > warm | Tell me about the house. | I: Blue door. A step that tips. She would never let anyone mend the step. She said it kept out fools.
 G: Here. It is done. And I have put a notch by the hilt, so you look at it and think, Garrick says SLOW DOWN.
 I: I will think it, Master Garrick. I do not promise more than that.` });
-  sit({ id: 'isolde3', arc: 'isolde', title: 'Isolde and the blue door', blurb: 'By the keep fire, after Fenwick. She is not alone, and for once she is sitting still.', where: 'hallfire', from: 22, after: ['isolde2'], lines: `
+  sit({ id: 'isolde3', until: 27, arc: 'isolde', title: 'Isolde and the blue door', blurb: 'By the keep fire, after Fenwick. She is not alone, and for once she is sitting still.', where: 'hallfire', from: 22, after: ['isolde2'], lines: `
 I: Sire. She is asleep. In the chair. Do not wake her, she walked the last mile and would not ride.
 K: Your mother.
 I: She was in the cellar. Three weeks. She had a ladle. She says she would have used it.
@@ -295,7 +295,7 @@ I: I do not know what to do now, sire. I have never had nothing to run at.` });
 
   /* ---- Ser Corwin Hale ---- */
   arc('corwin', { tier: 'people', title: 'Ser Corwin Hale', who: 'Ser Corwin Hale', about: 'Bowman. Sardonic. Keeps a tally and wishes he did not.' });
-  sit({ id: 'corwin1', arc: 'corwin', title: 'Corwin keeps count', blurb: 'The bowman is fletching by the barracks fire and cutting something into a stick.', where: 'guardfire', from: 6, lines: `
+  sit({ id: 'corwin1', until: 27, arc: 'corwin', title: 'Corwin keeps count', blurb: 'The bowman is fletching by the barracks fire and cutting something into a stick.', where: 'guardfire', from: 6, lines: `
 Co: Sire. Come to see the famous wit at home. I am afraid it is his day off.
 K: What is the stick?
 Co: A tally. Every man I have shot. I started it at nineteen to be clever. Now I cannot seem to put it down.
@@ -304,7 +304,7 @@ Co: Forty-four. I know some of their faces. Not all. I feel worse about the ones
 > wry | You could count deer instead. | Co: I tried. A deer has never once looked surprised. It lacks the same sting.
 Co: I wintered in the Skarn hills as a boy, did you know. Fostered. They do not count. They sing the names instead.
 Co: I never learned the tune. I have often thought that was where I went wrong.` });
-  sit({ id: 'corwin2', arc: 'corwin', title: 'Corwin and the engines', blurb: 'He found the siege engines and burned two. He has no remark about it, which is new.', where: 'guardfire', from: 13, after: ['corwin1'], lines: `
+  sit({ id: 'corwin2', until: 27, arc: 'corwin', title: 'Corwin and the engines', blurb: 'He found the siege engines and burned two. He has no remark about it, which is new.', where: 'guardfire', from: 13, after: ['corwin1'], lines: `
 Co: I have been trying to think of something funny about it, sire. I am forced to report there is nothing.
 K: Tell it plain, then.
 Co: Six engines. Each one has a number. Each stone has a number. There is a clerk who writes down where each one lands.
@@ -324,7 +324,7 @@ Co: There. It burns well. It was good ash. I always did buy good ash.` });
 
   /* ---- Dunstan Reeve: the stable master ---- */
   arc('dunstan', { tier: 'people', title: 'Dunstan Reeve, stable master', who: 'Dunstan Reeve', about: 'He talks to horses and about horses. People are a second language.' });
-  sit({ id: 'dunstan1', arc: 'dunstan', title: 'Dunstan and your horse', blurb: 'The stable master has had your grey a fortnight with nobody riding him. He has views.', where: 'stable', from: 2, mini: 'horseshoes', lines: `
+  sit({ id: 'dunstan1', until: 11, arc: 'dunstan', title: 'Dunstan and your horse', blurb: 'The stable master has had your grey a fortnight with nobody riding him. He has views.', where: 'stable', from: 2, mini: 'horseshoes', lines: `
 D: He has missed you. He will not say so. He has been biting the grooms to pass the time.
 K: Has he been out?
 D: Every morning. On a long rein. I would not put another man on him. He would take it as an insult, and so would I.
@@ -333,16 +333,16 @@ D: He stood at the door the whole fortnight. Facing the keep. A horse knows.
 > wry | And did you miss me? | D: I am the stable master, sire. I missed the grey's temper being somebody else's trouble.
 D: Old Merrylegs in the end stall. Twenty-two years. Carried your brother as a boy. I am saving her for the Prince.
 D: When his mother allows. I have not liked to ask. I had rather face the grey.` });
-  sit({ id: 'dunstan2', arc: 'dunstan', title: 'Dunstan after the fire', blurb: 'The stable roof burned last night. Nobody was hurt. The stable master is sitting on an upturned bucket.', where: 'stable', who: ['Dunstan Reeve', 'Rafe'], from: 12, period: 'freeB', after: ['dunstan1'], lines: `
+  sit({ id: 'dunstan2', until: 16, arc: 'dunstan', title: 'Dunstan after the fire', blurb: 'The stable roof burned last night. Nobody was hurt. The stable master is sitting on an upturned bucket.', where: 'stable', who: ['Dunstan Reeve', 'Rafe'], from: 12, period: 'freeB', after: ['dunstan1'], lines: `
 D: Not a horse lost. Kit got the grey out. The grey bit him for it. So that is all as it should be.
 D: Rafe. Tell the King what you told me.
 -: The groom is perhaps sixteen. He has soot to the elbows and cannot look up.
-Stablehand: It was my lantern, Your Grace. I hung it and went to supper. It is my doing.
+Rafe: It was my lantern, Your Grace. I hung it and went to supper. It is my doing.
 D: It is a rusted hook's doing. I looked. I have told him four times. He wants to hear it from higher up.
-> warm | Rafe. Was anyone hurt? | Stablehand: No, Your Grace. Not a soul. ...I had not thought to start from that end.
+> warm | Rafe. Was anyone hurt? | Rafe: No, Your Grace. Not a soul. ...I had not thought to start from that end.
 > just | The hook was the Crown's. The fault is mine. | D: There, lad. You cannot argue with that, it is treason.
 D: He will sit up with the new lantern a month. I will let him. A lad has to watch a thing behave before he trusts it.` });
-  sit({ id: 'dunstan3', arc: 'dunstan', title: 'Dunstan and Merrylegs', blurb: 'The Prince rode out on the old mare. The stable master would like to tell you how it went, at length, for him.', where: 'stable', from: 17, after: ['dunstan2'], lines: `
+  sit({ id: 'dunstan3', until: 27, arc: 'dunstan', title: 'Dunstan and Merrylegs', blurb: 'The Prince rode out on the old mare. The stable master would like to tell you how it went, at length, for him.', where: 'stable', from: 17, after: ['dunstan2'], lines: `
 D: She knew. Merrylegs. The moment he was up. She went soft as butter. She has not gone soft for a rider in ten years.
 D: He had his heels wrong and his hands wrong. She forgave all of it.
 K: And the gate?
@@ -354,7 +354,7 @@ D: He will do, sire. He asked her name before he asked how fast.` });
 
   /* ---- Brother Tam Oswin: the librarian ---- */
   arc('oswin', { tier: 'people', title: 'Brother Oswin', who: 'Brother Tam Oswin', about: 'Librarian, scribe, and tutor to two children who are cleverer than he is in different directions.' });
-  sit({ id: 'oswin1', arc: 'oswin', title: 'Oswin and the two leads', blurb: 'The librarian teaches the Prince and the Princess. He has the look of a man holding two dogs.', where: 'lectern', from: 3, lines: `
+  sit({ id: 'oswin1', until: 27, arc: 'oswin', title: 'Oswin and the two leads', blurb: 'The librarian teaches the Prince and the Princess. He has the look of a man holding two dogs.', where: 'lectern', from: 3, lines: `
 Os: Your Grace. Forgive the ink. The Prince drew a horse in the psalter and I have been making it into a capital H.
 K: Is it a good H?
 Os: It is a better horse. He has a gift, and no patience. She has patience, and corrects my Latin.
@@ -362,7 +362,7 @@ Os: Yesterday she asked why the chronicle says your grandfather won at the Reeds
 > wry | And what did you tell her? | Os: That chronicles are written by the side that owns the ink. She wrote that down. I fear I shall be quoted.
 > warm | You are good with them, Brother. | Os: I am outnumbered by them, Your Grace. But I would not change either for a quiet pupil. I had quiet pupils. I cannot recall one name.
 Os: If you would look in on a lesson, some day. She would like it. He would like to be rescued.` });
-  sit({ id: 'oswin2', arc: 'oswin', title: 'Oswin and the chronicle', blurb: 'The librarian keeps the chronicle of the reign. He has a question about how to write this month.', where: 'lectern', from: 15, after: ['oswin1'], lines: `
+  sit({ id: 'oswin2', until: 27, arc: 'oswin', title: 'Oswin and the chronicle', blurb: 'The librarian keeps the chronicle of the reign. He has a question about how to write this month.', where: 'lectern', from: 15, after: ['oswin1'], lines: `
 Os: I have reached the fourteenth day, Your Grace. The engines. I do not know how to set it down.
 Os: The old form is, in this year the king did such a thing. But it was not only you. A laundress carried water. A boy held a ladder.
 K: Then write them in.
@@ -383,7 +383,7 @@ W: I shall count it. Every day. I have already started. There are fifty-one of u
 
   /* ---- Gil Wainwright and Clary: the east wall ---- */
   arc('gilclary', { tier: 'people', title: 'Gil and Clary', who: 'Gil Wainwright', about: 'A man-at-arms, a laundress, and a question on the east wall.' });
-  sit({ id: 'gil1', arc: 'gilclary', title: 'Gil has a question', blurb: 'A man-at-arms on the wall is practising something under his breath. It is not drill.', where: 'wall', from: 9, lines: `
+  sit({ id: 'gil1', until: 10, arc: 'gilclary', title: 'Gil has a question', blurb: 'A man-at-arms on the wall is practising something under his breath. It is not drill.', where: 'wall', from: 9, lines: `
 Gi: Clary, I have been thinking. No. Clary. I am a plain man. No. Oh, Your Grace!
 K: As you were, Wainwright. Who is Clary?
 Gi: She does the linen, Your Grace. She has a laugh you can hear from the gate. I have been on the gate a year.
@@ -392,7 +392,7 @@ Gi: I mean to ask her. Up here, where it is quiet. I have got as far as her name
 > blunt | You held the gate on the seventh. You can manage a sentence. | Gi: That was only Skarn, Your Grace. There were forty of them. There is only one of her. It is worse.
 Gi: I have no ring. A man-at-arms gets fourpence. I thought I would say, the ring is coming.
 Gi: Thank you, Your Grace. I shall do it on the eleventh. I have picked the day so I cannot run.` });
-  sit({ id: 'gil2', arc: 'gilclary', title: 'Clary’s answer', blurb: 'In the wash house the laundress is laughing at something. You can hear it from the stair.', where: 'bwell', who: ['Clary', 'Gil Wainwright'], from: 12, after: ['gil1'], lines: `
+  sit({ id: 'gil2', until: 27, arc: 'gilclary', title: 'Clary’s answer', blurb: 'In the wash house the laundress is laughing at something. You can hear it from the stair.', where: 'bwell', who: ['Clary', 'Gil Wainwright'], from: 12, after: ['gil1'], lines: `
 Cl: He said, Clary, will you have me, the ring is coming. All in one breath, Your Grace. Like a man reporting a fire.
 Gi: I had practised it slower.
 Cl: And I said, Gil Wainwright, I have been hanging sheets under your wall for a year. What did you think they were for?
@@ -412,7 +412,7 @@ Cl: We are going to call the first one Ambrose. If it is a girl she will have to
 
   /* ---- Old Perrin: the cellarer ---- */
   arc('perrin', { tier: 'people', title: 'Old Perrin', who: 'Old Perrin', about: 'Cellarer and butler: wine, ale, keys, and forty years of what was drunk at which table.' });
-  sit({ id: 'perrin1', arc: 'perrin', title: 'Perrin and the good wine', blurb: 'The cellarer hides the good wine behind the bad wine. He thinks nobody knows.', where: 'cellar', from: 4, lines: `
+  sit({ id: 'perrin1', until: 27, arc: 'perrin', title: 'Perrin and the good wine', blurb: 'The cellarer hides the good wine behind the bad wine. He thinks nobody knows.', where: 'cellar', from: 4, lines: `
 Pe: Your Grace! In the cellar! Mind the step. Nobody minds the step. Your father never minded the step.
 K: What is behind those casks, Perrin?
 Pe: More casks, Your Grace. Inferior. Not worth the looking.
@@ -422,7 +422,7 @@ Pe: ...Master Thistlewood sees a great deal for a man with his nose in a book.
 > warm | Forty years in this cellar. What was the best night? | Pe: Your grandfather's peace. The Reeds. We drank the hall dry and I slept on that step. That is why I mind it.
 Pe: I shall know the day when it comes. A cellarer knows. It is the only gift I have.
 Pe: The second cask from the wall. If I am dead by then, that is the one. Do not let Pike water it.` });
-  sit({ id: 'perrin2', arc: 'perrin', title: 'Perrin and the ghost', blurb: 'Something in the undercroft is eating the stalest loaf every night. The cellarer has not reported it.', where: 'cellar', from: 11, after: ['perrin1'], lines: `
+  sit({ id: 'perrin2', until: 27, arc: 'perrin', title: 'Perrin and the ghost', blurb: 'Something in the undercroft is eating the stalest loaf every night. The cellarer has not reported it.', where: 'cellar', from: 11, after: ['perrin1'], lines: `
 Pe: It is not rats, Your Grace. A rat takes the fresh. This takes the stale, and leaves the crumbs tidy.
 K: You have known a while.
 Pe: A week. I have been putting out a better loaf. And a cup of the small ale. It drinks the ale.

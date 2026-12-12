@@ -11,9 +11,9 @@
   P('ring', 'bailey', 56.4, 33.6, 0);
   P('forge', 'bailey', 47.6, 18.6, 0);
   P('stable', 'bailey', 81.6, 17.6, 0);
-  P('bgate', 'bailey', 82.6, 27.6, 0);
+  P('bgate', 'bailey', 80.6, 31.6, 0);
   P('bwell', 'bailey', 49.6, 24.8, 0);
-  P('yard', 'bailey', 60, 33, 0, [70, 34, 0]);
+  P('yard', 'bailey', 62, 35.6, 0, [70, 35.6, 0]);
   P('fountain', 'court', 28.6, 31.6, 0);
   P('courtwalk', 'court', 24.6, 27.6, 0, [33, 26.8, 0]);
   P('cbench', 'court', 28.2, 22, 0);
@@ -64,7 +64,7 @@
    * the sharpest head in the keep; her aunt's army has a price, and the price is a daughter.
    * ===================================================================================== */
   arc('elinor', { tier: 'family', title: 'The Queen', who: 'Queen Elinor', about: 'Elinor, who came from Aurenne at eighteen and stayed.' });
-  sit({ id: 'elinor1', arc: 'elinor', title: 'The Queen, on the wall', blurb: 'She has not slept. Walk the wall with her a while.', where: 'wall', kind: 'walk', from: 2, period: 'freeB', lines: `
+  sit({ id: 'elinor1', until: 27, arc: 'elinor', title: 'The Queen, on the wall', blurb: 'She has not slept. Walk the wall with her a while.', where: 'wall', kind: 'walk', from: 2, period: 'freeB', lines: `
 E: Walk with me. If I sit down I shall fall asleep, and I am not ready to.
 K: How is she?
 E: Hot. Cross. She told Master Reed his Latin was wrong. I take that as a good sign.
@@ -76,7 +76,7 @@ E: So I gathered. I was jealous of it by the fourth night.
 E: Look at it. All that barley. When I came here I thought it the dullest country I had ever seen.
 K: And now?
 E: Now it is mine, and nobody had better touch it.` });
-  sit({ id: 'elinor2', arc: 'elinor', title: 'A letter from Aurenne', blurb: 'Her aunt has written about Wren. She would like to say what she thinks, sitting down.', where: 'gbench', seats: { E: 'ga.b0', K: 'ga.b1' }, kind: 'sit', from: 5, lines: `
+  sit({ id: 'elinor2', until: 18, arc: 'elinor', title: 'A letter from Aurenne', blurb: 'Her aunt has written about Wren. She would like to say what she thinks, sitting down.', where: 'gbench', seats: { E: 'ga.b0', K: 'ga.b1' }, kind: 'sit', from: 5, lines: `
 E: Sit. I have read my aunt's letter four times and it gets no shorter.
 E: She will lend us her friendship. In return she wants Wren, at her court, from her tenth birthday.
 K: Fostered. Not taken.
@@ -87,7 +87,7 @@ E: I do not say it turned out badly. I say nobody asked me.
 > wry | Your aunt frightens me more than Drossen does. | E: She should. Drossen only wants your kingdom. Aunt Maud wants you to sit up straight.
 E: She is nine. She corrects the grace at table. She would run that court inside a year.
 E: That is what worries me. She might like it.` });
-  sit({ id: 'elinor3', arc: 'elinor', title: 'How she came here', blurb: 'In the garden, among the roses she planted the year she arrived.', where: 'rose', kind: 'stand', from: 9, lines: `
+  sit({ id: 'elinor3', until: 27, arc: 'elinor', title: 'How she came here', blurb: 'In the garden, among the roses she planted the year she arrived.', where: 'rose', kind: 'stand', from: 9, lines: `
 E: I planted these the first spring. Aurenne roses. Everyone said they would not take.
 E: I was eighteen. I had been sent to marry a second son who was away at somebody else's war.
 K: I was at Calder. I got your portrait in a saddlebag. It had been sat on.
@@ -98,7 +98,7 @@ E: I know that now. It took me three years to learn the language you speak, and 
 > wry | I still think you look sensible. | E: And I still think you write like a quartermaster. Brose says that is a compliment too.
 E: Six months a queen. I did not want it. Aldwin was a better king than people say.
 E: But I find I am good at it. Do not tell the council. They think it is them.` });
-  sit({ id: 'elinor4', arc: 'elinor', title: 'The children stay', blurb: 'The engines are coming. She has made up her mind about something and wants you to hear it from her.', where: 'gallery', kind: 'walk', from: 13, lines: `
+  sit({ id: 'elinor4', until: 20, arc: 'elinor', title: 'The children stay', blurb: 'The engines are coming. She has made up her mind about something and wants you to hear it from her.', where: 'gallery', kind: 'walk', from: 13, lines: `
 E: Lord Finch came to me this morning. Very gently. He has a plan to send the children west.
 E: To Aurenne. Tonight, by the drovers' road, with forty men.
 K: It is not a foolish plan.
@@ -110,7 +110,7 @@ E: They stay. I stay. Wren has already told Tam it is a matter of policy.
 > just | You are right. I should have seen it first. | E: You were counting stones. Somebody has to count the other thing.
 E: Dame Ottilie has moved the cradle off the outer wall. She did it before anybody asked.
 E: Go on. Go and be a soldier. I will be here being a queen at people.` });
-  sit({ id: 'elinor5', arc: 'elinor', title: 'Before Aunt Maud', blurb: 'Queen Maud arrives today. Elinor is, for once, nervous, and it is rather enjoyable.', where: 'qroom', kind: 'stand', from: 19, lines: `
+  sit({ id: 'elinor5', until: 21, arc: 'elinor', title: 'Before Aunt Maud', blurb: 'Queen Maud arrives today. Elinor is, for once, nervous, and it is rather enjoyable.', where: 'qroom', kind: 'stand', from: 19, lines: `
 E: Is this collar straight? Do not say sensible.
 K: It is straight. You have asked Alys twice. She told me.
 E: My aunt once sent a duke home to change. A duke, Edric. He went.
@@ -137,7 +137,7 @@ E: Come down. There is soup. You will eat it, and I shall watch you do it.` });
    * Prince Tam: six lessons.  The king is the teacher; the sword turns out to be for standing watch.
    * ===================================================================================== */
   arc('tam', { tier: 'family', title: 'Teaching Tam the sword', who: 'Prince Tam', about: 'Tam is eleven and wants a sword. What he is given is a lesson.' });
-  sit({ id: 'tam1', arc: 'tam', title: 'Tam: the first lesson', blurb: 'He has a wooden sword and a list of reasons. Teach him where to put his feet.', where: 'pells', kind: 'teach', from: 2, lines: `
+  sit({ id: 'tam1', until: 27, arc: 'tam', title: 'Tam: the first lesson', blurb: 'He has a wooden sword and a list of reasons. Teach him where to put his feet.', where: 'pells', kind: 'teach', from: 2, lines: `
 T: I have reasons. One, I am eleven. Two, Ser Wat says my arm is long. Three...
 K: Feet.
 T: ...Feet?
@@ -150,7 +150,7 @@ T: It feels silly.
 K: Good. That is the lesson. Tomorrow you may hold the sword while you do it.
 T: Father. Is Wren going to be all right?
 K: Yes. Feet, Tam. Stand so that I believe you.` });
-  sit({ id: 'tam2', arc: 'tam', title: 'Tam: the grip', blurb: 'He is holding it like a ladle. Show him.', where: 'pells', kind: 'teach', from: 4, lines: `
+  sit({ id: 'tam2', until: 27, arc: 'tam', title: 'Tam: the grip', blurb: 'He is holding it like a ladle. Show him.', where: 'pells', kind: 'teach', from: 4, lines: `
 K: Show me how you hold it.
 T: Tight. So nobody can knock it out.
 K: Tight is how you hold a rope. Hold it like a bird. Firm enough to keep, soft enough to live.
@@ -162,7 +162,7 @@ T: I meant to do that.
 > warm | Everybody hits themselves once. Better with wood. | T: Did you? Truly? Where? ...Can I see the scar?
 T: Those people at the gate. With the marks on their hands. Who did that?
 K: Men who think people are things to be counted. Strike again. Mind the ear.` });
-  sit({ id: 'tam3', arc: 'tam', title: 'Tam: after the meadow', blurb: 'He watched the battle from the wall stair. He is very quiet, and still wants his lesson.', where: 'pells', kind: 'teach', from: 8, lines: `
+  sit({ id: 'tam3', until: 27, arc: 'tam', title: 'Tam: after the meadow', blurb: 'He watched the battle from the wall stair. He is very quiet, and still wants his lesson.', where: 'pells', kind: 'teach', from: 8, lines: `
 T: I watched. From the stair. Mother knows, I told her after.
 K: And?
 T: It was not like the songs. It was slow. And then it was fast, and I could not tell who was winning.
@@ -174,7 +174,7 @@ K: Guard, then. Today I teach you the only thing that matters. How not to be hit
 -: He takes the guard, feet wide, knees bent. Nobody has had to remind him.
 T: Uncle Aldwin was not afraid of the boar. And it killed him.
 K: That is why I teach you this first.` });
-  sit({ id: 'tam4', arc: 'tam', title: 'Tam: the watch', blurb: 'He has been counting wagons all week with Ambrose. Today you give him the real lesson.', where: 'ring', kind: 'teach', from: 12, lines: `
+  sit({ id: 'tam4', until: 27, arc: 'tam', title: 'Tam: the watch', blurb: 'He has been counting wagons all week with Ambrose. Today you give him the real lesson.', where: 'ring', kind: 'teach', from: 12, lines: `
 T: Brose made me count the flour again. Forty sacks. I said forty. He said, count them, do not say them.
 K: And how many were there?
 T: ...Thirty-eight. Two had split. How did he know?
@@ -187,7 +187,7 @@ K: Until I say. A sword is not for hitting, Tam. It is for standing where you ar
 > blunt | Down. Most grown men drop it sooner. | T: Truly? I thought my arms would come off. I did not want you to see.
 T: So a king is a sort of sentry.
 K: The best ones. Go and tell Brose it was thirty-eight.` });
-  sit({ id: 'tam5', arc: 'tam', title: 'Tam: after the ride', blurb: 'He rode out yesterday and has not stopped talking. Let him teach you something for once.', where: 'pells', kind: 'teach', from: 17, lines: `
+  sit({ id: 'tam5', until: 27, arc: 'tam', title: 'Tam: after the ride', blurb: 'He rode out yesterday and has not stopped talking. Let him teach you something for once.', where: 'pells', kind: 'teach', from: 17, lines: `
 T: And then Merrylegs would not go through the gate, so Ser Wat picked up the front half.
 K: Of the horse.
 T: Of the horse! And I said, that is not regular, and he said, it is a gate, my prince.
@@ -215,7 +215,7 @@ T: No, sir. Only a count.` });
    * Princess Wren: five readings.
    * ===================================================================================== */
   arc('wren', { tier: 'family', title: 'Reading with Wren', who: 'Princess Wren', about: 'Wren is nine, reads everything, and corrects it.' });
-  sit({ id: 'wren1', arc: 'wren', title: 'Wren and the Treaty of the Reeds', blurb: 'She is out of bed and in the library. She has found something in a treaty.', where: 'library', seats: { W: 'n1.d0' }, kind: 'read', from: 4, lines: `
+  sit({ id: 'wren1', until: 24, arc: 'wren', title: 'Wren and the Treaty of the Reeds', blurb: 'She is out of bed and in the library. She has found something in a treaty.', where: 'library', seats: { W: 'n1.d0' }, kind: 'read', from: 4, lines: `
 W: Father. Good. Sit, please. I have found a mistake in the Treaty of the Reeds.
 K: You were dying two days ago.
 W: I was not dying. I was hot. Master Reed says I may read if I do not excite myself.
@@ -238,7 +238,7 @@ W: Home. It took me all night. I thought it would be longer.
 > warm | It is the longest word there is. | A: I told her so, sire. She said it was four letters and I should not be sentimental.
 > wry | Brose, you taught a child of nine to keep secrets from me. | A: I taught her to count, sire. The secrecy she had already.
 W: Now. Your first word. No helping him, Brose.` });
-  sit({ id: 'wren3', arc: 'wren', title: 'Wren writes her terms', blurb: 'Great-aunt Maud wants to foster her. Wren has drafted a reply and would like a second reader.', where: 'library', seats: { W: 'n1.d0' }, kind: 'read', from: 10, lines: `
+  sit({ id: 'wren3', until: 18, arc: 'wren', title: 'Wren writes her terms', blurb: 'Great-aunt Maud wants to foster her. Wren has drafted a reply and would like a second reader.', where: 'library', seats: { W: 'n1.d0' }, kind: 'read', from: 10, lines: `
 W: I have written my terms. For Aurenne. Mother said I might, if I showed you.
 K: Your terms.
 W: One. I come home every harvest. Two. I bring my own books. Three. Nobody marries me to anybody without asking.
@@ -249,7 +249,7 @@ W: I shall have to, then, shall I not. It is a sacrifice.
 > just | These are good terms. Add one. That you may come home if you ask. | W: Oh. Yes. That is the important one, and I left it out. I shall put it first.
 W: Lord Finch says a child cannot treat with a queen. I looked. There is no rule.
 K: There will be, after you.` });
-  sit({ id: 'wren4', arc: 'wren', title: 'Wren and her great-aunt', blurb: 'She has met Queen Maud. She would like to tell you how it went, in order.', where: 'gbench', seats: { W: 'ga.b0', K: 'ga.b1' }, kind: 'sit', from: 20, lines: `
+  sit({ id: 'wren4', until: 27, arc: 'wren', title: 'Wren and her great-aunt', blurb: 'She has met Queen Maud. She would like to tell you how it went, in order.', where: 'gbench', seats: { W: 'ga.b0', K: 'ga.b1' }, kind: 'sit', from: 20, lines: `
 W: She pretended to be deaf. On the right side. So I went and sat on the left.
 K: And?
 W: Then she pretended to be asleep. So I read her my terms anyway. Aloud. All nine.
@@ -276,7 +276,7 @@ K: I will sit beside you.` });
    * Princess Ada and Dame Ottilie: five visits to the nursery.
    * ===================================================================================== */
   arc('ada', { tier: 'family', title: 'The nursery', who: 'Dame Ottilie', about: 'Ada is ten months old and teething. Dame Ottilie keeps the book.' });
-  sit({ id: 'ada1', arc: 'ada', title: 'The nursery book', blurb: 'Dame Ottilie keeps a record of the Princess Ada. She would like it witnessed.', where: 'nursery', who: ['Dame Ottilie', 'Princess Ada'], kind: 'stand', from: 3, lines: `
+  sit({ id: 'ada1', until: 22, arc: 'ada', title: 'The nursery book', blurb: 'Dame Ottilie keeps a record of the Princess Ada. She would like it witnessed.', where: 'nursery', who: ['Dame Ottilie', 'Princess Ada'], kind: 'stand', from: 3, lines: `
 O: Your Grace. I am glad you have come. The book wants a witness and the Queen is asleep at last.
 K: The book.
 O: The nursery book. Every tooth, every fever, every first. I kept one for the Prince and one for the Princess Wren.
@@ -298,7 +298,7 @@ A: She may have the cellar key. It is the largest and the least use to an enemy.
 > wry | That key has been in every cellar from here to Calder. | A: And is cleaner than most spoons, sire. I boil them. Dame Ottilie has inspected.
 O: I have. Entered: one key, issued, on loan.
 A: On loan. She understands the terms. Look at her face.` });
-  sit({ id: 'ada3', arc: 'ada', title: 'After the stone', blurb: 'A stone fell under the nursery yesterday. Dame Ottilie has an entry to make and wants you by.', where: 'nursery', who: ['Dame Ottilie', 'Princess Ada'], kind: 'stand', from: 15, lines: `
+  sit({ id: 'ada3', until: 27, arc: 'ada', title: 'After the stone', blurb: 'A stone fell under the nursery yesterday. Dame Ottilie has an entry to make and wants you by.', where: 'nursery', who: ['Dame Ottilie', 'Princess Ada'], kind: 'stand', from: 15, lines: `
 O: Entered, the fourteenth day. A stone, from an engine, below the east window. The floor shook.
 O: The Princess Ada woke, looked at the ceiling, and went back to sleep.
 K: And you?

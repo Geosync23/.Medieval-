@@ -11,6 +11,9 @@ const SHOTS = { 'N0@2': 'dormitory-0200', 'N2@2': 'royal-0200', 'BK0@2': 'barrac
 (async () => {
   const out = process.argv[2], b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage(); let ne = 0, bad = 0;
+  // PHASE_OFF: this tool checks the older free-roaming day (running clock, the page's red-box errand, the old guide), which is kept on standby
+  // behind this flag; the railroad of phases (hd/js/game_phase.js) is played by tools/phase-check.js.  Pass "rail" as the last argument to run without it.
+  if (process.argv[process.argv.length - 1] !== 'rail') await p.addInitScript(() => { window.PHASE_OFF = 1; });
   p.on('pageerror', e => { if (ne++ < 8) console.log('[error]', e.message, (e.stack || '').split('\n')[1]); });
   const fail = (...a) => { bad++; if (bad < 60) console.log('  FAIL', ...a); };
   const wait = ms => p.waitForTimeout(ms);

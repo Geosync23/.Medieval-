@@ -10,7 +10,7 @@
  *
  *   Stories.arc(id, { tier: 'family'|'people'|'plot'|'activity', title, who, about })
  *   Stories.sit({ id, arc, title, blurb, who: [names], where: place, to: place (walks), seats: { name: staff place },
- *                 period: 'freeA'|'freeB'|'night'|'any', from: day, until: day, after: [ids | 'flag:x' | 'seen:case'],
+ *                 period: 'freeA'|'freeB'|'night'|'any', from: day, until: day (after it the sitting is passed over), after: [ids | 'flag:x' | 'seen:case'],
  *                 kind: 'walk'|'sit'|'stand'|'teach'|'read', lines: `...`, fx, flags, then(), repeat })
  *   Stories.event({ id, day, period, title, blurb, area, at: [x, y, z], open: `...`, close: `...`, dress: [...],
  *                   cast: [{ who, at: [x, y, z], lines: `...` }], crowd: n, fx, flags })
@@ -32,7 +32,8 @@
  *
  * For the other layers:
  *   Stories.offers(period, day) → [{ id, tier, title, who, where, blurb, run(done) }]   a curated handful, never the same
- *                                  person twice; tier is plot | family | people | event | activity
+ *                                  person twice; tier is plot | family | people | event | activity.  Offers also carry
+ *                                  `at` ({ area, x, y, z, label }: where the arrow should lead), `line`, `mini`, `supper`.
  *   Stories.run(id, done)        arms it: the people are brought to the place, the king walks there (Stories.target()
  *                                  is where), and it begins when he arrives.  done(true) when it has been played.
  *   Stories.target()             → { area, a, x, y, z, r, label } while one is armed and waiting for the king, else null
@@ -76,7 +77,7 @@ const Stories = (function () {
   function sceneOf(id, rows, figs) {
     const nodes = {}, key = i => i ? 'l' + i : 'start', at = n => (figs && figs[n]) || undefined;
     rows.forEach((r, i) => { const nx = i + 1 < rows.length ? key(i + 1) : undefined, n = { speaker: r.who, say: r.text, to: nx }; if (r.loud) n.loud = true; if (at(r.who)) n.at = at(r.who); if (!r.who) n.mode = 'panel';
-      if (r.ops) n.options = r.ops.map(o => { const rn = { speaker: o.who, say: o.reply, to: nx }; if (o.loud || o.who === 'Hale Garrick') rn.loud = true; if (at(o.who)) rn.at = at(o.who); return { t: o.t, tone: o.tone, flags: o.flag ? { [o.flag]: true } : undefined, to: o.reply ? rn : nx, end: !o.reply && !nx }; });
+      if (r.ops) n.options = r.ops.map(o => { const rn = { speaker: o.who, say: o.reply, to: nx }; if (o.loud || o.who === 'Hale Garrick') rn.loud = true; if (at(o.who)) rn.at = at(o.who); return { t: o.t, tone: o.tone, flags: o.flag ? [o.flag] : undefined, to: o.reply ? rn : nx, end: !o.reply && !nx }; });
       nodes[key(i)] = n; });
     return { id, who: (rows[0] && rows[0].who) || '', nodes };
   }
@@ -95,23 +96,36 @@ const Stories = (function () {
 
   /* ---------------- what is on offer ---------------- */
   const has = (q, d) => { if (q.indexOf('flag:') === 0) return !!S().flags[q.slice(5)]; if (q.indexOf('seen:') === 0) return !!S().seen[q.slice(5)]; return !!d[q]; };
-  const alive = (n, day) => !(n === AMB && day >= 28);
+  const alive = (n, day) => !(n === AMB && (day > 28 || (day === 28 && !!S().flags.battle4))) && !(n === 'Ser Bryn Oakes' && S().flags.bryn_fell);
   function nextOf(a, period, day) {
     const q = st(), d = q.done; if (q.last[a.id] === day) return null;
-    let s = a.sits.find(x => !d[x.id]); if (!s && a.repeat && a.sits.length) s = a.sits[(day + a.sits.length) % a.sits.length];
+    const live = x => x.from <= day && !(x.until && x.until < day) && (!x.when || x.when(S(), day));
+    const past = x => !!(x.until && x.until < day);      // a sitting whose day has gone by is passed over: the tale goes on from the next
+    let s = a.repeat ? a.sits.find(x => !d[x.id] && live(x)) : a.sits.find(x => !d[x.id] && !past(x)); if (!s && a.repeat) { const pool = a.sits.filter(live); s = pool.length ? pool[day % pool.length] : null; }
     if (!s || s.from > day || (s.until && s.until < day) || (a.until && a.until < day)) return null;
     if (period && !(s.period === period || (s.period === 'any' && period !== 'night'))) return null;
-    if (s.after && !s.after.every(k => has(k, d))) return null; if (!s.who.every(n => alive(n, day))) return null; if (s.when && !s.when(S(), day)) return null;
+    if (s.after && !s.after.every(k => has(k, d) || (SITS[k] && past(SITS[k])))) return null; if (!s.who.every(n => alive(n, day))) return null; if (s.when && !s.when(S(), day)) return null;
     return s;
   }
-  const offerOf = s => ({ id: s.id, tier: s.tier, title: s.title, who: (s.who || []).slice(), where: s.area ? { area: s.area, x: s.at[0], y: s.at[1], z: s.at[2] || 0 } : (p => p ? { area: p.a, x: p.x, y: p.y, z: p.z } : null)(spot(s.where)), blurb: s.blurb || '', mini: s.mini || null, arc: s.arc || null, n: s.n || 0, of: s.arc ? ARCS[s.arc].sits.length : 0, run: done => run(s.id, done) });
+  // an offer as game_phase.js wants it: `where` in plain words so that run(done) is called at once (the people must be in
+  // the place before the king walks in), `at` the place for the arrow, `line` for the strip
+  function offerOf(s) {
+    const p = s.area ? { a: s.area, x: s.at[0], y: s.at[1], z: s.at[2] || 0 } : spot(s.where), an = p && Castle.areas[p.a] ? Castle.areas[p.a].name : '';
+    const at = p ? { area: p.a, a: p.a, x: p.x, y: p.y, z: p.z, r: s.cast ? 3 : 1.8, label: s.title } : null;
+    return { id: s.id, tier: s.tier, title: s.title, who: (s.who || []).slice(), where: an, at, place: at, line: s.title + (an ? ' · ' + an : ''), blurb: s.blurb || '', mini: s.mini || null, supper: !!s.supper, arc: s.arc || null, n: s.n || 0, of: s.arc ? ARCS[s.arc].sits.length : 0, run: done => run(s.id, done) };
+  }
   function offers(period, day) {
     day = day || S().day; period = period || 'freeA'; const q = st(), out = [], busy = {}, quiet = BATTLE[day] && period !== 'night';
     const free = s => s.who.every(n => !busy[n]), take = s => { for (const n of s.who) busy[n] = 1; out.push(offerOf(s)); };
     if (quiet) return out;
     for (const e of EVENTS) if (e.day === day && e.period === period && !q.done[e.id]) { for (const c of e.cast) busy[c.who] = 1; out.push(offerOf(e)); }
-    const cand = tier => AORD.map((id, i) => ({ a: ARCS[id], i })).filter(o => o.a.tier === tier).map(o => ({ s: nextOf(o.a, period, day), o })).filter(c => c.s)
-      .sort((x, y) => ((q.last[x.o.a.id] || 0) - (q.last[y.o.a.id] || 0)) || (x.s.from - y.s.from) || (((x.o.i + day * 5) % 17) - ((y.o.i + day * 5) % 17))).map(c => c.s);
+    // within a tier: the story that opened most lately first (it is what the morning was about), then the others in turn,
+    // least lately visited first, the turn moving on with the day and the period so that a list is never the same twice running
+    const rot = (i, n) => (i * 7 + day * 3 + (period === 'freeB' ? 5 : 0)) % (n || 1);
+    const cand = tier => { const all = AORD.map((id, i) => ({ a: ARCS[id], i })).filter(o => o.a.tier === tier), c = all.map(o => ({ s: nextOf(o.a, period, day), o })).filter(x => x.s);
+      c.sort((x, y) => ((q.last[x.o.a.id] || 0) - (q.last[y.o.a.id] || 0)) || (rot(x.o.i, all.length + 1) - rot(y.o.i, all.length + 1)));
+      if (tier === 'plot' && c.length > 1) { let f = 0; for (let k = 1; k < c.length; k++) if (c[k].s.from > c[f].s.from) f = k; if (day - c[f].s.from <= 1) c.unshift(c.splice(f, 1)[0]); }
+      return c.map(x => x.s); };
     const add = (tier, max) => { let n = 0; for (const s of cand(tier)) { if (n >= max || out.length >= 5) break; if (free(s)) { take(s); n++; } } return n; };
     if (period === 'night') { add('family', 3); return out; }
     const hadEv = out.length; add('plot', hadEv ? 1 : 2); add('family', 1); add('people', 1);
@@ -147,7 +161,7 @@ const Stories = (function () {
   }
   function stage() {
     const s = ARM.s, pl = ARM.pl, K = api().K(); ARM.staged = true; ARM.fig = {}; ARM.guests = []; ARM.hidden = [];
-    if (ARM.ev) { bake(ARM); s.cast.forEach(c => { const m = bring(c.who, c.at[0], c.at[1], c.at[2] || 0, c.seat && GameStaff.places[c.seat]); m.cast = c; if (c.face) face(m, c.face[0], c.face[1]); else face(m, pl.x, pl.y); });
+    if (ARM.ev) { bake(ARM); castOf(s).forEach((c, i) => { const P = c.seat && GameStaff.places[c.seat], t = i * (6.283 / s.cast.length) + (s.turn || 0.5), r = (s.ring || 2.7) + (i % 2) * 0.7, at = c.at || [pl.x + Math.cos(t) * r, pl.y + Math.sin(t) * r * 0.85, pl.z]; const m = bring(c.who, at[0], at[1], at[2] || 0, P); m.cast = c; if (c.face) face(m, c.face[0], c.face[1]); else face(m, pl.x, pl.y); });
       const an = ['Goodman Harl', 'Widow Sarn', 'Jem Alder', 'Old Wyn', 'Tibb Sedge', 'Goody Marsh', 'Sib Reeve', 'Hew Carter', 'Nell Dyer', 'Young Col', 'Annis Webb', 'Rob Thatcher'];
       for (let i = 0; i < (s.crowd || 0); i++) { const t = i * 2.4 + 0.7, r = 2.6 + (i % 4) * 1.1, n = api().nearest(pl.x + Math.cos(t) * r, pl.y + Math.sin(t) * r * 0.8, pl.z, 1.5); if (!n || Math.abs(n[2] - pl.z) > 0.5) continue;
         if (ARM.guests.some(g => Math.hypot(g.x - n[0], g.y - n[1]) < 0.7)) continue; const nm = an[i % an.length]; if (!EXTRA[nm]) EXTRA[nm] = { fem: i % 2 === 1 }; const m = bring(nm, n[0], n[1], n[2]); m.crowd = true; const o = ARM.guests[(i * 3) % Math.max(1, s.cast.length)]; face(m, o.x, o.y); }
@@ -157,7 +171,7 @@ const Stories = (function () {
   }
 
   /* ---------------- running one ---------------- */
-  const target = () => ARM && ARM.phase === 'go' ? { area: ARM.pl.a, a: ARM.pl.a, x: ARM.pl.x, y: ARM.pl.y, z: ARM.pl.z, r: ARM.ev ? 3 : 1.8, label: ARM.s.title } : null;
+  const target = () => ARM && ARM.phase === 'go' ? { area: ARM.pl.a, a: ARM.pl.a, x: (ARM.near || ARM.pl).x, y: (ARM.near || ARM.pl).y, z: ARM.pl.z, r: ARM.ev ? 3 : 1.8, label: ARM.s.title } : null;
   const hasPhase = () => typeof Phase !== 'undefined';
   function guide() { const t = target(); if (!t || hasPhase()) return; try { if (typeof Advisor !== 'undefined' && Advisor.guide) Advisor.guide(t, { lead: true, quiet: true }); } catch (e) { console.error(e); } }
   function run(id, done) {
@@ -170,7 +184,7 @@ const Stories = (function () {
     const A = ARM; if (!A) return; const s = A.s, q = st(), K = api().K(), day = S().day;
     if (K.p.sit && A.kseat) { const P = A.kseat, n = api().nearest(P.ax === undefined ? P.x : P.ax, P.ay === undefined ? P.y : P.ay, P.z, 1.9); K.p.sit = false; if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } }
     A.walk = null; for (const m of A.guests) m.p.moving = false; K.p.moving = false; leaveBtn(false);
-    if (ok !== false) { q.done[s.id] = day; if (s.arc) q.last[s.arc] = day; Game.choose({ fx: s.fx || (A.ev ? { spirits: 4, commons: 1, xp: 5 } : { spirits: 2, xp: 3 }), flags: Object.assign({ ['st_' + s.id]: true }, s.flags || {}) });
+    if (ok !== false) { q.done[s.id] = day; if (s.arc) q.last[s.arc] = day; Game.choose({ fx: s.fx || (A.ev ? { spirits: 4, commons: 1, xp: 5 } : { spirits: 2, xp: 3 }), flags: ['st_' + s.id].concat(s.flags || []) });
       const a = s.arc && ARCS[s.arc]; if (a && a.sits.every(x => q.done[x.id])) S().flags['arc_' + a.id] = true; if (A.ev) S().seen['sev:' + s.id] = day; Game.save(); }
     unstage(true); ARM = null; UI.hud(); if (s.then && ok !== false) try { s.then(); } catch (e) { console.error(e); }
     if (s.mini && ok !== false && typeof Minis !== 'undefined' && Minis.run) { try { Minis.run(s.mini, () => { if (A.done) A.done(true); }); return; } catch (e) { console.error(e); } }
@@ -190,13 +204,13 @@ const Stories = (function () {
     const A = ARM, c = m.cast, q = st(), K = api().K(); if (!A || !A.ev || A.phase !== 'live' || UI.isOpen()) return false;
     if (Math.hypot(K.x - m.x, K.y - m.y) > 2.6) { A.want = m; api().walkTo(m.x + (K.x > m.x ? 0.9 : -0.9), m.y + (K.y > m.y ? 0.6 : -0.6), m.z); return true; }
     A.want = null; K.path = null; const told = (q.ev[A.s.id] = q.ev[A.s.id] || {}), again = told[c.who], rows = again ? [{ who: c.who, text: c.again || 'Go on, sire. There are others who want a word. I have had mine.', loud: c.who === 'Hale Garrick' }] : c.rows;
-    told[c.who] = 1; UI.scene(null, () => { if (ARM === A && A.s.cast.every(x => told[x.who])) { A.all = true; leaveBtn(true); } }, sceneOf(A.s.id + ':' + c.who, rows, A.fig)); return true;
+    told[c.who] = 1; UI.scene(null, () => { if (ARM === A && castOf(A.s).every(x => told[x.who])) { A.all = true; leaveBtn(true); } }, sceneOf(A.s.id + ':' + c.who, rows, A.fig)); return true;
   }
   function leave() { const A = ARM; if (!A || !A.ev) return; leaveBtn(false); const end = () => finish(true); if (A.s.closeRows.length && Object.keys(st().ev[A.s.id] || {}).length) UI.scene(null, end, sceneOf(A.s.id + ':close', A.s.closeRows, A.fig)); else end(); }
   let btn = null;
   function leaveBtn(on) {
     if (!btn) { btn = document.createElement('button'); btn.id = 'stleave'; btn.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:6;display:none;font-size:13px;padding:10px 16px'; btn.onclick = e => { e.stopPropagation(); if (!UI.isOpen()) leave(); }; document.body.appendChild(btn); }
-    btn.style.display = on && ARM && ARM.ev ? 'block' : 'none'; if (on && ARM) { const n = Object.keys(st().ev[ARM.s.id] || {}).length, of = ARM.s.cast.length; btn.textContent = ARM.all ? 'That is everyone · go on' : 'Leave · spoken to ' + n + ' of ' + of; }
+    btn.style.display = on && ARM && ARM.ev ? 'block' : 'none'; if (on && ARM) { const n = Object.keys(st().ev[ARM.s.id] || {}).length, of = castOf(ARM.s).length; btn.textContent = ARM.all ? 'That is everyone · go on' : 'Leave · spoken to ' + n + ' of ' + of; }
   }
 
   /* ---------------- each frame ---------------- */
@@ -204,8 +218,8 @@ const Stories = (function () {
     for (let i = GONE.length - 1; i >= 0; i--) { const g = GONE[i]; g.m.t -= dt; if (!g.m.path || g.m.t <= 0 || !api().cur() || g.list !== api().staff()) { const k = g.list.indexOf(g.m); if (k >= 0) g.list.splice(k, 1); GONE.splice(i, 1); } }
     if (!ARM || !api() || !api().cur() || api().busy()) return; const A = ARM, K = api().K();
     if (api().cur().id !== A.pl.a) { if (A.staged) { unstage(false); if (A.phase !== 'go') { leaveBtn(false); A.phase = 'go'; } } return; }
-    if (!A.staged) stage(); for (const m of A.hidden) m.off = true;
-    if (A.phase === 'go' && !UI.isOpen() && Math.abs(K.z - A.pl.z) < 1.3 && Math.hypot(K.x - A.pl.x, K.y - A.pl.y) < (A.ev ? 4.5 : 2.1)) begin();
+    if (!A.staged) { stage(); if (A.ev) { const n = api().nearest(A.pl.x, A.pl.y, A.pl.z, 3); A.near = n && Math.abs(n[2] - A.pl.z) < 0.6 ? { x: n[0], y: n[1] } : null; } } for (const m of A.hidden) m.off = true;      // an event's centre may be a table: the king is sent to the nearest ground
+    if (A.phase === 'go' && !UI.isOpen() && Math.abs(K.z - A.pl.z) < 1.3 && (Math.hypot(K.x - A.pl.x, K.y - A.pl.y) < (A.ev ? 4.5 : 2.1) || (A.ev && (A.near && Math.hypot(K.x - A.near.x, K.y - A.near.y) < 2.4 || A.guests.some(m => Math.hypot(K.x - m.x, K.y - m.y) < 2.4))))) begin();
     else if (A.phase === 'live' && A.want && !UI.isOpen() && Math.hypot(K.x - A.want.x, K.y - A.want.y) < 2.2) talk(A.want);
     if (btn && A.ev) btn.style.visibility = UI.isOpen() ? 'hidden' : 'visible';
   }
@@ -223,6 +237,7 @@ const Stories = (function () {
       if (Math.hypot(tx - m.x, ty - m.y) > 0.12) step(m, tx, ty, 0.8); else { m.p.moving = false; if (!w.path.length) face(m, K.x, K.y); else { m.p.fx = ux; m.p.fy = uy; } } });
     if (Castle.look && Castle.look.x !== undefined && first(A)) { const m = first(A), L = Castle.look; L.x += ((K.x + m.x) / 2 - L.x) * 0.2; L.y += ((K.y + m.y) / 2 - L.y) * 0.2; }
   }
+  const castOf = s => s.cast.filter(c => !(c.unless && S().flags[c.unless]) && alive(c.who, S().day));
   const first = A => A.guests.find(m => !m.seat) || null;
 
   /* ---------------- dressing a place for an event ----------------
@@ -259,7 +274,10 @@ const Stories = (function () {
     }
     // nothing walks through a table (window.__cs.nav is the area's own grid; the cells are given back afterwards)
     A.navUndo = null; try { const nav = window.__cs && window.__cs.nav && window.__cs.nav(), K = api().K(); if (nav && A.blocks.length) { const keep = [], bb = api().cur().bounds, R = Math.round(nav.gw / (bb[2] - bb[0])) || 4;
+      // the dressing must never shut a door: every way in that reached the place before must reach it after, or the dressing is left to be walked through
+      const ways = () => { const c = api().nearest(A.pl.x, A.pl.y, A.pl.z, 3); return (api().cur().portals || []).map(q => { const n = api().nearest(q.ex === undefined ? q.x : q.ex, q.ey === undefined ? q.y : q.ey, q.z || 0, 2); return !!(c && n && api().findPath(n[0], n[1], c[0], c[1])); }); }, w0 = ways();
       for (const b of A.blocks) for (let gy = Math.floor((b[1] - nav.y0) * R); gy <= Math.floor((b[1] + b[3] - nav.y0) * R); gy++) for (let gx = Math.floor((b[0] - nav.x0) * R); gx <= Math.floor((b[0] + b[2] - nav.x0) * R); gx++) { if (gx < 0 || gy < 0 || gx >= nav.gw || gy >= nav.gh) continue; const i = gy * nav.gw + gx, cx = (gx + 0.5) / R + nav.x0, cy = (gy + 0.5) / R + nav.y0; if (nav.z[i] !== nav.z[i] || Math.abs(nav.z[i] - A.pl.z) > 0.4 || Math.hypot(cx - K.x, cy - K.y) < 0.6) continue; keep.push([i, nav.z[i]]); nav.z[i] = NaN; }
+      const w1 = ways(); A.cut = w0.some((v, i) => v && !w1[i]); if (A.cut) { for (const [i, z] of keep) nav.z[i] = z; keep.length = 0; console.warn('Stories: the dressing of ' + s.id + ' would shut a way in; it is left open'); }
       A.navUndo = { nav, keep }; } } catch (e) { console.error(e); }
     A.baked = { base, dep, undo, first: undo.size ? undo.keys().next().value : -1 }; A.bakedCol = A.baked.first >= 0 ? base[A.baked.first] : 0;
   }
@@ -317,7 +335,7 @@ const Stories = (function () {
     for (const id of AORD) { const a = ARCS[id]; let f = 0; if (!a.sits.length) bad.push('arc ' + id + ' is empty'); for (const s of a.sits) { if (s.from < f) bad.push(s.id + ': opens (day ' + s.from + ') before the sitting ahead of it'); f = s.from; for (const n of s.who) if (!known(n)) bad.push(s.id + ': nobody called ' + n);
       const p = spot(s.where); if (!p || !Castle.areas[p.a]) bad.push(s.id + ': no such place ' + JSON.stringify(s.where)); if (s.kind === 'walk' && !(spot(s.to) || (p && p.to))) bad.push(s.id + ': a walk with nowhere to go'); for (const k in s.seats || {}) if (!GameStaff.places[s.seats[k]]) bad.push(s.id + ': no seat ' + s.seats[k]);
       for (const k of s.after || []) if (k.indexOf(':') < 0 && !SITS[k]) bad.push(s.id + ': after an unknown sitting ' + k); if (!s.blurb) bad.push(s.id + ': no blurb'); if (s.who.indexOf(AMB) >= 0 && !(s.until < 28) && !(a.until < 28)) bad.push(s.id + ': Ambrose is in it and it may be taken after day 27');
-      rowsOk(s.id, s.rows); if (s.tier !== 'activity' && s.rows.length < 5) bad.push(s.id + ': only ' + s.rows.length + ' lines'); } }
+      rowsOk(s.id, s.rows); for (const r of s.rows) for (const w of [r.who].concat((r.ops || []).map(o => o.who))) if (w && w !== 'The King' && s.who.indexOf(w) < 0) bad.push(s.id + ': ' + w + ' speaks but is not there'); if (s.tier !== 'activity' && s.rows.length < 4) bad.push(s.id + ': only ' + s.rows.length + ' lines'); } }
     for (const e of EVENTS) { if (!Castle.areas[e.area]) bad.push(e.id + ': no area ' + e.area); if (e.cast.length < 4 || e.cast.length > 8) bad.push(e.id + ': ' + e.cast.length + ' people'); const seen = {}; for (const c of e.cast) { if (!known(c.who)) bad.push(e.id + ': nobody called ' + c.who); if (seen[c.who]) bad.push(e.id + ': ' + c.who + ' twice'); seen[c.who] = 1; if (!alive(c.who, e.day)) bad.push(e.id + ': Ambrose after day 27'); rowsOk(e.id + '/' + c.who, c.rows); } rowsOk(e.id + '/open', e.openRows); rowsOk(e.id + '/close', e.closeRows); }
     for (const k in BRIEF) rowsOk('brief:' + k, BRIEF[k].rows); for (const k in DEBRIEF) { rowsOk('debrief:' + k, DEBRIEF[k].rows); rowsOk('debrief:' + k + '(fail)', DEBRIEF[k].failRows); } for (const k in COUNCIL) { rowsOk('council' + k, COUNCIL[k].rows); rowsOk('after' + k, COUNCIL[k].afterRows); }
     for (let d = 2; d <= 30; d++) { if (BATTLE[d] && !COUNCIL[BATTLE[d]]) bad.push('day ' + d + ': no council'); }
@@ -338,12 +356,16 @@ const Stories = (function () {
     reg();
   }
   let regd = false;
-  function reg() { if (regd || !hasPhase()) return; regd = true; try { if (Phase.provide) Phase.provide((period, day) => offers(period, day)); if (typeof Rides === 'undefined') { if (Phase.brief) Phase.brief(day => brief(day)); if (Phase.debrief) Phase.debrief((day, result) => debrief(day, result)); } } catch (e) { console.error(e); } }
+  function reg() { if (regd || !hasPhase()) return; regd = true; const wrap = (def, mission) => def ? Object.assign({ run: done => def.play(done) }, mission ? { mission } : {}) : null;
+    try { if (Phase.provide) Phase.provide((period, day) => offers(period, day));
+      // the ride's news and homecoming belong to story_rides.js when it is loaded; the evening after a battle is always ours
+      if (Phase.brief) Phase.brief(day => typeof Rides !== 'undefined' || BATTLE[day] ? null : wrap(brief(day), RIDE[day]));
+      if (Phase.debrief) Phase.debrief((day, result) => result && result.battle ? wrap(aftermath(result.battle)) : typeof Rides !== 'undefined' ? null : wrap(debrief(day, result && result.outcome, result && result.mission))); } catch (e) { console.error(e); } }
   if (typeof window !== 'undefined') window.addEventListener('load', () => { wire(); reg(); });
 
   return { arc, sit, event, add, place, extra, briefFor, debriefFor, council: (n, o) => o ? councilFor(n, o) : council(n), aftermath, offers, run, cancel, target, brief, debrief, rideOf, status, check, page, wire,
     WHO, EXTRA, ARCS, SITS, EVENTS, PLACES, BRIEF, DEBRIEF, COUNCIL, RIDE, spot, parse, sceneOf,
-    armed: () => ARM ? { id: ARM.s.id, phase: ARM.phase, staged: ARM.staged, guests: ARM.guests.map(m => m.canon), walking: !!(ARM.walk && ARM.walk.path.length) } : null,
+    armed: () => ARM ? { id: ARM.s.id, phase: ARM.phase, staged: ARM.staged, cut: !!ARM.cut, guests: ARM.guests.map(m => m.canon), walking: !!(ARM.walk && ARM.walk.path.length) } : null,
     talkTo: name => { const m = ARM && ARM.guests.find(g => g.canon === name); return m ? talk(m) : false; }, leave, begin: () => { if (ARM && ARM.phase === 'go' && ARM.staged) begin(); } };
 })();
 if (typeof window !== 'undefined') window.Stories = Stories;

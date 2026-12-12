@@ -38,7 +38,8 @@ const Squad = (function () {
     leap: 'The Skarn maul, learned in the hills.', horde: 'The lads\' own blades: he walks, they cut.', bat: 'The siege engineer\'s toy.',
     lode: 'Nobody hung it there. It hums.',
   };
-  const MOUNTED = ['fold-wolves', 'wool-cart', 'night-watch', 'skarn-bargain', 'fen-column', 'wards-road', 'royal-hart', 'thanes-hunt', 'hollow-ambush', 'snow-on-greywall'];
+  // (rides that open with room to ride: the ones that begin in an ambush, or at a post that is held, are made on foot)
+  const MOUNTED = ['wool-cart', 'skarn-bargain', 'fen-column', 'royal-hart', 'thanes-hunt', 'snow-on-greywall'];
   const ROSTER = [
     { id: 'bryn', name: 'Ser Bryn Oakes', short: 'Bryn', role: 'Captain of the guard', plume: 0x4a6ad8,
       line: 'Twenty years at the king\'s back. Disapproves of everything, and is usually right.',

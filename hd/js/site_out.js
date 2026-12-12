@@ -170,10 +170,12 @@
       // (four stalls: the Lodgings took the ground of the fifth, at the west end)
       for (let i = 1; i < 5; i++) use('horseStall', 78.4 + i * 1.8, 11.7, 0, { face: 'y', coat: ['bay', 'bay', 'grey', 'chestnut', 'black'][i] });
       if (!hide(84, 13)) { leanTo(80.25, 87.7, 11.5, 3.3, 3.5, 1.1, T.ROOF_BROWN, 7); for (let i = 1; i <= 5; i++) B.box(78.3 + i * 1.8, 14.5, 0, 0.14, 0.14, 2.4, { side: T.wood, P: { c: 0x6a4a34 } }); }
-      // the hitching rail in front of the stalls: the horses that are out stand here (drawn live by game_prep.js), with a mounting block and tack
-      if (!hide(84, 19.4)) { for (const x of [82.0, 84.4, 86.8]) B.box(x, 19.3, 0, 0.14, 0.14, 0.95, { side: T.wood, P: { c: 0x6a4a34 } }); B.box(82.0, 19.34, 0.78, 4.94, 0.07, 0.09, { side: T.flat(0x7a5636), top: T.flat(0x8a6846) }); B.block(82.0, 19.25, 4.94, 0.22, 0);
-        B.box(87.1, 20.3, 0, 0.7, 0.5, 0.3, { side: T.facade, P: CS(49, { band: 0 }), top: Kit.paving }); B.box(87.1, 20.55, 0.3, 0.7, 0.25, 0.25, { side: T.facade, P: CS(49, { band: 0 }), top: Kit.paving }); B.block(87.1, 20.3, 0.7, 0.5, 0); }
-      use('saddleRack', 85.6, 15.6, 0, { c: 0x34508f }); use('bucket', 81.2, 18.6, 0, {});
+      // the hitching rail in the open yard below the Lodgings door (the ground right before the stalls is hidden by the gatehouse):
+      // the horses that are out stand here, drawn live by game_prep.js; a mounting block beside it
+      if (!hide(79, 24.6)) { for (const x of [77.2, 78.8, 80.4]) B.box(x, 24.5, 0, 0.14, 0.14, 0.95, { side: T.wood, P: { c: 0x6a4a34 } }); B.box(77.2, 24.54, 0.78, 3.34, 0.07, 0.09, { side: T.flat(0x7a5636), top: T.flat(0x8a6846) }); B.block(77.2, 24.45, 3.34, 0.22, 0);
+        B.box(81.4, 25.0, 0, 0.14, 0.14, 1.05, { side: T.wood, P: { c: 0x6a4a34 } }); B.block(81.35, 24.95, 0.24, 0.24, 0);
+        B.box(76.6, 25.3, 0, 0.5, 0.7, 0.3, { side: T.facade, P: CS(49, { band: 0 }), top: Kit.paving }); B.box(76.6, 25.3, 0.3, 0.25, 0.7, 0.25, { side: T.facade, P: CS(49, { band: 0 }), top: Kit.paving }); B.block(76.6, 25.3, 0.5, 0.7, 0); }
+      use('saddleRack', 85.6, 15.6, 0, { c: 0x34508f });
       use('hayBale', 87.55, 15.2, 0, { n: 3 }); use('trough', 81.5, 17.5, 0, {}); use('saddleRack', 83, 15.6, 0, {});
       B.pois.push({ x: 81.2, y: 16.2, z: 0, kind: 'stable', fx: 0, fy: -1 }, { x: 84.8, y: 16.2, z: 0, kind: 'stable', fx: 0, fy: -1 });
       // drill ground south of the barracks
@@ -184,7 +186,7 @@
       use('banner', 57.6, 31.22, 0, { h: 3.2, face: 'y', c: BLUE, len: 1.6 }); use('banner', 62.4, 31.22, 0, { h: 3.2, face: 'y', c: BLUE, len: 1.6 }); use('torch', 58.9, 31.22, 0, { h: 1.7, face: 'y' }); use('torch', 61.1, 31.22, 0, { h: 1.7, face: 'y' });
       // yard dressing
       use('well', 49, 22.6, 0, { roof: true }); if (!hide(81, 22)) B.cart(81, 22); tree(83, 37, { s: 1.4, pal: T.LEAF_D, flowers: null, n: 10 }); tree(46.6, 38.4, { s: 1.2 });
-      use('stack', 50.85, 11.7, 0, { kind: 'barrels' }); use('stack', 85.6, 33, 0, { kind: 'crates' }); B.sack(51.4, 13.3); use('stack', 77.4, 26.4, 0, { kind: 'sacks' });
+      use('stack', 50.85, 11.7, 0, { kind: 'barrels' }); use('stack', 85.6, 33, 0, { kind: 'crates' }); B.sack(51.4, 13.3); use('stack', 76.9, 27.5, 0, { kind: 'sacks' });
       for (const p of [[45.4, 26.2], [45.4, 29.8], [52, 26.6], [66, 32.1], [78, 27], [85.6, 24.6], [85.6, 31.4], [79.9, 22.1], [76.4, 38.6], [48.4, 34]]) lamp(p[0], p[1]);
       for (let i = 0; i < 12; i++) B.bush(79 + h2(i, 1) * 8, 34.5 + h2(i, 2) * 6, { s: 0.8 + h2(i, 3) * 0.4, noBlock: true });
       P({ role: 'villager', name: 'Blacksmith', apron: true, kinds: ['smith'], at: [47.6, 17.6, 0] });

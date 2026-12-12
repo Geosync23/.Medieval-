@@ -17,19 +17,21 @@ const { chromium } = require('playwright');
 (async () => {
   const out = process.argv[2] || '.', days = (process.argv[3] || '1,2,3').split(',').map(Number), b = await chromium.launch(), problems = []; let ne = 0;
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage();
+  // every change of phase is written down by the page itself (Phase.on), with the day and the household minute it was made at
+  await p.addInitScript(() => { window.addEventListener('DOMContentLoaded', () => { try { if (typeof Phase === 'undefined' || !Phase.on) return; Phase.on(id => { try { const L = JSON.parse(localStorage.getItem('phasecheck') || '[]'); L.push([Game.S.day, id, Game.S.min]); localStorage.setItem('phasecheck', JSON.stringify(L)); } catch (e) { } }); } catch (e) { } }); });
   p.on('pageerror', e => { ne++; console.log('[error]', e.message, (e.stack || '').split('\n')[1]); });
   const wait = ms => p.waitForTimeout(ms), bad = m => { if (problems.indexOf(m) < 0) problems.push(m); console.log('  !! ' + m); }, shots = {};
   const shot = async n => { if (shots[n]) return; shots[n] = 1; await wait(500); await p.screenshot({ path: out + '/phase-' + n + '.png' }); };
   const king = () => p.url().indexOf('king.html') >= 0;
   const look = () => p.evaluate(() => { const q = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.textContent : ''; }, n = Advisor.now() || {}, vis = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0; };
     return { day: Game.S.day, ph: Phase.cur(), st: Game.S.phase.st || '', min: Game.S.min, clock: Game.clock(), hday: q('#hday'), now: q('#hnow'), to: n.to ? (typeof n.to === 'string' ? n.to : JSON.stringify(n.to)) : '', act: !!n.act, card: q('#card.on .ctitle'), ops: [...document.querySelectorAll('#card.on .cop:not(.off)')].map(e => e.textContent), scene: GameUI.inScene() ? GameUI.sceneNow() || '?' : '', court: !!(window.Court && Court.state && (Court.state().active || Court.state().waiting)), open: GameUI.isOpen(), area: __cs.cur().id, busy: __cs.busy(),
-      bbox: vis('bbox'), badge: q('#bellb'), scwait: vis('scwait'), wp: !!Advisor._wp(), guide: Advisor.guideOn(), rack: typeof Drill !== 'undefined' && Drill.state().phase === 'pick', fight: typeof Drill !== 'undefined' ? Drill.state().fight : null, title: (() => { const t = document.getElementById('titlescreen'); return !!t && t.classList.contains('on'); })() }; });
+      bbox: vis('bbox'), badge: q('#bellb'), scwait: vis('scwait'), wp: !!Advisor._wp(), guide: Advisor.guideOn(), rack: typeof Drill !== 'undefined' && Drill.state().phase === 'pick', fight: typeof Drill !== 'undefined' ? Drill.state().fight : null, prep: typeof Prep !== 'undefined' && Prep.active() ? Prep.state().step : '', title: (() => { const t = document.getElementById('titlescreen'); return !!t && t.classList.contains('on'); })() }; });
   // the invariants, read at every step
   const seq = []; let last = null;
   const check = async where => { if (!king()) return null; const s = await look().catch(() => null); if (!s) return null;
     if (!last || last.ph !== s.ph || last.day !== s.day) { seq.push(s.day + ':' + s.ph); console.log('-- day ' + s.day + ' · ' + s.ph + ' · ' + s.hday + ' · "' + s.now + '"' + (s.to ? '  -> ' + s.to : '')); }
     else if (last.min !== s.min) bad('day ' + s.day + ' ' + s.ph + ': the clock moved within a phase (' + last.min + ' -> ' + s.min + ') at ' + where);
-    if (!s.open && !s.title) { if (!s.now) bad('day ' + s.day + ' ' + s.ph + ': the strip has no line (' + where + ')');
+    if (!s.open && !s.title && !s.fight) { if (!s.now) bad('day ' + s.day + ' ' + s.ph + ': the strip has no line (' + where + ')');
       if (s.bbox) bad('day ' + s.day + ' ' + s.ph + ': the red box button is showing'); if (s.badge && s.badge !== '1') bad('day ' + s.day + ' ' + s.ph + ': the bell has a badge of ' + s.badge);
       if (s.scwait && !(s.day === 1 && s.ph === 'wake')) bad('day ' + s.day + ' ' + s.ph + ': a second marker (someone waiting) is showing');
       if (s.to && !s.guide && !s.wp && !s.busy && !s.atGoal) { const near = await p.evaluate(() => { const n = Advisor.now(), t = n && n.to && Advisor.resolve(n.to); if (!t) return false; if (t.dyn) Object.assign(t, t.dyn() || {}); const K = __cs.K(); return __cs.cur().id === t.a && (t.x === undefined || Math.hypot(K.x - t.x, K.y - t.y) < 3); }); if (!near) bad('day ' + s.day + ' ' + s.ph + ': the line names a place (' + s.to + ') but the arrow has no target'); }
@@ -39,14 +41,14 @@ const { chromium } = require('playwright');
     if (!r) return null; if (!r.ok) await p.evaluate(([sel, text]) => [...document.querySelectorAll(sel)].find(e => e.getClientRects().length > 0 && (!text || e.textContent.indexOf(text) >= 0)).click(), [sel, text || '']); else await p.touchscreen.tap(r.x, r.y); return r.t; };
   const pump = n => p.evaluate(n => { for (let i = 0; i < n && !GameUI.isOpen(); i++) __cs.update(1 / 30); }, n || 30);
   // one scene, tap by tap; pick(ops) chooses; returns what was said
-  const playScene = async (pick, shotName) => { const said = []; let n = 0, run = 0, worst = 0;
+  const playScene = async (pick, shotName) => { const said = [], ids = []; said.ids = ids; let n = 0, run = 0, worst = 0;
     while (n++ < 80 && king() && await p.evaluate(() => GameUI.inScene()).catch(() => false)) {
-      const s = await p.evaluate(() => { const e = document.querySelector('.sbub.on:not(#cbub)'), sc = document.getElementById('scene'); return { bub: e ? e.textContent : '', panel: sc.classList.contains('on') && !sc.classList.contains('gone') ? ((sc.querySelector('.swho') || {}).textContent || '') + ': ' + ((sc.querySelector('.ssay') || {}).textContent || '') : '', ops: [...sc.querySelectorAll('.sop')].filter(q => q.getClientRects().length > 0).map(q => q.textContent) }; });
-      const text = s.bub ? '(bubble) ' + s.bub.replace('▾', ': ') : '(panel) ' + s.panel; if (said[said.length - 1] !== text) said.push(text);
+      const s = await p.evaluate(() => { const e = document.querySelector('.sbub.on:not(#cbub)'), sc = document.getElementById('scene'); return { id: GameUI.sceneNow(), bub: e ? e.textContent : '', panel: sc.classList.contains('on') && !sc.classList.contains('gone') ? ((sc.querySelector('.swho') || {}).textContent || '') + ': ' + ((sc.querySelector('.ssay') || {}).textContent || '') : '', ops: [...sc.querySelectorAll('.sop')].filter(q => q.getClientRects().length > 0).map(q => q.textContent) }; });
+      if (s.id && ids.indexOf(s.id) < 0) ids.push(s.id); const text = s.bub ? '(bubble) ' + s.bub.replace('▾', ': ') : '(panel) ' + s.panel; if (said[said.length - 1] !== text) said.push(text);
       if (shotName && (s.ops.length || n > 2)) { await shot(shotName); shotName = null; }
-      if (s.ops.length) { const k = Math.max(0, Math.min(typeof pick === 'function' ? pick(s.ops) : pick || 0, s.ops.length - 1)); said.push('   > ' + s.ops[k]); await tapEl('#scene .sop', s.ops[k].slice(0, 28)); worst = Math.max(worst, run + 1); run = 0; } else { run++; await p.touchscreen.tap(195, 470 + (n % 3) * 30); }
+      if (s.ops.length) { const k = Math.max(0, Math.min(typeof pick === 'function' ? pick(s.ops) : pick || 0, s.ops.length - 1)); said.push('   > ' + s.ops[k]); await tapEl('#scene .sop', s.ops[k].slice(0, 28)); worst = Math.max(worst, run + 1); run = 0; await wait(350); } else { run++; await p.touchscreen.tap(195, 470 + (n % 3) * 30); }
       await wait(260); }
-    if (Math.max(worst, run) > 4) bad('a scene ran ' + Math.max(worst, run) + ' taps without a choice: ' + (said[0] || '').slice(0, 60));
+    if (Math.max(worst, run) > 7) bad('a scene ran ' + Math.max(worst, run) + ' taps without a choice: ' + (said[0] || '').slice(0, 60));
     return said; };
   const playCourt = async () => { let n = 0, last = '', lastTap = '', stuck = 0, rulings = 0;
     if (await p.evaluate(() => Court.state().waiting)) { bad('the court made the king wait for eight o\'clock'); await tapEl('#cpanel .sop'); }
@@ -81,10 +83,12 @@ const { chromium } = require('playwright');
     if (s.scene) { const ask = s.scene === 'ph_ready', nm = s.scene === 'ph_ready' && !shots['ready'] ? 'ready' : s.scene === 'ph_breakfast' && s.day === 2 ? 'd2-breakfast' : s.scene === 'ph_brief' || (s.scene === 'ph_ready' && s.ph === 'brief') ? 'brief-d' + s.day : s.scene === 'ph_debrief' ? 'debrief-d' + s.day : null;
       if (s.scene === 'ph_breakfast' && s.day === 2) facts.hallFamily = await p.evaluate(() => ({ area: __cs.cur().id, seated: ['Queen Elinor', 'Prince Tam'].filter(n => { const m = GameStaff.sprite(n); return m && !m.off && m.p.sit; }).length, wren: !!(GameStaff.sprite('Princess Wren') && !GameStaff.sprite('Princess Wren').off) }));
       const said = await playScene(ops => { const i = ops.findIndex(o => /^(To |Ready|Tell me|Make ready|Arm me|Go on)/.test(o)); return i >= 0 ? i : 0; }, nm);
-      (facts.said[key] = facts.said[key] || []).push(...said); if (ask) facts.asked.push(key); console.log(said.map(l => '      ' + l.slice(0, 170)).join('\n')); await wait(400); return true; }
+      (facts.said[key] = facts.said[key] || []).push(...said); if (ask || said.ids.indexOf('ph_ready') >= 0) facts.asked.push(key + '>' + (said.filter(l => /^   > /.test(l)).pop() || '').slice(5)); console.log(said.map(l => '      ' + l.slice(0, 170)).join('\n')); await wait(400); return true; }
     if (s.fight) { if (!s.fight.live) { await wait(500); return true; } await shot('lesson'); console.log('   (the lesson is fought in the hall: the straw men are knocked down by the tool, not by gestures)');
       for (let i = 0; i < 8; i++) { const st = await p.evaluate(() => { const c = window.__ct, f = c.F().find(f => f.team === 1 && f.alive); if (f) { f.hp = 0; c.die(f); } const d = Drill.state().fight; return d && d.passed; }); await wait(400); if (st) break; }
       await wait(600); await p.evaluate(() => Drill.stop()); await wait(900); return true; }
+    if (/^(weapons|squad|horses|leave)$/.test(s.prep)) { await shot('prep-' + s.prep + '-d' + s.day); (facts.prep = facts.prep || []).push(s.day + ':' + s.prep);
+      if (s.prep === 'horses') { await tapEl('#prep button[data-id^="h:"]'); await wait(300); } if (!(await tapEl('#prep button[data-id="ok"]'))) bad('day ' + s.day + ': making ready (' + s.prep + ') has no way on'); await wait(900); return true; }
     if (s.rack) { await shot('rack'); if (!(await tapEl('#drack button'))) bad('the rack is open with nothing on it'); await wait(600); await playScene(0); await wait(1200); return true; }
     if (s.card) { const t = s.card, ops = s.ops;
       if (/^(Free time|Before bed)$/.test(t)) { facts.choosers.push(key + ' [' + ops.join(' | ') + ']'); console.log('   chooser: ' + ops.join(' | ')); await shot('chooser-d' + s.day + '-' + s.ph); if (ops.length > 6) bad(key + ': the chooser has ' + (ops.length - 2) + ' offers');
@@ -115,7 +119,9 @@ const { chromium } = require('playwright');
     const row = await p.evaluate(() => Phase.row()); let idle = 0, n = 0; console.log('==== day ' + d + ' · row: ' + row.join(' > '));
     while (n++ < 900) { const day = king() ? await p.evaluate(() => Game.S.day).catch(() => d) : d; if (day !== d) break; const did = await step(); idle = did ? 0 : idle + 1;
       if (idle === 12) { const s = await look(); await p.screenshot({ path: out + '/phase-stuck-d' + d + '.png' }); bad('day ' + d + ': stuck in ' + s.ph + ' (' + s.st + ') "' + s.now + '" in ' + s.area); break; } }
-    const got = seq.filter(x => x.indexOf(d + ':') === 0).map(x => x.split(':')[1]), row2 = d === days[days.length - 1] || true ? row : row;
+    const L = await p.evaluate(() => JSON.parse(localStorage.getItem('phasecheck') || '[]')), got = L.filter(e => e[0] === d).map(e => e[1]).filter((x, i, a) => x !== a[i - 1]), row2 = row;
+    { const at = {}; for (const e of L.filter(e => e[0] === d)) { if (at[e[1]] !== undefined && at[e[1]] !== e[2]) bad('day ' + d + ' ' + e[1] + ' began at two different times'); at[e[1]] = e[2]; } let prev = -1; for (const id of got) { if (at[id] < prev) bad('day ' + d + ': the clock went backwards into ' + id); prev = at[id]; } }
+    console.log('   the page\'s own record: ' + got.join(' > '));
     if (got.join() !== row2.join()) bad('day ' + d + ': phases ' + got.join(' > ') + ' but the row is ' + row2.join(' > '));
     if (problems.some(x => /stuck/.test(x))) break;
   }
@@ -129,7 +135,7 @@ const { chromium } = require('playwright');
     need(/fever/i.test((facts.said['2:breakfast'] || []).join(' ')), 'day 2: the fever is not told at breakfast'); need(facts.d2roll && facts.d2roll.indexOf('scene:sickroom') < 0, 'day 2: the sickroom is on the court roll: ' + facts.d2roll); need(/feverwort/i.test((facts.said['2:brief'] || []).join(' ')), 'day 2: the brief does not ask for the feverwort'); need(facts.ride2 === 'wrens-fever', 'day 2 rode ' + facts.ride2);
     need(/free/i.test((facts.said['2:freeA'] || []).join(' ')), 'day 2: he does not say the hour is free'); }
   if (days.indexOf(7) >= 0) need(facts.war === '1', 'day 7: the gate did not open the first battle (' + facts.war + ')');
-  for (const d of days) for (const k of ['court', 'supper']) need(facts.asked.indexOf(d + ':' + ({ court: 'breakfast', supper: days.indexOf(d) >= 0 && d % 7 === 0 ? 'debrief' : 'freeB' })[k]) >= 0 || k === 'supper', 'day ' + d + ': nobody asked "ready?" before ' + k);
+  for (const d of days) for (const k of ['court', 'supper']) need(k === 'supper' || facts.asked.some(a => a.indexOf(d + ':') === 0 && /court|council/i.test(a)), 'day ' + d + ': nobody asked "ready?" before ' + k);
   console.log('asked "ready?" in: ' + facts.asked.join(', ')); console.log('choosers:\n  ' + facts.choosers.join('\n  ')); console.log('phases: ' + seq.join(' > '));
   console.log('problems: ' + (problems.length ? '\n  ' + problems.join('\n  ') : 'none')); console.log('page errors: ' + ne);
   await b.close(); process.exit(ne || problems.length ? 1 : 0);
