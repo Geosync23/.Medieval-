@@ -356,7 +356,8 @@ const Life = (function () {
     else UI.card({ kicker: 'Alys Fenn · the king\'s body servant', title: title || 'The morning', body: ['"' + esc(line) + '"'], options: verbs }); }
   /* day 1: the king's first morning up after the fever. Three short lines over her head, one choice of clothes, and no menu: breakfast is with the family. */
   function wake1() {
-    const A = 'Alys Fenn', REPLY = { court: 'The blue. Good. They have had a fortnight of rumours; let them have a look at you.', campaign: 'The old coat. It has been hanging there looking at you all fortnight. Very well.',
+    const A = 'Alys Fenn', REPLY = { rgrey: 'The grey. A sensible robe for a man a day out of bed. I shall tell nobody about the ink on the cuff.', rwine: 'The wine red. There is colour in it, which is more than there has been in you. Good.', rgreen: 'The green, and the mantle. You look like a man who means to go outdoors. Not today, Your Grace. But soon.',
+      court: 'The blue. Good. They have had a fortnight of rumours; let them have a look at you.', campaign: 'The old coat. It has been hanging there looking at you all fortnight. Very well.',
       greens: 'The greens. You are riding nowhere yet, Your Grace. But you may look as though you might. Stand still while I do the laces.', wool: 'Dunstan\'s brown wool, on your first day up. Well. Nobody will say the fever made you proud.' };
     // the choosing (docs/DESIGN.md 21.6): he turns to face you, each outfit is a tile that goes on at a tap, and one button goes on with the morning
     const that = { t: 'That one', on: () => { const id = W.worn() || 'court'; count('alysOK'); puffK('dust'); W.unlook(); W.markSeen('day'); that.to = { speaker: A, say: REPLY[id] || 'Then that one, and you will stand still while I do the laces. There. Nearly a king.', to: 'door' }; } };

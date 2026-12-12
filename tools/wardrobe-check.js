@@ -47,10 +47,10 @@ const { chromium } = require('playwright');
     const seen = {}, clips = {};
     for (const t of a.tiles) { await tapEl('#scene .wdr-t[data-id="' + t.id + '"]'); await wait(700); const h = await kingHash(), w = await p.evaluate(() => Wardrobe.worn()); clips[t.id] = await kingClip(); if (w !== t.id) bad('tapping ' + t.id + ' did not put it on (worn: ' + w + ')'); if (seen[h.h]) bad(t.id + ' looks the same as ' + seen[h.h] + ' on the figure'); seen[h.h] = t.id; if (t.id === 'greens') await shot('a2-greens-on'); }
     const cl = Object.values(clips); if (new Set(cl).size !== cl.length) bad('the picture of the king on the screen did not change between outfits'); else console.log('  ' + cl.length + ' outfits, ' + new Set(cl).size + ' different pictures of the king on the screen');
-    await tapEl('#scene .wdr-t[data-id="campaign"]'); await wait(300); await tapEl('#scene .sop', 'That one'); await wait(600); said = await scene(); console.log(said.map(s => '    ' + s.slice(0, 120)).join('\n'));
+    await tapEl('#scene .wdr-t[data-id="rwine"]'); await wait(300); await tapEl('#scene .sop', 'That one'); await wait(600); said = await scene(); console.log(said.map(s => '    ' + s.slice(0, 120)).join('\n'));
     if (!said.some(s => /old coat/i.test(s))) bad('Alys does not answer the choice'); for (let i = 0; i < 6 && await p.evaluate(() => GameUI.inScene()); i++) { await p.touchscreen.tap(195, 470); await wait(400); }
     a = await p.evaluate(() => ({ worn: Wardrobe.worn(), scene: GameUI.inScene(), cam: !!Castle.look, paused: Castle.paused, usual: !!Game.S.life.usual })); console.log('  after: ' + JSON.stringify(a));
-    if (a.worn !== 'campaign' || a.scene || a.cam || a.paused) bad('the morning did not go on cleanly after "That one"');
+    if (a.worn !== 'rwine' || a.scene || a.cam || a.paused) bad('the morning did not go on cleanly after "That one"');
   }
 
   /* ---------- b. the wardrobe in the bedchamber ---------- */
@@ -62,7 +62,7 @@ const { chromium } = require('playwright');
       const lab = await p.evaluate(() => [...document.querySelectorAll('.slabel')].filter(e => e.getClientRects().length && /Wardrobe/.test(e.textContent)).length); if (!lab) bad('no "Wardrobe" label to tap in the room'); else await tapEl('.slabel', 'Wardrobe'); await wait(900);
       let a = await p.evaluate(() => ({ open: Wardrobe.chooserOpen(), tiles: [...document.querySelectorAll('#dress .wdr-t')].map(e => e.dataset.id), go: (document.querySelector('#dress .wdr-go') || {}).textContent, front: (() => { const K = Castle.api.K(); return K.p.fx + K.p.fy > -0.25; })(), r: (r => [r.left, r.top, r.right, r.bottom])(document.getElementById('dress').getBoundingClientRect()) })); console.log('  chooser: ' + JSON.stringify(a)); await shot('b2-wardrobe-open');
       if (!a.open || !a.tiles.length) bad('the wardrobe did not open the chooser'); if (a.tiles.some(id => /lion|brig|harness|greywall|gilt/.test(id))) bad('battle dress is offered at the wardrobe'); if (!a.front) bad('the king has his back turned at the wardrobe');
-      const h0 = await kingHash(); await tapEl('#dress .wdr-t[data-id="wool"]'); await wait(600); const h1 = await kingHash(); if (h0.h === h1.h) bad('a tap at the wardrobe did not change him'); await shot('b3-wardrobe-wool');
+      const h0 = await kingHash(); await tapEl('#dress .wdr-t[data-id="rgrey"]'); await wait(600); const h1 = await kingHash(); if (h0.h === h1.h) bad('a tap at the wardrobe did not change him'); await shot('b3-wardrobe-wool');
       await tapEl('#dress .wdr-go', 'That one'); await wait(500); a = await p.evaluate(() => ({ open: Wardrobe.chooserOpen(), worn: Wardrobe.worn(), paused: Castle.paused, cam: !!Castle.look })); console.log('  closed: ' + JSON.stringify(a)); if (a.open || a.worn !== 'wool' || a.paused || a.cam) bad('"That one" did not close the wardrobe cleanly'); }
     // the old wardrobe room still works: the glass opens the same chooser, the stands carry only what he has
     const st = await p.evaluate(() => Life.LIST.filter(q => /^stand/.test(q.id)).map(q => typeof q.label === 'function' ? q.label() : q.label).filter(Boolean)); console.log('  stands in the wardrobe room: ' + st.join(', ')); if (st.some(n => /armour|harness|surcoat/i.test(n))) bad('a stand offers armour');
@@ -97,7 +97,7 @@ const { chromium } = require('playwright');
       const sitDay = {}; for (const a in Stories.ARCS) { let d = 0; for (const s of Stories.ARCS[a].sits) { d = Math.max(d + 1, s.from || 2); sitDay[s.id] = d; } }
       const rideDay = {}; for (let d = 1; d <= 31; d++) { const m = Rides.missionFor(d); if (m) rideDay[m] = d; }
       for (const q of Wardrobe.OUTFITS.concat(Squad.KIT)) { const e = q.earn; if (e.sit && !sitDay[e.sit]) probs.push(q.id + ': no sitting ' + e.sit); if (e.arc && !Stories.ARCS[e.arc]) probs.push(q.id + ': no arc ' + e.arc); if (e.mission && !rideDay[e.mission]) probs.push(q.id + ': no ride ' + e.mission + ' in the month'); if (e.battle && (e.battle < 1 || e.battle > 4)) probs.push(q.id + ': no battle ' + e.battle);
-        if (q.line && (q.line.length > 190 || /["“”]/.test(q.line))) probs.push(q.id + ': the line is not a bubble (' + q.line.length + ' characters)'); if (q.late && (q.late.length > 190 || /["“”]/.test(q.late))) probs.push(q.id + ': the late line is not a bubble'); if (!e.start && !q.line) probs.push(q.id + ': nobody says anything when it comes'); }
+        if (q.line && (q.line.length > 190 || /["“”]/.test(q.line))) probs.push(q.id + ': the line is not a bubble (' + q.line.length + ' characters)'); if (q.late && (q.late.length > 190 || /["“”]/.test(q.late))) probs.push(q.id + ': the late line is not a bubble'); if (!e.start && !e.own && !q.line) probs.push(q.id + ': nobody says anything when it comes'); }
       for (const mode of ['story', 'calendar']) { S.outfit = null; S.squad = null; S.flags = {}; S.missions = {}; S.stories = { done: {}, last: {}, ev: {} }; S.day = 1; Wardrobe.look(); Wardrobe.check(); Squad.kitCheck(); const got = {}, kit = {};
         const note = d => { for (const q of Wardrobe.outfits()) if (!got[q.id]) got[q.id] = [q.how === 'start' ? 0 : d, q.how]; for (const k of Squad.KIT) if (kit[k.id] === undefined && Squad.kits(k.who).some(x => x.id === k.id)) kit[k.id] = k.earn.start ? 0 : d; };
         note(1);
@@ -112,6 +112,7 @@ const { chromium } = require('playwright');
     for (const mode of ['story', 'calendar']) { const q = r.res[mode]; console.log('  -- ' + (mode === 'story' ? 'every story taken at its earliest, every ride and battle won' : 'nothing done at all: by the calendar alone'));
       const byDay = {}; for (const id in q.got) (byDay[q.got[id][0]] = byDay[q.got[id][0]] || []).push(r.names[id] + (q.got[id][1] === 'late' ? ' (late)' : '')); console.log('     outfits: ' + Object.keys(byDay).sort((a, b) => a - b).map(d => (d === '0' ? 'start' : 'day ' + d) + ': ' + byDay[d].join(', ')).join(' | '));
       const kd = {}; for (const id in q.kit) (kd[q.kit[id]] = kd[q.kit[id]] || []).push(r.names[id]); console.log('     kit: ' + Object.keys(kd).sort((a, b) => a - b).map(d => (d === '0' ? 'start' : 'day ' + d) + ': ' + kd[d].join(', ')).join(' | '));
+      q.missing = q.missing.filter(id => !/^(wool|rblack|rsaffron)$/.test(id));      /* bought at the draper's, not earned */
       if (q.missing.length) bad(mode + ': never arrives: ' + q.missing.join(', '));
       for (const d in byDay) if (d !== '0' && byDay[d].length > 2) bad(mode + ': ' + byDay[d].length + ' outfits on day ' + d + ' (' + byDay[d].join(', ') + ')');
       const w1 = Object.keys(q.got).filter(id => q.got[id][0] <= 7).length; console.log('     in the wardrobe by the end of week one: ' + w1); if (w1 < 7) bad(mode + ': only ' + w1 + ' outfits by the end of week one'); }

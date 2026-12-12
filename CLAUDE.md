@@ -327,3 +327,8 @@ no running clock, the player chooses only inside the two free periods. Day one i
   sits, the townsfolk, courtiers and petitioners walk in while `game_court.js` moves the clock to eight (about fourteen seconds), then
   the sitting opens. One button, "Call them to order now", skips the wait. `window.COURT_FULL = 1` restores the hall already full.
   Battle-day councils are unchanged.
+- **Robes** (wardrobe.js): ten more outfits, all long castle robes (`rgrey`, `rwine`, `rgreen`, `rcouncil`, `rwhite`, `rwinter`,
+  `rpurple`, `rteal`, `rblack`, `rsaffron`); 27 everyday outfits and 5 battle dresses in all. The reign starts with four robes (court,
+  grey, wine red, forest green). The old starters are kept and come from out of doors: Hunting greens after the day-1 boar, the old
+  campaign coat after the ford (day 4), Plain brown wool from the draper. New earn kind `{ own: garmentId }`: the outfit arrives when
+  that garment has been bought in the town (`Wardrobe.grant`); the black-and-gold and saffron robes are sold by the draper too.
