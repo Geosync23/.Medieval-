@@ -304,7 +304,7 @@ const Phase = (function () {
     const p = P(), s = S(); if (p.mission) return p.mission; if (p.battle) return null;
     // the day's own ride first (a provider's, then the table: docs/DESIGN.md 21.5); a ride promised at court only when the day has none left
     const done = id => !!(s.missions && s.missions[id]); let m = null, tb = null;
-    for (const src of ['Rides', 'Stories']) { try { const o = src === 'Rides' ? Rides : Stories; if (!tb && o && o.rideOf) tb = o.rideOf(s.day); } catch (e) { } }
+    for (const src of ['Rides', 'Stories']) { try { const o = src === 'Rides' ? Rides : Stories; if (!tb && o && src === 'Rides' && o.missionFor) tb = o.missionFor(s.day); if (!tb && o && o.rideOf) tb = o.rideOf(s.day);      /* Rides is the one table of which ride belongs to which day */ } catch (e) { } }
     if (tb && !done(tb)) m = tb; else if (RIDES[s.day] && !done(RIDES[s.day][0])) m = RIDES[s.day][0]; else if (s.open.length) m = s.open[s.open.length - 1];
     if (set && m) p.mission = m; return m;
   }
