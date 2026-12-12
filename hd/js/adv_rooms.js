@@ -24,6 +24,53 @@
   function blocks(c, from) { for (let i = from; i < B.blocks.length; i++) { const b = B.blocks[i], w = b[2], d = b[3], r = Math.min(w, d) / 2, n = Math.max(1, Math.round(Math.max(w, d) / (r * 2 || 1)));
     for (let k = 0; k < n; k++) { const t = n === 1 ? 0.5 : k / (n - 1), x = w >= d ? b[0] + r + (w - 2 * r) * t : b[0] + w / 2, y = w >= d ? b[1] + d / 2 : b[1] + r + (d - 2 * r) * t; c.ob(x, y, Math.max(0.3, r * 1.1)); } } }
 
+  /* What lies past an interior (window.ADV_DIORAMA = 1 leaves it out).  A room used to be a slab of floor hanging in a flat colour.  Now:
+   *   'vault'  (the cellar)   the two back walls are a yard thick and run on past the corners; behind them is the earth the vault is dug
+   *                           into; in front, over the stubs of the two walls that are cut away, the paving goes on into the next bays
+   *   'house'  (the halls)    the same thick walls running on and the floor of the next rooms, without the earth
+   *   'camp'   (the tents)    trodden earth and grass all round, the front walls rolled up along the ground, poles and guy ropes
+   * and in every case the far part is not ended with an edge: it breaks up into the dark (or the weather) by dither.  Nothing out there
+   * is an obstacle or stands where it could cover the floor: whatever is taller than a hand stands further out than it is high. */
+  const WIDE = !window.ADV_DIORAMA, EON = 7.5;
+  const dissolve = (c, f, x, y, dim) => { if (c < 0 || f <= 0) return c; if (f >= 1) return -1; const g = f * f * (3 - 2 * f), tx = Math.floor(x * U), ty = Math.floor(y * U); return g * 1.25 - 0.2 > h2(tx, ty) * 0.7 + ((tx + ty) & 1) * 0.3 ? -1 : mul(c, 1 - (dim === undefined ? 0.55 : dim) * g); };
+  function beyondOf(o, W, D, H, Pw, wall, capc) {
+    const kind = o.out || 'house', camp = kind === 'camp', st = o.start, gapU = W - st[0] <= D - st[1], g0 = (gapU ? st[1] : st[0]) - 0.8, g1 = g0 + 1.6;
+    const capTex = (x, y) => { const u = x - X0, v = y - Y0, X = Math.floor((u + 50) * U), Y = Math.floor((v + 50) * U), al = (u < 0 && v >= 0) || (v > D && u < 0.6) ? Y : X, ac = al === Y ? X : Y; return mul(capc, (al % 22 === 0 || ac % 18 === 0 ? 0.78 : 1) + h2(X >> 2, Y >> 2) * 0.1); };
+    const far = (u, v) => Math.hypot(Math.max(u - W, 0), Math.max(v - D, 0), Math.max(-u, 0), Math.max(-v, 0));
+    const B_ = {
+      kind, capTex, front: 19, back: camp ? 9 : 7, side: 6,
+      // the ground at floor level, outside the room
+      ground(u, v, x, y, c) { const n = (T.fbm(x * 0.7, y * 0.7) - 0.5) * 2.2;
+        if (camp) { const d = far(u, v), m = d - 1.6 + n; return dissolve(m < 0 ? mul(T.dirt(x, y), 0.86) : m < 0.5 && h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? mul(T.dirt(x, y), 0.8) : mul(T.grass(x, y), 0.82), (d + n * 0.8 - 1.5) / EON, x, y, 0.4); }
+        if (u < 0 || v < 0) return -1; const d = far(u, v); return dissolve(mul(o.floor(u, v, x, y), 0.84), (d + n * 0.7 - 0.8) / (EON - 1), x, y); },
+      build(c, P) {
+        if (camp) {      // poles at the corners, the front walls rolled up, ropes pegged out
+          const cv = T.flat(mul(o.tint, 0.92)), rp = T.flat(0xc9b48a), pole = 0x6a5038;
+          for (const [u, v] of [[-0.2, -0.2], [W + 0.1, -0.2], [-0.2, D + 0.1]]) K.post(X0 + u, Y0 + v, H + 0.35, 0.09, pole);
+          B.taper(X0 + W + 0.2, Y0 + 0.2, 0.13, 0.13, X0 + W + 0.2, Y0 + D + 0.2, 0.13, 0.13, 6, cv, { noShadow: true }); B.taper(X0 + 0.2, Y0 + D + 0.2, 0.13, 0.13, X0 + W + 0.2, Y0 + D + 0.2, 0.13, 0.13, 6, cv, { noShadow: true });
+          for (const [u, v, du, dv] of [[W + 0.1, -0.2, 1.7, -0.3], [W + 0.1, -0.2, 1.0, 1.3], [-0.2, D + 0.1, -0.3, 1.7], [-0.2, D + 0.1, 1.3, 1.0], [W * 0.5, -0.3, 0.3, -1.6], [-0.3, D * 0.5, -1.6, 0.3]]) {
+            B.taper(X0 + u, Y0 + v, H + 0.1, 0.02, X0 + u + du, Y0 + v + dv, 0.1, 0.02, 4, rp, { noShadow: true }); B.box(X0 + u + du - 0.04, Y0 + v + dv - 0.04, 0, 0.08, 0.08, 0.2, { side: T.flat(pole), noShadow: true }); }
+        } else {
+          // the back walls run on at their full height past both ends of the room, and lose themselves
+          const run = rev => (s, t, q, a, b) => q.ul < 1 ? -1 : dissolve(wall(s, t, q, a, b), ((rev ? q.ul - s : s) - 0.6) / (EON - 0.6), s, t * 1.25), Pr = Object.assign({}, Pw, { feats: [], seed: (Pw.seed | 0) + 3 });
+          B.box(X0 + W, Y0 - 0.4, 0, EON, 0.4, H, { side: run(false), P: Pr, noTop: true, noShadow: true }); B.box(X0 - 0.4, Y0 + D, 0, 0.4, EON, H, { side: run(true), P: Pr, noTop: true, noShadow: true });
+          // the plane the room is cut at: the full thickness of the walls, and behind them (a vault) the ground it is dug into
+          const BK = 8.5, TH = 1.15, vault = kind === 'vault';
+          Q([X0 - BK, Y0 - BK, H], [W + BK + EON, 0, 0], [0, D + BK + EON, 0], (s, t) => { const x = s + X0 - BK, y = t + Y0 - BK, u = x - X0, v = y - Y0;
+            if (!(u < -0.4 || v < -0.4 || (u > W && v < 0) || (v > D && u < 0))) return -1; const on = Math.max(u - W, v - D, 0), bk = Math.max(-TH - u, -TH - v);
+            if (bk <= 0) return dissolve(capTex(x, y), (on - 0.6) / (EON - 0.6), x, y); if (!vault) return -1;
+            const tx = Math.floor(x * U), ty = Math.floor(y * U), n = T.fbm(x * 0.8, y * 0.8), e = h2(tx >> 2, ty >> 2) < 0.07 ? 0x55525a : h2(tx >> 1, ty >> 3) < 0.05 ? 0x2e241c : mul(T.dirt(x, y), 0.4 + n * 0.14);
+            return dissolve(bk < 0.12 ? mul(e, 0.6) : e, (Math.hypot(bk, on) + (n - 0.5) * 2 - 0.4) / 5.2, x, y, 0.7); }, { n: [0, 0, 1], noShadow: true });
+          // the stubs of the two walls that are cut away, with the doorway he came in by
+          const stub = (x, y, w, d) => { if (w > 0.05 && d > 0.05) B.box(x, y, 0, w, d, 0.14, { side: wall, P: Pr, top: (s, t) => capTex(s + x, t + y), noShadow: true }); }, TW = 0.55;
+          if (gapU) { stub(X0 + W, Y0, TW, g0); stub(X0 + W, Y0 + g1, TW, D - g1 + TW); stub(X0, Y0 + D, W, TW); } else { stub(X0, Y0 + D, g0, TW); stub(X0 + g1, Y0 + D, W - g1 + TW, TW); stub(X0 + W, Y0, TW, D); }
+          for (const g of [g0 - 0.16, g1]) { const jx = gapU ? X0 + W : X0 + g, jy = gapU ? Y0 + g : Y0 + D; B.box(jx, jy, 0, gapU ? TW : 0.16, gapU ? 0.16 : TW, 0.5, { side: wall, P: Pr, top: (s, t) => capTex(s + jx, t + jy), noShadow: true }); }
+        }
+        const n0 = B.blocks.length; if (o.outBuild) o.outBuild(c, P, { gapU, g0, g1, mid: (g0 + g1) / 2 }); B.blocks.length = n0;      // nothing out there is in anybody's way
+      } };
+    return B_;
+  }
+
   function room(o) {
     const W = o.w, D = o.d, H = o.h || 3.2, ds = (u, v) => [(X0 + u) - (Y0 + v), X0 + u + Y0 + v], spots = {}, fy = (o.featsY || []).slice(), fx = (o.featsX || []).slice();
     for (const k in o.spots) spots[k] = ds(o.spots[k][0], o.spots[k][1]);
@@ -31,18 +78,19 @@
       if (dr.wall === 'y') { fy.push({ k, x: (dr.at + 0.4) / (W + 0.4), w: 22, h: 46, grate: dr.grate }); spots[dr.name] = ds(dr.at, 0.95); }
       else { fx.push({ k, x: 1 - dr.at / D, w: 22, h: 46, grate: dr.grate }); spots[dr.name] = ds(0.95, dr.at); } }
     const paths = o.paths.map(P => P.map(p => { const q = ds(p[0], p[1]); return [q[0], q[1], p[2]]; })), st = ds(o.start[0], o.start[1]);
-    const z = K.place({ id: o.id, name: o.name, wall: o.wallWord || 'INTO THE WALL', D0: -D - 1.5, D1: W + 1.5, S0: X0 + Y0 - 0.5, S1: X0 + Y0 + W + D + 1.6, ZT: H + 0.8,
+    const wall = o.wallTex || T.facade, Pw = Object.assign({ mat: 'stone', seed: o.seed || 3, tint: o.tint || 0x8e887c }, o.P || {}), capc = mul(Pw.tint || 0x8e887c, 0.5), BY = WIDE ? beyondOf(o, W, D, H, Pw, wall, capc) : null, NL = E.F_NOLINE << 24;
+    const z = K.place({ id: o.id, name: o.name, wide: BY && { side: BY.side, back: BY.back, front: BY.front, trees: 0, low: 0, floor: c => c }, wall: o.wallWord || 'INTO THE WALL', D0: -D - 1.5, D1: W + 1.5, S0: X0 + Y0 - 0.5, S1: X0 + Y0 + W + D + 1.6, ZT: H + 0.8,
       light: o.light || { L: [-0.5, 0.62, 0.6], amb: [0.36, 0.36, 0.42], sun: [0.86, 0.76, 0.6], bg: [14, 12, 18], lamp: 0.9 },
       paths: paths.map(P => P.map(p => p.slice())), start: [st[0], st[1], o.face === undefined ? -2.35 : o.face], exit: st, spots,
-      ground(x, y) { const u = x - X0, v = y - Y0; if (u < -0.02 || v < -0.02 || u > W || v > D) return -1; return o.floor(u, v, x, y); },
+      ground(x, y, c) { const u = x - X0, v = y - Y0; if (u < -0.02 || v < -0.02 || u > W || v > D) return BY ? BY.ground(u, v, x, y, c) : -1; const f = o.floor(u, v, x, y); return BY && c && c.snow && f > 0 ? f | NL : f; },      // (the flag only keeps place() from snowing on a floor that has a roof over it)
       build(c) {
-        const wall = o.wallTex || T.facade, Pw = Object.assign({ mat: 'stone', seed: o.seed || 3, tint: o.tint || 0x8e887c }, o.P || {}), cap = T.flat(mul(Pw.tint || 0x8e887c, 0.5));
-        B.box(X0 - 0.4, Y0 - 0.4, 0, W + 0.4, 0.4, H, { side: wall, Py: Object.assign({}, Pw, { feats: fy }), Px: Pw, top: cap });
-        B.box(X0 - 0.4, Y0, 0, 0.4, D, H, { side: wall, Px: Object.assign({}, Pw, { feats: fx, seed: (Pw.seed | 0) + 7 }), Py: Pw, top: cap });
+        const cap = T.flat(capc), top = BY && BY.kind !== 'camp' ? (bx, by) => (s, t) => BY.capTex(s + bx, t + by) : () => cap;
+        B.box(X0 - 0.4, Y0 - 0.4, 0, W + 0.4, 0.4, H, { side: wall, Py: Object.assign({}, Pw, { feats: fy }), Px: Pw, top: top(X0 - 0.4, Y0 - 0.4) });
+        B.box(X0 - 0.4, Y0, 0, 0.4, D, H, { side: wall, Px: Object.assign({}, Pw, { feats: fx, seed: (Pw.seed | 0) + 7 }), Py: Pw, top: top(X0 - 0.4, Y0) });
         B.box(X0, Y0, -0.55, W, D, 0.55, { side: T.facade, P: { mat: 'stone', seed: 9, tint: mul(Pw.tint || 0x8e887c, 0.6) }, noTop: true, noShadow: true });
         const n0 = B.blocks.length, P = { u: u => X0 + u, v: v => Y0 + v, W, D, H,
           torchY: u => Fz.torch(X0 + u, Y0, 0, { face: 'y', h: 1.7 }), torchX: v => Fz.torch(X0, Y0 + v, 0, { face: 'x', h: 1.7 }) };
-        o.build(c, P); blocks(c, n0);
+        o.build(c, P); blocks(c, n0); if (BY) BY.build(c, P);
       } });
     z.indoor = true; if (o.dark) z.dark = true; z.small = true; AdvZones[o.id] = z; return z;
   }
@@ -75,7 +123,7 @@
     } });
 
   /* ---------- 2. a cellar: casks, cells, the dark ---------- */
-  room({ id: 'cellar', name: 'The Cellar', w: 12, d: 8.4, h: 2.7, dark: true, seed: 31, tint: 0x6e6a66, floor: flags(0x5e5a58), start: [10.8, 6.4], face: -2.6,
+  room({ id: 'cellar', name: 'The Cellar', out: 'vault', w: 12, d: 8.4, h: 2.7, dark: true, seed: 31, tint: 0x6e6a66, floor: flags(0x5e5a58), start: [10.8, 6.4], face: -2.6,
     light: { L: [-0.5, 0.62, 0.6], amb: [0.2, 0.22, 0.3], sun: [0.4, 0.4, 0.5], fill: [0.05, 0.05, 0.08], night: true, lamp: 1.0, bg: [8, 8, 14] },
     doors: [{ wall: 'x', at: 6.4, name: 'inner', grate: true }, { wall: 'y', at: 10.4, name: 'stair' }],
     spots: { door: [10.8, 6.4], west: [10.4, 6], mid: [6, 4.4], green: [6, 4.4], east: [2.4, 4.4], cells: [2.6, 2.3], cage: [1.3, 1.1], cageDoor: [2.6, 2.4], chest: [1.2, 5.4], casks: [7, 2.2], south: [6, 7.2], north: [8.6, 1.9], far: [2.2, 6.8] },
@@ -92,7 +140,7 @@
   const canvas = c => (s, t, q) => { const X = Math.floor(s * U), Y = Math.floor(t * V), Ht = q.vl * V; if (q.P && q.P.feats) for (const f of q.P.feats) { const xc = Math.round(f.x * q.ul * U); if (Math.abs(X - xc) < 11 && Y < 44) return Math.abs(X - xc) < 9 && Y < 42 ? (Y > 38 || Math.abs(X - xc) > 7 ? 0x3a3038 : 0x1e1a22) : mul(c, 0.6); }
     return mul(c, (X % 40 < 2 ? 0.8 : 0.96) + h2(X >> 2, Y >> 2) * 0.07 - (Y > Ht - 5 ? 0.2 : 0) - (Y < 3 ? 0.18 : 0) + Math.sin(X * 0.16) * 0.035); };
   function tentOf(id, name, th) {
-    room({ id, name, w: 9.6, d: 8.6, h: 3.0, wallTex: canvas(th.c), tint: th.c, wallWord: 'INTO THE CANVAS', floor: (u, v, x, y) => { const r = Math.hypot(u - 4.4, v - 4.6); return r < 2.6 ? mul(th.rug, ((Math.floor(u * 8) + Math.floor(v * 8)) & 1 ? 0.9 : 1) * (Math.abs(r - 2.2) < 0.12 ? 1.3 : 1)) : mul(T.dirt(x, y), 0.9); },
+    room({ id, name, out: 'camp', w: 9.6, d: 8.6, h: 3.0, wallTex: canvas(th.c), tint: th.c, wallWord: 'INTO THE CANVAS', floor: (u, v, x, y) => { const r = Math.hypot(u - 4.4, v - 4.6); return r < 2.6 ? mul(th.rug, ((Math.floor(u * 8) + Math.floor(v * 8)) & 1 ? 0.9 : 1) * (Math.abs(r - 2.2) < 0.12 ? 1.3 : 1)) : mul(T.dirt(x, y), 0.9); },
       light: { L: [-0.5, 0.62, 0.6], amb: [0.4, 0.37, 0.36], sun: [0.95, 0.8, 0.56], bg: [14, 12, 18], lamp: 0.9 },
       start: [8.4, 6.6], face: -2.6, doors: [{ wall: 'x', at: 6.6, name: 'back' }],
       spots: { door: [8.4, 6.6], west: [8, 6.2], mid: [4.6, 4.5], green: [4.6, 4.5], table: [3.6, 2.9], desk: [3.6, 2.9], east: [2.2, 4.4], south: [4.6, 7.4], north: [6.6, 1.8], chest: [1.2, 5.6], far: [2.0, 6.8] },
@@ -114,7 +162,7 @@
    * is that place's own country: the stakes and the road run on out of the picture, the camp goes on in rows of tents, the stream comes
    * out of the wood and goes back into it, the fen is water and reed to the edge.  Nothing of it can be walked or fought on, and every
    * tall thing passes place()'s `tall` test first.  window.ADV_DIORAMA = 1 gives the old frame. */
-  const WIDE = !window.ADV_DIORAMA, S1F = 66.5;
+  const S1F = 66.5;
   const shade = (c, k, dap, a) => mul(c, 1 - k * (a === undefined ? 1 : a) * (dap > 0.56 ? 0.1 : dap > 0.47 ? 0.3 : 0.42));
   // a road that runs on past both ends of a path (place() itself only carries on an end that already reaches the old frame)
   const runOn = (P, w, e) => WIDE ? K.locator([K.toWorld([[-31, P[0][1] + (w === undefined ? 0.8 : w), P[0][2]]].concat(P, [[32, P[P.length - 1][1] + (e === undefined ? 0.8 : e), P[P.length - 1][2]]]))]) : null;
@@ -200,7 +248,7 @@
      * stacked arms and cooking fires, as far as the wood the company has not yet cut. */
     const C0 = W2(0, 47.8), BX = C0[0] - 6.5, BY = C0[1] - 6.5, inYard = (x, y) => x > BX + 0.7 && y > BY + 0.7, belt = (x, y) => inYard(x, y) && x + y < S1F + 12, tc = mix(col, 0x8a7a58, 0.55);
     const wide = WIDE && Object.assign({ front: 15, back: 9, side: 8 }, land, {
-      keep: (x, y, d, s, low) => (Math.abs(x - BX) < 0.6 && y > BY - 0.6) || (Math.abs(y - BY) < 0.6 && x > BX - 0.6) || (!low && belt(x, y)),
+      keep: (x, y, d, s, low) => (Math.abs(x - BX) < 0.6 && y > BY - 0.6) || (Math.abs(y - BY) < 0.6 && x > BX - 0.6) || (!low && (belt(x, y) || (s > S1F - 3 && Math.sin(d * 0.33 + 0.6) > -0.3))),
       floor: (c, k, dap, x, y) => belt(x, y) ? mul(c, 1 - k * 0.1) : land.floor ? land.floor(c, k, dap, x, y) : shade(c, k, dap),
       under(x, y, q, c) { if (!belt(x, y)) return land.under ? land.under(x, y, q, c) : false; const r = q.r; if (q.i % 3) return; if (r < 0.2) B.barrel(x, y); else if (r < 0.36) B.crate(x, y, 0, 0.5); else if (r < 0.5) B.sack(x, y); else if (r < 0.62) B.flora.stump(x, y); else if (r < 0.8) B.bush(x, y, { s: 0.6 + r * 0.3, pal: T.LEAF_D, flowers: null, noBlock: true }); },
       after(c, S) { const F = B.flora; let a = BX + 19, b = BY + 19; while (inBake(S, a + 0.46, BY)) a += 0.46; while (inBake(S, BX, b + 0.46)) b += 0.46;

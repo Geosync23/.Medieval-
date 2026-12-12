@@ -378,6 +378,10 @@ const AdvZones = {};
    * ===================================================================== */
   AdvZones.mine = (function () {
     const D0 = -31, D1 = 25, S0 = 42, S1 = 68, ZT = 7.6, ZB = -1.5;
+    /* The surround: no black where the rock stops.  Behind, the face goes on up out of the picture, with an upper level of the workings on a ledge;
+     * in front, across a drowned cut, the near rock is sliced flat like the wall of a doll's house, and galleries run away through it to the bottom
+     * edge; at the adit end the hill, the lane and the daylight.  window.ADV_DIORAMA = 1 gives the old frame. */
+    const WIDE = !window.ADV_DIORAMA, VD0 = WIDE ? -36 : D0, VD1 = WIDE ? 26 : D1, VS1 = WIDE ? 86.5 : S1, VZ = WIDE ? 12 : ZT;
     const TR = [[-28.5, 60.2, 1.7], [-22, 59.4, 1.8], [-14, 57.8, 3.9], [-7, 58.6, 1.5], [-2.2, 58.9, 1.45], [3, 58, 1.6], [12, 55.8, 5.0]];
     const STR = -2.2, HALL = [12, 55.8], GAL = [-14, 57.8];
     const paths = [toWorld(TR)], locate = locator(paths);
@@ -411,7 +415,7 @@ const AdvZones = {};
     }
     function build(obst) {
       const F = B.flora, ob = (x, y, r, extra) => obst.push(Object.assign({ x, y, r }, extra || {}));
-      const X0 = Math.floor((S0 - 10 + D0) / 2) - 1, X1 = Math.ceil((S1 + D1) / 2) + 1;
+      const X0 = Math.floor((S0 - 10 + VD0) / 2) - 1, X1 = Math.ceil((VS1 + VD1) / 2) + 1;
       shelf({ x0: X0, x1: X1, sBack: S0 - 12, sFront: S1, edge: front, behind: back, z1: 0, z0: ZB, side: (s, t, q) => mul(rock(s, t + 3, q), 0.62), top: floor, seed: 1 });
       const wall = (off, zlo, zhi, seed, wob, dmin, nx) => shelf({ x0: X0, x1: X1, sBack: S0 - 12, sFront: S1, behind: nx ? d => back(d) - nx[0] - T.vn(d * 0.4 + nx[1], 5) * nx[2] : null, edge: d => d < dmin ? S0 - 30 : back(d) - off - (wob ? T.vn(d * 0.4 + seed, 5) * wob : 0), z0: zlo,
         z1: (d, x) => zhi + Math.round((T.vn(Math.floor(x / 1.5) * 0.9 + seed, 9) - 0.5) * 4) * 0.35 - Math.max(0, (dmin + 3.5 - d)) * 0.75, side: rock, top: (x, y) => mul(FLOORC[(h2(Math.floor(x * 8), Math.floor(y * 8)) * 5) | 0], 0.55), seed });
@@ -454,9 +458,66 @@ const AdvZones = {};
         if (r < 0.4) { const nearF = s > along(TR, d)[0]; spike(x, y, nearF ? 0.35 + h2(i, 74) * 0.5 : 0.8 + h2(i, 74) * 1.5, nearF ? 0.16 + h2(i, 75) * 0.1 : 0.24 + h2(i, 75) * 0.16, i); }
         else if (r < 0.62) { F.glowshroom(x, y, 1.2); F.glowshroom(x + 0.16, y + 0.08, 0.9); F.glowshroom(x - 0.08, y + 0.17, 1.0); if (i % 3 === 0) E.addLight(x, y, 0.4, 3.0, [0.3, 0.85, 0.8], 0.9); }
         else rockBlob(x, y, 0.05, 0.12 + h2(i, 74) * 0.2, i, 0.85); }
+      if (WIDE) beyond(X0, X1, wall);
+    }
+    function beyond(X0, X1, wall) {
+      const F = B.flora, bk = F.bark(0x5c4432), dim = k => (s, t, q) => { const c = rock(s, t, q); return c > 0xffffff ? c : mul(c, k); };
+      const frame = (x, y, z, w, h, axis) => { if (axis === 'x') { B.box(x, y, z, 0.16, 0.16, h, { side: bk }); B.box(x + w - 0.16, y, z, 0.16, 0.16, h, { side: bk }); B.box(x - 0.12, y - 0.02, z + h, w + 0.24, 0.2, 0.18, { side: bk, top: T.flat(0x6a5038) }); } else { B.box(x, y, z, 0.16, 0.16, h, { side: bk }); B.box(x, y + w - 0.16, z, 0.16, 0.16, h, { side: bk }); B.box(x - 0.02, y - 0.12, z + h, 0.2, w + 0.24, 0.18, { side: bk, top: T.flat(0x6a5038) }); } };
+      const lamp = (x, y, z, r, p) => { B.box(x - 0.04, y - 0.04, z, 0.08, 0.08, 1.2, { side: T.flat(0x4a3626), noShadow: true }); B.flames.push({ x, y, z: z + 1.3, s: 0.8 }); E.addLight(x + 0.2, y + 0.2, z + 1.4, r || 6, [1.0, 0.62, 0.28], p || 1.4); };
+      const tubAt = (x, y, z) => { B.box(x - 0.42, y - 0.3, z + 0.16, 0.84, 0.6, 0.46, { side: T.wood, P: { c: 0x5a4636 }, top: T.flat(0x3a3640) }); for (let i = 0; i < 5; i++) rockBlob(x - 0.25 + h2(i, 2) * 0.5, y - 0.12 + h2(i, 3) * 0.25, z + 0.62, 0.13, i + 60, 0.9); };
+      /* ---- behind: the face goes on up, and an upper level of the old workings runs along the ledge under it ---- */
+      wall(6.0, 6.6, 26, 9, 2.0, -24.6);
+      { const e3 = d => back(d) - 4.2 - T.vn(d * 0.4 + 7, 5) * 1.8, e4 = d => back(d) - 6.0 - T.vn(d * 0.4 + 9, 5) * 2.0, z3 = x => 7.2 + Math.round((T.vn(Math.floor(x / 1.5) * 0.9 + 7, 9) - 0.5) * 4) * 0.35;
+        const mouth = (s, t, q) => { const ex = (s - q.ul * 0.5) / 0.8, ey = (t - 0.05) / 1.6; if (ex * ex + ey * ey < 1) return t < 0.1 ? 0x221c24 : ex * ex + ey * ey > 0.82 ? 0x1c1820 : 0x0c0a10; return rock(s, t, q); };
+        [[-17.5, 1], [-4.5, 0], [7.5, 2], [20.5, 1]].forEach((g, i) => { const d = g[0], sa = e4(d), sb = e3(d); if (sb - sa < 1.6) return; const [x, y] = W2(d, sa + 0.9), z = z3(x);
+          if (g[1] === 1) { B.box(x - 1.3, y - 1.9, z - 0.8, 2.6, 2.0, 3.6, { side: rock, ty: mouth, P: { seed: 43 + i }, top: T.flat(0x3a3640) }); frame(x - 0.95, y + 0.12, z, 1.9, 1.75, 'x'); lamp(x + 1.5, y + 0.3, z, 6.5, 1.5); }
+          else if (g[1] === 2) { lamp(x - 0.2, y + 0.2, z, 7, 1.5); tubAt(x + 1.2, y + 0.3, z); B.box(x - 1.6, y + 0.05, z, 0.07, 0.07, 1.9, { side: bk, noShadow: true }); B.box(x - 1.1, y + 0.05, z, 0.07, 0.07, 1.9, { side: bk, noShadow: true }); for (let k = 0; k < 6; k++) B.box(x - 1.6, y + 0.06, z + 0.2 + k * 0.3, 0.57, 0.05, 0.05, { side: T.flat(0x6a5038), noShadow: true }); }
+          else { lamp(x, y + 0.2, z, 6, 1.3); B.barrel(x + 0.8, y + 0.3, z); B.crate(x - 1.1, y + 0.1, z); frame(x - 2.4, y - 0.1, z, 1.6, 1.7, 'x'); } }); }
+      /* ---- in front: the drowned cut, and the near rock sliced flat, with galleries running away through it ---- */
+      const G = d => 7.2 + T.vn(d * 0.5, 11) * 1.4, CUT = 0.5, DL = -24.8, GW = 3.4;
+      const A = W2(-6, front(-6) + G(-6) + 1.4), Bq = W2(7, front(7) + G(7) + 1.4), Cq = W2(21, front(21) + G(21) + 1.6);      // A and C run down-left (+y), B down-right (+x): B and C cross
+      const gal = (x, y) => (x > A[0] && x < A[0] + GW && y > A[1]) || (x > Cq[0] && x < Cq[0] + GW && y > Cq[1]) ? 1 : (y > Bq[1] && y < Bq[1] + GW && x > Bq[0]) ? 2 : 0;
+      const chan = (x, y) => { const tx = Math.floor(x * U), ty = Math.floor(y * U), g = gal(x, y);
+        if (g) { const u = g === 1 ? (x > Cq[0] && y > Cq[1] && x < Cq[0] + GW ? x - Cq[0] : x - A[0]) - GW / 2 : y - Bq[1] - GW / 2, al = g === 1 ? y : x; if (Math.abs(Math.abs(u) - 0.42) < 0.05) return (tx + ty) & 3 ? 0x8a8e98 : 0x5a5e68; if (Math.abs(u) < 0.72 && ((al * 2.4) % 1 + 1) % 1 < 0.3) return 0x5c4432;
+          return mul(FLOORC[clamp((T.fbm(x * 0.7, y * 0.7) * 5 + h2(tx, ty >> 1)) | 0, 0, 4)], 0.92); }
+        const w = T.fbm(x * 1.6, y * 1.6); return (h2(tx >> 1, ty >> 2) < 0.012 ? 0x8fc4cc : w > 0.6 ? 0x2a6a7c : w > 0.45 ? 0x215868 : 0x1a4858) | FWA; };
+      groundQuad(VD0, VD1, S0 + 12, VS1 + 4, ZB, chan, { noShadow: true });
+      const FOSS = [W2(-15, 79).concat(0.95), W2(13.5, 81.5).concat(0.8), W2(-0.5, 84).concat(1.1), W2(-21, 73).concat(0.6)], SEC = { P: { seed: 4 } };
+      const cutTex = (x, y) => { for (const f of FOSS) { const dx = x - f[0], dy = y - f[1], r = Math.hypot(dx, dy) / f[2]; if (r < 1) { const a = (Math.atan2(dy, dx) / TAU + 1) % 1, tt = (r * 3.2 - a + 4) % 1; if (tt < 0.2) return 0xb8b2b0; if (r > 0.2 && tt < 0.85 && ((a * 26 + r * 5) % 1) < 0.2) return 0x9a949a; return 0x56525e; } }
+        const pk = T.fbm(x * 0.22 + 40, y * 0.22); if (pk > 0.68) { const r = h2(Math.floor(x * 5), Math.floor(y * 5)); return r < 0.12 ? 0x7a5c40 : mul(CAVE[(r * 6) | 0], 0.7 + h2(Math.floor(x * 16), Math.floor(y * 16)) * 0.2); }      // old stowed waste, packed in
+        const c = rock((x - y) * 0.55 + 60, (x + y) * 0.5, SEC); return c > 0xffffff ? c : mul(c, 0.92); };
+      const TRK = locator([toWorld([[-28.5, 60.2, 1], [-33, 61.6, 1], [-38, 64.6, 1], [-46, 72, 1]])]);
+      const outTex = (x, y) => { const q = TRK(x, y), n = T.fbm(x * 0.6, y * 0.6), dt = q[3] + q[2]; if (dt < 0.85 + n * 0.4) return Math.abs(dt - 0.4) < 0.06 ? mul(T.dirt(x, y), 0.8) : mul(T.dirt(x, y), 0.95); return T.fbm(x * 0.9 + 3, y * 0.9) > 0.55 ? T.grass(x, y) : F.floorTex(x, y); };
+      for (let x = X0 - 14; x < X1; x += 0.5) { const xc = x + 0.25, yEnd = VS1 + 4 - xc, bis = fn => { let lo = 30 - xc, hi = yEnd; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (xc + m < fn(xc - m)) lo = m; else hi = m; } return Math.round(lo * 4) / 4; };
+        const yq = bis(d => front(d) + G(d)), yl = Math.round((xc - DL) * 4) / 4, y1 = Math.min(yEnd, yl); let segs = y1 > yq ? [[yq, y1]] : [];
+        const cut = (a, b) => { const out = []; for (const s of segs) { if (b <= s[0] || a >= s[1]) out.push(s); else { if (a > s[0]) out.push([s[0], a]); if (b < s[1]) out.push([b, s[1]]); } } segs = out; };
+        if (xc > A[0] && xc < A[0] + GW) cut(A[1], 1e9); if (xc > Cq[0] && xc < Cq[0] + GW) cut(Cq[1], 1e9); if (xc > Bq[0]) cut(Bq[1], Bq[1] + GW);
+        for (const s of segs) B.box(x, s[0], ZB, 0.5, s[1] - s[0], CUT - ZB, { side: dim(0.9), ty: (u, t, q) => dim(0.9)(u + x, t, q), tx: (u, t, q) => dim(0.9)(u + s[0], t, q), P: { seed: 13 }, top: (u, t) => cutTex(x + u, s[0] + t) });
+        const yo = Math.max(yl, bis(d => front(d) - 0.3)); if (yEnd > yo) B.box(x, yo, ZB, 0.5, yEnd - yo, -ZB - 0.02, { side: dim(0.8), P: { seed: 15 }, top: (u, t) => outTex(x + u, yo + t) }); }      // out of doors: the lane and the grass
+      for (let k = 0; k < 9; k++) { const y = A[1] + 1.4 + k * 2.8; if (A[0] + y < VS1 + 3) frame(A[0] + 0.08, y, ZB, GW - 0.16, 1.85, 'x'); const yc = Cq[1] + 1.4 + k * 2.8; if (Cq[0] + yc < VS1 + 3 && (yc < Bq[1] - 0.4 || yc > Bq[1] + GW + 0.3)) frame(Cq[0] + 0.08, yc, ZB, GW - 0.16, 1.85, 'x');
+        const xb = Bq[0] + 1.4 + k * 2.8; if (xb + Bq[1] < VS1 + 3 && (xb < Cq[0] - 0.4 || xb > Cq[0] + GW + 0.3)) frame(xb, Bq[1] + 0.08, ZB, GW - 0.16, 1.85, 'y'); }
+      lamp(A[0] + 0.35, A[1] + 3.2, ZB, 6.5, 1.5); lamp(A[0] + 0.35, A[1] + 9.4, ZB, 6, 1.3); lamp(Bq[0] + 3.0, Bq[1] + 0.35, ZB, 6.5, 1.5); lamp(Cq[0] + 0.35, Bq[1] + GW + 2.2, ZB, 6, 1.4); lamp(Bq[0] + 9.2, Bq[1] + 0.35, ZB, 6, 1.3);
+      tubAt(A[0] + GW / 2, A[1] + 5.2, ZB); tubAt(Bq[0] + 5.4, Bq[1] + GW / 2, ZB); B.barrel(A[0] + 0.5, A[1] + 0.6, ZB); B.crate(Bq[0] + 0.5, Bq[1] + 0.5, ZB); B.crate(Bq[0] + 1.1, Bq[1] + 0.45, ZB, 0.42);
+      for (let i = 0; i < 26; i++) { const d = -23 + h2(i, 81) * 48, s = front(d) + 1 + h2(i, 82) * (G(d) - 2), [x, y] = W2(d, s); if (gal(x, y)) continue; if (i % 3) rockBlob(x, y, ZB + 0.08, 0.16 + h2(i, 83) * 0.3, i + 90, 0.8); else { F.glowshroom(x, y, 1.2); } }
+      /* ---- the adit end: the hill over the mine, turf and pines, and the day coming in ---- */
+      const HT = [[-0.3, ZB, -0.01, -25.4], [2.6, 0, 1.5, -25.9], [5.0, 1, 3.2, -24.2], [7.8, 2.6, 5.2, -23.2], [10.8, 4.6, 7.6, -22.6], [14.2, 7, 10.4, -22.4], [18, 9.8, 13.6, -22.4], [22, 13, 17.4, -22.4], [26.5, 16.8, 22, -22.4]];
+      const hE = (i, d) => d > HT[i][3] ? S0 - 70 : back(d) - HT[i][0] - (i ? T.vn(d * 0.45 + i * 3, 5) * 1.5 : 0), hZ = (i, x) => HT[i][2] + (i ? Math.round((T.vn(Math.floor(x / 1.5) * 0.8 + i * 5, 9) - 0.5) * 3) * 0.3 : 0);
+      const turf = (x, y) => { const c = T.fbm(x * 0.9 + 3, y * 0.9) > 0.5 ? T.grass(x, y) : F.floorTex(x, y); return c; }, earth = (s, t, q) => { const c = rock(s, t, q) & 0xffffff; return mix(c, t > q.vl - 0.16 ? 0x4a7a34 : 0x6e5c44, t > q.vl - 0.16 ? 0.7 : 0.4); };
+      const hB = (i, d) => back(d) - HT[i][0] - (i ? T.vn(d * 0.45 + i * 3, 5) * 1.5 : 0);      // in one column of the plan, further back is further right: each terrace runs from its right-hand limit forward to its lip
+      for (let x = X0 - 16; x < X1; x += 0.5) { const xc = x + 0.25, lip = i => { const yLo = xc - HT[i][3]; let lo = yLo, hi = S1 - xc; if (hi <= lo || xc + lo >= hB(i, xc - lo)) return [yLo, yLo]; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (xc + m < hB(i, xc - m)) lo = m; else hi = m; } return [yLo, Math.round(lo * 4) / 4]; };
+        HT.forEach((h, i) => { const a = lip(i), n = HT[i + 1] ? lip(i + 1) : null, yT = n && n[1] > n[0] ? Math.max(a[0], n[1] - 1.5) : a[0], z1 = hZ(i, x); if (a[1] <= yT + 0.1 || z1 <= h[1]) return;
+          B.box(x, yT, h[1], 0.5, a[1] - yT, z1 - h[1], { side: earth, ty: (s, t, q) => earth(s + x, t, q), tx: (s, t, q) => earth(s + a[1], t, q), P: { seed: 20 + i }, top: (s, t) => turf(x + s, yT + t) }); }); }
+      for (let i = 0; i < 420; i++) { const d = VD0 - 2 + h2(i, 91) * 16, s = 6 + h2(i, 92) * 52, [x, y] = W2(d, s), r = h2(i, 93); let t = -1; for (let k = HT.length - 1; k > 0; k--) if (d < HT[k][3] - 0.6 && s < hE(k, d) - 0.55) { t = k; break; }
+        if (t < 0 || (HT[t + 1] && s < hE(t + 1, d) + 0.7) || hZ(t, x - 0.4) !== hZ(t, x + 0.4)) continue; const z = hZ(t, x);
+        if (r < 0.42) F.pine(x, y, z, 0.6 + h2(i, 94) * 0.55); else if (r < 0.75) B.bush(x, y, { z, s: 0.7 + h2(i, 94) * 0.6, n: 3, pal: i & 1 ? T.LEAF_G : T.LEAF_D, flowers: i % 4 ? null : undefined, noBlock: true }); else rockBlob(x, y, z + 0.08, 0.16 + h2(i, 94) * 0.3, i); }
+      const hidesIt = (x, y, h) => { for (let k = 0.6; k < h; k += 0.4) for (let u = -1; u <= 1; u++) { const px = x - k * 1.25 + u, py = y - k * 1.25 - u; if (locate(px, py)[3] < 0.9 || (px - py > -30 && px + py < front(px - py) + 0.4 && px + py > back(px - py))) return true; const q = TRK(px, py); if (q[3] + q[2] < 1.2) return true; } return false; };
+      for (let i = 0; i < 160; i++) { const d = VD0 - 2 + h2(i, 95) * 13.5, s = 57 + h2(i, 96) * 32, [x, y] = W2(d, s), r = h2(i, 97); if (d > DL - 1.2 || s < front(d) + 0.8) continue; const q = TRK(x, y); if (q[3] + q[2] < 1.5) continue;
+        if (r < 0.3 && !hidesIt(x, y, 4.6)) B.tree(x, y, { s: 1.1 + h2(i, 98) * 0.5, pal: i & 1 ? T.LEAF_G : T.LEAF_Y, flowers: null, n: 9 }); else if (r < 0.42 && !hidesIt(x, y, 5.5)) F.pine(x, y, 0, 0.9 + h2(i, 98) * 0.4); else if (r < 0.7) F.fern(x, y, 0.6 + h2(i, 98) * 0.5); else if (r < 0.85) B.flowers(x - 0.3, y, x + 0.3, y + 0.2, 0.02, 6, i, 1.2); else F.boulder(x, y, 0.15 + h2(i, 98) * 0.2); }
+      { const p = W2(-33.4, 63.4); B.cart(p[0], p[1]); const q = W2(-31.6, 59.2); B.box(q[0] - 0.05, q[1] - 0.05, 0, 0.1, 0.1, 1.5, { side: T.wood, P: { c: 0x6a4a34 } }); B.box(q[0] - 0.1, q[1] - 0.03, 1.1, 0.75, 0.06, 0.24, { side: T.flat(0x9a7a50), noShadow: true }); }
+      for (const l of [[-32.5, 59, 3.5, 13], [-34, 49, 8, 14], [-32, 38, 14, 15], [-34.5, 73, 3, 14], [-33, 27, 19, 15]]) { const w = W2(l[0], l[1]); E.addLight(w[0], w[1], l[2], l[3], [0.8, 0.9, 1.0], 0.62); }
     }
     const st = W2(-27.4, 60.1);
-    return { id: 'mine', name: 'The Old Workings', wall: 'INTO THE ROCK', dark: true, view: { d0: D0, d1: D1, s0: S0, s1: S1, z: ZT, zmin: ZB }, bounds: bandBounds(D0, D1, S0 - 12, S1, ZB, ZT),
+    return { id: 'mine', name: 'The Old Workings', wall: 'INTO THE ROCK', dark: true, wide: WIDE, view: { d0: VD0, d1: VD1, s0: S0, s1: VS1, z: VZ, zmin: WIDE ? 0 : ZB }, bounds: bandBounds(VD0, VD1, S0 - 12, VS1, ZB, WIDE ? 14 : ZT),
       light: { amb: [0.27, 0.29, 0.38], sun: [0, 0, 0], fill: [0.1, 0.1, 0.12], lamp: 0.58, bg: [9, 8, 13] }, paths, locate, build, start: [st[0], st[1], -0.6], exit: [st[0], st[1], 1.5],
       spots: { mouth: W2(-22, 59.4), gallery: [gx, gy], passage: W2(-7, 58.6), bridge: W2(-2.2, 58.9), hall: [hx, hy], tomb: [hx - 2.0, hy - 2.6], hallBack: [hx - 0.2, hy - 1.2] } };
   })();
@@ -721,7 +782,7 @@ const AdvZones = {};
     const yard = (x, y) => Math.min(Math.hypot(x - SIDE[0][0], y - SIDE[0][1]), Math.hypot(x - SIDE[1][0], y - SIDE[1][1])) < 3.4;
   return place({ id: 'hamlet', name: 'Thornby, on the East Road', wall: 'INTO THE WALL',
     wide: { front: 18, trees: 1350, low: 1000, keep: (x, y, d, s) => s > F0 - 0.4 && s < F1 + 0.5,
-      tree: (x, y, t) => t.front && t.r > 0.34,
+      tree: (x, y, t) => t.front && t.r > 0.24,
       floor(c, k, dap, x, y) { const d = x - y, s = x + y, f = fieldOf(d, s), tx = Math.floor(x * U), ty = Math.floor(y * U), r = h2(tx, ty);
         if (f === 0) return mul(c, 1.05); if (f === 4) return c;
         if (f === 1) { const row = Math.floor((d + 60) * 3.4) % 3; return mul(row === 0 ? 0x4e3c2a : row === 1 ? 0x644e38 : 0x5a4632, 0.9 + r * 0.2); }
@@ -811,7 +872,7 @@ const AdvZones = {};
   AdvZones.moor = (function () { const HAZE = 0x8f98a6, TURF = T.pal(['#5a7a3a', '#688a40', '#6a6a3a', '#7a7a44', '#4e6a34']);
     const eA = d => 35.2 + T.vn(d * 0.17, 21) * 2.4 + Math.max(0, Math.abs(d) - 19) * 1.5, eB = d => eA(d) - 3.0 - T.vn(d * 0.2, 31) * 2.2, eC = d => eB(d) - 3.2 - T.vn(d * 0.15, 41) * 2.4;
     const zA = d => T.vn(d * 0.07, 5) > 0.5 ? 1.0 : 0.65, zB = d => zA(d) + (T.vn(d * 0.06, 7) > 0.5 ? 1.25 : 0.9), zC = d => zB(d) + (T.vn(d * 0.05, 9) > 0.45 ? 1.4 : 1.0);
-    const tiers = [], TARN = W2(-5.5, 73), tarn = (x, y) => Math.hypot(x - TARN[0], y - TARN[1]) / (2.5 + T.fbm(x * 0.7, y * 0.7) * 0.9);
+    const GORSE0 = GORSE, tiers = [], TARN = W2(-5.5, 73), tarn = (x, y) => Math.hypot(x - TARN[0], y - TARN[1]) / (2.5 + T.fbm(x * 0.7, y * 0.7) * 0.9);
     const hz = (x, y) => { for (const t of tiers) { const i = Math.floor((x - t.x0) * 2), c = t.cols[i]; if (c && y < c[1]) return c[2]; } return 0; };
     const level = (x, y) => { const z = hz(x, y); return hz(x + 0.7, y) === z && hz(x - 0.7, y) === z && hz(x, y + 0.7) === z && hz(x, y - 0.7) === z ? z : -1; };
     const heath = T.leaves(T.LEAF_D, T.pal(['#a56be0', '#8a54c0', '#c98ae8']), 0.3), turf = T.leaves(TURF, null, 0);
@@ -819,12 +880,12 @@ const AdvZones = {};
     wide: { side: 9, back: 12, front: 13, trees: 1700, low: 1700, dense: 0.8, hgt: f => f ? 4.8 : 3.4,
       keep: (x, y) => tarn(x, y) < 1.25,
       floor: (c, k, dap, x, y) => { const s = x + y; return s < 40 ? mix(c, HAZE, clamp((40 - s) / 50, 0, 0.4)) : dap > 0.5 ? mul(c, 1 - k * 0.14) : c; },
-      tree(x, y, t) { const F = B.flora, z = level(x, y); if (z < 0) return true;
+      tree(x, y, t, c) { const F = B.flora, z = level(x, y), GORSE = c.snow ? null : GORSE0; if (z < 0) return true;
         if (t.r < 0.11) F.windTree(x, y, z, 0.9 + t.k * 0.7); else if (t.r < 0.2) return true; else if (t.r < 0.28 && z === 0) tor(x, y, 0, t.front ? 0.9 + t.k * 0.7 : 0.5 + t.k * 0.5, t.i);
         else if (t.r < 0.4) menhir(x, y, z, 0.9 + t.k * 1.1, t.i); else if (t.r < 0.47 && z === 0) F.cairn(x, y);
         else if (t.r < 0.74) { B.bush(x, y, { z, s: 1.0 + t.k * 0.9, pal: T.LEAF_D, flowers: GORSE, fp: 0.22, noBlock: true }); B.bush(x + 0.5, y - 0.3, { z, s: 0.8 + t.k * 0.5, pal: T.LEAF_D, flowers: GORSE, fp: 0.18, noBlock: true }); }
         return true; },
-      under(x, y, t) { const F = B.flora, z = level(x, y), r = t.r; if (z < 0) return true;
+      under(x, y, t, c) { const F = B.flora, z = level(x, y), r = t.r, GORSE = c.snow ? null : GORSE0; if (z < 0) return true;
         if (r < 0.55) E.blob([x, y, z + 0.1], 0.22 + r * 0.3, heath, { seed: t.i }); else if (r < 0.68) { if (z) rockBlob(x, y, z + 0.03, 0.14 + r * 0.1, t.i); else F.boulder(x, y, 0.14 + r * 0.2); }
         else if (r < 0.8) B.bush(x, y, { z, s: 0.6, n: 3, pal: TURF, flowers: null, noBlock: true }); else if (r < 0.92) B.bush(x, y, { z, s: 0.7, pal: T.LEAF_D, flowers: GORSE, fp: 0.2, noBlock: true });
         return true; },
@@ -913,7 +974,7 @@ const AdvZones = {};
       c.woods(120, 1501, 'mixed', 6.5, (x, y, d, s) => s > 47 || (c.wide && town(x - 2.2, y - 2.2))); c.low(90, 1511, (x, y, r, i, d, s, m) => { if (m < 1.0 || s < 53) return; if (r < 0.4) B.flowers(x - 0.3, y, x + 0.3, y + 0.2, 0.02, 6, i, 1.2); else if (r < 0.5) B.bush(x, y, { s: 0.7, pal: T.LEAF_G, noBlock: true }); }); } }); })();
 
   /* ---- 10. Greywall Quarry ---- */
-  AdvZones.quarry = (function () { const LIME = T.pal(['#b8b2a4', '#a8a294', '#c4beb0', '#9c968a', '#b0a898']), rock = strata(LIME, 16), e1 = d => 49.3 - Math.abs(d) * 0.04 + Math.round(T.vn(d * 0.25, 3) * 3) * 0.5 + (d > 9 ? (Math.min(d, 17) - 9) * 0.7 + Math.max(0, d - 17) * 0.3 : 0) + (d < -10 ? (Math.min(-d, 17) - 10) * 0.9 + Math.max(0, -d - 17) * 0.15 : 0);      // past the played ground the bowl opens out again
+  AdvZones.quarry = (function () { const EW = window.ADV_DIORAMA ? 1e9 : 17, LIME = T.pal(['#b8b2a4', '#a8a294', '#c4beb0', '#9c968a', '#b0a898']), rock = strata(LIME, 16), e1 = d => 49.3 - Math.abs(d) * 0.04 + Math.round(T.vn(d * 0.25, 3) * 3) * 0.5 + (d > 9 ? (Math.min(d, EW) - 9) * 0.7 + Math.max(0, d - EW) * 0.3 : 0) + (d < -10 ? (Math.min(-d, EW) - 10) * 0.9 + Math.max(0, -d - EW) * 0.15 : 0);      // past the played ground the bowl opens out again
     const dust = (x, y) => { const tx = Math.floor(x * U), ty = Math.floor(y * U); return mul(LIME[(T.fbm(x * 0.8, y * 0.8) * 4.9) | 0], (tx % 48 === 0 || ty % 40 === 0 ? 0.86 : 0.97) + h2(tx, ty) * 0.08); };
     const dust2 = (s, t) => { const X = Math.floor(s * U), Y = Math.floor(t * V); return mul(LIME[(h2(X >> 2, Y >> 2) * 4.9) | 0], 0.9 + h2(X, Y) * 0.14); };
     /* The surround: the benches of the quarry run on round both sides and the pines along the top; in front, where the stone gives out,
