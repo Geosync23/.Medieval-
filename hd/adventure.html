@@ -65,6 +65,15 @@
   .row.feat { border-color: #96702a; box-shadow: 0 4px 0 #c9a04a; padding: 11px 12px 12px; } .row.feat b { font-size: 18px; } .row .why { display: block; font-size: 13.5px; line-height: 1.45; margin: 6px 0; color: #2a1c10; }
   .row.feat em { display: inline-block; margin-top: 8px; font-style: normal; font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; background: #c9a04a; border: 2px solid #1b1520; padding: 5px 10px; }
   .row .why1 { color: #3a2a18; } .row.all { background: none; border-style: dashed; box-shadow: none; text-align: center; } .dayh { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #6a4a2a; margin: 14px 0 0; }
+  /* the way on: a marker over it, or a gold arrow at the edge of the screen (the castle's guide, same look) */
+  #gmark, #garrow { position: fixed; z-index: 4; display: none; pointer-events: none; text-align: center; }
+  #gmark { transform: translate(-50%, -100%); padding: 6px; } #gmark span { display: block; font-size: 13px; font-weight: 700; color: #2a1c10; background: #f6d86a; border: 2px solid #1b1520; padding: 4px 9px; box-shadow: 0 3px 0 #0b090e; white-space: nowrap; margin-bottom: 3px; }
+  #gmark::after { content: ''; display: block; margin: 0 auto; width: 0; height: 0; border: 14px solid transparent; border-top: 20px solid #f6c832; filter: drop-shadow(0 2px 0 #1b1520) drop-shadow(0 -1px 0 #1b1520) drop-shadow(2px 0 0 #1b1520) drop-shadow(-2px 0 0 #1b1520); }
+  #garrow { transform: translate(-50%, -50%); padding: 8px; animation: gpulse 1.1s ease-in-out infinite; filter: drop-shadow(0 2px 0 #1b1520) drop-shadow(0 -2px 0 #1b1520) drop-shadow(2px 0 0 #1b1520) drop-shadow(-2px 0 0 #1b1520); }
+  #garrow i { display: block; margin: 0 auto; width: 50px; height: 32px; background: #f6c832; clip-path: polygon(0 34%, 52% 34%, 52% 0, 100% 50%, 52% 100%, 52% 66%, 0 66%); }
+  #garrow span { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #2a1c10; background: #f6d86a; border: 2px solid #1b1520; padding: 4px 8px; box-shadow: 0 3px 0 #0b090e; max-width: 62vw; white-space: normal; line-height: 1.25; }
+  @keyframes gpulse { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+  body.carded #gmark, body.carded #garrow { visibility: hidden; }
   .panel .whyp { font-size: 14px; } .panel .scene { border-top: 2px solid #b8a474; padding-top: 8px; font-style: italic; } .panel .lead { background: #dccb9c; border-left: 4px solid #96702a; padding: 6px 9px; font-size: 13px; }
 </style>
 </head>
@@ -82,6 +91,7 @@
   <div id="allies"></div>
 </div>
 <div id="pops"></div>
+<div id="gmark"><span></span></div><div id="garrow"><i></i><span></span></div>
 <div id="msg"></div>
 <div class="bar" id="bottom"><div id="help"></div></div>
 <div id="card"></div>
@@ -92,7 +102,9 @@
 <script src="js/scenes.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/forest.js"></script>
+<script src="js/furnish.js"></script>
 <script src="js/adv_zones.js"></script>
+<script src="js/adv_rooms.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 <script src="js/game_data.js"></script>
@@ -100,6 +112,7 @@
 <script src="js/game_squad.js"></script>
 <script src="js/story_rides.js"></script>
 <script src="js/adventure.js"></script>
+<script src="js/adv_rides.js"></script>
 <script>/* launched from the king's day: only the weapons he has learned, and a way home */
 if (window.Game) { Game.S.learned.forEach(function (n) { if (Adventure.learned.indexOf(n) < 0) Adventure.learned.push(n); }); Game.leaveAdventure = function () { location.href = 'king.html#bailey'; }; var _id = (location.hash || '').slice(1); if (Game.S.open.some(function (m) { return Game.missionPage(m) === _id || m === _id; })) Adventure.unlocked = Game.S.learned.slice();
   /* only what hangs in the armoury may be carried (game_squad.js); a ride prepared in the castle narrows it to the one or two he took */

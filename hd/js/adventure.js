@@ -11,6 +11,11 @@
  *   Adventure.results    { missionId: { outcome, reward, ... } }
  *   adventure.html#<mission id> opens a mission, #training the drill ground, no hash the list.
  *
+ * A ride may be a chain of STRETCHES (Adventure.dungeon(id, { stretches: [...] }), data in adv_rides.js): each stretch is
+ * a small mission of its own (its own enemies and task) in its own piece of zone, or in the same one (`stay`).  When its
+ * task is done the way on opens (`way`: a spot; a gold arrow at the screen edge points to it) and walking there goes on.
+ * See the block "a ride in stretches" below for the fields.
+ *
  * When a mission ends:   Game.missionDone(id, 'success' | 'failure', detail)
  * When a weapon is learned: Game.weaponLearned(name)
  * (window.Game, or the parent frame's; the same calls are also posted to the parent as messages.)
@@ -247,7 +252,7 @@ const Adventure = (function () {
       success: 'The ford is Harrowmark\'s. Commander Grieve\'s orders were found in his saddlebag, signed and counter-signed, and will be read aloud in every village the Tally visited.', failure: 'The king was carried back from the ford. The grey line held. Tomorrow it will have to be broken with an army instead.',
       enc: [{ at: 'bank', aggro: 5.5, units: [['shield', 3], ['xbow', 2]], bark: 'Line! Hold the line!' }, { at: 'east', aggro: 6.5, goal: true, units: [['shield', 3], ['xbow', 3], ['bandit', 2], ['champion', 1, { boss: 'Commander Ansel Grieve', hpx: 1.0, shield: true }]], bark: 'So this is the Soldier King. Note his height.' }] },
   ];
-  const OBJ = { steps: 'The errand', clear: 'Clear them out', leader: 'Kill the leader', fetch: 'Fetch and return', rescue: 'Rescue', hold: 'Hold out', duel: 'Single combat', defend: 'Defend', escort: 'Escort', ambush: 'Break the ambush', hunt: 'The hunt' };
+  const OBJ = { steps: 'The errand', clear: 'Clear them out', leader: 'Kill the leader', fetch: 'Fetch and return', rescue: 'Rescue', hold: 'Hold out', duel: 'Single combat', defend: 'Defend', escort: 'Escort', ambush: 'Break the ambush', hunt: 'The hunt', dungeon: 'The ride', burn: 'Burn them' };
   // the old seven, placed in the thirty days
   { const D = { 'bandit-camp': [1, 5, 24], 'millers-daughter': [3, 4, 26], 'shrine-boar': [5, 4, 30], 'grey-pack': [7, 4, 32], 'tax-chest': [10, 4, 38], 'cold-beacon': [12, 4, 42], 'deep-wolves': [15, 4, 44] };
     for (const m of missions) { const d = D[m.id]; if (d) { m.day = d[0]; m.days = d[1]; m.reward.xp = d[2]; } if (m.id === 'cold-beacon') { m.fac = 'drossen'; m.objective.from = ['bridge', 'far']; m.objective.lit = 'beaconTop'; } }
@@ -300,12 +305,24 @@ const Adventure = (function () {
           { hud: 'Come back up to daylight', at: 'exit', r: 1.7, mark: true, say: [['king', 'My sword is leaning in the scabbard. Toward the wall. We are going up.', 0.3], ['party', 'Yes, Your Grace. I should like that very much.', 4]] },
         ] }, reward: { approval: 2, gold: 0, renown: 4, xp: 40 },
       success: 'Nothing moved in the Old Workings, and nothing spoke. The lamp flame leaned a little toward the back wall all the way down, and stood up straight again at the adit.', failure: '' });
+    // Day 12: two of six (docs/WRITING.md 2.4; the stretches are in adv_rides.js)
+    missions.push({ id: 'burn-the-engines', title: 'Two of Six', zone: 'saltgate', sky: 'dusk', day: 12, days: 1, fac: 'salt', from: 'Ser Corwin Hale, who followed the ruts, and has for once no remark',
+      brief: 'Six stone-throwers stand hub to hub in Hart\'s Hollow on Saltmere wagons, two days from the walls at an ox\'s pace. Every one burned on the road tonight is one fewer over the nursery. Garrick has doubled the pots.',
+      objective: { type: 'dungeon', text: 'Get past the Saltmere pickets, burn two of the six engines, take the range table from the engineer\'s tent, and get out by the stream.' }, reward: { approval: 8, gold: 10, renown: 8, xp: 50 },
+      success: 'Two engines burned on their wagons. Four will reach the walls. The range table is on the council table, face up.', failure: 'One engine burned. Five will reach the walls. The king was carried out along the stream.',
+      enc: [{ at: 'mid', aggro: 5.5, goal: true, units: [['xbow', 2], ['bandit', 2]] }] });
+    // Day 30: as far as the stones (nothing to fight)
+    missions.push({ id: 'wards-home', title: 'As Far as the Stones', zone: 'fen', sky: 'clear', day: 30, days: 1, quiet: true, peace: true, cart: { name: 'Maren Dowe\'s cart' }, from: 'Maren Dowe, who has asked for nothing but to be heard, and asks one thing now',
+      brief: 'Maren Dowe goes home to Fenwick with Tib and Annot and a loom the weavers gave her. She asks the king to ride beside the cart as far as the border stones, where the Treaty of the Reeds was let lapse. It only wants a king to say it again, aloud, at the stone.',
+      objective: { type: 'dungeon', text: 'Ride beside the cart to the border stones. There is nothing to fight.' }, reward: { approval: 6, gold: 0, renown: 4, xp: 30 },
+      success: 'Two children went home to Fenwick with their names and without their numbers. The Treaty of the Reeds is in force again: said aloud, at the stone, in a wind, and written down afterwards by a princess of nine.', failure: '',
+      enc: [] });
     // the story's dates: a ride is offered on the day the court (or the roll) raises it; nothing martial after the war ends on day 28
     const DAY = { 'wrens-fever': [2, 1], 'orchard-boar': [3, 4], 'fold-wolves': [3, 4], 'bandit-camp': [4, 4], 'ford-toll': [4, 3], 'grey-pack': [5, 4], 'night-watch': [5, 2], 'skarn-bargain': [6, 1], 'wool-cart': [8, 4], 'shrine-boar': [9, 4], 'tally-at-thornby': [9, 3], 'matter-of-honour': [10, 4], 'tax-chest': [10, 4],
       'survey-party': [11, 3], 'saltmere-ford': [12, 2], 'quarry-brands': [13, 4], 'thanes-hunt': [15, 4], 'thornby-burning': [15, 3], 'deep-wolves': [15, 4], 'princes-first-ride': [16, 4], 'fen-column': [17, 4], 'foragers': [18, 3], 'bear-at-mill': [18, 3], 'cold-beacon': [19, 2], 'granary': [19, 2], 'league-champion': [20, 1],
-      'snow-on-greywall': [22, 4], 'hollow-ambush': [22, 4], 'the-prince-and-the-boar': [23, 4], 'strange-stone': [24, 3], 'tally-ledger': [24, 3], 'millers-daughter': [25, 3], 'wards-road': [25, 3], 'back-to-back': [26, 2], 'seized-grain': [26, 2], 'thornby-stands': [27, 1], 'holt-at-the-ford': [27, 1], 'royal-hart': [29, 3] };
+      'snow-on-greywall': [22, 4], 'hollow-ambush': [22, 4], 'the-prince-and-the-boar': [23, 4], 'strange-stone': [24, 3], 'tally-ledger': [24, 3], 'millers-daughter': [25, 3], 'wards-road': [25, 3], 'back-to-back': [26, 2], 'seized-grain': [26, 2], 'thornby-stands': [27, 1], 'holt-at-the-ford': [27, 1], 'royal-hart': [29, 3], 'burn-the-engines': [12, 1], 'wards-home': [30, 1] };
     for (const m of missions) { const d = DAY[m.id]; if (d) { m.day = d[0]; m.days = d[1]; } if (!m.reward.xp) m.reward.xp = 24; }
-    for (const id of ['orchard-boar', 'wool-cart', 'royal-hart']) missions.find(m => m.id === id).quiet = true;
+    for (const id of ['orchard-boar', 'wool-cart', 'royal-hart']) missions.find(m => m.id === id).quiet = true; missions.find(m => m.id === 'wards-home').peace = true;
     { const h = missions.find(m => m.id === 'royal-hart'); h.peace = true; h.brief = 'There is an old twelve-point hart on Harrow Moor, and the cooks have decided that the king is to be fed properly. For one clear, cold hour nobody needs anything of him except his aim. He may also simply watch it go over the hill. Nobody will mind.'; h.from = 'The cooks of Harrow Keep'; }
     missions.sort((a, b) => a.day - b.day || (a.first ? -1 : 0)); }
   // who asks, why now, and what came of it: the story's text if it is loaded, else the mission's own
@@ -340,6 +357,11 @@ const Adventure = (function () {
     clerk: { base: 'bandit', spec: { hp: 30, speed: 1.7, poise: 20, r: 0.3, clerk: true, atk: { wind: 0.6, reach: 1.0, arc: 1.2, dmg: 4, pd: 6, rec: 0.6, cd: 2.2 } } },
     champion: { base: 'bandit', spec: { hp: 230, speed: 2.45, poise: 110, r: 0.36, ai: 1, duel: true, atk: { wind: 0.4, reach: 1.4, arc: 1.6, dmg: 14, pd: 22, rec: 0.45, cd: 1.15 }, charge: { dmg: 19, pd: 34, rec: 0.8 }, run: 3.4 } },
     bear: { base: 'brute', spec: { hp: 290, speed: 1.9, poise: 220, r: 0.55, scale: 1.45, beast: 'bear', ai: 1, bar: 30, atk: { wind: 0.6, reach: 1.5, arc: 2.2, dmg: 21, pd: 40, rec: 0.75, cd: 2.1, heavy: true }, charge: { dmg: 25, pd: 50, rec: 1.3, heavy: true }, run: 4.0 } },
+    // a named captain: presses, then a wind-up with a tell (sweep, charge or slam), then stands spent. Dodge the one, punish the other (see captain())
+    captain: { base: 'bandit', spec: { hp: 185, speed: 2.35, poise: 140, r: 0.37, ai: 1, cap: true, atk: { wind: 0.42, reach: 1.4, arc: 1.6, dmg: 13, pd: 22, rec: 0.5, cd: 1.3 }, run: 4.4 } },
+    // an engineer of the League: keeps his distance and lobs a pot at where the king stands; the ring on the ground is the warning
+    sapper: { base: 'archer', spec: { hp: 44, speed: 1.9, poise: 30, r: 0.32, ai: 1, lob: { cd: 4.4, dmg: 15, r: 1.35, fuse: 1.15 } } },
+    dog: { base: 'wolf', spec: { hp: 34, speed: 3.7, poise: 26, r: 0.3, beast: 'wolf', coat: 1, ai: 1, bar: 16, atk: { wind: 0.3, reach: 0.95, arc: 1.5, dmg: 8, pd: 12, rec: 0.5, cd: 2.4, lunge: 1.5 } } },
     stag: { base: 'bandit', spec: { hp: 85, speed: 5.0, poise: 40, r: 0.38, scale: 1.2, beast: 'stag', ai: 1, bar: 18 } },
   };
   const FAC = {
@@ -354,7 +376,7 @@ const Adventure = (function () {
     night: { L: [-0.5, 0.6, 0.62], amb: [0.2, 0.25, 0.42], sun: [0.3, 0.37, 0.58], fill: [0.05, 0.06, 0.1], night: true, lamp: 0.95, bg: [8, 10, 22] },
     rain: { amb: [0.42, 0.46, 0.52], sun: [0.5, 0.52, 0.56], bg: [38, 42, 50] },
     snow: { amb: [0.56, 0.6, 0.72], sun: [0.86, 0.84, 0.82], bg: [70, 76, 92] },
-    mist: {},
+    mist: {}, clear: { L: [-0.45, 0.7, 0.75], amb: [0.5, 0.55, 0.6], sun: [1.0, 0.92, 0.7], bg: [96, 132, 150] },
   };
   function skyZone(base, sky) { if (!sky || sky === base.sky && !SKY[sky].amb) return base; return Object.assign(Object.create(base), { light: Object.assign({}, base.light, SKY[sky]), sky, dark: base.dark || sky === 'night' }); }
 
@@ -376,6 +398,7 @@ const Adventure = (function () {
 
   const A = { zones: AdvZones, missions, knights: KNIGHTS, prince: PRINCE, weapons: WEAPONS.map(w => WNAMES[w]), unlocked: WEAPONS.map(w => WNAMES[w]), learned: [], results: {}, paused: true, zone: null };
   try { const s = JSON.parse(localStorage.getItem('harrowmark.learned') || '[]'); if (Array.isArray(s)) A.learned = s.filter(n => A.weapons.includes(n)); } catch (e) { }
+  let RUN = null;                   // a ride in stretches: { base, n, i, zi, secs, kills, down, snap, way, taught, pending }
   let PREP = null, CARRY = [];      // a ride prepared in the castle (game_prep.js): Squad.ride() = { mission, page, weapons, party, mounted, horse }
   let api = null, KINDS = null, M = null, S = null, party = [], weapon = 'moment', training = false, lesson = null, drill = null, says = [], torch = null, tick = 0, withAmb = false, CM = { dmg: 1, hp: 1, knights: 1, morale: 1 };
 
@@ -417,7 +440,8 @@ const Adventure = (function () {
     // thrown into the scenery: on a trail everything is a wall, so a slam counts for less than in the open sandbox, least of all on the big and the trained
     const slam = f.byK && f.id === undefined && o.slamT === 0.3 && Math.abs(f.x - o.x - o.kx) < 1e-6;
     // the big and the trained are not cut down by a flurry: after one clean blow the next ones inside a breath only glance
-    if (mine && !slam && (o.boss || o.spec.duel || o.spec.scale > 1.2)) { const now = S.t, w = o.spec.duel ? 0.9 : 0.75; if (now - (o.cleanAt || -9) < w) m *= o.spec.duel ? 0.22 : 0.42; else o.cleanAt = now; if (o.state === 'stag') m *= 0.75; }
+    if (o.cap && mine && o.state !== 'stag') m *= 0.62;      // a captain on his guard turns most of a blow; spent after his big stroke, he takes all of it
+    if (mine && !slam && (o.boss || o.spec.duel || o.spec.scale > 1.2) && !(o.cap && o.state === 'stag')) { const now = S.t, w = o.spec.duel ? 0.9 : 0.75; if (now - (o.cleanAt || -9) < w) m *= o.spec.duel ? 0.22 : 0.42; else o.cleanAt = now; if (o.state === 'stag') m *= 0.75; }
     // a man who has just been cut by the turning blade is braced for the next pass: for a breath further passes only glance, and do not spoil his swing.
     // (Without this the Greatsword holds a whole camp helpless and the king is never touched; one clean cut per turn-and-a-half keeps its feel.)
     if (weapon === 'whirl' && mine && f !== K && !f.byK && spec.push !== undefined && o.spec.beast !== 'dummy') { const now = S.t;
@@ -449,47 +473,162 @@ const Adventure = (function () {
     if (o.look) Object.assign(f.p, o.look);
     if (o.boss) { f.boss = o.boss; f.hp = f.max = Math.round(f.max * (base === 'brute' && !s.beast ? 1.25 : 1)); }
     if (o.torch) { f.torchman = true; f.spec = Object.assign({}, s, { ai: 1 }); }
+    if (s.cap) { f.cap = { style: o.style || 'sweep', mode: 'press', t: 2.6 + rnd(), wind: o.wind || Math.max(0.7, 1.0 - tier * 0.12 + 0.12), calls: o.calls || null, from: o.from || null, cry: o.cry || null }; f.p.scale = (f.p.scale || 1) * (o.scale ? 1 : 1.14); if (!o.look) { f.p.hat = 3; f.p.hatc = 0xd9a83a & ~1; } }
     f.home = [p0[0], p0[1]]; f.roam = s.beast === 'wolf' ? 1.7 : s.beast ? 1.1 : 0.45; f.wt = rnd() * 3; f.face = rnd() * TAU;
     return api.add(f);
   }
   function group(e, awake) {
-    const c = A.zone.spots[e.at] || A.zone.spots.green || A.zone.exit, g = { at: c, aggro: e.aggro || 5, goal: !!e.goal, bark: e.bark, list: [], awake: !!awake }; let i = 0, n = 0; for (const u of e.units) n += u[1];
+    const c = Array.isArray(e.at) ? e.at : A.zone.spots[e.at] || A.zone.spots.green || A.zone.exit, g = { at: c, aggro: e.aggro || 5, goal: !!e.goal, bark: e.bark, list: [], awake: !!awake }; let i = 0, n = 0; for (const u of e.units) n += u[1];
     for (const u of e.units) for (let k = 0; k < u[1]; k++, i++) { const a = i / n * TAU + 0.7 + (awake ? rnd() : 0), r = awake ? 0.6 + rnd() * 1.2 : Math.min(g.aggro - 2.2, 1.5 + (i % 3) * 0.75); const f = unit(u[0], c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, Object.assign({ fac: e.fac || M.fac }, u[2] || {})); f.sleep = !awake; f.grp = g; if (awake) f.cd = 0.5 + rnd(); g.list.push(f); }
     S.groups.push(g); return g;
   }
-  function partyFor() { if (!M) return []; const base = M.solo ? [] : M.with ? M.with.slice() : party.filter(k => KNIGHTS[k]).slice(0, M.prince ? 2 : 3); return M.prince ? base.concat('tam') : base; }
+  function rideDay(m) { let d = 0; try { if (typeof Rides !== 'undefined' && Rides.dayOf) { d = Rides.dayOf(m.id) || 0; const G = game(), r = G && G.S && Rides.forDay ? Rides.forDay(G.S.day) : null; if (r && (r.mission === m.id || r.fallback === m.id)) d = G.S.day; } } catch (e) { } return d || m.day || 1; }
+  function partyMax() { const q = SQ(); let n = 3; try { if (q && q.max && M) n = Math.min(3, q.max(rideDay(M))); } catch (e) { } return M && M.prince ? Math.min(2, n) : n; }
+  function partyFor() { if (!M) return []; const base = M.solo ? [] : M.with ? M.with.slice() : party.filter(k => KNIGHTS[k]).slice(0, partyMax()); return M.prince ? base.concat('tam') : base; }
   A.spawn = function () {
     says.forEach(s => s.el.remove()); says = []; if (S && S.fire) { const i = B.flames.indexOf(S.fire); if (i >= 0) B.flames.splice(i, 1); const j = E.lights().indexOf(S.fireL); if (j >= 0) E.lights().splice(j, 1); }
     const K = api.K(), Z = A.zone, G = game(); CM = { dmg: 1, hp: 1, knights: 1, morale: 1 }; try { if (G && typeof G.combat === 'function') Object.assign(CM, G.combat() || {}); } catch (e) { }
-    S = { drag: [], mount: null, t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [], tier: 1, wave: 0, waveT: 3, houses: [], caps: [], lostN: 0, talk: [], talkT: 0.6, q: [], npc: {}, plants: [], sheep: [], bag: 0, step: -1 };
+    if (RUN && M && RUN.i !== RUN.zi) { RUN.i = RUN.zi; M = stretchM(RUN.base, RUN.i); }      // begun again: from where this piece of ground was entered
+    S = { drag: [], mount: null, t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [], tier: 1, wave: 0, waveT: 3, houses: [], caps: [], lostN: 0, talk: [], talkT: 0.6, q: [], npc: {}, plants: [], sheep: [], bag: 0, step: -1, burns: [], sights: [], walkers: [], open: false, cleared: 0, lobs: [] };
     if (training) { S.vista = null; K.hp = K.max = 100; if (lesson) { lesson.broken = 0; lesson.passed = false; for (let i = 0; i < 6; i++) dummy(i); } return; }
     if (!M) { S.vista = { x: Z.spots.camp ? Z.spots.camp[0] : K.x, y: Z.spots.camp ? Z.spots.camp[1] : K.y }; return; }
-    S.tier = 1 + (Math.max(1, M.day || 1) - 1) * 0.02; K.hp = K.max = Math.round(130 * CM.hp);
-    if (M.startAt) { const p = free(Z.spots[M.startAt][0] + 0.9, Z.spots[M.startAt][1] + 0.9, 0.4); K.x = p[0]; K.y = p[1]; }
-    const ot = M.objective, enc = M.enc || [], vs = enc.length ? Z.spots[enc[enc.length - 1].at] : Z.spots[ot.at] || Z.spots.green || [K.x, K.y]; S.vista = { x: vs[0], y: vs[1] };
+    S.tier = 1 + (Math.max(1, rideDay(M)) - 1) * 0.02; K.hp = K.max = Math.round(130 * CM.hp);
+    if (RUN && RUN.snap) { K.hp = Math.min(K.max, RUN.snap.hp); S.flags.bryn = RUN.snap.bryn; S.flags.start = S.flags.folk = S.flags.road = S.flags.tam = true; }
+    if (M.startAt && Z.spots[M.startAt]) { const p = free(Z.spots[M.startAt][0] + 0.9, Z.spots[M.startAt][1] + 0.9, 0.4); K.x = p[0]; K.y = p[1]; }
+    const ot = M.objective, enc = M.enc || [], vs = enc.length ? Z.spots[enc[enc.length - 1].at] : Z.spots[ot.at] || Z.spots.green || [K.x, K.y]; S.vista = { x: (vs || [K.x])[0], y: (vs || [0, K.y])[1] };
+    stage();
+    // the party
+    const pl = partyFor().filter(id => !(RUN && RUN.down.indexOf(id) >= 0));
+    pl.forEach((id, i) => { const kn = KN(id), sp = id === 'tam' && M.prince > 1 ? kn.spec2 : kn.spec, a = (Z.start[2] || 0) + Math.PI + (i - (pl.length - 1) / 2) * 0.8, p0 = free(K.x + Math.cos(a) * 1.3, K.y + Math.sin(a) * 1.3, 0.35), k = api.mk('knight', p0[0], p0[1], 0, i);
+      k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); if (RUN && RUN.snap && RUN.snap.khp[id]) k.hp = Math.min(k.max, RUN.snap.khp[id]); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; } k.face = Z.start[2] || 0; api.add(k); });
+    { const at = { hollow: [7.5, 50.2], moor: [-8.5, 49.5], greenwood: [-22, 51.5], orchard: [-12, 55.2] }[Z.id]; if (at && !RUN && ot.type !== 'hunt' && !/night/.test(Z.sky || '') && !M.startAt) { const w = AdvZones.W2(at[0], at[1]); S.hart = { x: w[0], y: w[1], face: 2.2, white: true, state: 'idle', swingT: 9, flash: 0, spec: EXTRA.stag.spec, p: { scale: 1.1 } }; } }
+    S.n = pl.length;
+    if (PREP && PREP.mounted && SQ() && !Z.indoor && !M.foot && (RUN ? true : !M.startAt)) { const hs = SQ().HORSES, own = hs.find(h => h[0] === PREP.horse) || hs[0]; S.mount = { on: true, coat: own[1], name: own[0], horse: null, coats: pl.map((id, i) => hs[(hs.indexOf(own) + 1 + i) % hs.length][1]), left: [] }; K.mounted = true; }
+    if (withAmb && ambOK(M)) folk('ambrose', FOLK.ambrose); if (M.npc && FOLK[M.npc]) folk(M.npc, FOLK[M.npc], [K.x + 1.2, K.y - 1.6]);
+    stageFolk();
+    hud();
+  };
+  // people who come and do not fight: Ambrose on a quiet errand, the thane at his hunt, whoever the errand is about
+  function folk(k, def, at) { const K = api.K(), q = at ? free(at[0], at[1], 0.3) : free(K.x - 1.9, K.y + 0.9, 0.3); S.npc[k] = { x: q[0], y: q[1], key: k, name: def.name, follow: !!def.follow, lines: def.lines || {}, p: Object.assign(api.look('x'), { role: 'villager', hat: 0, name: def.name, x: q[0], y: q[1], fx: 0.7, fy: 0.7 }, def.look || {}) }; }
+  // everything a stretch brings: who is in it, and what its task needs on the ground
+  function stage() {
+    const K = api.K(), Z = A.zone, ot = M.objective, enc = M.enc || [];
     for (const e of enc) group(e, !!e.awake);
     if (ot.type === 'rescue') { const c = Z.spots[ot.cage || (Z.spots.cage ? 'cage' : ot.at)], n = ot.n || 1; for (let i = 0; i < n; i++) S.caps.push({ x: c[0] + (n > 1 ? Math.cos(i * 2.1) * 0.45 : 0), y: c[1] + (n > 1 ? Math.sin(i * 2.1) * 0.45 : 0), free: false,
       p: Object.assign(api.look('x'), { role: 'villager', fem: i % 2 === 0, child: !!ot.child && i !== 3, top: [0x4a7a8a, 0x8a6a3a, 0x6a8a4a, 0x8a4a5a][i % 4], hair: [0x8a5a2c, 0x3a2a20, 0xc9a04a][i % 3], hat: 0, name: ot.who, sit: true }) }); }
     if (ot.type === 'fetch') { const c = Z.spots[ot.at]; S.item = { x: c[0], y: c[1], z: Z.id === 'mine' ? 0.78 : 0.1, held: false }; }
     if (ot.type === 'defend') for (const h of ot.houses) { const p = Z.spots[h]; S.houses.push({ x: p[0], y: p[1], burn: 0, lit: false, lost: false, fl: null, ign: 0 }); }
-    if (ot.type === 'escort') { const p0 = free(K.x - 1.5, K.y + 0.4, 0.55), c = api.mk('knight', p0[0], p0[1], 0, 0); c.spec = ESC[ot.who || 'cart']; c.hp = c.max = c.spec.hp; c.poise = c.spec.poise; c.r = c.spec.r; c.escort = true; c.p.name = ot.name || 'The cart'; c.p.scale = 1; c.wp = 1; c.face = Z.start[2] || 0; S.cart = api.add(c); }
+    if (ot.type === 'escort' && !(S.cart && S.cart.alive)) { const p0 = free(K.x - 1.5, K.y + 0.4, 0.55), c = api.mk('knight', p0[0], p0[1], 0, 0); c.spec = ESC[ot.who || 'cart']; c.hp = c.max = c.spec.hp; c.poise = c.spec.poise; c.r = c.spec.r; c.escort = true; c.p.name = ot.name || 'The cart'; c.p.scale = 1; c.wp = 1; c.face = Z.start[2] || 0; S.cart = api.add(c); }
     if (ot.type === 'hunt') S.left = ot.secs || 100;
     if (ot.type === 'hold' && M.startAt) S.waveT = 4;
-    // the party
-    const pl = partyFor();
-    pl.forEach((id, i) => { const kn = KN(id), sp = id === 'tam' && M.prince > 1 ? kn.spec2 : kn.spec, a = (Z.start[2] || 0) + Math.PI + (i - (pl.length - 1) / 2) * 0.8, p0 = free(K.x + Math.cos(a) * 1.3, K.y + Math.sin(a) * 1.3, 0.35), k = api.mk('knight', p0[0], p0[1], 0, i);
-      k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; } k.face = Z.start[2] || 0; api.add(k); });
-    { const at = { hollow: [7.5, 50.2], moor: [-8.5, 49.5], greenwood: [-22, 51.5], orchard: [-12, 55.2] }[Z.id]; if (at && ot.type !== 'hunt' && !/night/.test(Z.sky || '') && !M.startAt) { const w = AdvZones.W2(at[0], at[1]); S.hart = { x: w[0], y: w[1], face: 2.2, white: true, state: 'idle', swingT: 9, flash: 0, spec: EXTRA.stag.spec, p: { scale: 1.1 } }; } }
-    S.n = pl.length;
-    if (PREP && PREP.mounted && SQ() && !M.startAt) { const hs = SQ().HORSES, own = hs.find(h => h[0] === PREP.horse) || hs[0]; S.mount = { on: true, coat: own[1], name: own[0], horse: null, coats: pl.map((id, i) => hs[(hs.indexOf(own) + 1 + i) % hs.length][1]), left: [] }; K.mounted = true; }
-    // people who come and do not fight: Ambrose on a quiet errand, the thane at his hunt, whoever the errand is about
-    const folk = (k, def, at) => { const q = at ? free(at[0], at[1], 0.3) : free(K.x - 1.9, K.y + 0.9, 0.3); S.npc[k] = { x: q[0], y: q[1], key: k, name: def.name, follow: !!def.follow, lines: def.lines || {}, p: Object.assign(api.look('x'), { role: 'villager', hat: 0, name: def.name, x: q[0], y: q[1], fx: 0.7, fy: 0.7 }, def.look || {}) }; };
-    if (withAmb && ambOK(M)) folk('ambrose', FOLK.ambrose); if (M.npc && FOLK[M.npc]) folk(M.npc, FOLK[M.npc], [K.x + 1.2, K.y - 1.6]);
-    if (ot.npc) for (const k in ot.npc) folk(k, ot.npc[k], AdvZones.W2(ot.npc[k].at[0], ot.npc[k].at[1]));
+    if (ot.type === 'burn') for (const n of ot.at) { const p = Z.spots[n]; if (p) S.burns.push({ x: p[0], y: p[1], prog: 0, lit: false, body: Z.spots['E' + n.slice(1)] || p }); }
+    if (M.cart && ot.type !== 'escort' && !(S.cart && S.cart.alive)) { const p0 = free(K.x - 1.6, K.y + 0.5, 0.55), c = api.mk('knight', p0[0], p0[1], 0, 0); c.spec = ESC[M.cart.who || 'cart']; c.hp = c.max = c.spec.hp; c.poise = c.spec.poise; c.r = c.spec.r; c.escort = true; c.p.name = M.cart.name || 'The cart'; c.p.scale = 1; c.wp = 1; c.face = Z.start[2] || 0; S.cart = api.add(c); }
+    for (const q of M.sights || []) { const p = spot(q.at); S.sights.push(Object.assign({ x: p[0], y: p[1], r: 1.7, seen: false }, q, { at: undefined })); }
+  }
+  function stageFolk() { const ot = M.objective;
+    if (ot.npc) for (const k in ot.npc) if (!S.npc[k]) folk(k, ot.npc[k], spot(ot.npc[k].at));
     if (ot.type === 'steps') { S.left = ot.light || 0; for (const st of ot.steps) if (st.plant !== undefined) { const w = AdvZones.W2(st.at[0], st.at[1]); S.plants[st.plant] = { x: w[0], y: w[1], got: false }; } for (const q of ot.sheep || []) { const w = AdvZones.W2(q[0], q[1]); S.sheep.push({ x: w[0], y: w[1], a: rnd() * 6 }); } stepStart(0); }
-    hud();
-  };
+  }
   const ambOK = m => { const G = game(), day = G && G.S && G.S.day || m.day; return !!m.quiet && !m.peace && day <= AMB_LAST && m.day <= AMB_LAST; };
+  /* ================= a ride in stretches =================
+   * Adventure.dungeon(id, { stretches: [ST, ...] }) turns mission `id` into a chain.  A stretch ST is a small mission:
+   *   name        shown as it begins ("The gallery")            text      one line under it
+   *   zone, sky   the piece of ground (AdvZones id).  Left out, or with stay: true, the stretch is fought where the last one ended
+   *   startAt     a spot of the zone to arrive at (default: the zone's start)
+   *   objective   any objective this file knows (clear, leader, fetch + keep, rescue + stay, hold, defend, ambush, escort, steps, hunt,
+   *               burn { at: [spots], need, secs, needs: weapon id });  default { type: 'clear' }
+   *   enc, waves, ambush, ambushAt, cart, npc   as for a mission
+   *   sights      [{ at, word, must, say: [[who, text], ...], prop: 'paper' | 'post' | 'none' }]: a thing to walk up to and see; `must` holds the way shut until it is seen
+   *   way         the spot the way on is at; wayWord: the word under the arrow; open: the line shown when it opens; door: 'bars' | 'stakes' | false
+   *   enter       [[who, text], ...] said as the stretch begins (who: 'king', 'party', a knight id, or an npc key)
+   * The last stretch ends the ride.  A captain is a unit ['captain', 1, { boss: 'Name', style: 'sweep' | 'charge' | 'slam', calls: [units], from: spot, cry }].
+   */
+  A.dungeon = function (id, def) { const m = missions.find(x => x.id === id); if (!m) return null; m.stretches = def.stretches; if (def.zone) m.zone = def.zone; else if (def.stretches[0].zone) m.zone = def.stretches[0].zone; if (def.sky !== undefined) m.sky = def.sky; else if (def.stretches[0].sky !== undefined) m.sky = def.stretches[0].sky;
+    if (def.text) m.objective = { type: 'dungeon', text: def.text }; else if (m.objective.type !== 'dungeon') m.objective = { type: 'dungeon', text: m.objective.text }; for (const k of ['startAt', 'with', 'mounted', 'cart']) if (def[k] !== undefined) m[k] = def[k]; if (def.startAt === null) delete m.startAt; m.enc0 = m.enc; return m; };
+  function stretchM(base, i) { const st = base.stretches[i], m = Object.create(base); Object.assign(m, { enc: [], waves: undefined, ambush: undefined, ambushAt: undefined, startAt: undefined, npc: undefined, sights: undefined }, st); if (!st.zone) { let j = i; while (j > 0 && !base.stretches[j].zone) j--; m.zone = base.stretches[j].zone || base.zone; if (st.sky === undefined) m.sky = base.stretches[j].sky !== undefined ? base.stretches[j].sky : base.sky; }
+    m.objective = st.objective || { type: 'clear', text: st.text || '' }; m.st = st; m.si = i; return m; }
+  function startRun(m) { RUN = m && m.stretches && m.stretches.length ? { base: m, n: m.stretches.length, i: 0, zi: 0, secs: 0, kills: 0, down: [], snap: null, way: null, taught: false, pending: false, carry: null } : null; return RUN ? stretchM(m, 0) : m; }
+  const zoneOf = m => skyZone(AdvZones[m.zone], m.sky);
+  const waySpot = () => { const w = M && M.st && M.st.way; return w ? spot(w) : null; };
+  const quietNear = (x, y, r) => !api.F().some(f => f.team === 1 && f.alive && !f.sleep && !f.flee && f.spec.beast !== 'stag' && Math.hypot(f.x - x, f.y - y) < r);
+  // the task of this stretch is done: first whatever must be looked at, then the way on (or the end of the ride)
+  function nextBeat() {
+    const s = S.sights.find(q => q.must && !q.seen); if (s) { if (S.phase !== 'look') { S.phase = 'look'; api.say(s.title || 'Done here', s.hint || 'Look at what they left', 2400); hud(); } return; }
+    if (RUN && RUN.i < RUN.n - 1) { const st = M.st, nx = RUN.base.stretches[RUN.i + 1]; S.open = true; S.phase = 'way'; api.sfx('parry'); snd('success'); api.say(st.open || 'The way is open', st.way ? (st.wayWord || nx.name || 'Go on') : '', 2400); if (!st.quiet) turn(); hud(); if (!st.way) later(st.pause || 1.6, advance); return; }
+    S.cleared = 2; finish('success');
+  }
+  function beat(dt) {       // between the task and the way on
+    const K = api.K(), Z = A.zone;
+    for (const c of S.caps) if (c.free && !c.gone) { const e = Z.exit, dx = e[0] - c.x, dy = e[1] - c.y, d = Math.hypot(dx, dy) || 1; c.p.moving = true; c.p.sit = false; c.x += dx / d * 3 * dt; c.y += dy / d * 3 * dt; c.p.phase = (c.p.phase || 0) + dt * 8; c.p.fx = dx / d; c.p.fy = dy / d; const q = free(c.x, c.y, 0.3); c.x += (q[0] - c.x) * 0.5; c.y += (q[1] - c.y) * 0.5; if (d < 1.2) c.gone = true; }
+    if (S.caps.length && S.caps.every(c => c.gone)) S.caps = [];
+    if (S.phase === 'look') return;      // sightsUpdate moves it on
+    if (S.open && !S.going) { const w = waySpot(); if (w && Math.hypot(K.x - w[0], K.y - w[1]) < 1.7) { if (quietNear(K.x, K.y, 3.2)) { S.going = true; advance(); } else if (!(S.warnT > 0)) { S.warnT = 3; api.pop(K, 'not with them at your back', 'info'); } } S.warnT = (S.warnT || 0) - dt; }
+  }
+  function sightsUpdate(dt) { const K = api.K();
+    for (const q of S.sights) { if (q.seen) continue; if (Math.hypot(K.x - q.x, K.y - q.y) > q.r || !quietNear(K.x, K.y, 3.4)) continue; q.seen = true; api.sfx('parry'); snd('card'); api.pop(K, q.word || 'seen', 'good'); S.talk = S.talk.filter(l => l.step !== -2); for (const l of q.say || []) S.talk.push({ k: l[0], text: l[1], step: -2 }); S.talkT = Math.min(S.talkT, 0.3); if (RUN) RUN.seen = (RUN.seen || 0) + 1;
+      if (S.phase === 'look') { S.phase = 'go'; later(Math.min(9, 1.2 + (q.say || []).reduce((a, l) => a + 2.2 + l[1].length * 0.02, 0) * 0.6), nextBeat); } hud(); } }
+  function snapshot() { const K = api.K(), khp = {}; for (const f of api.F()) if (f.kind === 'knight' && f.kn && f.alive && !f.escort) khp[f.kid] = Math.min(f.max, f.hp + Math.round(f.max * 0.3)); RUN.snap = { hp: Math.min(K.max, K.hp + Math.round(K.max * 0.3)), khp, bryn: !!S.flags.bryn }; for (const id of S.down) if (RUN.down.indexOf(id) < 0) RUN.down.push(id); }
+  function advance() {
+    if (!RUN || !S || S.done) return; const nx = RUN.base.stretches[RUN.i + 1]; if (!nx) return;
+    if (nx.zone && !nx.stay) { snapshot(); RUN.secs += S.t; RUN.kills += api.state().kills; RUN.i++; RUN.zi = RUN.i; M = stretchM(RUN.base, RUN.i); A.paused = true; RUN.pending = true; says.forEach(q => q.el.remove()); says = []; wayHide(); if (!A.botSync) setTimeout(travel, 0); return; }
+    // the same ground: a moment's breath, and on
+    RUN.i++; M = stretchM(RUN.base, RUN.i); const K = api.K(); K.hp = Math.min(K.max, K.hp + Math.round(K.max * 0.12)); for (const f of api.F()) if (f.kind === 'knight' && f.kn && f.alive && !f.escort) f.hp = Math.min(f.max, f.hp + 14); api.allies();
+    for (const h of S.houses) if (h.lit && !h.lost) douse(h);
+    Object.assign(S, { groups: [], phase: 'go', wave: 0, waveT: 3, houses: [], lostN: 0, item: null, open: false, cleared: 0, going: false, step: -1, burns: [], sights: [], left: 0, talk: S.talk.filter(l => l.step === -2) }); S.caps = S.caps.filter(c => c.free && !c.gone); S.flags = { start: true, folk: true, road: true, tam: true, bryn: S.flags.bryn, hurt: S.flags.hurt, stay: true };
+    if (S.cart && !M.cart && M.objective.type !== 'escort') { S.cart.alive = false; S.cart.state = 'dead'; S.cart = null; }
+    stage(); stageFolk(); announce(); hud();
+  }
+  function travel() { if (!RUN || !RUN.pending) return; load(zoneOf(M), arrive); }
+  function arrive() { RUN.pending = false; A.paused = false; if (S && S.mount && S.mount.on) { api.swap('ride'); api.K().mounted = true; } later(0.1, swapBtn); const h = $('help'); if (h) h.classList.add('min'); announce(); music(/night/.test(A.zone.sky || '') || A.zone.dark ? 'night' : 'adventure'); }
+  A.travelNow = function () { if (!RUN || !RUN.pending) return false; A.zone = zoneOf(M); S = null; api.loadNow(weapon); arrive(); return true; };
+  function announce() { const st = M.st; if (!st) return; api.say(st.name || M.title, st.text || M.objective.text || '', 3200); snd('horn');
+    for (const l of st.enter || []) S.talk.push({ k: l[0], text: l[1], step: -3 }); if (RUN.i > 0) RUN.due = (RUN.due || 0) + 1; }
+  let wayEl = null;
+  function wayHide() { if (wayEl) { wayEl.mk.style.display = 'none'; wayEl.ar.style.display = 'none'; } }
+  // the marker over the way on, or a gold arrow at the edge of the screen with a word under it when it is out of sight (as in the castle)
+  function wayUI(h, t) {
+    if (HOST) return; if (!wayEl) { const mk = document.getElementById('gmark'), ar = document.getElementById('garrow'); if (!mk || !ar) return; wayEl = { mk, ar }; }
+    const mk = wayEl.mk, ar = wayEl.ar; if (!h || !h.word || !h.at || A.paused) return wayHide();
+    const p = api.scr(h.at[0], h.at[1], h.at[2] + 0.5), top = ($('hud').offsetHeight || 60) + 60, on = p[0] > 34 && p[0] < innerWidth - 34 && p[1] > top && p[1] < innerHeight - 96;
+    if (on) { ar.style.display = 'none'; mk.style.display = 'block'; if (mk.firstChild.textContent !== h.word) mk.firstChild.textContent = h.word; mk.style.left = Math.max(60, Math.min(innerWidth - 60, p[0])) + 'px'; mk.style.top = (p[1] + Math.sin(t * 4) * 4) + 'px'; }
+    else { mk.style.display = 'none'; ar.style.display = 'block'; const k = api.kscreen(), ang = Math.atan2(p[1] - k[1], p[0] - k[0]), hw = (ar.offsetWidth || 120) / 2 + 6; ar.style.left = Math.max(hw, Math.min(innerWidth - hw, p[0])) + 'px'; ar.style.top = Math.max(top + 30, Math.min(innerHeight - 150, p[1])) + 'px'; ar.firstChild.style.transform = 'rotate(' + ang + 'rad)'; if (ar.lastChild.textContent !== h.word) ar.lastChild.textContent = h.word; }
+  }
+  /* ---------- a captain: press, wind-up with a tell, the stroke, then spent ---------- */
+  const TELL = { sweep: 'he draws back: get clear!', charge: 'he sets his feet: step aside!', slam: 'he leaps: move!' };
+  function captain(e, dt) {
+    const c = e.cap, t = e.tgt; e.mx = e.my = 0; if (!t || !t.alive) return;
+    if (e.state === 'stag') { if (c.mode === 'tell') { c.mode = 'open'; api.pop(e, 'broken!', 'good'); } return; }
+    if (e.state !== 'idle') return;
+    const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx);
+    if (c.mode === 'open') { c.mode = 'press'; c.t = 3.0 + rnd() * 1.6; }
+    if (c.mode === 'after') { c.mode = 'open'; api.stagger(e, 1.35); api.pop(e, 'spent', 'good'); return; }
+    if (c.mode === 'land') { c.mode = 'open'; api.shake(5); api.sfx('boom'); api.sparks(e.x, e.y, 0.2, 0xffd0a0, 16, 4); for (const o of api.F()) if (o.team === 0 && o.alive && Math.hypot(o.x - e.x, o.y - e.y) < 1.7 + o.r) api.hit(o, e, { dmg: 22, pd: 46, heavy: true }); api.stagger(e, 1.45); api.pop(e, 'spent', 'good'); return; }
+    if (c.calls && !c.called && e.hp < e.max * 0.55) { c.called = true; const g = group({ at: c.from || [e.x, e.y], units: c.calls, goal: false }, true); speak(e, c.cry || 'To me! All of you, to me!', 2.8, true, 'foe'); api.sfx('wave'); snd('horn'); if (g.list[0]) api.pop(g.list[0], 'they come', 'hurt'); }
+    if (c.mode === 'press') { c.t -= dt; const far = d > 1.7 && d < e.spec.run + 1.6, now = c.style !== 'sweep' && !far && c.t < -1.6 ? 'sweep' : c.style, ok = now === 'sweep' ? d < 2.4 : far;
+      if (c.t <= 0 && ok) { c.mode = 'tell'; c.now = now; c.t = c.T = c.wind; c.tx = t.x; c.ty = t.y; e.face = ang; api.sfx('drum'); api.pop(e, TELL[now], 'hurt');
+        if (RUN && !RUN.taught) { RUN.taught = true; const kn = api.F().filter(f => f.kind === 'knight' && f.alive && f.kn && f.kid !== 'tam'); if (kn.length) speak(kn[0], 'When he winds up, sire, be somewhere else. Then hit him while he is spent.', 4.2, true); } return; }
+      api.aiMelee(e, true); return; }
+    if (c.mode === 'tell') { c.t -= dt; if (c.now === 'charge' && c.t > 0.22) e.face = ang; if (c.t > 0) return;
+      if (c.now === 'sweep') { api.shake(4); api.sfx('swing'); api.sparks(e.x, e.y, 0.8, 0xffb0a0, 14, 5); for (const o of api.F()) if (o.team === 0 && o.alive && Math.hypot(o.x - e.x, o.y - e.y) < 2.45 + o.r) api.hit(o, e, { dmg: 22, pd: 48, heavy: true, push: 3 }); c.mode = 'open'; api.stagger(e, 1.5); api.pop(e, 'spent', 'good'); }
+      else if (c.now === 'charge') { api.roll(e, e.face, e.spec.run, e.spec.run / 10, 0, { dmg: 21, pd: 40, rec: 0.5, heavy: true }); c.mode = 'after'; }
+      else { const q = free(c.tx, c.ty, 0.4), L = Math.hypot(q[0] - e.x, q[1] - e.y); api.roll(e, Math.atan2(q[1] - e.y, q[0] - e.x), Math.max(0.3, L), 0.34, 0.3); c.mode = 'land'; } }
+  }
+  function sapper(e, dt) {     // keeps off, and lobs: the ring on the ground is where it will land
+    const t = e.tgt, L = e.spec.lob; e.mx = e.my = 0; if (!t || !t.alive || e.state !== 'idle') return;
+    const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1, sp = e.spec.speed; e.face = Math.atan2(dy, dx);
+    if (d < 3.6) { e.mx = -dx / d * sp; e.my = -dy / d * sp; } else if (d > 7.4) { e.mx = dx / d * sp; e.my = dy / d * sp; } else { e.mx = -dy / d * e.dir * sp * 0.35; e.my = dx / d * e.dir * sp * 0.35; }
+    if (e.cd <= 0 && d < 8.2) { e.cd = L.cd * (0.85 + rnd() * 0.3); S.lobs.push({ x: t.x + (t.mx || 0) * 0.3, y: t.y + (t.my || 0) * 0.3, t: L.fuse, T: L.fuse, by: e, r: L.r, dmg: L.dmg, x0: e.x, y0: e.y }); api.sfx('bow'); }
+  }
+  function lobsUpdate(dt) { for (const b of S.lobs) { b.t -= dt; if (b.t <= 0 && !b.done) { b.done = true; api.sfx('boom'); snd('fire'); api.shake(3); api.sparks(b.x, b.y, 0.3, 0xffa040, 18, 4.5); for (const o of api.F()) if (o.team === 0 && o.alive && Math.hypot(o.x - b.x, o.y - b.y) < b.r + o.r * 0.5) api.hit(o, b.by, { dmg: b.dmg, pd: 30, heavy: true }); } } if (S.lobs.length && S.lobs[0].done) S.lobs = S.lobs.filter(b => !b.done); }
+  /* ---------- burn: stand by the thing with fire in hand ---------- */
+  function burnUpdate(dt, ot) {
+    const K = api.K(), need = ot.need || S.burns.length, have = !ot.needs || !PREP || CARRY.indexOf(ot.needs) >= 0 || weapon === ot.needs, secs = (ot.secs || 3) * (have ? 1 : 1.8); let n = 0, at = null;
+    for (const b of S.burns) { if (b.lit) { n++; continue; } if (Math.hypot(K.x - b.x, K.y - b.y) < 1.5) at = b; else b.prog = Math.max(0, b.prog - dt * 0.5); }
+    if (at && n < need) { if (!quietNear(K.x, K.y, 2.0)) { if (!(S.warnT > 0)) { S.warnT = 3; api.pop(K, 'keep them off first', 'info'); } at.prog = Math.max(0, at.prog - dt); } else { at.prog += dt; if (at.prog >= secs) { at.lit = true; n++; at.fl = { x: at.body[0], y: at.body[1], z: 1.2, s: 2.6 }; B.flames.push(at.fl); at.lt = { x: at.body[0] + 0.5, y: at.body[1] + 0.5, z: 2.2, r: 9, col: [1.0, 0.55, 0.22], p: 1.5 }; E.lights().push(at.lt); api.sfx('boom'); snd('fire'); api.shake(5); api.say(ot.litMsg ? ot.litMsg[Math.min(n, ot.litMsg.length) - 1] : 'It is alight', n < need ? (need - n) + ' more' : '', 2200);
+        const W = M.waves && M.waves[n - 1]; if (W) { const def = Array.isArray(W) ? { units: W } : W, g = group({ at: def.from || 'east', units: def.units, goal: false }, true); if (def.bark && g.list[0]) speak(g.list[0], def.bark, 2.8, true, 'foe'); api.sfx('wave'); snd('horn'); }
+        for (const g of S.groups) if (!g.awake && ot.wakes !== false) { g.aggro = 99; } hud(); } } }
+    S.warnT = (S.warnT || 0) - dt; if (n >= need) finish('success');
+  }
   /* ---------- an errand told in steps (the first ride, and the quiet ones) ---------- */
   function spot(a) { const Z = A.zone; if (Array.isArray(a)) return AdvZones.W2(a[0], a[1]); if (a === 'exit') return Z.exit; if (S.npc[a]) return [S.npc[a].x, S.npc[a].y]; return Z.spots[a] || Z.exit; }
   function whoIs(k) { const F = api.F(); if (k === 'king') return api.K(); if (k === 'party') return F.find(f => f.kind === 'knight' && f.alive && f.kn) || S.npc.ambrose || null; if (S.npc[k]) return S.npc[k]; return F.find(f => f.kind === 'knight' && f.alive && f.kid === k) || null; }
@@ -504,6 +643,7 @@ const Adventure = (function () {
     if (st.spawn) { S.stepG = group(Object.assign({ goal: true }, st.spawn), true); api.sfx('wave'); snd('horn'); }
     for (const l of (st.say || []).slice().sort((a, b) => (a[2] || 0) - (b[2] || 0))) S.talk.push({ k: l[0], text: l[1], step: i });      // spoken one after another, in order, however fast he rides
     if (st.weapon) { S.talk.push({ k: 'wat', text: 'As on the drill ground, Your Grace. ' + LESSONS[weapon].how.replace(/<[^>]+>/g, ''), step: -1 }); const h = $('help'); if (h) h.classList.remove('min'); }
+    if (st.pass) { const a = spot(st.pass.from), b = spot(st.pass.to), n = st.pass.n || 6; for (let i = 0; i < n; i++) S.walkers.push({ x: a[0] + (h2(i, 3) - 0.5) * 0.8, y: a[1] + (h2(i, 4) - 0.5) * 0.8, to: b, wait: i * (st.pass.gap || 1.1), sp: st.pass.speed || 1.25, hurdle: !!st.pass.hurdle && i % 2 === 1, p: Object.assign(api.look('x'), { role: 'villager', hat: i % 3 === 0 ? 1 : 0, hatc: 0x7a7a6a, top: st.pass.top || [0x7a8a5a, 0x6a7a4a, 0x8a8a6a][i % 3], bot: 0x4a4236, hair: [0x8a5a2c, 0x3a2a20, 0x6a4a30][i % 3] }) }); }
     if (st.fire) lightFire(); hud();
   }
   function stepUpdate(dt, foes) {
@@ -511,7 +651,7 @@ const Adventure = (function () {
     const at = st.at && spot(st.at), d = at ? Math.hypot(K.x - at[0], K.y - at[1]) : 0, threat = foes.some(f => !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 2.7);
     if (st.spawn2 && !S.flags.sp2 && d < st.near) { S.flags.sp2 = true; S.stepG = group(Object.assign({ goal: true }, st.spawn2), true); api.sfx('wave'); snd('horn'); const w = S.stepG.list[0]; if (w) api.pop(w, 'snarl', 'hurt'); }
     let ok = !(st.kill && S.stepG && S.stepG.list.some(o => o.alive)) && !(M.first && S.talk.some(l => l.step === S.step));
-    if (at) { if (d > (st.r || 1.3)) { ok = false; S.gather = 0; } else if (st.hold) { if (threat) { if (S.warnT <= 0) { S.warnT = 3; api.pop(K, st.look ? 'not yet' : 'keep them off first', 'info'); } S.gather = Math.max(0, S.gather - dt); } else S.gather += dt; if (S.gather < st.hold) ok = false; } }
+    if (at) { if (d > (st.r || 1.3)) { ok = false; S.gather = 0; } else if (st.hold) { const kv = Math.hypot(K.mx || 0, K.my || 0); if (st.still && (kv > 0.4 || K.hold)) { S.gather = Math.max(0, S.gather - dt * 2); if (S.warnT <= 0) { S.warnT = 3; api.pop(K, 'stand still', 'info'); } } else if (threat) { if (S.warnT <= 0) { S.warnT = 3; api.pop(K, st.look ? 'not yet' : 'keep them off first', 'info'); } S.gather = Math.max(0, S.gather - dt); } else S.gather += dt; if (S.gather < st.hold) ok = false; } }
     if (ot.light && !S.flags.dark) { S.left -= dt; if (S.left <= 0) { S.flags.dark = S.flags.ending = true; lightFire(); drawOff(); sayAs('hob', 'That\'s the light gone, sire. Go on down with what you have. I\'ll bring the rest by lantern. I know it in the dark.', 5); later(4.5, () => finish('success')); return; } }
     if (!ok) return;
     if (st.plant !== undefined) { S.bag++; S.plants[st.plant].got = true; api.pop(K, 'feverwort: ' + S.bag + ' of 3', 'good'); api.sfx('parry'); snd('success'); }
@@ -557,6 +697,9 @@ const Adventure = (function () {
     if (M && !S.flags.bryn && K.alive && K.hp < K.max * 0.35) { const b = F.find(f => f.kid === 'bryn' && f.alive); if (b) { S.flags.bryn = true; K.hp = Math.min(K.max, K.hp + Math.round(K.max * 0.3)); K.ifr = Math.max(K.ifr || 0, 1.6); b.x = K.x + Math.cos(K.face) * 0.9; b.y = K.y + Math.sin(K.face) * 0.9; b.hp = Math.min(b.max, b.hp + 30); speak(b, 'Behind me, sire. NOW. That is not a request.', 3.4, true); api.pop(K, 'Bryn stands fast', 'good'); api.allies(); } }
     if (training) { K.hp = K.max; if (lesson) { let n = 0; for (const f of F) if (f.team === 1 && f.alive) n++; S.respawn = (S.respawn || 0) - dt; if (n < 5 && S.respawn <= 0) { dummy(tick++); S.respawn = 0.7; } } return; }
     if (!M) return;
+    if (S.lobs.length) lobsUpdate(dt);
+    for (const w of S.walkers) { if (w.done) continue; w.wait -= dt; if (w.wait > 0) continue; const dx = w.to[0] - w.x, dy = w.to[1] - w.y, d = Math.hypot(dx, dy) || 1; if (d < 0.6) { w.done = true; continue; } w.x += dx / d * w.sp * dt; w.y += dy / d * w.sp * dt; w.p.moving = true; w.p.phase = (w.p.phase || 0) + dt * w.sp * 2.7; w.p.fx = dx / d; w.p.fy = dy / d; }
+    if (S.sights.length) sightsUpdate(dt);
     S.talkT -= dt; if (S.talkT <= 0 && S.talk.length) { const l = S.talk.shift(); S.talkT = 2.6 + l.text.length * 0.022; sayAs(l.k, l.text, S.talkT + 0.2); }
     for (const q of S.q) if (!q.done && S.t >= q.t) { q.done = true; q.fn(); } if (S.q.length > 40) S.q = S.q.filter(q => !q.done);
     if (M.nofail && K.alive && K.hp < K.max * 0.24) {      // the first ride cannot be lost: Ser Wat hauls him up and they go on
@@ -590,6 +733,8 @@ const Adventure = (function () {
     // objectives
     for (const f of F) if (f.keep) { if (f.state === 'idle' && f.alive) { f.state = 'wind'; f.st = f.keep.st; f.atk = f.keep.atk; f.face = f.keep.face; } f.keep = null; }
     const ot = M.objective, near = (p, r) => Math.hypot(K.x - p[0], K.y - p[1]) < r, foes = F.filter(f => f.team === 1 && f.alive), up = foes.filter(f => !f.sleep).length, boss = foes.find(f => f.boss);
+    if (S.cleared) { beat(dt); S.hudT -= dt; if (S.hudT <= 0) hud(); return; }
+    if (ot.type === 'burn') burnUpdate(dt, ot); else
     if (ot.type === 'steps') stepUpdate(dt, foes);
     else if (ot.type === 'clear') { if (S.groups.filter(g => g.goal).every(g => g.list.every(o => !o.alive))) finish('success'); }
     else if (ot.type === 'leader') {
@@ -602,13 +747,13 @@ const Adventure = (function () {
     else if (ot.type === 'rescue') {
       const c0 = S.caps[0];
       if (!c0.free) { const g = Z.spots[ot.at], held = foes.some(f => !f.sleep && Math.hypot(f.x - g[0], f.y - g[1]) < 3.4); if (near(g, 1.5) && held && !(S.warnT > 0)) { S.warnT = 4; api.pop(K, 'drive the guards off first', 'info'); } S.warnT = (S.warnT || 0) - dt; if (near(g, 1.5) && !held) { const d = Z.spots[ot.at]; S.caps.forEach((c, i) => { c.free = true; c.p.sit = false; if (S.caps.length === 1) { c.x = d[0]; c.y = d[1]; } }); S.phase = 'return'; api.sfx('parry'); snd('success'); api.say(ot.calm ? 'They are found' : ot.n > 1 ? 'They are free' : 'Elspeth is out', (ot.calm ? 'Walk them out to ' : 'Take ' + (ot.n > 1 ? 'them' : 'her') + ' back to ') + (ot.home || 'the trailhead'), 2600);
-        speak(c0, ot.line ? pick(ot.line) : ot.child ? pick(['Are you the king? You came.', 'I want to go home.']) : ot.n > 1 ? pick(['Bless you. Which way? Quickly.', 'We thought nobody was coming.']) : pick(['About time. I had the lock half done.', 'You\'re the king? You\'re shorter than on the coins.']), 3.4, true); ambush(); turn(); hud(); } }
+        speak(c0, ot.line ? pick(ot.line) : ot.child ? pick(['Are you the king? You came.', 'I want to go home.']) : ot.n > 1 ? pick(['Bless you. Which way? Quickly.', 'We thought nobody was coming.']) : pick(['About time. I had the lock half done.', 'You\'re the king? You\'re shorter than on the coins.']), 3.4, true); ambush(); turn(); hud(); if (ot.stay) return finish('success'); } }
       else { let ok = true; S.caps.forEach((c, i) => { const L = i ? S.caps[i - 1] : K, dx = L.x - c.x, dy = L.y - c.y, d = Math.hypot(dx, dy), gap = i ? 0.75 : 1.2; c.p.moving = d > gap + 0.1; if (d > gap + 0.1) { const sp = Math.min(3.2, (d - gap + 0.3) * 3); const x0 = c.x, y0 = c.y, sd = c.side > 0 ? (i % 2 ? 1 : -1) : 0; c.x += (dx / d - dy / d * sd * 1.4) * sp * dt; c.y += (dy / d + dx / d * sd * 1.4) * sp * dt; c.p.phase = (c.p.phase || 0) + dt * sp * 2.7; c.p.fx = dx / d; c.p.fy = dy / d; const p = free(c.x, c.y, 0.3); c.x += (p[0] - c.x) * 0.5; c.y += (p[1] - c.y) * 0.5; c.side = (c.side || 0) - dt; if (Math.hypot(c.x - x0, c.y - y0) < sp * dt * 0.3 && c.side <= 0) { c.stuck = (c.stuck || 0) + dt; if (c.stuck > 0.5) { c.stuck = 0; c.side = 0.9; } } else if (c.side <= 0) c.stuck = 0; if (d > 6) { c.far = (c.far || 0) + dt; if (c.far > 4) { const q = free(L.x - dx / d * 1.2, L.y - dy / d * 1.2, 0.3); c.x = q[0]; c.y = q[1]; c.far = 0; } } else c.far = 0; } if (Math.hypot(c.x - Z.exit[0], c.y - Z.exit[1]) > 3.6) ok = false; });
         if (near(Z.exit, 1.6) && ok) finish('success'); }
     }
     else if (ot.type === 'fetch') {
       const it = S.item;
-      if (!it.held) { const held = foes.some(f => !f.sleep && Math.hypot(f.x - it.x, f.y - it.y) < 2.6); if (near([it.x, it.y], 1.95) && held && !(S.warnT > 0)) { S.warnT = 4; api.pop(K, 'not with them standing over it', 'info'); } S.warnT = (S.warnT || 0) - dt; if (near([it.x, it.y], 1.95) && !held) { it.held = true; S.phase = 'return'; api.sfx('parry'); snd('success'); api.say('You have ' + ot.what, 'Now get it out of here', 2600); ambush(); turn(); hud(); } }
+      if (!it.held) { const held = foes.some(f => !f.sleep && Math.hypot(f.x - it.x, f.y - it.y) < 2.6); if (near([it.x, it.y], 1.95) && held && !(S.warnT > 0)) { S.warnT = 4; api.pop(K, 'not with them standing over it', 'info'); } S.warnT = (S.warnT || 0) - dt; if (near([it.x, it.y], 1.95) && !held) { it.held = true; S.phase = 'return'; api.sfx('parry'); snd('success'); api.say('You have ' + ot.what, ot.keep ? '' : 'Now get it out of here', 2600); if (RUN) RUN.carry = ot.short; ambush(); turn(); hud(); if (ot.keep) return finish('success'); } }
       else if (near(Z.exit, 1.6)) finish('success');
     }
     else if (ot.type === 'hold') {
@@ -635,10 +780,15 @@ const Adventure = (function () {
   // where the player should be heading: { at: [x, y, z] marker, go: [x, y] }
   A.hint = function () {
     if (!M || !S || S.done) return null; const Z = A.zone, ot = M.objective, sp = n => Z.spots[n], F = api.F(), boss = F.find(f => f.boss && f.alive && f.team === 1 && !f.sleep);
+    if (S.phase === 'look') { const q = S.sights.find(q => q.must && !q.seen); if (q) return { at: [q.x, q.y, 1.7], go: [q.x, q.y], word: q.word || 'Look' }; }
+    if (S.open) { const w = waySpot(); return w ? { at: [w[0], w[1], 2.1], go: w, word: M.st.wayWord || 'This way' } : null; }
+    if (S.cleared) return null;
+    if (ot.type === 'burn') { const K = api.K(); let b = null, bd = 1e9; for (const q of S.burns) if (!q.lit) { const d = Math.hypot(q.x - K.x, q.y - K.y); if (d < bd) { bd = d; b = q; } } return b ? { at: [b.x, b.y, 2.4], go: [b.x, b.y], word: ot.word || 'Burn it', fire: true } : null; }
     if (ot.type === 'steps') { const st = ot.steps[S.step]; if (!st || !st.at || S.flags.ending) return null; const p = spot(st.at), foe = F.some(f => f.team === 1 && f.alive && !f.sleep && !f.flee); return { at: st.mark ? [p[0], p[1], 2.0] : null, go: p, loose: foe && !!st.kill }; }
-    if (S.phase === 'return') return { at: [Z.exit[0], Z.exit[1], 1.9], go: Z.exit };
+    if (S.phase === 'return') return { at: [Z.exit[0], Z.exit[1], 1.9], go: Z.exit, word: RUN ? 'The way out' : null };
     if (ot.type === 'rescue') { const c = S.caps[0]; return { at: [c.x, c.y, 2.1], go: sp(ot.at) }; }
-    if (ot.type === 'fetch') return { at: [S.item.x, S.item.y, 1.9], go: [S.item.x, S.item.y] };
+    if (ot.type === 'fetch') return { at: [S.item.x, S.item.y, 1.9], go: [S.item.x, S.item.y], word: RUN ? 'The ' + ot.short : null };
+    if (RUN && (ot.type === 'clear' || ot.type === 'leader')) { let g = null; for (const q of S.groups) if (!q.awake && (q.goal || ot.type === 'leader' && q.list.some(o => o.boss)) && q.list.some(o => o.alive)) { g = q; break; } if (g && !F.some(f => f.team === 1 && f.alive && !f.sleep)) return { at: null, go: g.at, loose: true }; }
     if (ot.type === 'hold') { const b = ot.lit === 'beaconTop' ? sp('beaconTop') : null; return S.phase === 'go' ? { at: b ? [b[0], b[1], 4.9] : [sp(ot.at)[0], sp(ot.at)[1], 2], go: sp(ot.at) } : { at: null, go: sp(ot.at), loose: true }; }
     if (ot.type === 'defend') { const h = S.houses.find(h => h.lit && !h.lost); return h ? { at: [h.x, h.y, 2.4], go: [h.x, h.y], fire: true } : null; }
     if (ot.type === 'escort') { const c = S.cart; return c.halt === 'far' ? { at: [c.x, c.y, 2.2], go: [c.x, c.y] } : { at: null, go: [c.x + Math.cos(c.face) * 1.6, c.y + Math.sin(c.face) * 1.6], loose: true }; }
@@ -648,6 +798,7 @@ const Adventure = (function () {
   function hud() {
     if (!S) return; S.hudT = 0.3; const el = $('wave'), F = api.F(); let t = '';
     if (training) t = lesson ? (lesson.passed ? WNAMES[lesson.id] + ' — learned' : WNAMES[lesson.id] + ' — straw men broken ' + lesson.broken + ' / ' + lesson.need) : '';
+    else if (M && S.cleared && !S.done) { const q = S.sights.find(q => q.must && !q.seen); t = (RUN ? (RUN.i + 1) + '/' + RUN.n + ' · ' : '') + (S.phase === 'look' && q ? (q.hud || 'Look at what they left') : S.open ? (M.st.wayHud || 'Go on: ' + (M.st.wayWord || 'this way')) : ''); }
     else if (M) { const ot = M.objective, left = F.filter(f => f.team === 1 && f.alive && f.grp && f.grp.goal).length, b = F.find(f => f.boss && f.alive), sec = Math.max(0, Math.ceil(S.left || 0)) + 's';
       if (ot.type === 'steps') { const st = ot.steps[S.step]; t = S.flags.dark ? 'The light has gone: ride for home' : (st ? st.hud : '') + (ot.light ? ' · light ' + '▮'.repeat(Math.max(0, Math.ceil(S.left / ot.light * 6))) + '▯'.repeat(6 - Math.max(0, Math.ceil(S.left / ot.light * 6))) : ''); }
       else if (ot.type === 'clear') t = 'Clear them out · ' + left + ' left';
@@ -659,21 +810,27 @@ const Adventure = (function () {
       else if (ot.type === 'hold') t = S.phase === 'hold' ? (ot.hud || 'Hold the beacon') + ' · ' + sec : ot.lit === 'beaconTop' ? 'Light the old beacon' : 'Reach the fire';
       else if (ot.type === 'defend') t = ot.place + ' · ' + (S.houses.length - S.lostN) + ' of ' + S.houses.length + ' standing' + (S.houses.some(h => h.lit && !h.lost) ? ' · FIRE' : '') + ' · wave ' + Math.max(1, S.wave) + '/' + M.waves.length;
       else if (ot.type === 'ambush') t = 'Break the ambush · wave ' + Math.max(1, S.wave) + '/' + M.waves.length + ' · ' + F.filter(f => f.team === 1 && f.alive).length + ' left';
+      else if (ot.type === 'burn') t = (ot.hud || 'Burn them') + ' · ' + S.burns.filter(b => b.lit).length + ' of ' + (ot.need || S.burns.length);
       else if (ot.type === 'escort') { const c = S.cart; t = c.halt === 'far' ? (ot.name || 'The cart') + ' is waiting for you' : c.halt ? (ot.name || 'The cart') + ' has stopped: clear the road' : 'Escort ' + (ot.name || 'the cart').toLowerCase(); } }
+    if (M && RUN && !S.cleared && t) t = (RUN.i + 1) + '/' + RUN.n + ' · ' + t;
     if (el.textContent !== t) el.textContent = t;
   }
   function finish(outcome, why) {
-    if (!S || S.done) return; S.done = outcome; api.finish(); const K = api.K(), alone = S.n === 0, win = outcome === 'success', bonus = win && M.bonus && S.flags.last;
+    if (!S || S.done) return;
+    if (outcome === 'success' && S.cleared !== 2) { if (S.cleared) return; if (S.sights.some(q => q.must && !q.seen) || (RUN && RUN.i < RUN.n - 1)) { S.cleared = 1; nextBeat(); return; } }
+    S.done = outcome; api.finish(); wayHide(); const K = api.K(), alone = S.n === 0 && !(RUN && RUN.down.length), win = outcome === 'success', bonus = win && M.bonus && S.flags.last;
     const gentle = !win && (why !== 'fell' || M.objective.type === 'duel'), xp = (M.reward.xp || 20);
     const base = win ? M.reward : (M.penalty || (gentle ? { approval: -1, gold: 0, renown: 0 } : { approval: -3, gold: 0, renown: -1 }));
     const reward = { approval: base.approval + (bonus ? M.bonus.approval : 0), gold: base.gold, renown: (win && alone && !M.solo ? Math.ceil(base.renown * 1.5) : base.renown) + (bonus ? M.bonus.renown : 0), xp: win ? xp + (bonus ? M.bonus.xp : 0) : Math.round(xp * 0.25) };
-    const detail = { id: M.id, outcome, why: win ? (bonus ? 'last-blow' : 'won') : why || 'fell', reward, party: partyFor(), alone, weapon: WNAMES[weapon], knightsDown: S.down.slice(), kills: api.state().kills, seconds: Math.round(S.t), prince: !!M.prince, princeLastBlow: !!bonus, day: M.day, ambrose: !!S.npc.ambrose, full: M.first ? S.bag >= 3 : undefined, gathered: M.first ? S.bag : undefined };
+    const detail = { id: M.id, outcome, why: win ? (bonus ? 'last-blow' : 'won') : why || 'fell', reward, party: partyFor(), alone, weapon: WNAMES[weapon], knightsDown: (RUN ? RUN.down.filter(id => S.down.indexOf(id) < 0) : []).concat(S.down), kills: (RUN ? RUN.kills : 0) + api.state().kills, seconds: Math.round((RUN ? RUN.secs : 0) + S.t), stretches: RUN ? RUN.n : 1, reached: RUN ? RUN.i + 1 : 1, hp: Math.round(K.hp), hpMax: K.max, prince: !!M.prince, princeLastBlow: !!bonus, day: M.day, ambrose: !!S.npc.ambrose, full: M.first ? S.bag >= 3 : undefined, gathered: M.first ? S.bag : undefined };
     detail.weapons = CARRY.slice(); detail.mounted = !!S.mount; A.results[M.id] = detail; swapBtn();
     try { if (SQ() && game()) { const laid = SQ().report(detail); detail.laid = laid; } } catch (e) { console.warn(e); }
+    let endLine = null; if (win && S.way && S.way.q.end.length) { const r = S.way.q.end.shift(), who = r[0] === 'The King' ? K : api.F().find(f => f.kind === 'knight' && f.alive && f.kn && f.kn.name === r[0]) || S.npc[Object.keys(S.npc).find(k => S.npc[k].name === r[0])]; if (who) { endLine = r; speak(who, r[1], 5, true, null, r[0] === 'The King' ? 'The King' : who.name || null); } }
+    if (win && endLine) { api.sfx('wave'); snd('success'); api.say('Done', '', 1800); } else
     if (win) { api.sfx('wave'); snd('success'); api.say(M.objective.type === 'duel' ? 'He yields' : M.first ? (S.bag >= 3 ? 'The bag is full' : 'Home, with what there is') : 'Done', M.first ? 'Ride for home' : '', 1800); const kn = api.F().filter(f => f.kind === 'knight' && f.alive && f.kn); if (kn.length && !M.first) banter(pick(kn), 'win', true); else folkSay('win'); }
     else { folkSay('lose'); snd('failure'); const t = { fell: ['The king has fallen', 'He is carried home'], prince: ['The prince is down', 'He is carried home, furious'], lost: [M.objective.type === 'escort' ? 'They are lost' : M.objective.place + ' is burning', ''], gone: ['It is gone', 'Over the ridge and away'], yield: ['The king yields', ''] }[detail.why] || ['It is over', '']; api.say(t[0], t[1], 2400); }
     notify('missionDone', M.id, outcome, detail);
-    setTimeout(() => { if (S && S.done) resultCard(detail); }, win ? 2000 : 2600);
+    setTimeout(() => { if (S && S.done) resultCard(detail); }, endLine ? 4600 : win ? 2000 : 2600);
   }
   function learned() {
     lesson.passed = true; const name = WNAMES[lesson.id]; if (!A.learned.includes(name)) A.learned.push(name);
@@ -689,7 +846,7 @@ const Adventure = (function () {
     if (f.kind === 'knight') return companion(f, dt);
     if (f.sleep) { if (f.state !== 'idle') return; f.wt -= dt; if (f.wt <= 0) { f.wt = 2 + rnd() * 4; const a = rnd() * TAU, r = rnd() * f.roam; f.wx = f.home[0] + Math.cos(a) * r; f.wy = f.home[1] + Math.sin(a) * r; }
       if (f.wx !== undefined) { const dx = f.wx - f.x, dy = f.wy - f.y, d = Math.hypot(dx, dy); if (d > 0.15) { const sp = Math.min(f.spec.beast ? 1.2 : 0.8, d * 2); f.mx = dx / d * sp; f.my = dy / d * sp; f.face = Math.atan2(dy, dx); } } return; }
-    const b = f.spec.beast; if (b === 'dummy') return; if (b === 'wolf') wolf(f, dt); else if (b === 'boar' || b === 'bear') boar(f, dt); else if (b === 'stag') stag(f, dt); else if (f.spec.duel) duelist(f, dt); else if (f.torchman) torchman(f, dt); else if (f.kind === 'archer') api.aiArcher(f, dt); else api.aiMelee(f, f.eng);
+    const b = f.spec.beast; if (b === 'dummy') return; if (b === 'wolf') wolf(f, dt); else if (b === 'boar' || b === 'bear') boar(f, dt); else if (b === 'stag') stag(f, dt); else if (f.cap) captain(f, dt); else if (f.spec.lob) sapper(f, dt); else if (f.spec.duel) duelist(f, dt); else if (f.torchman) torchman(f, dt); else if (f.kind === 'archer') api.aiArcher(f, dt); else api.aiMelee(f, f.eng);
   };
   function wolf(e, dt) {
     const t = e.tgt; if (!t || !t.alive || e.state !== 'idle') return;
@@ -760,7 +917,10 @@ const Adventure = (function () {
     if (!S.way) { let day = 0; try { day = (Rides.dayOf && Rides.dayOf(M.id)) || 0; const g = window.Game && Game.S; if (g && Rides.forDay) { const r = Rides.forDay(g.day); if (r && (r.mission === M.id || r.fallback === M.id)) day = g.day; } } catch (e) { }
       const names = party.map(k => KNIGHTS[k] && KNIGHTS[k].name).filter(Boolean); let rows = []; try { rows = day ? (Rides.onTheWay(day, names) || []) : []; } catch (e) { }
       S.way = { q: { start: [], mid: [], end: [] }, gap: 2.5, n0: F.filter(f => f.team === 1).length }; for (const r of rows) (S.way.q[r[2] === 'after' ? 'end' : r[2]] || S.way.q.mid).push(r); }
-    const w = S.way; w.gap -= dt; if (w.gap > 0) return; const foes = F.filter(f => f.team === 1 && f.alive), busy = foes.some(f => !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 6);
+    const w = S.way; w.gap -= dt; if (w.gap > 0) return;
+    if (RUN) { if (!RUN.way) RUN.way = w.q; else w.q = RUN.way; const busy = !quietNear(K.x, K.y, 6); let r = null; if (w.q.start.length && RUN.i === 0) r = w.q.start.shift(); else if (RUN.due > 0 && !busy) { RUN.due--; r = w.q.mid.shift() || null; if (RUN.i >= RUN.n - 1 && w.q.mid.length) RUN.due++; } if (!r) { w.gap = 0.5; return; }
+      const who = r[0] === 'The King' ? K : F.find(f => f.kind === 'knight' && f.alive && f.kn && f.kn.name === r[0]); if (who) { speak(who, r[1], 3 + r[1].length * 0.03, true); w.gap = 4 + r[1].length * 0.035; } else w.gap = 0.2; return; }
+    const foes = F.filter(f => f.team === 1 && f.alive), busy = foes.some(f => !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 6);
     const dead = F.filter(f => f.team === 1 && !f.alive).length, st = w.q.start.length ? 'start' : (dead >= Math.max(1, Math.ceil(Math.max(w.n0, dead + foes.length) / 2)) && w.q.mid.length) ? 'mid' : (!foes.length && w.q.end.length) ? 'end' : null;
     if (!st || (busy && st !== 'end')) { w.gap = 0.5; return; } const r = w.q[st].shift(), who = r[0] === 'The King' ? K : F.find(f => f.kind === 'knight' && f.alive && f.kn && f.kn.name === r[0]);
     if (who) { speak(who, r[1], 3 + r[1].length * 0.03, true); w.gap = 4 + r[1].length * 0.035; } else w.gap = 0.2;
@@ -796,11 +956,20 @@ const Adventure = (function () {
     if (!S) return; const K = api.K(), Z = A.zone;
     if (torch && K.alive) glow(K.x, K.y, Z.id === 'mine' ? 150 : 120, t);
     const ring = (p, c, r) => api.sector(p[0], p[1], 0, (r || 0.9) + 0.12 * Math.sin(t * 4), 7, c, 0.55, 0.12);
+    if (M && !S.done && S.cleared) { const h = A.hint(); if (h && h.go && S.open) ring(h.go, 0xffe27a, 0); } else
     if (M && !S.done) { const ot = M.objective, h = A.hint();
+      if (h && h.go && ot.type === 'burn') { } else
       if (h && h.go && !h.loose && ot.type === 'steps') { if (h.at) ring(h.go, 0xffe27a, 0); } else
       if (h && h.go && !h.loose && ot.type !== 'hunt' && ot.type !== 'duel') ring(ot.type === 'fetch' ? [S.item.x + 0.4, S.item.y + 1.6] : h.go, h.fire ? 0xff8a3a : 0xffe27a, h.fire ? 1.6 : 0);
       for (const hs of S.houses) if (hs.ign > 0 && !hs.lit) api.sector(hs.x, hs.y, 0, 1.2, 7 * Math.min(1, hs.ign), 0xff5a2a, 0.5, 0.2);
       if (ot.type === 'hold' && S.phase === 'hold') ring(Z.spots[ot.at], 0x9ab8e0, 2.6); }
+    for (const f of api.F()) if (f.alive && f.cap && f.cap.mode === 'tell' && f.state === 'idle') { const c = f.cap, u = 1 - Math.max(0, c.t) / c.T, hot = c.t < 0.22 ? 0xff3a2a : 0xffb08a;
+      if (c.now === 'sweep') { api.sector(f.x, f.y, 0, 2.45, 7, 0xff3a2a, 0.16 + 0.34 * u); api.sector(f.x, f.y, 0, 2.45 * u, 7, hot, 0.6, 0.14); }
+      else if (c.now === 'charge') { const L = f.spec.run; api.gline(f.x, f.y, f.x + Math.cos(f.face) * L, f.y + Math.sin(f.face) * L, hot, true); api.sector(f.x, f.y, f.face, 1.4, 1.2, 0xff3a2a, 0.25 + 0.4 * u); }
+      else { api.sector(c.tx, c.ty, 0, 1.7, 7, 0xff3a2a, 0.16 + 0.34 * u); api.sector(c.tx, c.ty, 0, 1.7 * u, 7, hot, 0.6, 0.14); } }
+    for (const b of S.lobs) if (!b.done) { const u = 1 - b.t / b.T; api.sector(b.x, b.y, 0, b.r, 7, 0xff7a2a, 0.14 + 0.3 * u); api.sector(b.x, b.y, 0, b.r * u, 7, b.t < 0.25 ? 0xff3a2a : 0xffc08a, 0.6, 0.12); }
+    for (const b of S.burns) if (!b.lit && b.prog > 0) api.sector(b.x, b.y, 0, 1.0, TAU * Math.min(1, b.prog / ((M.objective.secs || 3))), 0xff8a3a, 0.75, 0.14);
+    for (const q of S.sights) if (!q.seen && q.must && S.phase === 'look') ring([q.x, q.y], 0xffe27a, 0);
     for (const f of api.F()) if (f.alive && f.tele > 0) { const L = f.spec.run; api.gline(f.x, f.y, f.x + Math.cos(f.face) * L, f.y + Math.sin(f.face) * L, f.tele < 0.22 ? 0xff3a2a : 0xffb08a, true); api.sector(f.x, f.y, f.face, 1.3, 1.2, 0xff3a2a, 0.25 + 0.4 * (1 - f.tele / 0.95)); }
   };
   A.sprites = function (t) {
@@ -813,6 +982,10 @@ const Adventure = (function () {
     if (S.mount && SQ()) { const mt = S.mount, H = SQ().horse; if (mt.on) { for (const f of api.F()) if (f.alive && (f === api.K() || (f.kind === 'knight' && f.kn && !f.escort))) out.push({ k: f.x + f.y - 0.02, draw() { H(f.x, f.y, 0, Math.cos(f.face) - Math.sin(f.face) < 0 ? -1 : 1, f === api.K() ? mt.coat : mt.coats[f.slot % mt.coats.length], t, { moving: f.p.moving || Math.hypot(f.mx || 0, f.my || 0) > 0.3, rider: true }); } }); }
       else { if (mt.horse) out.push({ k: mt.horse.x + mt.horse.y, draw() { H(mt.horse.x, mt.horse.y, 0, mt.horse.dir, mt.coat, t, { saddle: true, rein: true }); } }); for (const h of mt.left) out.push({ k: h.x + h.y, draw() { H(h.x, h.y, 0, h.dir, h.coat, t + h.x, { saddle: true }); } }); } }
     for (const k in S.npc) { const n = S.npc[k]; out.push({ k: n.x + n.y, draw() { n.p.x = n.x; n.p.y = n.y; Sim.drawPerson(n.p, t); } }); }
+    for (const q of S.sights) if (q.prop !== 'none') out.push({ k: q.x + q.y - 0.2, draw() { paper(q, t); } });
+    for (const w of S.walkers) if (!w.done && w.wait <= 0) out.push({ k: w.x + w.y, draw() { w.p.x = w.x; w.p.y = w.y; Sim.drawPerson(w.p, t); if (w.hurdle) { const R = api.rectS, sx = Math.round(E.sx(w.x, w.y)), sy = Math.round(E.sy(w.x, w.y, 0.75)), d = w.x + w.y + 0.5; R(sx - 15, sy, 30, 2, d, 0x6a5038); R(sx - 12, sy - 4, 24, 4, d, 0xc8c0b0); R(sx - 12, sy - 4, 24, 1, d, 0xe0d8c8); } } });
+    if (RUN && M.st && M.st.way && M.st.door !== false && !S.open && RUN.i < RUN.n - 1) { const w = waySpot(); if (w) out.push({ k: w[0] + w[1] - 0.6, draw() { barrier(w, M.st.door || (A.zone.indoor ? 'bars' : 'stakes'), t); } }); }
+    for (const b of S.lobs) if (!b.done) { const u = 1 - b.t / b.T, x = b.x0 + (b.x - b.x0) * u, y = b.y0 + (b.y - b.y0) * u, z = 0.9 + Math.sin(u * Math.PI) * 2.6; out.push({ k: x + y + 1, draw() { const sx = Math.round(E.sx(x, y)), sy = Math.round(E.sy(x, y, z)); api.rectS(sx - 2, sy - 2, 5, 5, x + y + z + 1, 0x5a3a24); api.rectS(sx - 1, sy - 4, 2, 2, x + y + z + 1, Math.floor(t * 16) & 1 ? 0xffd070 : 0xff8a2a); } }); }
     for (const pl of S.plants) if (pl) out.push({ k: pl.x + pl.y - 0.4, draw() { feverwort(pl, t); } });
     for (const sh of S.sheep) out.push({ k: sh.x + sh.y, draw() { sheep(sh, t); } });
     if (S.item && !S.item.held) { const it = S.item; out.push({ k: it.x + it.y + 0.6, draw() { seal(it.x, it.y, it.z, t); } }); }
@@ -820,6 +993,17 @@ const Adventure = (function () {
       out.push({ k: o.x + o.y, draw() { Sim.drawPerson(o.p, t); plume(o.p, KNIGHTS.bryn.plume, o.x + o.y); } }); }
     return out;
   };
+  function paper(q, t) {       // the thing to look at: a sheet with a seal, on a post or lying where it is, with a glint until it has been seen
+    const R = api.rectS, z = q.z !== undefined ? q.z : q.prop === 'post' ? 1.25 : 0.06, sx = Math.round(E.sx(q.x, q.y)), sy = Math.round(E.sy(q.x, q.y, z)), d = q.x + q.y + z + 0.5;
+    if (q.prop === 'post') { const by = Math.round(E.sy(q.x, q.y, 0)); R(sx - 1, sy, 3, by - sy, q.x + q.y + 0.3, 0x5a4030); R(sx - 6, sy - 13, 12, 14, d, 0xe8e2d0); R(sx - 6, sy - 13, 12, 1, d, 0xfaf6e8); for (let i = 0; i < 4; i++) R(sx - 4, sy - 10 + i * 2, 8, 1, d, 0x8a8478); R(sx + 1, sy - 3, 3, 3, d, 0x7a1e22); }
+    else { R(sx - 7, sy - 5, 14, 6, d, 0xe8e2d0); R(sx - 7, sy - 5, 14, 1, d, 0xfaf6e8); for (let i = 0; i < 2; i++) R(sx - 5, sy - 3 + i * 2, 9, 1, d, 0x8a8478); R(sx + 3, sy - 2, 3, 3, d, 0x7a1e22); }
+    if (!q.seen) { const g = Math.floor(t * 6) % 10; if (g < 3) { R(sx - 4 + g * 3, sy - 18 - g, 1, 5, d + 1, 0xfff2a8); R(sx - 6 + g * 3, sy - 16 - g, 5, 1, d + 1, 0xfff2a8); } }
+  }
+  function barrier(w, kind, t) {      // what stands across the way on until the stretch is done
+    const R = api.rectS, x = w[0], y = w[1], sx = Math.round(E.sx(x, y)), sy = Math.round(E.sy(x, y, 0)), d = x + y + 0.4;
+    if (kind === 'bars') { for (let i = -3; i <= 3; i++) R(sx + i * 5 - 1, sy - 44, 2, 44, d, i & 1 ? 0x4a4c56 : 0x3a3c44); R(sx - 17, sy - 46, 35, 3, d, 0x5a5c66); R(sx - 17, sy - 24, 35, 2, d, 0x5a5c66); R(sx - 3, sy - 22, 7, 8, d + 0.1, 0x8a6a2a); R(sx - 1, sy - 19, 3, 3, d + 0.1, 0x2a2026); }
+    else { for (const k of [-1, 0, 1]) { const ox = sx + k * 16; api.sline(ox - 9, sy, ox + 7, sy - 26, d, 0x7a5c40, 0x5a4030, 1); api.sline(ox + 9, sy, ox - 7, sy - 26, d, 0x6a5038, 0x4a3626, 1); } R(sx - 26, sy - 14, 52, 3, d, 0x5a4030); R(sx - 26, sy - 14, 52, 1, d, 0x8a6a4a); }
+  }
   function feverwort(pl, t) {      // a ring of small stones with the white flower growing inside it
     const R = api.rectS, d = pl.x + pl.y + 0.3;
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, x = pl.x + Math.cos(a) * 0.78, y = pl.y + Math.sin(a) * 0.78, sx = Math.round(E.sx(x, y)), sy = Math.round(E.sy(x, y, 0)), w = 5 + (i * 7 % 3), h = 4 + (i * 5 % 4); R(sx - (w >> 1), sy - h, w, h, x + y + 0.2, i & 1 ? 0x8e8a84 : 0x7c7870); R(sx - (w >> 1), sy - h, w, 1, x + y + 0.2, 0xb4b0a8); }
@@ -856,9 +1040,10 @@ const Adventure = (function () {
       if (f.torchman) { const fl = Math.floor(t * 12 + f.id) & 1; R(p.scrX + 6, p.scrTop + 4, 1, 9, d, 0x4a3626); R(p.scrX + 5, p.scrTop + 1 - fl, 3, 4, d, 0xff9a2e); R(p.scrX + 6, p.scrTop - fl, 1, 2, d, 0xfff2a8); }
       if (f.spec.pike) { const c = Math.cos(f.face), sn = Math.sin(f.face), ex = (c - sn) * 16, ey = (c + sn) * 8, th = f.state === 'wind' || f.state === 'atk' ? 1 : 0.55; api.sline(p.scrX - Math.round(ex * 0.25), p.scrTop + 18 - Math.round(ey * 0.25) + (th < 1 ? -6 : 0), p.scrX + Math.round(ex * th * 1.5), p.scrTop + 16 + Math.round(ey * th * 1.5) - (th < 1 ? 16 : 0), d, 0x8a7a5a, 0x5a4a34, 1); }
       if (f.spec.clerk) { R(p.scrX - 6, p.scrTop + 18, 4, 5, d, 0xe8e2d0); R(p.scrX - 6, p.scrTop + 18, 4, 1, d, 0x7a1e22); } }
-    if (S.item && S.item.held && K.alive) { const p = K.p; R(p.scrX - 3, p.scrTop - 9, 7, 5, K.x + K.y + 3, 0xb07a34); R(p.scrX - 3, p.scrTop - 8, 7, 1, K.x + K.y + 3, 0xe8c84a); }
+    for (const f of F) if (f.alive && f.spec.lob) { const p = f.p; R(p.scrX + 5, p.scrTop + 14, 4, 4, f.x + f.y + 2, 0x5a3a24); R(p.scrX + 6, p.scrTop + 12, 2, 2, f.x + f.y + 2, Math.floor(t * 10) & 1 ? 0xffd070 : 0xff8a2a); }
+    if (((S.item && S.item.held) || (RUN && RUN.carry)) && K.alive) { const p = K.p; R(p.scrX - 3, p.scrTop - 9, 7, 5, K.x + K.y + 3, 0xb07a34); R(p.scrX - 3, p.scrTop - 8, 7, 1, K.x + K.y + 3, 0xe8c84a); }
     // a bobbing marker over the thing to go to
-    const h = A.hint(); if (h && h.at) { const m = h.at, sx = Math.round(E.sx(m[0], m[1])), sy = Math.round(E.sy(m[0], m[1], m[2])) - (Math.floor(t * 3) & 1) * 2; for (let i = 0; i < 6; i++) for (let j = -(5 - i); j <= 5 - i; j++) E.px(sx + j, sy + i, 1e6, i === 0 || Math.abs(j) === 5 - i ? 0x3a2a10 : h.fire ? 0xff8a3a : 0xffe27a); }
+    const h = A.hint(); wayUI(h, t); if (h && h.at && !(h.word && wayEl)) { const m = h.at, sx = Math.round(E.sx(m[0], m[1])), sy = Math.round(E.sy(m[0], m[1], m[2])) - (Math.floor(t * 3) & 1) * 2; for (let i = 0; i < 6; i++) for (let j = -(5 - i); j <= 5 - i; j++) E.px(sx + j, sy + i, 1e6, i === 0 || Math.abs(j) === 5 - i ? 0x3a2a10 : h.fire ? 0xff8a3a : 0xffe27a); }
     if (A.zone.sky && SKY[A.zone.sky]) weather(A.zone.sky, t);
     if (M && M.first && M.objective.light) { const dark = 1 - Math.max(0, S.left) / M.objective.light, n = Math.round(18 + dark * 60), v = A.zone.view;      // glow-worms come out over the heather as the light goes
       for (let i = 0; i < n; i++) { const w = AdvZones.W2(v.d0 + h2(i, 91) * (v.d1 - v.d0), v.s0 - 3 + h2(i, 92) * (v.s1 - v.s0 + 3)), bl = Math.sin(t * (1.2 + h2(i, 93)) + i * 2.1); if (bl < 0.2) continue; const x = w[0] + Math.sin(t * 0.4 + i) * 0.5, y = w[1] + Math.cos(t * 0.33 + i * 1.7) * 0.5, sx = Math.round(E.sx(x, y)), sy = Math.round(E.sy(x, y, 0.5 + h2(i, 94) * 0.9 + Math.sin(t * 0.7 + i) * 0.15)); const c = bl > 0.7 ? 0xf4ffb0 : 0xc8f080; E.px(sx, sy, 1e6, c); E.px(sx + 1, sy, 1e6, c); E.px(sx, sy + 1, 1e6, c); E.px(sx + 1, sy + 1, 1e6, c); if (bl > 0.85) { E.px(sx - 1, sy, 1e6, 0x9ac860); E.px(sx + 2, sy + 1, 1e6, 0x9ac860); E.px(sx, sy - 1, 1e6, 0x9ac860); E.px(sx + 1, sy + 2, 1e6, 0x9ac860); } } }
@@ -890,7 +1075,7 @@ const Adventure = (function () {
   A.drawBeast = function (f, t) {
     G.fill(-1); const b = f.spec.beast, ph = Math.floor(f.p.phase || 0) & 3, mv = f.p.moving, wind = f.state === 'wind', lun = (f.state === 'rec' && f.swingT < 0.25) || f.state === 'roll', stag = f.state === 'stag';
     if (b === 'wolf' || b === 'stag' || b === 'pony') {
-      const al = f.kind === 'alpha', dog = b === 'wolf', hart = b === 'stag', C1 = f.white ? 0xf0ece0 : hart ? 0xa87a4e : !dog ? 0x8a5a36 : al ? 0x55565e : 0x80828a, C2 = f.white ? 0xc8c4b8 : hart ? 0x7a5636 : !dog ? 0x5a3a24 : al ? 0x3c3d46 : 0x5e6068, C3 = hart ? 0xdcc8a8 : !dog ? 0xb08a5a : al ? 0xc8c8cc : 0xa8a9ae, by = hart ? 11 : !dog ? 9 : wind ? 4 : 6, s1 = mv ? [0, 2, 0, -2][ph] : 0, s2 = -s1, ext = lun ? 3 : 0;
+      const al = f.kind === 'alpha', dog = b === 'wolf', hart = b === 'stag', hound = !!f.spec.coat, C1 = f.white ? 0xf0ece0 : hart ? 0xa87a4e : !dog ? 0x8a5a36 : hound ? 0x5a4634 : al ? 0x55565e : 0x80828a, C2 = f.white ? 0xc8c4b8 : hart ? 0x7a5636 : !dog ? 0x5a3a24 : hound ? 0x3a2c22 : al ? 0x3c3d46 : 0x5e6068, C3 = hart ? 0xdcc8a8 : !dog ? 0xb08a5a : hound ? 0x8a6a4a : al ? 0xc8c8cc : 0xa8a9ae, by = hart ? 11 : !dog ? 9 : wind ? 4 : 6, s1 = mv ? [0, 2, 0, -2][ph] : 0, s2 = -s1, ext = lun ? 3 : 0;
       // legs: far pair darker
       rect(11 + s2 - ext, 0, 12 + s2 - ext, by, C2); rect(25 + s1 + ext, 0, 26 + s1 + ext, by, C2);
       rect(9 + s1 - ext, 0, 10 + s1 - ext, by + 1, C1); rect(23 + s2 + ext, 0, 24 + s2 + ext, by + 1, C1); sp(9 + s1 - ext, 0, 0x2e2e34); sp(23 + s2 + ext, 0, 0x2e2e34);
@@ -976,16 +1161,16 @@ const Adventure = (function () {
     if (/^drill-/.test(id) && LESSONS[id.slice(6)]) return openDrill(id.slice(6));      // a lesson begun at the rack in the castle's training room: no list, no card
     drill = null; gentleDay();
     const m = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); if (!m) return showList();
-    M = m; training = false; lesson = null; A.paused = true; party = party.filter(k => KNIGHTS[k]); document.title = m.title + ' — Harrowmark'; $('title').textContent = m.title;
+    M = startRun(m); training = false; lesson = null; A.paused = true; party = party.filter(k => KNIGHTS[k]); document.title = m.title + ' — Harrowmark'; $('title').textContent = m.title;
     // armed and assembled in the castle: no cards here, the ride simply begins
     const R = SQ() && SQ().ride(); PREP = R && (R.page === m.id || R.mission === m.id || (m.alias || []).indexOf(R.mission) >= 0) ? R : null; CARRY = [];
-    if (PREP) { party = (PREP.party || []).filter(k => KNIGHTS[k]); CARRY = (PREP.weapons || []).filter(k => WNAMES[k]); if (!CARRY.length) CARRY = [usable()[0]]; A.unlocked = CARRY.map(k => WNAMES[k]); weapon = CARRY[0]; hide(); load(skyZone(AdvZones[m.zone], m.sky), () => begin()); return; }
-    hide(); load(skyZone(AdvZones[m.zone], m.sky), () => briefCard());
+    if (PREP) { party = (PREP.party || []).filter(k => KNIGHTS[k]); CARRY = (PREP.weapons || []).filter(k => WNAMES[k]); if (!CARRY.length) CARRY = [usable()[0]]; A.unlocked = CARRY.map(k => WNAMES[k]); weapon = CARRY[0]; hide(); load(zoneOf(M), () => begin()); return; }
+    hide(); load(zoneOf(M), () => briefCard());
   };
   function load(zone, done) { A.zone = zone; S = null; A.paused = true; api.load(usable(weapon) ? weapon : usable()[0], done); }
   function usable(w) { const list = WEAPONS.filter(id => !A.unlocked || A.unlocked.includes(WNAMES[id])); return w ? list.includes(w) : (list.length ? list : ['moment']); }
   function briefCard() {
-    const m = M, fixed = m.solo || m.with, w = whyOf(m), one = fixed && usable().length === 1, G = game(), day = G && G.S && G.S.day || m.day;
+    const m = RUN ? RUN.base : M, fixed = m.solo || m.with, w = whyOf(m), one = fixed && usable().length === 1, G = game(), day = G && G.S && G.S.day || m.day;
     show('<h2>' + esc(m.title) + '</h2><p class="sub"><b>Day ' + day + '.</b> ' + esc(w ? w.asks : 'Brought before the court by ' + m.from) + '</p>' + (w && !m.first ? '<p class="whyp">' + esc(w.why) + '</p>' : '') + '<p>' + esc(m.brief) + '</p><p class="obj"><b>' + OBJ[m.objective.type] + '.</b> ' + esc(m.objective.text) + '</p>' +
       (fixed ? '<p class="sub">' + esc(m.solo ? 'The king goes into this one alone.' : m.first ? KNIGHTS[m.with[0]].name + ' rides with the king. He has saddled both horses and asked no questions.' : m.gentle ? KNIGHTS[m.with[0]].name + ' rides with the king, under orders to bring him home in one piece.' : KNIGHTS[m.with[0]].name + ' is already there. Nobody else is coming.') + '</p>' : m.prince ? '<p class="sub">Prince Tam rides with the king. Up to two knights may come as well.</p>' : m.npc === 'brannoc' ? '<p class="sub">Thane Brannoc rides beside the king, and watches.</p>' : '') + '<p class="where">' + esc(place(m)) + ' &nbsp; ' + rew(m.reward) + '</p>' +
       '<div class="btns"><button data-v="back">Not yet</button><button class="go" data-v="go">' + (one || m.gentle ? 'Ride out' : fixed ? 'Choose a weapon' : 'Who rides with him?') + '</button></div>');
@@ -1010,21 +1195,21 @@ const Adventure = (function () {
       on('button.w', v => { weapon = v; draw(); }); on('.btns button', v => { if (v === 'back') { if (M.solo || M.with) briefCard(); else partyCard(); } else begin(); }); };
     draw();
   }
-  function begin() { hide(); api.setMode(weapon); if (S && S.mount && S.mount.on) { api.swap('ride'); api.K().mounted = true; later(4, () => { if (S && S.mount && S.mount.on) api.pop(api.K(), 'hold to ride · tap the king to get down', 'info'); }); } later(0.1, swapBtn); $('help').classList.add('min'); A.paused = false; api.say(M.title, M.objective.text, 3600); snd('horn'); music(M.objective.type === 'duel' ? 'duel' : /night/.test(A.zone.sky || '') ? 'night' : 'adventure'); }
+  function begin() { hide(); api.setMode(weapon); if (S && S.mount && S.mount.on) { api.swap('ride'); api.K().mounted = true; later(4, () => { if (S && S.mount && S.mount.on) api.pop(api.K(), 'hold to ride · tap the king to get down', 'info'); }); } later(0.1, swapBtn); $('help').classList.add('min'); A.paused = false; if (RUN) { api.say(M.title, (RUN.base.objective.text || ''), 3800); later(4.2, () => { if (RUN && RUN.i === 0 && !S.cleared) announce(); }); } else api.say(M.title, M.objective.text, 3600); snd('horn'); music(M.objective.type === 'duel' ? 'duel' : /night/.test(A.zone.sky || '') ? 'night' : 'adventure'); }
   function leadOn(d) {      // one line that leads on: home, and what is waiting there
     const D = GD(), G = game(), day = G && G.S && G.S.day || d.day || 0, tm = D && D.TOMORROW && D.TOMORROW[day];
     const home = M.next ? M.next : day >= 28 ? 'The road home is quiet. There are candles lit in every window on the east side of the keep.' : d.ambrose ? 'Ambrose has the horses, and would like it noted that you have not eaten. Dinner is at seven.' : 'Home, then. Ambrose will be at the gate with the ledger, pretending that he was not watching the road. Dinner is at seven.';
     return home + (tm ? ' ' + tm : '');
   }
   function resultCard(d) {
-    const m = M, win = d.outcome === 'success', G = game(), w = whyOf(m), good = win && (d.full === undefined || d.full);
+    const m = RUN ? RUN.base : M, win = d.outcome === 'success', G = game(), w = whyOf(m), good = win && (d.full === undefined || d.full);
     const kn = d.party.length ? d.party.map(id => KN(id).name + (d.knightsDown.includes(id) ? ' (dragged clear and carried home' + ((d.laid || []).find(q => q.id === id) ? ': laid up until day ' + (d.laid || []).find(q => q.id === id).until : '') + ')' : '')).join(', ') + (d.ambrose ? ', and Ambrose' : '') : d.ambrose ? 'The king, and Ambrose.' : 'The king rode alone.';
     const text = win ? m.success + (m.successBonus ? ' ' + (d.princeLastBlow ? m.successBonus : m.successPlain) : '') : m.failure, head = win ? (m.first ? 'The ride home' : 'It is done') : d.why === 'fell' && !(m.gentle && m.objective.type === 'duel') ? 'The king is carried home' : d.why === 'prince' ? 'The prince is carried home' : 'It did not come off';
     const after = w && w.after ? (good ? w.after.success : w.after.fail) : '';
     snd('card'); show('<h2 class="' + d.outcome + '">' + head + '</h2><p class="sub">' + esc(m.title) + ' · ' + esc(place(m)) + '</p>' + (text ? '<p>' + esc(text) + '</p>' : '') + (after ? '<p class="scene">' + esc(after) + '</p>' : '') + '<p class="where">' + rew(d.reward) + '</p><p class="sub">' + esc(kn) + ' · ' + d.weapon + (d.kills && !m.first ? ' · ' + d.kills + ' felled' : '') + '</p><p class="lead">' + esc(leadOn(d)) + '</p>' +
       '<div class="btns">' + (m.first && G && typeof G.leaveAdventure === 'function' ? '' : '<button data-v="again">Ride again</button>') + '<button data-v="list">' + (G && typeof G.leaveAdventure === 'function' ? 'Other matters' : 'Back to the day') + '</button>' + (G && typeof G.leaveAdventure === 'function' ? '<button class="go" data-v="keep">Back to the keep</button>' : '') + '</div>');
     A.paused = true;
-    on('button', v => { if (v === 'again') { api.reset(); A.paused = true; briefCard(); } else if (v === 'keep') notify('leaveAdventure', d); else { location.hash = ''; showList(); } });
+    on('button', v => { if (v === 'again') { if (RUN) { M = startRun(RUN.base); A.paused = true; load(zoneOf(M), () => briefCard()); } else { api.reset(); A.paused = true; briefCard(); } } else if (v === 'keep') notify('leaveAdventure', d); else { location.hash = ''; showList(); } });
   }
   /* ---------- the drill ground ---------- */
   function openYard() { M = null; training = true; lesson = null; A.paused = true; document.title = 'The drill ground — Harrow Keep'; $('title').textContent = 'The drill ground'; hide(); load(AdvZones.yard, () => yardCard()); }
@@ -1059,12 +1244,16 @@ const Adventure = (function () {
   A.hostLesson = function (id, zone, ready) { if (!LESSONS[id]) return false; drill = { id, host: true }; M = null; training = true; lesson = null; A.zone = zone; S = null; A.paused = true; api.load(id, () => { startLesson(id); if (ready) ready(); }); return true; };
   A.hostStop = function () { if (drill && drill.host) drillHome(!!(lesson && lesson.passed)); };
   A.quick = function (id, opt) {       // skip the cards: Adventure.quick('bandit-camp', { party: ['bryn'], weapon: 'whirl' })
-    opt = opt || {}; withAmb = !!opt.ambrose || (opt.party || []).includes('ambrose'); party = (opt.party || []).filter(k => KNIGHTS[k]); if (opt.weapon) { const w = String(opt.weapon).toLowerCase(), k = WNAMES[opt.weapon] ? opt.weapon : Object.keys(WNAMES).find(k => WNAMES[k].toLowerCase() === w || k.startsWith(w) || WNAMES[k].toLowerCase().startsWith(w)); if (k) weapon = k; else console.warn('Adventure.quick: unknown weapon ' + opt.weapon); }
+    opt = opt || {}; PREP = null; CARRY = []; withAmb = !!opt.ambrose || (opt.party || []).includes('ambrose'); party = (opt.party || []).filter(k => KNIGHTS[k]); if (opt.weapon) { const w = String(opt.weapon).toLowerCase(), k = WNAMES[opt.weapon] ? opt.weapon : Object.keys(WNAMES).find(k => WNAMES[k].toLowerCase() === w || k.startsWith(w) || WNAMES[k].toLowerCase().startsWith(w)); if (k) weapon = k; else console.warn('Adventure.quick: unknown weapon ' + opt.weapon); }
     return new Promise(res => { if (id === 'training') { M = null; training = true; lesson = null; hide(); load(AdvZones.yard, () => { startLesson(weapon); res(); }); return; }
-      gentleDay(); M = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); training = false; lesson = null; hide(); load(skyZone(AdvZones[M.zone], M.sky), () => { begin(); res(); }); });
+      gentleDay(); const m0 = missions.find(x => x.id === id || (x.alias && x.alias.includes(id))); M = startRun(m0); training = false; lesson = null; hide();
+      // as if armed in the castle: opt.weapons = the one or two he carries (ids), opt.mounted
+      if (opt.weapons || opt.mounted) { CARRY = (opt.weapons || [weapon]).filter(k => WNAMES[k]).slice(0, 2); if (CARRY.length) weapon = CARRY[0]; PREP = { mission: id, weapons: CARRY.slice(), party: party.slice(), mounted: !!opt.mounted, horse: null }; }
+      load(zoneOf(M), () => { begin(); res(); }); });
   };
   A.preview = function (zone, sky) { M = null; training = false; lesson = null; hide(); A.paused = true; return new Promise(res => load(skyZone(AdvZones[zone], sky), res)); };
-  A.state = () => ({ mission: M && M.id, zone: A.zone && A.zone.id, phase: S && S.phase, done: S && S.done, paused: A.paused, lesson: lesson && Object.assign({}, lesson), party: partyFor(), weapon, left: S && S.left, houses: S ? S.houses.map(h => h.lost ? 'lost' : h.lit ? 'lit' : 'ok') : [], hp: api && api.K() ? api.K().hp : 0, groups: S ? S.groups.map(g => ({ awake: g.awake, alive: g.list.filter(o => o.alive).length })) : [] });
+  A.run = () => RUN ? { i: RUN.i, n: RUN.n, pending: RUN.pending, secs: Math.round(RUN.secs + (S ? S.t : 0)), name: M && M.st && M.st.name, down: RUN.down.slice() } : null;
+  A.state = () => ({ stretch: RUN ? RUN.i : 0, stretches: RUN ? RUN.n : 1, travel: !!(RUN && RUN.pending), open: !!(S && S.open), cleared: S ? S.cleared : 0, secs: Math.round((RUN ? RUN.secs : 0) + (S ? S.t : 0)), mission: M && M.id, zone: A.zone && A.zone.id, phase: S && S.phase, done: S && S.done, paused: A.paused, lesson: lesson && Object.assign({}, lesson), party: partyFor(), weapon, left: S && S.left, houses: S ? S.houses.map(h => h.lost ? 'lost' : h.lit ? 'lit' : 'ok') : [], hp: api && api.K() ? api.K().hp : 0, groups: S ? S.groups.map(g => ({ awake: g.awake, alive: g.list.filter(o => o.alive).length })) : [] });
   A.lessons = LESSONS; A.names = WNAMES; A.drill = () => drill && drill.id;
   A.party = () => party; A.setParty = p => { party = p.filter(k => KNIGHTS[k]).slice(0, 3); };
   return A;
