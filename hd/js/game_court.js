@@ -156,7 +156,7 @@ window.Court = (function () {
   }
   function findSpots() {
     const A = api(), ok = (x, y) => { const n = A.nearest(x, y, Z, 0.5); return n && Math.hypot(n[0] - x, n[1] - y) < 0.24 && Math.abs(n[2] - Z) < 0.1; }, seats = [], stand = [], side = [];
-    for (const q of B.pois || []) if (q.sit !== undefined && q.kind === 'sit' && q.x > 5 && q.x < 14 && q.y > 23.5 && q.y < 34) seats.push({ x: q.x, y: q.y, z: q.sit, sit: true, fx: q.x < 9.5 ? 1 : -1, fy: q.x < 9.5 ? -0.3 : -0.4, ax: q.x + (q.x < 9.5 ? 0.45 : -0.45), ay: q.y });
+    for (const q of B.pois || []) if (q.sit !== undefined && q.kind === 'sit' && q.x > 5 && q.x < 14 && q.y > 23.5 && q.y < 34) seats.push(window.COURT_SIDEWAYS ? { x: q.x, y: q.y, z: q.sit, sit: true, fx: q.x < 9.5 ? 1 : -1, fy: q.x < 9.5 ? -0.3 : -0.4, ax: q.x + (q.x < 9.5 ? 0.45 : -0.45), ay: q.y } : { x: q.x, y: q.y, z: q.sit, sit: true, fx: q.x < 9.5 ? 0.2 : -0.2, fy: -1, ax: q.x, ay: q.y - 0.45 });
     seats.sort((a, b) => (a.y - b.y) + (Math.abs(a.x - 9.5) - Math.abs(b.x - 9.5)) * 0.4);
     for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const x = 6.1 + i * 0.85 + (r & 1 ? 0.4 : 0), y = 33.6 + r * 0.9; if (Math.abs(x - 9.5) < 0.9 && r < 1) continue; if (ok(x, y)) stand.push({ x, y, z: Z, fx: 0.15, fy: -1 }); }
     for (const y of [24.5, 25.4, 26.3, 27.2, 28.1]) if (ok(13.75, y)) side.push({ x: 13.75, y, z: Z, fx: -1, fy: -0.2 });

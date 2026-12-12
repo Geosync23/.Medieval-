@@ -40,7 +40,9 @@
       // the clerk's desk and the herald's lectern at the foot of the dais
       use('desk', CX + 1.9, DY + 4.5, Z, { chair: false }); use('lectern', CX - 2.5, DY + 4.55, Z, {});
       // benches for those who wait, in ranks either side of the carpet; ropes on gilt posts keep the aisle
-      for (let i = 0; i < 4; i++) { const y = Y0 + 9.3 + i * 2.2; use('bench', X0 + 2.0, y, Z, { len: 1.7, back: true, face: 'x' }); use('bench', X0 + 3.0, y, Z, { len: 1.7, face: 'x' }); if (Math.abs(y + 0.85 - 31.2) > 2.2) { use('bench', X1 - 2.5, y, Z, { len: 1.7, face: 'x' }); use('bench', X1 - 3.5, y, Z, { len: 1.7, face: 'x' }); } }
+      // (They are pews: every bench looks up the hall at the throne, so the court is seen over its shoulders.  window.COURT_SIDEWAYS = 1 keeps the first arrangement, benches along the carpet.)
+      if (window.COURT_SIDEWAYS) { for (let i = 0; i < 4; i++) { const y = Y0 + 9.3 + i * 2.2; use('bench', X0 + 2.0, y, Z, { len: 1.7, back: true, face: 'x' }); use('bench', X0 + 3.0, y, Z, { len: 1.7, face: 'x' }); if (Math.abs(y + 0.85 - 31.2) > 2.2) { use('bench', X1 - 2.5, y, Z, { len: 1.7, face: 'x' }); use('bench', X1 - 3.5, y, Z, { len: 1.7, face: 'x' }); } } }
+      else for (let i = 0; i < 4; i++) for (const dy of [0, 1.0]) { const y = Y0 + 9.3 + i * 2.2 + dy; use('bench', X0 + 1.85, y, Z, { len: 1.8, face: '-y' }); if (Math.abs(y + 0.2 - 31.2) > 1.5) use('bench', X1 - 3.65, y, Z, { len: 1.8, face: '-y' }); }
       for (const x of [CX - 1.32, CX + 1.2]) { for (let y = Y0 + 8.6; y < Y1 - 1.2; y += 2.2) { B.box(x, y, Z, 0.12, 0.12, 0.62, { side: gold, top: gold }); B.box(x + 0.03, y - 0.14, Z + 0.62, 0.06, 0.06, 0.06, { side: gold, top: gold });
           if (y + 2.2 < Y1 - 1.2 && (Math.round((y - Y0) / 2.2) & 1)) B.box(x + 0.04, y + 0.12, Z + 0.46, 0.04, 2.08, 0.07, { side: T.flat(0x8a1f26), top: T.flat(0xa82a2e), noShadow: true }); } }
       // the old kings along the west wall, in their armour; the arms of Harrowmark over the south end

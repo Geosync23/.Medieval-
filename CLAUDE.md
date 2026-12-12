@@ -332,3 +332,6 @@ no running clock, the player chooses only inside the two free periods. Day one i
   grey, wine red, forest green). The old starters are kept and come from out of doors: Hunting greens after the day-1 boar, the old
   campaign coat after the ford (day 4), Plain brown wool from the draper. New earn kind `{ own: garmentId }`: the outfit arrives when
   that garment has been bought in the town (`Wardrobe.grant`); the black-and-gold and saffron robes are sold by the draper too.
+- **Pews**: the throne room's benches are rows across the hall facing the throne (`room_throne.js`; `window.COURT_SIDEWAYS = 1`
+  keeps the first arrangement along the carpet), and the court's seated crowd faces up the hall. The king is found in bed at the
+  start of a morning (`K.pv = null` in `game_life.js` after laying him down), so no getting-into-bed is played.
