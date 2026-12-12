@@ -386,3 +386,7 @@ no running clock, the player chooses only inside the two free periods. Day one i
 - **Bedtime and the ride camera**: `GameUI.sleep()` calls `Life.toBed()`: into the nightshirt (the day's clothes kept in `life.worn`) and
   into the bed. On a phone (`innerWidth < 700`) a ride begins 1.7 times closer in (`combat.js` `resize`; `window.ADV_FAR = 1` keeps the
   old wide start); pinch still goes out as far as before.
+- **After the court rises** `game_court.js` `finish()` hands the castle back (`Castle.paused = GameUI.isOpen()`): under the railroad no
+  card follows the sitting, and the castle used to stay frozen (the king could not move and the Chamberlain could not come up).
+  In `tools/phase-check.js` the line "left open with nothing on the screen: the castle is paused" is this fault; the lines about
+  the clock moving during the court phase are the hall filling and are expected.

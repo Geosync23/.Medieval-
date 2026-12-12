@@ -449,6 +449,9 @@ window.Court = (function () {
     hide(); P.bar.className = ''; P.inset.className = ''; C.active = false; document.body.classList.remove('courting'); document.body.classList.remove('sitting'); lookT = { w: api().zoom() ? $('view').width / zoom0 : 0, t: 1.4 }; Castle.look = { w: $('view').width / zoom0 };
     if (H) { for (const t of H.temps || []) if (!t.gone) { t.tempOut = true; t.goHome = true; t.speed = 1.6; if (!route(t, [[DOOR[0] + 0.5, DOOR[1]]]) || !t.path) { const i = H.staff.indexOf(t); if (i >= 0) H.staff.splice(i, 1); t.gone = true; } } H.props = []; }
     ctx.rise();
+    // the sitting held the castle still: hand it back unless the rising itself opened a card or a scene (under the railroad nothing
+    // does, and the king could neither move nor be walked up to by the Chamberlain)
+    try { Castle.paused = !!(window.GameUI && GameUI.isOpen && GameUI.isOpen()); } catch (e) { Castle.paused = false; }
   }
 
   /* =====================================================================================
