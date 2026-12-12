@@ -502,13 +502,20 @@ const GameUI = (function () {
     if (isNew || !Castle.areas[(location.hash || '').slice(1)]) { Castle.start = ['N2', null]; let once = true; Castle.on('enter', a => { if (once && a.id === 'N2') { once = false; const K = api().K(), n = api().nearest(22.3, 7.3, 6.4, 2); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } } }); }
     Castle.go(); hud();
     // the title screen (skipped when coming back from a ride or a battle: those links carry a #area)
-    const Ti = $('titlescreen'), back = !!Castle.areas[(location.hash || '').slice(1)] && !isNew;
+    // (castle.js writes the area into the address as he walks, so a plain reload also carries a #area: a reload always shows the title)
+    let reloaded = false; try { const nv = performance.getEntriesByType('navigation')[0]; reloaded = !!nv && nv.type === 'reload'; } catch (e) { }
+    const Ti = $('titlescreen'), back = !!Castle.areas[(location.hash || '').slice(1)] && !isNew && !reloaded;
     const begin = fresh => { Ti.classList.remove('on'); snd('thump'); if (fresh && !isNew) { Game.reset(); location.hash = ''; location.reload(); return; } Castle.paused = false; music(); if (isNew) morning(); else if (A()) A().resume(false); };
     if (back || !Ti) { if (Ti) Ti.classList.remove('on'); music(); if (A()) A().resume(true); return; }
     Castle.paused = true; if (window.Snd) Snd.music('title');
     $('tsub').textContent = isNew ? 'A king simulator in thirty-one days' : 'Day ' + s.day + ' · ' + Game.weekday() + ' · level ' + s.level;
     $('tgo').textContent = isNew ? 'Begin your reign' : 'Continue'; $('tgo').onclick = () => begin(false);
-    $('tnew').style.display = isNew ? 'none' : ''; $('tnew').onclick = () => { if ($('tnew').dataset.sure) begin(true); else { $('tnew').dataset.sure = 1; $('tnew').textContent = 'Erase the saved reign? Tap again'; } };
+    // "Start a fresh file": always on the title screen. It wipes everything the game keeps in the browser (the reign, lessons learned, a
+    // drill in hand; the sound setting stays) and loads the page anew at an address the browser has not cached, so a stale copy cannot come back.
+    const freshFile = () => { try { for (const k of Object.keys(localStorage)) if (/^(soldierking\.|harrowmark\.)/.test(k) && k !== 'soldierking.mute') localStorage.removeItem(k); } catch (e) { } try { Game.reset(); } catch (e) { }
+      try { for (const k of Object.keys(localStorage)) if (/^harrowmark\./.test(k)) localStorage.removeItem(k); } catch (e) { }
+      const u = location.href.replace(/[?#].*$/, '') + '?fresh=' + Date.now(); try { location.replace(u); } catch (e) { try { location.reload(); } catch (e2) { } } };
+    $('tnew').textContent = 'Start a fresh file'; $('tnew').onclick = () => { if ($('tnew').dataset.sure) { $('tnew').textContent = 'Starting afresh…'; freshFile(); } else { $('tnew').dataset.sure = 1; $('tnew').textContent = isNew ? 'Reload everything from new? Tap again' : 'Erase the saved reign? Tap again'; } };
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
   const G_ = { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,

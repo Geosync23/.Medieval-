@@ -380,3 +380,6 @@ no running clock, the player chooses only inside the two free periods. Day one i
   begins in the bed; every way out of Alys's morning dresses him (`dressUp`: her pick, his own choice, else yesterday's clothes kept
   in `Game.S.life.worn`, else the court robes), and a morning cut short is caught by the slow tick (`life.pj`). On day 1 "That one"
   with nothing chosen puts on the court robes. `window.WAKE_DRESSED = 1` keeps the old way.
+- **Start a fresh file** (`game_ui.js`, title screen): the second title button is always shown; two taps wipe every `soldierking.*` and
+  `harrowmark.*` key except the sound setting and load the page at `?fresh=<time>` so no cached copy comes back. A reload now always
+  shows the title screen (castle.js writes `#area` into the address as the king walks, which used to make a reload skip it).
