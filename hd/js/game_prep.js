@@ -67,7 +67,10 @@ const Prep = (function () {
 
   /* ---- bubbles of our own: a line over a figure for a few seconds, no tap needed ---- */
   function say(who, text, at, loud) { for (const b of bubs) { b.el.remove(); b.t = 0; }      /* one voice at a time: two bubbles side by side cover each other on a phone */ const el = document.createElement('div'); el.className = 'pbub' + (loud ? ' loud' : ''); el.innerHTML = '<b>' + who + '</b>' + text; document.body.appendChild(el); bubs.push({ who, el, at, t: 3.2 + text.length * 0.035 }); bubs = bubs.filter(b => b.t > 0); placeBubs(); try { if (window.Snd) Snd.sfx('click'); } catch (e) { } }
-  function placeBubs() { for (const b of bubs) { const a = typeof b.at === 'function' ? b.at() : b.at; if (!a) continue; const p = api().toScreen(a[0], a[1], (a[2] || 0) + 1.25); const hw = (b.el.offsetWidth || 220) / 2 + 6; b.el.style.left = Math.max(hw, Math.min(innerWidth - hw, p[0])) + 'px'; b.el.style.top = Math.max(150, Math.min(innerHeight * 0.55, p[1])) + 'px'; } }
+  function placeBubs() { for (const b of bubs) { const a = typeof b.at === 'function' ? b.at() : b.at; if (!a) continue; const p = api().toScreen(a[0], a[1], (a[2] || 0) + 1.25); const hw = (b.el.offsetWidth || 220) / 2 + 6; b.el.style.left = Math.max(hw, Math.min(innerWidth - hw, p[0])) + 'px'; b.el.style.top = Math.max(150, Math.min(innerHeight * 0.55, p[1])) + 'px';
+      // never on top of a tag (the horses stand close together): the bubble goes above the highest tag it would cover
+      try { const r = b.el.getBoundingClientRect(); let top = 1e9; for (const t of (typeof tags !== 'undefined' && tags) || []) { const q = t.b && t.b.getBoundingClientRect(); if (q && q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) top = Math.min(top, q.top); }
+        if (top < 1e9) { const y = top - 8; b.el.style.top = (y - r.height > 118 ? y : Math.max(...((tags || []).map(t => t.b ? t.b.getBoundingClientRect().bottom : 0))) + 10 + r.height) + 'px'; } } catch (e) { } } }
   const posOf = (name, fb) => () => { const m = fig(name); return m && m.x !== undefined && here() === PLACES.armoury.area || m && P && P.step !== 'squad' ? [m.x, m.y, m.z] : fb; };
 
   /* ---- the steps ---- */

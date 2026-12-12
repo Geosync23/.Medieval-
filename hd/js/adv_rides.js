@@ -47,7 +47,7 @@
       sights: [see('tomb', 'under the coin', [['party', 'Receipts, sire. Forty-one. The Tally House at Fenwick: one child, sound, eleven crowns. Stamped paid.'], ['king', 'They sell them back. On the right form, to anyone who asks.'], ['party', 'And somebody has been asking every quarter, sire, with your taxes.']], true, { prop: 'none', hint: 'Open the strongbox on the tomb' })],
       open: 'Take the box and go', pause: 1.2 }),
     S('Out to daylight', 'Take the strongbox and carry it out. They will not let it go quietly.', { objective: { type: 'fetch', text: 'Take the strongbox from the tomb and carry it out to daylight.', at: 'tomb', what: 'the strongbox', short: 'strongbox' },
-      ambush: [{ at: 'passage', units: [['bandit', 3], ['dog', 1]], bark: 'He\'s got the box! Stop him!' }, { at: 'mouth', units: [['shield', 2], ['archer', 2]], bark: 'Not one penny up that adit!' }] }),
+      ambush: [{ at: 'passage', units: [['bandit', 2], ['dog', 1]], bark: 'He\'s got the box! Stop him!' }, { at: 'mouth', units: [['shield', 1], ['archer', 1]], bark: 'Not one penny up that adit!' }] }),
   ] });
 
   /* ---------- day 10: sea-green at the ford ---------- */
@@ -279,4 +279,215 @@
       S('The border stones', 'One clerk of the Tally, at a folding desk. Nobody told him it was over.', { zone: Z('stones', 'fen'), sky: 'clear', objective: { type: 'steps', gate: true, text: 'Stand at the stone.', npc: { clerk: { at: 'desk', name: 'The last clerk', look: { top: 0x2e2e36, bot: 0x2e2e36, hair: 0x8a8a90, hat: 0 } }, maren: Object.assign({}, maren, { at: [-13, 57.6] }) },
         steps: [reach('road', 'Ride on to the stones', { r: 1.8 }), reach('stone', 'Stand at the stone', { r: 1.9, hold: 3, still: true, say: [['king', 'By the Treaty of the Reeds: no child of either bank shall be held for a debt, a count or a quarrel. It is in force.', 0.2], ['clerk', 'Then I am to enter them by name. Tib Dowe. Annot Dowe. I had forgotten there was a column for it.', 5.6], ['king', 'Close the book. You may go home.', 10.4], ['maren', 'Home.', 13.4]] })] } }),
     ] }); }
+
+  /* =====================================================================================================================
+   * Second pass: the rides brought up to length by content.  Ground and tasks are spliced in by the name of the stretch
+   * they follow; every clear-them stretch gets three batches; the mid rows of Rides.onTheWay are keyed to stretches.
+   *   after(id, 'name of the stretch before', stretch)      before(id, 'name of the stretch after', stretch)
+   *   mids(id, { 'stretch name': n })     n of the ride's mid rows are spoken on entering that stretch (in written order)
+   * ===================================================================================================================== */
+  const ST = id => Adventure.missions.find(m => m.id === id).stretches, ix = (id, name) => { const i = ST(id).findIndex(q => q.name.indexOf(name) === 0); if (i < 0) console.warn('adv_rides: no stretch ' + name + ' in ' + id); return i; };
+  const after = (id, name, st) => { const i = ix(id, name); if (i >= 0) ST(id).splice(i + 1, 0, st); }, before = (id, name, st) => { const i = ix(id, name); if (i >= 0) ST(id).splice(i, 0, st); };
+  const mids = (id, map) => { for (const q of ST(id)) q.mid = 0; for (const k in map) { const i = ix(id, k); if (i >= 0) ST(id)[i].mid = map[k]; } };
+  const hold = (name, text, at, secs, waves, from, o) => S(name, text, Object.assign({ objective: { type: 'hold', text, at, secs, from, msg: [name, 'Hold'], hud: 'Hold' }, waves }, o || {}));
+  const burn = (name, text, at, need, word, waves, o) => S(name, text, Object.assign({ objective: { type: 'burn', text, at, need, secs: 2.6, fz: 0.5, fs: 1.9, word, litMsg: ['It is alight', 'Both alight'] }, waves }, o || {}));
+  const free = (name, text, at, n, who, o, child) => S(name, text, Object.assign({ objective: { type: 'rescue', stay: true, text, at: at === 'cage' ? 'cageDoor' : at, cage: at, n, child: !!child, who, short: 'them', where: 'here', home: 'the way out' } }, o || {}));
+  const wall = (n, x) => [['shield', n], ['pike', 2]].concat(x || []);      // a shield wall: the Greatsword glances off its front; go round, hook one out, or break it with something heavy
+
+  // day 8: the guild's carters in the pen, and the gate held while the cart comes through
+  before('wool-cart', 'The tall one', free('The pen: the guild\'s carters', 'Two carters taken with last week\'s wool. Drive the guards off and open the pen.', 'cage', 2, 'A carter of the guild', { zone: Z('campyard', 'hollow'),
+    enc: [{ at: 'pen', aggro: 5, units: wall(2, [['archer', 2]]), bark: 'Form! Like the old days!' }, { at: 'wagons', aggro: 4.6, units: [['bandit', 2], ['dog', 2]] }], ambush: [{ at: 'east', units: [['bandit', 3], ['archer', 1]], bark: 'They are at the pen!' }],
+    open: 'Now their serjeant', pause: 1.6, enter: [['party', 'A square camp, sire. Latrines downwind. They were taught properly and then not paid.']] }));
+  ST('wool-cart')[ix('wool-cart', 'The tall one')].zone = undefined;
+  after('wool-cart', 'The tall one', hold('The gate, while the cart comes through', 'The rest of the forty want their road back. Hold the gate until the cart is through.', 'gate', 40,
+    [[['bandit', 3], ['archer', 1]], [['shield', 2], ['bandit', 2]], [['bandit', 3], ['dog', 2], ['archer', 1]]], ['east', 'north', 'south']));
+
+  // day 9: hold the hall while the lock is broken
+  after('tax-chest', 'The barrow hall', hold('The lock', 'Three locks, and one crowbar. Hold the hall while the serjeant works.', 'tomb', 55, [[['bandit', 2], ['dog', 1]], [['shield', 1], ['archer', 2]], [['bandit', 2], ['sapper', 1]]], ['bridge', 'passage'],
+    { enter: [['party', 'Three locks, sire. I have one bar and no patience. Keep them off my back.']] }));
+  ST('tax-chest')[ix('tax-chest', 'The barrow hall')].sights[0].must = false; { const h = ST('tax-chest'), a = ix('tax-chest', 'The barrow hall'), b = ix('tax-chest', 'The lock'); h[b].sights = h[a].sights; h[a].sights = undefined; h[b].sights[0].must = true; h[b].open = 'Take the box and go'; h[b].pause = 1.2; h[a].open = 'Now the box'; }
+
+  // day 10: the company's camp, and the ford held for the miller's carts
+  after('saltmere-ford', 'The mill lane', burn('The company\'s camp', 'Their bolts and their pay wagon. Burn both: stand by one with nobody on you.', ['wagons', 'stores'], 2, 'Burn it',
+    [{ units: [['xbow', 2], ['shield', 1]], from: 'tents', bark: 'The bolts! Save the bolts!' }, { units: [['bandit', 3], ['sapper', 1]], from: 'east', bark: 'That is a month\'s pay!' }], { zone: Z('saltyard', 'ford'), sky: 'rain',
+      enc: [{ at: 'fire', aggro: 4.6, units: wall(2, [['xbow', 2]]), bark: 'Wall! Wall and loose over it!' }], way: 'east', wayWord: 'To the ford', open: 'Nothing left to shoot', door: false,
+      enter: [['party', 'A crossbow without bolts is a heavy stick, sire. Their bolts are in that wagon.']] }));
+  after('saltmere-ford', 'The ford: Captain Merrow', hold('The ford, for the miller\'s carts', 'The carts are coming down to cross. Hold the ford until they are over.', 'ford', 40, [[['xbow', 2], ['bandit', 2]], [['shield', 2], ['xbow', 2]], [['bandit', 3], ['sapper', 1], ['brute', 1]]], ['far', 'east'],
+    { way: 'far', wayWord: 'The ruts', open: 'The carts are over', door: false }));
+  { const m = ST('saltmere-ford')[ix('saltmere-ford', 'The ford: Captain Merrow')]; m.way = undefined; m.open = 'Carts on the lane behind'; m.pause = 1.6; }
+
+  // day 11: the pitch cart, and the children under the smithy
+  after('thornby-burning', 'The road, smoke ahead', burn('The pitch cart', 'Their pitch and their torches are on a cart at the east end. Burn it before they are all lit.', [[12, 58.2], [9.4, 58.4]], 2, 'Burn it',
+    [{ units: [['bandit', 2, { torch: true }], ['shield', 1]], from: 'east', bark: 'The pitch! He has fired the pitch!' }, { units: [['bandit', 3], ['xbow', 1]], from: 'south' }],
+    { enc: [{ at: 'east', aggro: 5, units: wall(2, [['xbow', 1]]), bark: 'Guard the cart. It is on the inventory.' }], way: 'green', wayWord: 'The green', open: 'Half their torches are gone', door: false }));
+  ST('thornby-burning')[ix('thornby-burning', 'The road, smoke ahead')].way = [9, 57.2];
+  after('thornby-burning', 'The green: torchmen', free('Under the smithy', 'Thornby hid its children in the smith\'s cellar. Grey men have found the door.', 'cage', 3, 'A child of Thornby', { zone: Z('cellar', 'hamlet'),
+    enc: [{ at: 'mid', aggro: 5, units: [['shield', 2], ['bandit', 2], ['dog', 1]], bark: 'Three. Unlisted. Enter them.' }, { at: 'casks', aggro: 4.4, units: [['clerk', 1], ['bandit', 1]] }], open: 'Up, and stay behind the smith', pause: 2.2,
+    enter: [['party', 'Quietly, sire. They have been told that men in the dark are the ones to hide from.']] }, true));
+  { const c = ST('thornby-burning')[ix('thornby-burning', 'The serjeant')]; c.zone = 'hamlet'; c.sky = 'dusk'; c.startAt = 'green'; }
+
+  // day 12: the crews' yard, and a proper last stand at the ford stones
+  after('burn-the-engines', 'The south road', S('The crews\' yard', 'Engineers and their guard, between you and the park. A wall of shields, and men who throw pots over it.', { zone: Z('saltyard', 'hollow'), sky: 'dusk',
+    enc: [{ at: 'fire', aggro: 5, goal: true, units: wall(3, [['sapper', 1]]), bark: 'Shields! Pots over the top!' }, { at: 'wagons', aggro: 4.6, goal: true, units: [['xbow', 3], ['sapper', 1]], bark: 'Range! Give me a range!' }],
+    more: [{ from: 'tents', units: [['bandit', 3], ['dog', 2]], bark: 'Out! Out of your blankets!' }, { from: 'east', units: wall(2, [['xbow', 2]]), bark: 'Second watch! Form on the fire!' }],
+    way: 'east', wayWord: 'The wagon park', open: 'The park is beyond', door: 'stakes', enter: [['party', 'Do not stand still, sire. The ones at the back are counting your feet.']] }));
+  { const h = ST('burn-the-engines'), i = ix('burn-the-engines', 'Out by the stream'); h[i].objective.steps = [reach('mid', 'Down the stream: keep moving', { r: 2 }), reach('c', 'On, to the ford stones', { r: 2 })]; h[i].objective.endMsg = 'The ford stones'; }
+  after('burn-the-engines', 'Out by the stream', hold('The ford stones', 'The horses are across the water and the camp is on your heels. Hold the stones until Ser Corwin brings them over.', 'ford', 55,
+    [[['xbow', 3], ['bandit', 2]], [['shield', 2], ['dog', 3]], [['bandit', 3], ['sapper', 1]], wall(2, [['xbow', 2]]), [['bandit', 3], ['brute', 1], ['sapper', 1]]], ['b', 'c', 'south'],
+    { enter: [['party', 'Backs to the water, sire. I have always wanted to say that. I find I do not enjoy it.']] }));
+
+  // day 13: the stores on the lip, and the night shift in the cellar
+  after('quarry-brands', 'The cutting', burn('The League\'s stores', 'Rope, irons, ledgers and lamp oil, stacked under the crane. Burn the lot.', ['crane', 'north'], 2, 'Burn it',
+    [{ units: [['bandit', 2], ['xbow', 2]], from: 'east', bark: 'The stores! Buckets!' }, { units: wall(2, [['sapper', 1]]), from: 'brand', bark: 'Leave the fire! Kill the man!' }], { way: 'south', wayWord: 'The cellar', open: 'There is a hatch', door: false }));
+  after('quarry-brands', 'The League\'s stores', free('The powder cellar', 'The ones already marked are kept below, out of the way. Drive the warders off and open the cage.', 'cage', 3, 'A marked runaway', { zone: Z('cellar', 'quarry'),
+    enc: [{ at: 'mid', aggro: 5, units: wall(2, [['dog', 2]]), bark: 'Nobody down here is on the list!' }, { at: 'east', aggro: 4.6, units: [['bandit', 2], ['xbow', 1]] }], open: 'Up the ladder, all of you', pause: 2,
+    enter: [['party', 'They keep the finished ones in the dark, sire. So as not to upset the others.']] }));
+  { const c = ST('quarry-brands')[ix('quarry-brands', 'The brazier')]; c.zone = 'quarry'; c.startAt = 'floor'; }
+
+  // day 15: a real middle for the thane's hunt: the slot along the stream, and League foragers at their snares
+  ST('thanes-hunt')[0].sights = undefined;
+  after('thanes-hunt', 'First light', S('The stream: the slot', 'Follow the slot down the water. When the wind turns, stand still.', { zone: Z('stream', 'hollow'), sky: 'dawn', npc: 'brannoc', objective: { type: 'steps', text: 'Follow the stag\'s slot down the stream. Stand still where the thane does.',
+    steps: [reach('a', 'The first slot: stand still, downwind', { hold: 4, still: true, r: 1.6 }), reach('mid', 'Wolves on the same trail', { r: 1.8, kill: true, spawn: { at: 'b', units: [['wolf', 4]] } }), reach('b', 'The second slot: stand still', { hold: 5, still: true, r: 1.6 }), reach('c', 'A snare, and it is not the thane\'s', { r: 1.8, hold: 1.5 })] } }));
+  after('thanes-hunt', 'The stream: the slot', burn('The foragers\' snares', 'League foragers, off the engines, snaring the thane\'s deer. Burn their drying racks.', ['stores', 'tents'], 2, 'Burn it',
+    [{ units: [['bandit', 3, D], ['dog', 2]], from: 'east', bark: 'That is the company\'s meat!' }, { units: [['shield', 2, D], ['xbow', 2, D]], from: 'north' }], { zone: Z('campyard', 'hollow'), sky: 'dawn', npc: 'brannoc',
+      enc: [{ at: 'fire', aggro: 5, units: [['bandit', 3, D], ['xbow', 2, D], ['dog', 2]], bark: 'Foraging party! Stand to!' }], open: 'The deer are the thane\'s again', pause: 2 }));
+  { const h = ST('thanes-hunt'), i = ix('thanes-hunt', 'The long stalk'); h[i].zone = 'hollow'; h[i].sky = 'dawn'; h[i].more = [{ from: 'far', units: [['wolf', 4]], say: 'Wolves, after the same deer' }]; }
+  after('thanes-hunt', 'The long stalk', S('Downwind', 'The stag is in the far glade. Go quietly: stand still when it lifts its head.', { npc: 'brannoc', objective: { type: 'steps', text: 'Close on the stag. Stand still when it lifts its head.', steps: [reach('glade', 'Stand still: it is looking', { hold: 5, still: true, r: 1.8 }), reach([5, 56.8], 'Closer. Still.', { hold: 5, still: true, r: 1.6 })] } }));
+
+  // day 16: the prince's ride: a cart in the ford, and the pens held against the sounder
+  ST('princes-first-ride')[0].sights[0].say = [];
+  after('princes-first-ride', 'The orchard road', S('The ford below the orchard', 'A cider cart is down in the stream, and something has smelled the mule.', { zone: Z('stream', 'orchard'), sky: 'clear', objective: { type: 'steps', text: 'Help the carter: put a shoulder to the cart, and keep the wolves off the mule.',
+    steps: [reach('mid', 'The cart: put a shoulder to it', { hold: 3, r: 1.7 }), reach('b', 'Wolves, after the mule', { r: 2, kill: true, spawn: { at: 'c', units: [['wolf', 4]] } }), reach('mid', 'Again: heave', { hold: 3, r: 1.7, kill: true, spawn: { at: 'a', units: [['wolf', 3], ['hog', 1]] } })] },
+    enter: [['tam', 'May I push? I am stronger than I look. Ser Wat says I look like a coat on a peg.']] }));
+  { const h = ST('princes-first-ride'), i = ix('princes-first-ride', 'Appleby: apples'); h[i].zone = 'orchard'; h[i].more = [{ from: 'south', units: [['hog', 3]], say: 'More of them, out of the ditch' }, { from: 'rows', units: [['hog', 2], ['boar', 1, { hpx: 0.6 }]], say: 'And the old one' }]; }
+  after('princes-first-ride', 'Appleby: apples', hold('The pens', 'The sounder wants Annet\'s sows. Stand at the pens with the prince until they give it up.', 'pens', 40, [[['hog', 3]], [['hog', 4]], [['hog', 3], ['boar', 1, { hpx: 0.5 }]]], ['south', 'rows', 'west'],
+    { way: 'yard', wayWord: 'The yard', open: 'Somebody is in the yard', door: false }));
+  { const g = ST('princes-first-ride')[ix('princes-first-ride', 'Three hungry')]; g.more = [{ from: 'east', units: [['bandit', 3, { hpx: 0.75, drossen: true }], ['dog', 1]], bark: 'There is a whole barn of it!' }]; }
+
+  // day 17: the notice posts, and the dyke held for the slowest
+  after('fen-column', 'The column, stopped', burn('The notice posts', 'The League has posted its lists where the families must read them. Burn the posts.', ['north', 'south'], 2, 'Burn it',
+    [{ units: [['bandit', 3], ['xbow', 1]], from: 'mid2', bark: 'Those are official!' }, { units: wall(2, [['sapper', 1]]), from: 'mid2', bark: 'Defacing a notice! Enter it!' }], { way: 'mid2', wayWord: 'The dyke', open: 'He is on the dyke', door: false }));
+  ST('fen-column')[ix('fen-column', 'The column, stopped')].way = undefined;
+  after('fen-column', 'The dyke', hold('The dyke, for the slowest', 'They are walking again. Hold the dyke until the last of them is past you.', 'mid2', 40, [[['bandit', 3], ['xbow', 1]], [['shield', 2], ['dog', 3]], [['bandit', 3], ['sapper', 1], ['brute', 1]]], ['east'],
+    { open: 'The last of them is by', pause: 1.6 }));
+
+  // day 19: Annet's people in the root cellar
+  after('granary', 'The orchard by lantern', free('The root cellar', 'Annet\'s hands were shut in the root cellar so that there would be no witnesses to the measuring.', 'cage', 3, 'A hand of Appleby', { zone: Z('cellar', 'orchard'),
+    enc: [{ at: 'mid', aggro: 5, units: wall(2, [['xbow', 1]]), bark: 'Nobody is to see the count!' }, { at: 'casks', aggro: 4.4, units: [['clerk', 1], ['bandit', 2]] }], open: 'Out, and fetch buckets', pause: 2 }));
+  { const c = ST('granary')[ix('granary', 'The barn door')]; c.zone = 'orchard'; c.sky = 'night'; c.startAt = 'yard'; }
+
+  // day 20: the patrol's camp
+  after('back-to-back', 'The road to the Hollow', burn('The patrol\'s camp', 'Their tents and their remounts\' fodder. Burn both, and they are on foot in the dark like you.', ['tents', 'stores'], 2, 'Burn it',
+    [{ units: [['bandit', 3], ['xbow', 1]], from: 'east', bark: 'The fodder! Get the horses out!' }, { units: wall(2, [['sapper', 1]]), from: 'north', bark: 'Never mind the woman! Here!' }], { zone: Z('campyard', 'hollow'), sky: 'night',
+      enc: [{ at: 'fire', aggro: 5, units: [['shield', 2], ['pike', 2], ['xbow', 2]], bark: 'Camp guard! Turn out!' }], way: 'east', wayWord: 'The Hollow', open: 'On: there is her fire', door: false }));
+
+  // day 22: the surveyor's road book
+  after('snow-on-greywall', 'The survey camp', S('The surveyor\'s tent', 'The road book is in his chest: every gradient from Vane\'s Gate to Underwall.', { zone: Z('tentroom', 'pass'), objective: { type: 'fetch', keep: true, text: 'Take the road book from the surveyor\'s chest.', at: 'chest', what: 'the road book', short: 'road book' },
+    enc: [{ at: 'table', aggro: 5.2, units: [['clerk', 2], ['shield', 2], ['pike', 1]], bark: 'The instruments are the property of the League!' }], ambush: [{ at: 'door', units: [['shield', 2], ['xbow', 1]], bark: 'He is in the tent!' }], open: 'Up to the thane', pause: 2 }));
+  { const c = ST('snow-on-greywall')[ix('snow-on-greywall', 'The survey camp')]; c.way = 'beacon'; c.wayWord = 'His tent'; c.open = 'There is a tent by the tower'; }
+  before('snow-on-greywall', 'The thane\'s gate', hold('The tarn', 'What is left of the survey guard has got ahead of you. The boys are on the horses: hold the track by the tarn.', 'camp', 58, [[['bandit', 3], ['xbow', 1]], [['shield', 2], ['dog', 3]], [['bandit', 3], ['sapper', 1], ['brute', 1]]], ['west', 'east', 'south'],
+    { zone: 'moor', sky: 'snow', open: 'The thane\'s men have seen you', pause: 2, enter: [['party', 'Ruari has drawn a knife, sire. I have told him he is the reserve. He has accepted it.']] }));
+  ST('snow-on-greywall')[ix('snow-on-greywall', 'The thane\'s gate')].zone = undefined;
+
+  // day 23: the foresters up a tree, and the sounder
+  after('the-prince-and-the-boar', 'The Hollow road', free('The foresters\' oak', 'Two foresters have been up an oak by the stream since yesterday. The pigs underneath have not lost interest.', 'north', 2, 'A forester', { zone: Z('stream', 'hollow'), sky: 'clear',
+    enc: [{ at: 'north', aggro: 4.6, units: [['hog', 4]] }, { at: 'mid', aggro: 4.6, units: [['hog', 2], ['wolf', 2]] }], ambush: [{ at: 'b', units: [['hog', 3]] }], open: 'They will show you the wallow', pause: 2,
+    enter: [['tam', 'Are they stuck? Ser Wat, are those men stuck up a tree? I should like it noted that I did not laugh.']] }));
+  { const h = ST('the-prince-and-the-boar'), i = ix('the-prince-and-the-boar', 'The wallow'); h[i].zone = 'hollow'; h[i].more = [{ from: 'south', units: [['hog', 3]], say: 'More, out of the brake' }, { from: 'ne', units: [['hog', 3], ['wolf', 2]], say: 'And wolves, after the piglets' }]; h[i].way = undefined; h[i].open = 'The sounder is breaking'; h[i].pause = 1.6; }
+  after('the-prince-and-the-boar', 'The wallow', hold('The sounder breaks', 'They are coming through the glade whether you are in it or not. Keep the prince behind you.', 'glade', 45, [[['hog', 3]], [['hog', 4]], [['hog', 3], ['wolf', 2]], [['hog', 4], ['boar', 1, { hpx: 0.5 }]]], ['north', 'south', 'ne', 'west'],
+    { way: 'far', wayWord: 'The boar', open: 'Tracks: a big one', door: false }));
+
+  // day 24: the cells under the lip, and the ramp held
+  after('tally-ledger', 'The lip: crossbows', free('The cells under the lip', 'Eleven lines in the book say only: written off. Some of them are not dead yet.', 'cage', 3, 'One written off', { zone: Z('cellar', 'quarry'),
+    enc: [{ at: 'mid', aggro: 5, units: wall(2, [['xbow', 2]]), bark: 'These are closed entries!' }, { at: 'casks', aggro: 4.6, units: [['clerk', 1], ['bandit', 2], ['dog', 1]] }], ambush: [{ at: 'door', units: [['shield', 2], ['bandit', 2]], bark: 'The cells! He is in the cells!' }],
+    way: 'inner', wayWord: 'The clerks\' tent', open: 'Carry the one who cannot walk', door: false }));
+  after('tally-ledger', 'Out, with the book', hold('The ramp', 'Ser Bryn has gone for the horses. Hold the head of the ramp until he is back.', 'gate', 65, [[['bandit', 3], ['xbow', 2]], wall(2, [['sapper', 1]]), [['bandit', 3], ['dog', 3]], [['shield', 2], ['xbow', 2], ['brute', 1]]], ['floor', 'north'], {}));
+
+  // day 25: the night camp, and the island held while the knots are cut
+  before('wards-road', 'The rear guard', burn('The column\'s night camp', 'Where they slept. The rope is made here, and the cards printed. Burn the rope walk and the press.', ['stores', 'tents'], 2, 'Burn it',
+    [{ units: [['bandit', 3], ['xbow', 1]], from: 'east', bark: 'The rope! That is a week\'s issue!' }, { units: wall(2, [['sapper', 1]]), from: 'north', bark: 'Form! Protect the press!' }], { zone: Z('campyard', 'fen'), sky: 'dawn',
+      enc: [{ at: 'fire', aggro: 5, units: [['shield', 2], ['pike', 2], ['xbow', 1], ['dog', 2]], bark: 'Camp guard! To the fire!' }], way: 'east', wayWord: 'The causeway', open: 'They are an hour ahead', door: false }));
+  { const r = ST('wards-road')[ix('wards-road', 'The rear guard')]; r.zone = 'fen'; r.sky = 'dawn'; }
+  after('wards-road', 'The Warder', hold('The island, while the knots are cut', 'The knots are tied to a drawing and will not be hurried. Hold the island.', 'isle', 62, [[['bandit', 3], ['xbow', 1]], wall(2, [['dog', 2]]), [['bandit', 3], ['sapper', 1]], [['shield', 2], ['xbow', 2], ['brute', 1]]], ['mid2', 'mid1'],
+    { open: 'The last knot', pause: 1.4, enter: [['party', 'I am cutting, sire. It is a very good knot. I resent it.']] }));
+
+  // day 26: the League's pitch behind the east end
+  after('thornby-stands', 'The east end: the reserve', burn('The pitch wagons', 'Behind the last house: pitch, torches, and the forms to go with them. Burn it all.', ['wagons', 'stores'], 2, 'Burn it',
+    [{ units: [['bandit', 3, { torch: true }], ['xbow', 1]], from: 'east', bark: 'The pitch! The schedule!' }, { units: wall(3, [['sapper', 1]]), from: 'north', bark: 'Wall! Push him into his own fire!' }], { zone: Z('campyard', 'hamlet'), sky: 'rain',
+      enc: [{ at: 'fire', aggro: 5, units: wall(2, [['xbow', 2], ['dog', 2]]), bark: 'Wagon guard! Lock!' }], open: 'Back: their captain is on the green', pause: 2 }));
+  { const c = ST('thornby-stands')[ix('thornby-stands', 'The captain and his banner')]; c.zone = 'hamlet'; c.sky = 'rain'; c.startAt = 'green'; ST('thornby-stands')[ix('thornby-stands', 'The east end: the reserve')].way = 'east'; ST('thornby-stands')[ix('thornby-stands', 'The east end: the reserve')].wayWord = 'Behind the houses'; }
+
+  // day 27: the ford held against the counter-stroke, and the pontoon wagons
+  after('holt-at-the-ford', 'The ford: the shield line', hold('The ford: the counter-stroke', 'They want it back before the light goes. Hold the ford.', 'ford', 60, [wall(3), [['xbow', 3], ['bandit', 2]], wall(2, [['sapper', 1], ['dog', 2]]), [['shield', 2], ['xbow', 2], ['brute', 1]]], ['east', 'far'],
+    { way: 'east', wayWord: 'The far bank', open: 'They have had enough', door: false }));
+  { const l = ST('holt-at-the-ford')[ix('holt-at-the-ford', 'The ford: the shield line')]; l.way = undefined; l.open = 'The line is broken'; l.pause = 1.6; }
+  after('holt-at-the-ford', 'The ford: the counter-stroke', burn('The pontoon wagons', 'If the ford is lost they mean to bridge the river below the mill. Burn the pontoons.', ['wagons', 'stores', 'tents'], 3, 'Burn it',
+    [{ units: [['bandit', 3], ['xbow', 1]], from: 'east', bark: 'The pontoons! Buckets!' }, { units: wall(2, [['sapper', 1]]), from: 'north', bark: 'Engineers! Stand to your wagons!' }, { units: [['shield', 2], ['xbow', 2], ['brute', 1]], from: 'east', bark: 'The commander is watching!' }],
+    { zone: Z('campyard', 'ford'), sky: 'dusk', objective: undefined, enc: [{ at: 'fire', aggro: 5, units: wall(2, [['xbow', 2]]), bark: 'Bridging train! Guard!' }], open: 'Now the man himself', pause: 2 }));
+  { const b = ST('holt-at-the-ford')[ix('holt-at-the-ford', 'The pontoon wagons')]; b.objective = { type: 'burn', text: b.text, at: ['wagons', 'stores', 'tents'], need: 3, secs: 2.6, fz: 0.5, fs: 1.9, word: 'Burn it', litMsg: ['One', 'Two', 'All three'] };
+    const g = ST('holt-at-the-ford')[ix('holt-at-the-ford', 'The far bank')]; g.zone = 'ford'; g.sky = 'dusk'; g.startAt = 'ford'; }
+
+  // further ground for the rides that were still short
+  after('thornby-burning', 'The serjeant', hold('The bucket chain', 'Thornby is at the well with every pail it owns. Keep the last of the grey men off the chain.', 'well', 46, [[['bandit', 3], ['xbow', 1]], [['shield', 2], ['bandit', 2, { torch: true }]], [['bandit', 3], ['sapper', 1]]], ['east', 'south'], { open: 'The chain holds', pause: 1.4 }));
+  ST('burn-the-engines')[ix('burn-the-engines', 'The ford stones')].objective.secs = 70;
+  after('quarry-brands', 'The brazier', hold('The pen gate', 'The bar on the pen is riveted. Hold the gate while Ser Bryn cuts it.', 'pen', 60, [[['bandit', 3], ['xbow', 1]], wall(2, [['dog', 2]]), [['bandit', 3], ['sapper', 1]], [['shield', 2], ['xbow', 2], ['brute', 1]]], ['east', 'floor'],
+    { open: 'The bar is through', pause: 1.4, enter: [['party', 'Riveted, sire. They did not mean it to open again. Give me a minute and their backs.']] }));
+  after('thanes-hunt', 'The foragers\' snares', S('The forage-serjeant', 'He draws back before he swings. He has the thane\'s deer on his tally.', { npc: 'brannoc', objective: leader('Bring down the forage-serjeant.'),
+    enc: [{ at: 'east', awake: true, aggro: 9, goal: true, units: [cap('The forage-serjeant', 'sweep', { calls: [['bandit', 2, D], ['dog', 2]], from: 'north', cry: 'Foragers! On me!' }), ['shield', 2, D], ['xbow', 1, D]], bark: 'Requisitioned. I have the chit.' }],
+    sights: [see('stores', 'his tally', [['brannoc', 'Eleven hinds. Two harts. Mine.'], ['king', 'Entered as: found. Like everything else of ours they have.']], true, { prop: 'paper' })] }));
+  { const b = ST('thanes-hunt')[ix('thanes-hunt', 'The foragers\' snares')]; b.pause = 1.4; b.open = 'Their serjeant comes'; }
+  after('thanes-hunt', 'The long stalk', hold('The gap', 'The wolves are driving the deer toward the gap in the brake. Stand in it.', 'ne', 55, [[['wolf', 4]], [['wolf', 4], ['hog', 2]], [['wolf', 5]]], ['north', 'far', 'south'], { npc: 'brannoc', open: 'The wolves are off', pause: 1.6 }));
+  after('princes-first-ride', 'The ford below', S('The cider cart', 'Walk the cart up to Appleby. It stops when the mule is frightened.', { zone: 'orchard', objective: { type: 'escort', text: 'Walk the cider cart up the orchard road to the trees. Stay close.', to: 'trees', who: 'cart', name: 'The cider cart' },
+    enc: [{ at: W(-8, 57.6), aggro: 4.4, units: [['hog', 3]] }], ambushAt: [{ wp: 1, at: 'south', units: [['hog', 3], ['wolf', 2]] }], open: 'Appleby', pause: 1.4 }));
+  { const h = ST('princes-first-ride'), i = ix('princes-first-ride', 'Appleby: apples'); h[i].zone = undefined; h[ix('princes-first-ride', 'The pens')].objective.secs = 80; h[ix('princes-first-ride', 'The pens')].waves = [[['hog', 3]], [['hog', 3]], [['hog', 4]], [['hog', 3], ['wolf', 2]]]; }
+  before('the-prince-and-the-boar', 'The Hollow road', S('The carts from Fenwick', 'A cart coming home by the Hollow road, and it will not pass the pigs alone.', { zone: 'hollow', objective: { type: 'escort', text: 'Walk the Fenwick cart along the Hollow road as far as the glade. Stay close.', to: 'glade', who: 'cart', name: 'The Fenwick cart' },
+    enc: [{ at: W(-9, 57), aggro: 4.4, units: [['hog', 3]] }], ambushAt: [{ wp: 1, at: 'south', units: [['hog', 3], ['wolf', 2]] }], open: 'The road is theirs again', pause: 1.4 }));
+  { const h = ST('the-prince-and-the-boar'), r = h[ix('the-prince-and-the-boar', 'The Hollow road')]; r.zone = undefined; r.enc = [{ at: 'north', aggro: 5, goal: true, units: [['hog', 3]] }]; r.way = undefined; r.pause = 1.4; r.name = 'Off the road'; r.text = 'The pigs that stopped the cart have gone to ground north of the glade.'; r.enter = undefined; h[ix('the-prince-and-the-boar', 'The sounder breaks')].objective.secs = 60; h[ix('the-prince-and-the-boar', 'The sounder breaks')].waves.push([['hog', 4], ['wolf', 3]]); }
+  after('the-prince-and-the-boar', 'The foresters\' oak', hold('The foresters\' hut', 'Wolves have followed the pigs down. Hold the door of the hut while the foresters fetch their spears.', 'c', 40, [[['wolf', 4]], [['wolf', 3], ['hog', 2]], [['wolf', 5]]], ['b', 'east', 'south'], { open: 'They will show you the wallow', pause: 2 }));
+
+  after('princes-first-ride', 'The pens', free('The cider loft', 'Annet\'s two youngest went up the loft ladder when the pigs came, and a sow is sitting on the bottom of it.', [4.6, 56.6], 2, 'A child of Appleby', { enc: [{ at: W(4.6, 56.8), aggro: 4.4, units: [['hog', 3]] }], ambush: [{ at: 'rows', units: [['hog', 2]] }],
+    way: 'yard', wayWord: 'The yard', open: 'Somebody is in the yard', door: false }, true));
+  { const p = ST('princes-first-ride')[ix('princes-first-ride', 'The pens')]; p.way = undefined; p.open = 'Shouting, from the cider house'; p.pause = 1.4; }
+  after('fen-column', 'The causeway in mist', hold('The first families', 'A dozen who ran when the patrol looked away. Stand on the causeway until they are past you.', 'mid1', 30, [[['bandit', 3], ['dog', 2]], [['shield', 2], ['xbow', 2]]], ['isle'], { way: [-4, 56.6], wayWord: 'The column', open: 'They are through', door: false }));
+  { const c = ST('fen-column')[ix('fen-column', 'The causeway in mist')]; c.way = undefined; c.pause = 1.2; c.open = 'People, running this way'; }
+  after('cold-beacon', 'The rope bridge', hold('The far end of the bridge', 'They mean to cut the ropes with you on the wrong side. Hold the bridge end.', 'plateau', 35, [[['bandit', 3, D], ['archer', 1, D]], [['shield', 2, D], ['bandit', 2, D]], [['bandit', 3, D], ['brute', 1, D]]], ['far'], { open: 'The ropes hold', pause: 1.4 }));
+  { const c = ST('cold-beacon')[ix('cold-beacon', 'The rope bridge')]; c.way = 'plateau'; }
+  after('granary', 'The barn door', burn('The measuring rods', 'Their rods, their notices and their lamp oil are stacked by the pens. Burn the lot before the next barn is measured.', ['pens', 'south'], 2, 'Burn it',
+    [{ units: [['bandit', 3], ['xbow', 1]], from: 'west', bark: 'The instruments! He is burning the instruments!' }, { units: wall(2, [['sapper', 1]]), from: 'rows', bark: 'Close on the pens!' }], { open: 'One more, from the east end', pause: 2 }));
+  after('granary', 'The east end', hold('The barn door, till morning', 'They will try once more before it is light. Stand in the barn door.', [10.6, 55.3], 70, [[['bandit', 3, { torch: true }], ['xbow', 1]], wall(2, [['bandit', 2, { torch: true }]]), [['bandit', 3], ['sapper', 1], ['brute', 1]]], ['west', 'rows', 'south'], {}));
+  after('snow-on-greywall', 'The stakes', hold('The chain-men', 'The surveyor\'s chain-men are measuring the bridge for a causeway. Hold the bridge end until they give it up.', 'ledge', 35, [[['bandit', 3], ['xbow', 1]], [['shield', 2], ['dog', 2]], [['bandit', 2], ['sapper', 1], ['xbow', 1]]], ['plateau', 'fold'], { way: 'plateau', wayWord: 'The survey camp', open: 'The line is up', door: false }));
+  { const c = ST('snow-on-greywall')[ix('snow-on-greywall', 'The stakes')]; c.way = undefined; c.pause = 1.2; c.open = 'Chain-men, on the bridge'; }
+  after('wards-road', 'The old sluice', hold('The sluice gate', 'They are trying to open the sluice and drown the causeway behind the column. Stand on the gate.', [-3.4, 56.6], 55, [[['bandit', 3], ['xbow', 1]], wall(2, [['dog', 2]]), [['bandit', 3], ['sapper', 1]]], ['isle'], { way: 'isle', wayWord: 'The island', open: 'The sluice holds', door: false }));
+  { const c = ST('wards-road')[ix('wards-road', 'The old sluice')]; c.way = undefined; c.pause = 1.2; c.open = 'Men at the sluice wheel'; }
+  after('thornby-stands', 'The lane in rain', free('The smith\'s yard', 'The van took the smith and his sons for showing the hayforks how. They are roped to his own anvil.', [-10.5, 57.1], 3, 'A man of Thornby', { enc: [{ at: W(-10, 57.4), aggro: 5, units: wall(2, [['xbow', 2]]), bark: 'Ringleaders! Hold them for the captain!' }], ambush: [{ at: 'west', units: [['bandit', 3], ['dog', 2]], bark: 'The prisoners!' }],
+    way: 'green', wayWord: 'The green', open: 'Three more hayforks', door: false }));
+  { const c = ST('thornby-stands')[ix('thornby-stands', 'The lane in rain')]; c.way = undefined; c.pause = 1.2; c.open = 'Shouting, from the smithy'; }
+  after('thornby-stands', 'The captain and his banner', hold('The banner', 'Their banner is down in the mud of the green, and what is left of them wants it back. Stand on it.', 'green', 58, [[['bandit', 3], ['xbow', 2]], wall(3), [['bandit', 3], ['sapper', 1], ['brute', 1]]], ['east', 'south', 'west'], { way: 'well', wayWord: 'The well', open: 'Thornby stands', door: false }));
+  { const c = ST('thornby-stands')[ix('thornby-stands', 'The captain and his banner')]; c.way = undefined; c.pause = 1.6; c.open = 'They want the banner'; }
+
+  /* three batches in every clear-them stretch of days 8 to 27 */
+  for (const id of ['wool-cart', 'tax-chest', 'saltmere-ford', 'thornby-burning', 'burn-the-engines', 'quarry-brands', 'fen-column', 'cold-beacon', 'granary', 'back-to-back', 'snow-on-greywall', 'tally-ledger', 'wards-road', 'thornby-stands', 'holt-at-the-ford'])
+    for (const q of ST(id)) { if (!q.more || q.objective && q.objective.type !== 'clear') continue; const from = q.more[0].from, x = id === 'cold-beacon' ? D : undefined, late = Adventure.missions.find(m => m.id === id).day >= 17 || /ledger|wards|stands|holt|granary|back|snow|fen|beacon/.test(id);
+      const pool = [{ units: [['shield', 2, x], ['archer', 2, x]], bark: 'Shields up! Shoot over them!' }, { units: [['bandit', 2, x], ['sapper', 1], ['dog', 2]], bark: 'Dogs! And somebody throw something!' }, { units: [['pike', 2, x], ['shield', 2, x], ['sapper', 1]], bark: 'Wall! Hold him on the points!' }];
+      for (let k = late ? 2 : 0; q.more.length < 3; k = (k + 1) % 3) q.more.push(Object.assign({ from }, pool[k])); }
+
+  /* the mid rows of Rides.onTheWay, each on the stretch it was written for */
+  mids('wool-cart', { 'The guild\'s cart': 1, 'The palisade': 1 });
+  mids('tax-chest', { 'The barrow hall': 1 });
+  mids('saltmere-ford', { 'The ruts going north': 1 });
+  mids('thornby-burning', { 'The green: torchmen': 1, 'The serjeant': 1 });
+  mids('burn-the-engines', { 'The wagon park': 1, 'The engineer\'s tent': 1 });
+  mids('quarry-brands', { 'The cutting': 1, 'The brazier': 1 });
+  mids('thanes-hunt', { 'The stream: the slot': 2 });
+  mids('princes-first-ride', { 'The ford below': 2 });
+  mids('fen-column', { 'The column, stopped': 1, 'The dyke: the patrol': 1 });
+  mids('cold-beacon', { 'The rope bridge': 1, 'Light it': 1 });
+  mids('granary', { 'The barn door': 1, 'The east end': 1 });
+  mids('back-to-back', { 'The fire': 2 });
+  mids('snow-on-greywall', { 'The drovers': 1, 'The stakes': 1 });
+  mids('the-prince-and-the-boar', { 'The wallow': 1, 'The boar': 1 });   // (the lead-in rows are spoken on the Hollow road)
+  mids('tally-ledger', { 'The clerks\' tent': 1 });
+  mids('wards-road', { 'The Warder': 2 });
+  mids('thornby-stands', { 'The green': 1, 'The captain and his banner': 1 });
+  mids('holt-at-the-ford', { 'The near bank': 1, 'The far bank': 1 });
 })();

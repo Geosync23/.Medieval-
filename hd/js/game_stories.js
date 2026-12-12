@@ -151,6 +151,9 @@ const Stories = (function () {
     else if (P && P.lie !== undefined) { m.z = P.lie; m.p.lie = { hx: P.hx, hy: P.hy, roll: !!P.roll, c: 0x6a7a8a }; m.seat = P; }
     list.push(m); ARM.guests.push(m); ARM.list = list; ARM.fig[name] = m; return m;
   }
+  // nobody of the household's own timetable shares a seat or a flagstone with a staged figure: two in one chair put the wrong one under the finger
+  function clearSeats() { if (!ARM || !ARM.staged || !api() || !api().cur()) return; const list = api().staff();
+    for (const m of list) { if (m.story || m.off) continue; if (ARM.guests.some(g => Math.hypot(g.x - m.x, g.y - m.y) < 0.55 && Math.abs(g.z - m.z) < 0.7)) { m.off = true; ARM.hidden.push(m); } } }
   function unstage(walkOff) {
     if (!ARM) return; const list = ARM.list || [], K = api().K();
     for (const m of ARM.guests) { const i = list.indexOf(m), R = realOf(m.canon);
@@ -221,6 +224,7 @@ const Stories = (function () {
   function tick(dt) {
     for (let i = GONE.length - 1; i >= 0; i--) { const g = GONE[i]; g.m.t -= dt; if (!g.m.path || g.m.t <= 0 || !api().cur() || g.list !== api().staff()) { const k = g.list.indexOf(g.m); if (k >= 0) g.list.splice(k, 1); GONE.splice(i, 1); } }
     if (!ARM || !api() || !api().cur() || api().busy()) return; const A = ARM, K = api().K();
+    if (A.staged && (A.seatT = (A.seatT || 0) - dt) <= 0) { A.seatT = 0.7; clearSeats(); }
     if (api().cur().id !== A.pl.a) { if (A.staged) { unstage(false); if (A.phase !== 'go') { leaveBtn(false); A.phase = 'go'; } } return; }
     if (!A.staged) { stage(); if (A.ev) { const n = api().nearest(A.pl.x, A.pl.y, A.pl.z, 3); A.near = n && Math.abs(n[2] - A.pl.z) < 0.6 ? { x: n[0], y: n[1] } : null; } } for (const m of A.hidden) m.off = true;      // an event's centre may be a table: the king is sent to the nearest ground
     if (A.phase === 'go' && !UI.isOpen() && Math.abs(K.z - A.pl.z) < 1.3 && (Math.hypot(K.x - A.pl.x, K.y - A.pl.y) < (A.ev ? 4.5 : 2.1) || (A.ev && (A.near && Math.hypot(K.x - A.near.x, K.y - A.near.y) < 2.4 || A.guests.some(m => Math.hypot(K.x - m.x, K.y - m.y) < 2.4))))) begin();
@@ -348,7 +352,8 @@ const Stories = (function () {
 
   /* ---------------- wiring ---------------- */
   let wired = false, tapT = 0;
-  function tap(m) { if (!ARM || !m || !m.story) return false; const now = performance.now(); if (now - tapT < 250) return true; tapT = now; if (UI.isOpen()) return true;
+  function tap(m) { if (ARM && ARM.staged && m && !m.story) { const g = ARM.guests.find(g => g.cast && Math.hypot(g.x - m.x, g.y - m.y) < 0.6 && Math.abs(g.z - m.z) < 0.7); if (g) m = g; }
+    if (!ARM || !m || !m.story) return false; const now = performance.now(); if (now - tapT < 250) return true; tapT = now; if (UI.isOpen()) return true;
     if (ARM.ev) { if (ARM.phase === 'go') return true; if (m.cast) return talk(m); if (m.crowd) { try { UI.prompt(m, null, { name: m.canon, text: ['A fine night for it, Your Grace.', 'We saved you a place, sire.', 'Long live the king! And the cook.', 'Mind the bench, sire, it tips.', 'My mother will never believe this.'][hash(m.canon) % 5], secs: 3 }); } catch (e) { } return true; } return true; }
     if (ARM.phase === 'go') { const K = api().K(); if (Math.hypot(K.x - ARM.pl.x, K.y - ARM.pl.y) < 4 && Math.abs(K.z - ARM.pl.z) < 1.3) begin(); else api().walkTo(ARM.pl.x, ARM.pl.y, ARM.pl.z); } return true; }
   function wire() {

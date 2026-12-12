@@ -38,12 +38,12 @@ const { chromium } = require('playwright');
 const PLAN = {
   '1:freeA': ['lesson'], '1:freeB': ['bath', 'mini:play'], '1:night': ['night'],
   '2:freeA': ['appt', 'teach'], '2:freeB': ['walk', 'bath', 'town'], '2:night': ['night'],
-  '3:freeA': ['scene', 'redbox'], '3:freeB': ['oldevent', 'appt'], '3:night': ['night'],                 // the great supper is the supper phase itself
-  '4:freeA': ['appt', 'redbox', 'practice'], '4:freeB': ['event', 'scene'], '4:night': [],
-  '5:freeA': ['family', 'mini:quit'], '5:freeB': ['event:some', 'bath', 'town'], '5:night': ['night'],
-  '6:freeA': ['people', 'mini:play', 'redbox'], '6:freeB': ['event', 'walk'], '6:night': ['night'],
+  '3:freeA': ['scene', 'redbox'], '3:freeB': ['oldevent', 'appt', 'family'], '3:night': ['night'],                 // the great supper is the supper phase itself
+  '4:freeA': ['appt', 'redbox', 'practice'], '4:freeB': ['event', 'appt'], '4:night': [],
+  '5:freeA': ['scene', 'appt'], '5:freeB': ['event:some', 'bath', 'town'], '5:night': ['night'],
+  '6:freeA': ['read', 'redbox', 'practice'], '6:freeB': ['event', 'scene', 'bath', 'town', 'practice', 'map', 'mini:play'], '6:night': ['night'],
   '7:night': ['night'],
-  '8:freeA': ['appt', 'mini:play'], '8:freeB': ['bath', 'town', 'practice', 'map'], '8:night': ['night'],
+  '8:freeA': ['oldevent', 'appt'], '8:freeB': ['bath', 'town', 'practice', 'map', 'mini:quit'], '8:night': ['night'],
 };
 
 (async () => {
