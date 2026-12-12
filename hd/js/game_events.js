@@ -159,7 +159,7 @@ const GameEvents = (function () {
   GameUI.hook('morning', () => { const e = today(); return !PH() && e && Castle.areas[e.area] ? '<b>' + esc(e.name) + '</b>, ' + (Castle.areas[e.area].short || Castle.areas[e.area].name).replace(/^.*?: /, '') + ', from ' + e.from + ':00. ' + esc(e.tell) : ''; });
   const offer = () => { if (typeof Phase === 'undefined' || !Phase.provide) return; Phase.provide((period, day) => { const e = today(); if (!e || day === 1 || done(e) || !Castle.areas[e.area] || Phase.oldEvents === false) return [];
     if (period !== (e.from < 13 ? 'freeA' : e.from >= 20 ? 'night' : 'freeB')) return []; const w = where(e), town = GameUI.isTown(e.area);
-    return [{ id: 'ev:' + e.day, tier: 'event', title: e.name, who: town ? 'Underwall' : 'the household', where: town ? { area: e.area, label: e.name } : { area: e.area, x: w[0], y: w[1], z: w[2] || 0, label: e.name }, whereText: (Castle.areas[e.area].short || Castle.areas[e.area].name).replace(/^.*?: /, ''),
+    return [{ id: 'ev:' + e.day, tier: 'event', title: e.name, who: town ? 'Underwall' : 'the household', where: town ? { area: e.area, label: e.name } : { area: e.area, x: w[0], y: w[1], z: w[2] || 0, label: e.name }, whereText: (Castle.areas[e.area].short || Castle.areas[e.area].name).replace(/^.*?: /, ''), blurb: e.tell || '',
       run: done => { attend(e); let n = 0; const t = setInterval(() => { if (GameUI.isOpen()) { n = 0; return; } if (++n > 2) { clearInterval(t); done(!!S().seen['ev:' + e.day]); } }, 250); } }]; }); };
   if (typeof Phase !== 'undefined') offer(); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', offer); else setTimeout(offer, 0);
   let wasLive = null;
@@ -191,7 +191,8 @@ const GameEvents = (function () {
     if (!cur) { gap -= dt; if (gap <= 0) gap = tryMoment() ? 0 : 6; return; }
     cur.t -= dt; if (cur.t <= 0) { cur.i++; if (cur.i >= cur.mo.lines.length || cur.who.some(m => m.off)) { cur = null; bub.style.display = 'none'; gap = 22 + Math.random() * 26; return; } const l = cur.mo.lines[cur.i]; cur.t = 2.2 + l[1].length * 0.045; bub.textContent = l[1]; bub.style.display = ''; }
   });
-  Castle.on('draw', () => { if (!cur || cur.i < 0) return; const m = cur.who[cur.mo.lines[cur.i][0]], p = api().toScreen(m.x, m.y, m.z + 1.75); bub.style.left = p[0] + 'px'; bub.style.top = p[1] + 'px'; });
+  Castle.on('draw', () => { if (!cur || cur.i < 0) return; const m = cur.who[cur.mo.lines[cur.i][0]], p = api().toScreen(m.x, m.y, m.z + 1.75), w = (bub.offsetWidth || 120) / 2 + 4; bub.style.visibility = p[0] < 8 || p[0] > innerWidth - 8 || p[1] < 170 || p[1] > innerHeight - 20 ? 'hidden' : '';      /* said off the screen: not shown, rather than a corner of it */
+    bub.style.left = Math.max(w, Math.min(innerWidth - w, p[0])) + 'px'; bub.style.top = p[1] + 'px'; });
   Castle.on('enter', () => { cur = null; bub.style.display = 'none'; gap = 8; });
   return { EVENTS, MOMENTS };
 })();

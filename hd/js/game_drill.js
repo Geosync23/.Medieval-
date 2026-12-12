@@ -116,7 +116,7 @@ const Drill = (function () {
   }
 
   function showRack() {
-    tags = learnable(); if (!tags.length) return; phase = 'pick'; Castle.paused = true; document.body.classList.add('inscene'); const s = S(), fresh = SQ ? SQ.fresh() : [];
+    tags = learnable(); if (!tags.length) return; phase = 'pick'; Castle.paused = true; document.body.classList.add('inscene'); try { if (GameUI.closePrompt) GameUI.closePrompt(); } catch (e) { } const s = S(), fresh = SQ ? SQ.fresh() : [];
     host.innerHTML = ''; host.className = 'on';
     const hint = document.createElement('div'); hint.className = 'dhint'; hint.textContent = 'Tap a weapon on the rack'; host.appendChild(hint);
     tags.forEach(id => { const b = document.createElement('button'); b.dataset.w = id; b.innerHTML = NAMES[id] + (s.day === 1 && id === 'whirl' ? '<i>your own</i>' : fresh.indexOf(id) >= 0 || !drilledOn(id) ? '<i>new</i>' : '<i>practice</i>'); b.onclick = e => { e.stopPropagation(); pick(id); }; host.appendChild(b); });

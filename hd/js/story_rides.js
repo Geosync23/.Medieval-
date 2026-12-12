@@ -1180,9 +1180,8 @@ const Rides = (function () {
     const r = BY[day]; if (!r || r.fixed || (result && result.battle)) return null; const m = missionFor(day);
     if (result && result.mission && result.mission !== m && result.mission !== r.mission && result.mission !== r.fallback) return null;      // he rode to something else today
     const q = debriefRows(day, result); if (!q) return null; const p = playable('debrief', day, q, m);
-    // day 2: the remedy is carried up to her afterwards (the scene the first build wrote), when it has not been seen
-    if (day === 2 && !lostIt(result) && p && has('GameUI')) { try { if (typeof GameData !== 'undefined' && GameData.SCENES && GameData.SCENES.wren_remedy && !(GameUI.sceneSeen && GameUI.sceneSeen('wren_remedy'))) {
-      const first = p.run || (done => GameUI.lines('rd_debrief', p.lines, done)); return { run: done => first(() => { if (!GameUI.scene('wren_remedy', done)) done(); }), mission: m }; } } catch (e) { } }
+    // day 2: the remedy is carried up to her afterwards.  The phase layer sends the king up to the nursery with it himself
+    // (game_phase.js, remedy()): the scene is played there, not at the gate.
     return p;
   }
   // The phase layer keeps a table of its own for a day on which nobody has named a ride.  Until it asks Rides instead, the

@@ -202,11 +202,13 @@ const Stories = (function () {
     UI.scene(null, () => finish(true), sceneOf(s.id, s.rows, A.fig));
   }
   // the people at an event: a tap walks the king over and they speak
-  function talk(m) {
+  function talk(m, across) {
     const A = ARM, c = m.cast, q = st(), K = api().K(); if (!A || !A.ev || A.phase !== 'live' || UI.isOpen()) return false;
-    if (Math.hypot(K.x - m.x, K.y - m.y) > 2.6) { A.want = m; api().walkTo(m.x + (K.x > m.x ? 0.9 : -0.9), m.y + (K.y > m.y ? 0.6 : -0.6), m.z); return true; }
+    // a tap on somebody far off walks the king over first.  A guest on a bench or behind a table may have no floor beside him:
+    // the king goes as near as the floor allows (tick), and they speak across the table (`across`); a tap never does nothing.
+    if (!across && Math.hypot(K.x - m.x, K.y - m.y) > 2.6) { const n = api().nearest(m.x + (K.x > m.x ? 0.9 : -0.9), m.y + (K.y > m.y ? 0.6 : -0.6), K.z, 2.6), ok = !!n && Math.abs(n[2] - K.z) < 0.9 && api().walkTo(n[0], n[1], n[2]); A.want = m; A.wantT = ok ? 0 : 9; return true; }
     A.want = null; K.path = null; const told = (q.ev[A.s.id] = q.ev[A.s.id] || {}), again = told[c.who], rows = again ? [{ who: c.who, text: c.again || 'Go on, sire. There are others who want a word. I have had mine.', loud: c.who === 'Hale Garrick' }] : c.rows;
-    told[c.who] = 1; UI.scene(null, () => { if (ARM === A && castOf(A.s).every(x => told[x.who])) { A.all = true; leaveBtn(true); } }, sceneOf(A.s.id + ':' + c.who, rows, A.fig)); return true;
+    told[c.who] = 1; UI.scene(null, () => { if (ARM !== A) return; if (castOf(A.s).every(x => told[x.who])) A.all = true; leaveBtn(true); }, sceneOf(A.s.id + ':' + c.who, rows, A.fig)); return true;      // (the button keeps count)
   }
   function leave() { const A = ARM; if (!A || !A.ev) return; leaveBtn(false); const end = () => finish(true); if (A.s.closeRows.length && Object.keys(st().ev[A.s.id] || {}).length) UI.scene(null, end, sceneOf(A.s.id + ':close', A.s.closeRows, A.fig)); else end(); }
   let btn = null;
@@ -222,7 +224,7 @@ const Stories = (function () {
     if (api().cur().id !== A.pl.a) { if (A.staged) { unstage(false); if (A.phase !== 'go') { leaveBtn(false); A.phase = 'go'; } } return; }
     if (!A.staged) { stage(); if (A.ev) { const n = api().nearest(A.pl.x, A.pl.y, A.pl.z, 3); A.near = n && Math.abs(n[2] - A.pl.z) < 0.6 ? { x: n[0], y: n[1] } : null; } } for (const m of A.hidden) m.off = true;      // an event's centre may be a table: the king is sent to the nearest ground
     if (A.phase === 'go' && !UI.isOpen() && Math.abs(K.z - A.pl.z) < 1.3 && (Math.hypot(K.x - A.pl.x, K.y - A.pl.y) < (A.ev ? 4.5 : 2.1) || (A.ev && (A.near && Math.hypot(K.x - A.near.x, K.y - A.near.y) < 2.4 || A.guests.some(m => Math.hypot(K.x - m.x, K.y - m.y) < 2.4))))) begin();
-    else if (A.phase === 'live' && A.want && !UI.isOpen() && Math.hypot(K.x - A.want.x, K.y - A.want.y) < 2.2) talk(A.want);
+    else if (A.phase === 'live' && A.want && !UI.isOpen()) { A.wantT = (A.wantT || 0) + dt; if (K.hold) A.want = null; else if (Math.hypot(K.x - A.want.x, K.y - A.want.y) < 2.2 || (A.wantT > 0.4 && !K.path)) talk(A.want, true); }      // arrived, or as near as he can get
     if (btn && A.ev) btn.style.visibility = UI.isOpen() ? 'hidden' : 'visible';
   }
   let lastT = 0;

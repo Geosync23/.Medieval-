@@ -109,7 +109,7 @@ const GameUI = (function () {
     '#sctap{position:fixed;inset:0;z-index:8;display:none}#sctap.on{display:block}' +
     '#scene.pick{background:none;border:0;box-shadow:none;padding:6px 10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));max-height:none;overflow:visible}#scene.pick .sop{margin-top:6px;padding:9px 12px;font-size:13.5px;line-height:1.28;border:2px solid #1b1520;box-shadow:inset 0 2px 0 #5a4a5c,inset 0 -3px 0 #2a2030,0 3px 0 #0b090e}' +
     '#scene.strip{padding:9px 14px 11px}#scene.strip .ssay{min-height:0;font-size:14px;line-height:1.42}#scene.gone{display:none}' +
-    'body.inscene #bell,body.inscene #spots,body.inscene #labels,body.inscene #llabels,body.inscene #gmark,body.inscene #garrow,body.inscene #scwait,body.inscene .bar{visibility:hidden}body.inscene.showbell #bell{visibility:visible;animation:bellp .7s ease-in-out infinite alternate}@keyframes bellp{from{transform:scale(1)}to{transform:scale(1.18);box-shadow:inset 0 3px 0 #f0d480,inset 0 -4px 0 #96702a,0 3px 0 #0b090e,0 0 0 5px rgba(240,212,128,.75)}}';
+    'body.inscene #bell,body.inscene #spots,body.inscene #labels,body.inscene #llabels,body.inscene #gmark,body.inscene #garrow,body.inscene #scwait,body.inscene .bar,body.inscene .tf-b,body.inscene #moment,body.inscene #ambline{visibility:hidden}body.inscene.showbell #bell{visibility:visible;animation:bellp .7s ease-in-out infinite alternate}@keyframes bellp{from{transform:scale(1)}to{transform:scale(1.18);box-shadow:inset 0 3px 0 #f0d480,inset 0 -4px 0 #96702a,0 3px 0 #0b090e,0 0 0 5px rgba(240,212,128,.75)}}';
     document.head.appendChild(st); }
   const figOf = who => {
     if (!who) return null; if (typeof who === 'object') return who; if (KING.test(who)) return api().K();
@@ -141,11 +141,19 @@ const GameUI = (function () {
     bubEl.style.left = x + 'px'; bubEl.style.top = y + 'px'; bubEl.style.setProperty('--tx', Math.max(-(w - 22), Math.min(w - 22, s[0] - x)) + 'px');
   }
   function hideBub() { BUB = null; if (bubEl) bubEl.className = 'sbub'; }
+  let sceneCount = 0;
   function scene(id, done, def) {
     const sc = def || (D.SCENES && D.SCENES[id]); if (!sc) { if (done) done(false); return false; }
     closePrompt(); bubDom(); const nodes = sc.nodes || { start: sc }, host = $('scene'), plain = !!(window.SCENE_PLAIN || G_.plainScenes || sc.plain); sceneOn = true; Castle.paused = true; snd('page'); document.body.classList.add('inscene');
-    SC = { id, sc, nodes, key: sc.start || 'start', node: null, i: 0, done, mark: null, tap: null, t0: 0 };
-    const finish = () => { host.className = ''; host.onclick = null; tapEl.className = ''; hideBub(); unface(); document.body.classList.remove('inscene'); document.body.classList.remove('showbell'); if (myLook) { myLook = false; if (!courtOn()) Castle.look = null; } sceneOn = false; Castle.paused = cardOpen || courtOn(); const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
+    SC = { id, sc, nodes, key: sc.start || 'start', node: null, i: 0, done, mark: null, tap: null, t0: 0 }; sceneCount++;
+    // BEATS (docs/DESIGN.md 12: no beat runs more than four taps).  A run of more than four lines with no choice in it is told in
+    // four beats: within a beat the lines follow one another by themselves, each after the time it takes to read (a tap
+    // hurries it), and the last line of the beat waits for the tap.  Runs of four lines or fewer are tapped through as ever.
+    const flow = new Map();
+    const planRun = from => { const seq = [], seen = new Set(); let q = from;
+      while (q && !seen.has(q) && seen.size < 80) { seen.add(q); const sy = Array.isArray(q.say) ? q.say : q.say ? [q.say] : [], op = q.options || []; if (!flow.has(q)) flow.set(q, []); sy.forEach((t, i) => { if (!(op.length && i === sy.length - 1)) seq.push([q, i]); }); if (op.length) break; const to = q.to || q.next; q = !to || to === 'end' ? null : typeof to === 'object' ? to : nodes[to]; }
+      const L = seq.length; if (L <= 4) return; const stop = {}; for (let k = 0; k < 4; k++) stop[Math.round((k + 1) * L / 4) - 1] = 1; seq.forEach(([q, i], k) => { if (!stop[k]) flow.get(q)[i] = 1; }); };
+    const finish = () => { clearTimeout(SC.timer); host.className = ''; host.onclick = null; tapEl.className = ''; hideBub(); unface(); document.body.classList.remove('inscene'); document.body.classList.remove('showbell'); if (myLook) { myLook = false; if (!courtOn()) Castle.look = null; } sceneOn = false; Castle.paused = cardOpen || courtOn(); const s = SC; SC = null; $('scmark').style.display = 'none'; if (id && !def) { S().seen['sc:' + id] = S().day; if (sc.flags || sc.mission) Game.choose({ flags: sc.flags, mission: sc.mission }); Game.take('scene:' + id); Game.save(); } else if (id) { S().seen['sc:' + id] = S().day; Game.save(); } react('scene', { id, who: sc.who }); hud(); if (s.done) s.done(true); };
     const goTo = to => { if (!to || to === 'end' && !nodes.end) return finish(); if (typeof to === 'object') { SC.key = (SC.key + '>').slice(0, 60); SC.node = to; } else { if (!nodes[to]) { console.error('GameUI.scene: no node ' + to + ' in ' + id); return finish(); } SC.key = to; SC.node = nodes[to]; } SC.i = 0; if (SC.node.on) try { SC.node.on(); } catch (e) { console.error(e); } if (!SC) return; show(); };
     const choose = (o, n) => { snd('click');
       if (o.fx || o.flags || o.tone || o.later || o.mission) Game.choose({ fx: o.fx, flags: o.flags, tone: TONE[o.tone] || o.tone, later: o.later, mission: o.mission });
@@ -156,17 +164,20 @@ const GameUI = (function () {
       const n = SC.node, say = Array.isArray(n.say) ? n.say : n.say ? [n.say] : [], who = n.speaker || (n.speaker === '' ? '' : sc.who || ''), place = sc.where && !Castle.areas[sc.where] && !TOWN[sc.where] ? sc.where : '', aside = /Ambrose/.test(who) && sc.who !== who || n.aside, last = SC.i >= say.length - 1, ops = n.options || [], text = String(say[SC.i] || '');
       const fig = n.speaker || n.at ? figOf(n.at || who) : null, bub = !plain && n.mode !== 'panel' && !!fig && !!text && near(fig) && (n.mode === 'bubble' || (text.length <= BUB_MAX && !/["“”]/.test(text)));
       const next = () => { if (!last) { snd('click'); SC.i++; show(); } else if (!ops.length) { snd('click'); goTo(n.to || n.next); } };
+      clearTimeout(SC.timer); SC.timer = 0; if (!flow.has(n)) planRun(n);
+      const auto = !plain && !!(flow.get(n) || [])[SC.i] && !(last && ops.length) && text.length <= BUB_MAX && window.SCENE_PACE !== 0, me = SC, at = SC.i;
+      if (auto) SC.timer = setTimeout(() => { if (SC === me && SC.node === n && SC.i === at) { SC.timer = 0; next(); } }, (1700 + text.length * 55) * (window.SCENE_PACE || 1));
       SC.t0 = performance.now(); SC.tap = next; SC.mark = bub ? null : n.speaker ? figOf(who) : null; host.innerHTML = '';
-      if (bub) { bubble(fig, n.name || (fig === api().K() ? '' : who), text, { loud: n.loud }); host.onclick = next;
+      if (bub) { bubble(fig, n.name || (fig === api().K() ? '' : who), text, { loud: n.loud }); host.onclick = next; if (auto) bubEl.querySelector('.bmore').innerHTML = '&#8230;';
         if (last && ops.length) { host.className = 'on pick'; tapEl.className = ''; for (const o of ops) addOp(o, n); } else { host.className = 'gone'; tapEl.className = 'on'; }
         return; }
       hideBub(); if (n.speaker && SC.mark) faceTo(SC.mark);
       host.className = 'on' + (aside ? ' aside' : '') + (KING.test(who) ? ' self' : '') + (!plain && text.length < 150 && !(last && ops.length) ? ' strip' : '');
       if (!who) host.className += ' tell'; if (who || place) host.appendChild(el('div', 'swho', esc(who) + (place && SC.key === (sc.start || 'start') && SC.i === 0 ? ' <i>' + esc(place) + '</i>' : '')));
       host.appendChild(el('div', 'ssay', esc(text)));
-      if (!last) { host.appendChild(el('div', 'smore', '&#9662; tap')); host.onclick = () => { snd('click'); SC.i++; show(); }; tapEl.className = plain ? '' : 'on'; return; }
+      if (!last) { host.appendChild(el('div', 'smore', auto ? '&#8230;' : '&#9662; tap')); host.onclick = () => { snd('click'); SC.i++; show(); }; tapEl.className = plain ? '' : 'on'; return; }
       host.onclick = null; tapEl.className = '';
-      if (!ops.length) { if (plain) { const b = el('button', 'sop go', n.to || n.next ? 'Go on' : 'So.'); b.onclick = e => { e.stopPropagation(); snd('click'); goTo(n.to || n.next); }; host.appendChild(b); } else { host.appendChild(el('div', 'smore', '&#9662; tap')); host.onclick = () => { snd('click'); goTo(n.to || n.next); }; tapEl.className = 'on'; } return; }
+      if (!ops.length) { if (plain) { const b = el('button', 'sop go', n.to || n.next ? 'Go on' : 'So.'); b.onclick = e => { e.stopPropagation(); snd('click'); goTo(n.to || n.next); }; host.appendChild(b); } else { host.appendChild(el('div', 'smore', auto ? '&#8230;' : '&#9662; tap')); host.onclick = () => { snd('click'); goTo(n.to || n.next); }; tapEl.className = 'on'; } return; }
       for (const o of ops) addOp(o, n);
     };
     const addOp = (o, n) => { const b = el('button', 'sop', esc(o.t) + (o.mission ? '<small>you will see to it yourself</small>' : '') + (o.note ? '<small>' + esc(o.note) + '</small>' : '')); b.onclick = e => { e.stopPropagation(); if (e.isTrusted && performance.now() - SC.t0 < 220) return; choose(o, n); }; host.appendChild(b); };
@@ -489,6 +500,6 @@ const GameUI = (function () {
     $('tsnd').textContent = window.Snd && Snd.muted ? 'Sound: off' : 'Sound: on'; $('tsnd').onclick = () => { if (window.Snd) { Snd.toggle(); $('tsnd').textContent = Snd.muted ? 'Sound: off' : 'Sound: on'; } };
   }
   const G_ = { start, card, toast, close, ext, hook, run, all, esc, hud, tip, snd, react, prompt, closePrompt, speak, scene, scenesDue, sceneFor, sceneSeen, sceneId, now, battleDue, redBox, sheet, skills, mapTable: () => { const r = run('mapTable'); if (r === null && !ext.mapTable && !(HOOKS.mapTable || []).length) mapTable(); }, spots, useSpot, SPOTS, ctx, missionName, music, morning, sleep, buildDocket,
-    isOpen: () => cardOpen || sceneOn || courtOn(), inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id], lines, figOf, plainScenes: false, bubbleOn: () => !!BUB, bubbleAt: () => BUB ? api().toScreen(BUB.m.x, BUB.m.y, BUB.m.z + 0.9) : null };
+    isOpen: () => cardOpen || sceneOn || courtOn(), inScene: () => sceneOn, speaking: () => !!PR, sceneNow: () => SC ? SC.id : null, sceneAuto: () => !!(SC && SC.timer), sceneN: () => sceneCount, addSpot: sp => { SPOTS.push(sp); if (api() && api().cur()) spots(api().cur()); }, isTown: id => !!TOWN[id], lines, figOf, plainScenes: false, bubbleOn: () => !!BUB, bubbleAt: () => BUB ? api().toScreen(BUB.m.x, BUB.m.y, BUB.m.z + 0.9) : null };
   return G_;
 })();

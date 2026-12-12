@@ -1,6 +1,9 @@
-// usage: node tools/adventure-bot.js [mission|all|lessons|training|zone:<id>[/sky]] out.png [weapon id or name: moment hammer horde drum flail hook bow whirl pots lode leap bat] [party,comma,separated] [seconds] [w] [h]
+// usage: node tools/adventure-bot.js [mission|all|rides|day:<n>|lessons|training|zone:<id>[/sky]] out.png [weapon id or name: moment hammer horde drum flail hook bow whirl pots lode leap bat] [party,comma,separated] [seconds] [w] [h]
 //   loads hd/adventure.html, skips the cards, drives the king with a simple bot, reports page errors and the outcome.
 //   zone:<id> renders the whole zone with nobody in it (zone:hamlet/night for a sky). all: every mission briefly, as a table (out-<id>.png each).
+//   rides: every scheduled ride (Rides.forDay) with the day's arms (Greatsword and the newest weapon learned by then, Squad.SCHEDULE) and the
+//   party the story suggests, capped by Squad.max(day); day:<n> is one of them.  A ride in stretches is played through every stretch (the bot
+//   steps away from a captain's tell); the table gives stretches reached, the ride's own clock and the king's health.  [seconds] caps each ride.
 //   lessons: all twelve drill-ground lessons, driven with real pointer gestures in real time.
 const ROOT = 'file://' + require('path').resolve(__dirname, '..') + '/';
 const { chromium } = require('playwright');
@@ -15,14 +18,27 @@ const { chromium } = require('playwright');
     await p.waitForTimeout(500); await p.screenshot({ path: out }); console.log('errors', ne); await b.close(); return;
   }
   if (what === 'lessons') return lessons(p, b, out, () => ne, a[2]);
-  const list = what === 'all' ? await p.evaluate(() => Adventure.missions.map(m => m.id)) : [what], rows = [];
-  for (const id of list) { const e0 = ne;
-  await p.evaluate(([id, wpn, party]) => Adventure.quick(id, { weapon: wpn, party }), [id, wpn, party]);
-  const res = await p.evaluate(([wpn0, secs]) => {
-    const wpn = Adventure.state().weapon, c = __ct, M = c.MODES[wpn], Z = Adventure.zone, route = [].concat(...Z.paths), log = []; let wp = 0, dm = 0, nd = 0, last = '', hurt = 0, php = c.K().hp; const bs = { n: 5, arr: [], at: -99, out: false };
+  await p.evaluate(() => { Adventure.botSync = true; });
+  const rides = what === 'rides' || /^day:/.test(what), table = what === 'all' || what === 'rides';
+  // the day's arms and party, as the castle would send him out
+  const plan = rides ? await p.evaluate(only => { const out = [], ids = { 'Ser Bryn Oakes': 'bryn', 'Ser Isolde Marrin': 'isolde', 'Ser Wat Dunmore': 'wat', 'Ser Corwin Hale': 'corwin', 'Serjeant Hob Carter': 'hob' };
+    for (let d = 1; d <= 31; d++) { if (only && d !== only) continue; const r = Rides.forDay(d); if (!r) continue; const id = Rides.missionFor(d), sch = Squad.SCHEDULE, known = Object.keys(sch).filter(k => sch[k] <= d).sort((x, y) => sch[y] - sch[x]);
+      const newest = id === 'burn-the-engines' ? 'pots' : known.find(k => k !== 'whirl') || 'flail', m = Adventure.missions.find(x => x.id === id);
+      out.push({ day: d, id, opt: { weapon: 'whirl', weapons: ['whirl', newest], party: (r.suggests || []).map(n => ids[n]).filter(Boolean).slice(0, Squad.max(d)), mounted: !!r.mounted && !(m && m.solo) }, len: r.len }); }
+    return out; }, /^day:/.test(what) ? +what.slice(4) : 0) : null;
+  const list = rides ? plan.map(q => q.id) : what === 'all' ? await p.evaluate(() => Adventure.missions.map(m => m.id)) : [what], rows = [];
+  for (let li = 0; li < list.length; li++) { const id = list[li], e0 = ne, pl = plan && plan[li], w0 = Date.now();
+  await p.evaluate(([id, opt]) => Adventure.quick(id, opt), [id, pl ? pl.opt : { weapon: wpn, party }]);
+  const res = await p.evaluate(([wpn0, secs, STOP]) => {      // STOP (env): '<stretch>:<tell|open|look|secs>' ends the run there, for a screenshot
+    const stop = STOP ? STOP.split(':') : null; let stopAt = -1;
+    const wpn = Adventure.state().weapon, c = __ct, M = c.MODES[wpn], log = [], hps = []; let Z = Adventure.zone, route = [].concat(...Z.paths), wp = 0, dm = 0, nd = 0, last = '', hurt = 0, php = c.K().hp, lastS = 0, stuckT = 0, sx = 0, sy = 0, detour = 0; const bs = { n: 5, arr: [], at: -99, out: false };
     const g = (K, t, extra) => Object.assign({ el: 0.3, dist: 0, holding: true, wx: t[0], wy: t[1], wx0: K.x, wy0: K.y, wdir: Math.atan2(t[1] - K.y, t[0] - K.x), onKing: false }, extra || {});
     for (let i = 0; i < 60 * secs; i++) {
-      const K = c.K(), st = Adventure.state(); if (st.done) break;
+      let st = Adventure.state(); if (st.done) break;
+      if (st.travel) { hps.push(Math.round(c.K().hp)); Adventure.travelNow(); Z = Adventure.zone; route = [].concat(...Z.paths); wp = 0; php = c.K().hp; st = Adventure.state(); log.push(st.secs + 's > ' + Z.id); }
+      if (st.stretch !== lastS) { if (hps.length < st.stretch) hps.push(Math.round(c.K().hp)); lastS = st.stretch; wp = 0; log.push(st.secs + 's stretch ' + (st.stretch + 1)); }
+      const K = c.K();
+      if (stop && st.stretch + 1 === +stop[0]) { if (stopAt < 0) stopAt = i; const w = stop[1]; if (w === 'tell' ? c.F().some(f => f.cap && f.alive && f.cap.mode === 'tell' && f.cap.t < f.cap.T * 0.5) : w === 'open' ? st.open : w === 'look' ? st.phase === 'look' : i - stopAt > 60 * +w) break; }
       if (st.phase !== last) { last = st.phase; log.push(Math.round(i / 60) + 's ' + st.phase); }
       let en0 = null; const en = c.F().filter(f => f.team === 1 && f.alive && !f.sleep).sort((x, y) => Math.hypot(x.x - K.x, x.y - K.y) - Math.hypot(y.x - K.x, y.y - K.y))[0];
       // where to go: the nearest foe, else along the zone (and back again once the objective says "return")
@@ -56,15 +72,22 @@ const { chromium } = require('playwright');
       }
       else K.hold = [t[0], t[1]];
       if (!en && (K.state === 'idle') && wpn !== 'bow') K.hold = [t[0], t[1]];
+      { const cp = c.F().find(f => f.team === 1 && f.alive && f.cap && f.cap.mode === 'tell' && Math.hypot(f.x - K.x, f.y - K.y) < 4.2);      // a captain winds up: get off his line
+        if (cp) { const ax = K.x - cp.x, ay = K.y - cp.y, al = Math.hypot(ax, ay) || 1, sd = (i >> 7) & 1 ? 1 : -1; K.hold = cp.cap.now === 'charge' ? [K.x - ay / al * sd * 3, K.y + ax / al * sd * 3] : [K.x + ax / al * 3, K.y + ay / al * 3]; } }
+      if (hint && hint.still && !en && Math.hypot(hint.go[0] - K.x, hint.go[1] - K.y) < 0.9) K.hold = null;
+      if (i % 120 === 0) { if (Math.hypot(K.x - sx, K.y - sy) < 0.15 && !en) stuckT++; else stuckT = 0; if (en && d > 2.2 && Math.hypot(K.x - sx, K.y - sy) < 0.3) detour = 300; sx = K.x; sy = K.y; if (stuckT > 5 && wp < route.length - 1) { wp++; stuckT = 0; } }
+      if (detour > 0 && en) { detour--; const near = q => { let b = 0, bd = 1e9; route.forEach((r, j) => { const dd = Math.hypot(r[0] - q.x, r[1] - q.y); if (dd < bd) { bd = dd; b = j; } }); return b; }, ki = near(K), ei = near(en);      // he is across a gap: go round by the path
+        if (ki !== ei) { const nx = route[ki + Math.sign(ei - ki)], here = route[ki]; K.hold = Math.hypot(here[0] - K.x, here[1] - K.y) > 0.8 && detour > 240 ? [here[0], here[1]] : [nx[0], nx[1]]; } }
       c.sim(1 / 60); { const h = c.K().hp; if (h < php) hurt += php - h; php = h; } if (i % 20 === 0) { const t0 = performance.now(); c.draw(); dm += performance.now() - t0; nd++; }
     }
     for (let i = 0; i < 12; i++) c.draw(); const K = c.K(), st = Adventure.state();
-    return { outcome: st.done || 'unfinished', phase: st.phase, groups: st.groups, kills: c.state().kills, hp: Math.round(K.hp), hurt: Math.round(hurt), knights: c.F().filter(f => f.kind === 'knight').map(k => k.p.name + ':' + Math.round(k.hp)), lesson: st.lesson, learned: Adventure.learned, log, drawMs: +(dm / nd).toFixed(1), result: st.mission ? Adventure.results[st.mission] || null : null };
-  }, [wpn, secs]);
-  if (what !== 'all') { console.log(JSON.stringify(res)); await p.waitForTimeout(400); await p.screenshot({ path: out }); }
-  else { const m = await p.evaluate(id => { const m = Adventure.missions.find(x => x.id === id); return [m.day, m.objective.type, m.zone + (m.sky ? '/' + m.sky : '')]; }, id); rows.push([id, m[0], m[1], m[2], ne - e0, res.outcome, res.result ? res.result.seconds : Math.round(secs), res.hurt, res.kills]); await p.screenshot({ path: out.replace(/\.png$/, '') + '-' + id + '.png' }); }
+    return { foes: c.F().filter(f => f.team === 1 && f.alive).map(f => [f.ukind, +f.x.toFixed(1), +f.y.toFixed(1), f.sleep ? 'asleep' : f.state, Math.round(f.hp)]).slice(0, 8), king: [+K.x.toFixed(1), +K.y.toFixed(1)], outcome: st.done || 'unfinished', stretch: (st.stretch + 1) + '/' + st.stretches, clock: st.secs, hpMax: Math.round(K.max), hps, phase: st.phase, groups: st.groups, kills: c.state().kills, hp: Math.round(K.hp), hurt: Math.round(hurt), knights: c.F().filter(f => f.kind === 'knight').map(k => k.p.name + ':' + Math.round(k.hp)), lesson: st.lesson, learned: Adventure.learned, log, drawMs: +(dm / nd).toFixed(1), result: st.mission ? Adventure.results[st.mission] || null : null };
+  }, [wpn, secs, process.env.STOP || '']);
+  if (!table) { console.log(JSON.stringify(res)); await p.waitForTimeout(400); await p.screenshot({ path: out }); }
+  else { const m = await p.evaluate(id => { const m = Adventure.missions.find(x => x.id === id); return [m.day, m.objective.type, m.zone + (m.sky ? '/' + m.sky : '')]; }, id); rows.push(rides ? [id, pl.day, res.stretch, pl.opt.weapons.join('+'), pl.opt.party.join(',') || '-', ne - e0, res.outcome, res.clock + 's', pl.len + 'm', res.hp + '/' + res.hpMax + (res.hps.length ? ' (' + res.hps.join(',') + ')' : ''), res.knights.filter(k => /:0$/.test(k)).length, Math.round((Date.now() - w0) / 1000) + 's'] : [id, m[0], m[1], m[2], ne - e0, res.outcome, res.result ? res.result.seconds : Math.round(secs), res.hurt, res.kills]); console.error(JSON.stringify(rows[rows.length - 1])); await p.screenshot({ path: out.replace(/\.png$/, '') + '-' + id + '.png' }); }
   }
-  if (what === 'all') { const pad = (v, n) => String(v).padEnd(n); console.log(pad('mission', 26) + pad('day', 5) + pad('type', 9) + pad('zone', 18) + pad('err', 5) + pad('outcome', 12) + pad('secs', 6) + pad('hurt', 6) + 'kills'); for (const r of rows) console.log(pad(r[0], 26) + pad(r[1], 5) + pad(r[2], 9) + pad(r[3], 18) + pad(r[4], 5) + pad(r[5], 12) + pad(r[6], 6) + pad(r[7], 6) + r[8]); }
+  if (rides && table) { const pad = (v, n) => String(v).padEnd(n), H = ['mission', 'day', 'stretch', 'arms', 'party', 'err', 'outcome', 'clock', 'aim', 'king hp (at each change of ground)', 'down', 'wall'], Wd = [25, 5, 8, 14, 20, 4, 11, 7, 5, 38, 5, 6]; console.log(H.map((h, i) => pad(h, Wd[i])).join('')); for (const r of rows) console.log(r.map((v, i) => pad(v, Wd[i])).join('')); }
+  else if (what === 'all') { const pad = (v, n) => String(v).padEnd(n); console.log(pad('mission', 26) + pad('day', 5) + pad('type', 9) + pad('zone', 18) + pad('err', 5) + pad('outcome', 12) + pad('secs', 6) + pad('hurt', 6) + 'kills'); for (const r of rows) console.log(pad(r[0], 26) + pad(r[1], 5) + pad(r[2], 9) + pad(r[3], 18) + pad(r[4], 5) + pad(r[5], 12) + pad(r[6], 6) + pad(r[7], 6) + r[8]); }
   console.log('errors', ne); await b.close();
 })();
 

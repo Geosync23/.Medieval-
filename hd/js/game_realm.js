@@ -735,8 +735,11 @@ const Realm = (function () {
     const row = document.getElementById('hrow');
     if (row) { const b = document.createElement('button'); b.id = 'bledger'; b.style.cssText = 'display:none;border-left-width:2px;padding:5px 8px;font-size:11px;background:#c9a04a;color:#2a1c10;box-shadow:inset 0 2px 0 #f0d480,inset 0 -3px 0 #96702a'; row.appendChild(b);
       b.onclick = e => { e.stopPropagation(); if (!UI().isOpen()) open(); };
-      const tag = () => { const on = unlocked('ledger'), t = 'Town' + (pending() ? ' !' : ''); if (b.textContent !== t) b.textContent = t; b.style.display = on ? '' : 'none'; };
-      G.on('change', tag); G.on('day', tag); API.on('change', tag); setTimeout(tag, 0); }
+      // under the railroad the strip has one line and no second thing to do: the button shows only in the town, or when the way leads there (the ledger keeps the page)
+      const rail = () => { try { return typeof Phase !== 'undefined' && Phase.active(); } catch (er) { return false; } };
+      const townNow = () => { try { const A = Castle.api, c = A && A.cur(); if (c && UI().isTown(c.id)) return true; const n = typeof Advisor !== 'undefined' && Advisor.now ? Advisor.now() : null, t = n && n.to && Advisor.resolve ? Advisor.resolve(n.to) : null; return !!(t && UI().isTown(t.a)); } catch (er) { return false; } };
+      const tag = () => { const on = unlocked('ledger') && (!rail() || townNow()), t = 'Town' + (pending() ? ' !' : ''); if (b.textContent !== t) b.textContent = t; b.style.display = on ? '' : 'none'; };
+      G.on('change', tag); G.on('day', tag); API.on('change', tag); setTimeout(tag, 0); try { UI().hook('enter', () => setTimeout(tag, 0)); if (typeof window !== 'undefined') window.addEventListener('load', () => { try { if (typeof Phase !== 'undefined' && Phase.on) Phase.on(() => setTimeout(tag, 0)); } catch (er) { } tag(); }); } catch (er) { console.error(er); } }
   }
   // the realm's cases join the written ones, so `later` and the docket find them
   if (typeof GameData !== 'undefined' && GameData.C) for (const c of CASES) { if (typeof c.text === 'function') { const f = c.text; Object.defineProperty(c, 'text', { get: f, enumerable: true }); } GameData.C[c.id] = c; }

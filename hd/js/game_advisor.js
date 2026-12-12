@@ -124,14 +124,17 @@ const Advisor = (function () {
   let noteT = 0, sayQ = [];
   function note(text, from) { const n = $('hnote'); if (!n) return; n.innerHTML = '<b>' + esc(from || (gone() ? 'From the ledger' : 'From the Chamberlain')) + '</b><span>' + esc(text) + '</span>'; n.className = text.length > 90 ? 'more' : ''; n.style.display = 'block'; noteT = 8 + text.length * 0.05; }
   const hush = () => { const n = $('hnote'); if (n) n.style.display = 'none'; noteT = 0; };
+  const quietNow = () => !!((window.Minis && Minis.open) || document.body.classList.contains('inscene'));      // a mini-game, the armoury wall, the horses, the gate, the rack: he waits his turn
   function say(text, o) {
     if (!text) return; o = o || {};
-    if (UI.isOpen() || UI.speaking()) { if (sayQ.length < 3 && !sayQ.some(q => q[0] === text)) sayQ.push([text, o]); return; }      // one voice at a time: wait for the card, the scene or the other bubble
-    if (text.length > 170 && !o.verbs) return note(text, o.from);                                                                  // long things go in the note, which opens on a tap; bubbles stay small
+    if (UI.isOpen() || UI.speaking() || quietNow()) { if (sayQ.length < 3 && !sayQ.some(q => q[0] === text)) sayQ.push([text, o]); return; }      // one voice at a time: wait for the card, the scene or the other bubble
+    const rail = !!PH();                                                                                                           // the railroad: the strip has one line.  What he cannot say in a bubble beside the king, he keeps to himself
+    if (text.length > 170 && !o.verbs && !rail) return note(text, o.from);                                                                  // long things go in the note, which opens on a tap; bubbles stay small
     const m = him(); if (!gone() && m && dist(m) < 8) { const s = api().toScreen(m.x, m.y, m.z + 1); if (s[0] > -20 && s[0] < innerWidth + 20 && s[1] > 40 && s[1] < innerHeight) { hush(); UI.speak(m, { name: 'Ambrose', line: text, cls: 'amb', verbs: o.verbs, secs: o.secs }); return; } }
+    if (rail) return false;
     note(text, o.from);
   }
-  function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; if (s.day === 1 && !DAY1_OK[k]) return; s.tips[k] = 1; const st = dig('teach.' + (TEACHKEY[k] || k)); say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || (st && st[0]) || TEACH[k], { secs: 9 }); }
+  function teach(k) { const s = S(); if (!TEACH[k] || s.tips[k]) return; if (s.day === 1 && !DAY1_OK[k]) return; s.tips[k] = 1; const st = dig('teach.' + (TEACHKEY[k] || k)); const told = say((D.AMBROSE && typeof D.AMBROSE['teach_' + k] === 'string' && D.AMBROSE['teach_' + k]) || (st && st[0]) || TEACH[k], { secs: 9 }); if (told === false) delete s.tips[k]; }      // not beside the king under the railroad: taught the next time it comes up
 
   /* =====================================================================================
    * The plan of the place as a graph of areas, for the bell and for the way
@@ -498,7 +501,7 @@ const Advisor = (function () {
   Castle.on('update', dt => {
     const a = api(); if (!a || !a.cur()) return; const ad = AD(), s = S();
     if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('hnote').style.display = 'none'; }
-    if (sayQ.length && !UI.isOpen() && !UI.speaking()) { const q = sayQ.shift(); say(q[0], q[1]); }
+    if (sayQ.length && !UI.isOpen() && !UI.speaking() && !quietNow()) { const q = sayQ.shift(); say(q[0], q[1]); }
     if (summoning) { summoning.t += dt; const m = him(); if (m && dist(m) < 2.4) { summoning = null; say(line('summon')); UI.hud(); } else if (summoning.t > summoning.eta + 25) summoning = null; }
     if (GD) { gdT -= dt; if (gdT <= 0) { gdT = 0.45; refreshGuide(); } }
     clock -= dt; if (clock > 0) return; clock = 0.5; company();

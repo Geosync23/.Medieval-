@@ -47,7 +47,7 @@ const Minis = (function () {
 
   /* ---- 1. The butts: draw the bow back and loose; the target swings, the wind pushes ---- */
   GAMES.archery = {
-    title: 'The butts', host: 'Serjeant Carter', where: { area: 'bailey', label: 'the butts, in the bailey' }, period: 'any',
+    title: 'The butts', host: 'Serjeant Carter', where: { area: 'bailey', x: 52.6, y: 35.6, z: 0, r: 2.6, label: 'the butts, in the bailey' }, period: 'any',
     blurb: 'Five arrows with the garrison bowmen. The serjeant is keeping score, loudly.',
     how: 'Hold, pull back, let go',
     init(g) { g.left = 5; g.arrows = []; g.aim = null; g.wind = rnd(-14, 14); g.ty = 60; g.stuck = []; },
@@ -82,7 +82,7 @@ const Minis = (function () {
 
   /* ---- 2. Garrick's forge: strike where the iron glows, work the bellows when it dulls ---- */
   GAMES.forge = {
-    title: 'Garrick\'s forge', host: 'Hale Garrick', where: { area: 'bailey', label: 'the smithy, in the bailey' }, period: 'any',
+    title: 'Garrick\'s forge', host: 'Hale Garrick', where: { area: 'bailey', x: 47.6, y: 18.6, z: 0, r: 2.6, label: 'the smithy, in the bailey' }, period: 'any',
     blurb: 'Garrick will let a king ruin one bar of good iron. He is delighted about it.',
     how: 'Tap when the hammer is over the glow · tap the bellows to keep it hot',
     init(g) { g.left = 9; g.heat = 1; g.pos = 0; g.dir = 1; g.spot = rnd(0.2, 0.8); g.swing = 0; g.shape = 0; g.bell = 0; },
@@ -111,7 +111,7 @@ const Minis = (function () {
 
   /* ---- 3. The weir: cast, wait for the float to go under, then keep the line neither slack nor snapping ---- */
   GAMES.fishing = {
-    title: 'The weir pool', host: 'Hob Tanner', where: { area: 'bailey', label: 'the weir pool, below the town' }, period: 'freeA',
+    title: 'The weir pool', host: 'Hob Tanner', where: { area: 'mill', x: 106.6, y: 71.8, z: 0, r: 2.4, label: 'the pool below the mill bridge, Mill Lane' }, period: 'freeA',
     blurb: 'The miller swears the big trout under the weir has eaten three of his hats.',
     how: 'Hold to cast · tap when the float dips · hold to reel, let go when the line strains',
     init(g) { g.ph = 'ready'; g.pow = 0; g.fx0 = 0; g.wait = 0; g.bite = 0; g.ten = 0.5; g.dist = 0; g.casts = 3; g.fish = null; g.hold = false; g.caught = []; g.nib = 0; },
@@ -143,7 +143,7 @@ const Minis = (function () {
 
   /* ---- 4. Brask's kitchen: knead to her count; the prompts come down the board, swipe as each meets the line ---- */
   GAMES.bread = {
-    title: 'Mistress Brask\'s kitchen', host: 'Mistress Hilde Brask', where: { area: 'W0', label: 'the kitchen' }, period: 'freeA',
+    title: 'Mistress Brask\'s kitchen', host: 'Mistress Hilde Brask', where: { area: 'W0', x: 10, y: 33.2, z: 0, r: 2.6, label: 'the kitchen' }, period: 'freeA',
     blurb: 'Three kings fed and none of them ever kneaded a loaf. Brask means to mend that.',
     how: 'Swipe the way each arrow points as it reaches the line',
     init(g) { g.seq = []; let t = 1.6; for (let i = 0; i < 18; i++) { g.seq.push({ t, d: (Math.random() * 3) | 0, hit: 0 }); t += i < 6 ? 0.95 : i < 12 ? 0.75 : 0.6; } g.end = t + 0.9; g.sw = null; g.fold = 0; g.fd = 0; g.hits = 0; },
@@ -170,7 +170,7 @@ const Minis = (function () {
 
   /* ---- 5. Shoes at the stake: flick the horseshoe down the pitch; nearest the stake scores, round it is a ringer ---- */
   GAMES.horseshoes = {
-    title: 'Shoes at the stake', host: 'Dunstan', where: { area: 'bailey', label: 'the stable yard' }, period: 'any',
+    title: 'Shoes at the stake', host: 'Dunstan', where: { area: 'bailey', x: 79.3, y: 27.0, z: 0, r: 2.6, label: 'the stable yard' }, period: 'any',
     blurb: 'The grooms pitch old shoes at a stake for farthings. They would be honoured. They would also like to win.',
     how: 'Flick the shoe toward the stake',
     init(g) { g.left = 5; g.shoe = null; g.sw = null; g.rest = []; g.sx = rnd(60, 120); g.sy = rnd(26, 40); g.best = 99; },
@@ -196,7 +196,7 @@ const Minis = (function () {
 
   /* ---- 6. Conkers with Wren: pull your conker back and let it swing; hers sways, so pick the moment ---- */
   GAMES.conkers = {
-    title: 'Conkers', host: 'Princess Wren', where: { area: 'garden', label: 'under the chestnut, in the garden' }, period: 'freeB',
+    title: 'Conkers', host: 'Princess Wren', where: { area: 'garden', x: 13.4, y: 67.2, z: 0, r: 2.6, label: 'under the chestnut, in the garden' }, period: 'freeB',
     blurb: 'Wren has a conker she has baked, vinegared and named. She would like to discuss terms.',
     how: 'Pull your conker back and let go',
     init(g) { g.left = 7; g.hp = 3; g.a = 0; g.va = 0; g.ph = 'aim'; g.b = 0; g.vb = 0; g.drag = false; g.cool = 0; },
@@ -224,7 +224,7 @@ const Minis = (function () {
 
   /* ---- 7. The hawk: she follows your finger, but she turns like a hawk; bring her onto the pigeons, then home to the glove ---- */
   GAMES.falconry = {
-    title: 'The mews', host: 'Prince Tam', where: { area: 'garden', label: 'the mews lawn, in the garden' }, period: 'freeB',
+    title: 'The mews', host: 'Prince Tam', where: { area: 'garden', x: 30, y: 56.8, z: 0, r: 2.6, label: 'the mews lawn, in the garden' }, period: 'freeB',
     blurb: 'Tam has been allowed to hold the glove. The hawk has not been told who is king.',
     how: 'Hold a finger where she should fly',
     init(g) { g.h = { x: 90, y: 60, a: -1.2, v: 46 }; g.tx = 90; g.ty = 40; g.hold = false; g.birds = []; g.next = 1.2; g.sent = 0; g.home = false; },
@@ -255,7 +255,7 @@ const Minis = (function () {
 
   /* ---- 8. The chapel bells: Brother Oswin rings a row, you ring it back; the rows get longer ---- */
   GAMES.bellringing = {
-    title: 'The chapel ropes', host: 'Brother Tam Oswin', where: { area: 'CH0', label: 'the chapel' }, period: 'any',
+    title: 'The chapel ropes', host: 'Brother Tam Oswin', where: { area: 'CH0', x: 11, y: 55.6, z: 0, r: 2.6, label: 'the chapel' }, period: 'any',
     blurb: 'Four ropes, four bells, and Brother Oswin, who says a king ought to be able to call his own people to supper.',
     how: 'Watch the row, then pull the same ropes in the same order',
     init(g) { g.round = 0; g.row = []; g.ph = 'show'; g.i = 0; g.tt = 0.9; g.lit = -1; g.litT = 0; g.pull = [0, 0, 0, 0]; g.bad = 0; this.newRow(g); },
@@ -309,6 +309,7 @@ const Minis = (function () {
   function size() { const maxW = Math.min(innerWidth - 22, 560), maxH = innerHeight * 0.5; scale = Math.max(1, Math.min(maxW / W, maxH / H)); if (scale > 2) scale = Math.floor(scale * 2) / 2; cv.style.width = Math.round(W * scale) + 'px'; cv.style.height = Math.round(H * scale) + 'px'; el.style.width = Math.round(W * scale) + 4 + 'px'; }
   function start(id) {
     game = GAMES[id]; if (!el) build(); size(); g = { t: 0, score: 0, over: false, fx: [], pops: [] }; game.init(g);
+    try { if (window.GameUI && GameUI.closePrompt) GameUI.closePrompt(); } catch (e) { }      // one thing at a time: a bubble that was up gives way to the game
     el.className = 'on'; el.querySelector('#mtitle').textContent = game.title; el.querySelector('#mhost').textContent = 'with ' + game.host; el.querySelector('#mhow').textContent = game.how;
     S.open = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }

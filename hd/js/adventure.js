@@ -358,7 +358,7 @@ const Adventure = (function () {
     champion: { base: 'bandit', spec: { hp: 230, speed: 2.45, poise: 110, r: 0.36, ai: 1, duel: true, atk: { wind: 0.4, reach: 1.4, arc: 1.6, dmg: 14, pd: 22, rec: 0.45, cd: 1.15 }, charge: { dmg: 19, pd: 34, rec: 0.8 }, run: 3.4 } },
     bear: { base: 'brute', spec: { hp: 290, speed: 1.9, poise: 220, r: 0.55, scale: 1.45, beast: 'bear', ai: 1, bar: 30, atk: { wind: 0.6, reach: 1.5, arc: 2.2, dmg: 21, pd: 40, rec: 0.75, cd: 2.1, heavy: true }, charge: { dmg: 25, pd: 50, rec: 1.3, heavy: true }, run: 4.0 } },
     // a named captain: presses, then a wind-up with a tell (sweep, charge or slam), then stands spent. Dodge the one, punish the other (see captain())
-    captain: { base: 'bandit', spec: { hp: 185, speed: 2.35, poise: 140, r: 0.37, ai: 1, cap: true, atk: { wind: 0.42, reach: 1.4, arc: 1.6, dmg: 13, pd: 22, rec: 0.5, cd: 1.3 }, run: 4.4 } },
+    captain: { base: 'bandit', spec: { hp: 240, speed: 2.35, poise: 140, r: 0.37, ai: 1, cap: true, atk: { wind: 0.42, reach: 1.4, arc: 1.6, dmg: 13, pd: 22, rec: 0.5, cd: 1.3 }, run: 4.4 } },
     // an engineer of the League: keeps his distance and lobs a pot at where the king stands; the ring on the ground is the warning
     sapper: { base: 'archer', spec: { hp: 44, speed: 1.9, poise: 30, r: 0.32, ai: 1, lob: { cd: 4.4, dmg: 15, r: 1.35, fuse: 1.15 } } },
     dog: { base: 'wolf', spec: { hp: 34, speed: 3.7, poise: 26, r: 0.3, beast: 'wolf', coat: 1, ai: 1, bar: 16, atk: { wind: 0.3, reach: 0.95, arc: 1.5, dmg: 8, pd: 12, rec: 0.5, cd: 2.4, lunge: 1.5 } } },
@@ -440,7 +440,7 @@ const Adventure = (function () {
     // thrown into the scenery: on a trail everything is a wall, so a slam counts for less than in the open sandbox, least of all on the big and the trained
     const slam = f.byK && f.id === undefined && o.slamT === 0.3 && Math.abs(f.x - o.x - o.kx) < 1e-6;
     // the big and the trained are not cut down by a flurry: after one clean blow the next ones inside a breath only glance
-    if (o.cap && mine && o.state !== 'stag') m *= 0.62;      // a captain on his guard turns most of a blow; spent after his big stroke, he takes all of it
+    if (o.cap && o.state !== 'stag' && (mine || f.kind === 'knight')) m *= mine ? 0.45 : 0.6;      // a captain on his guard turns most of a blow; spent after his big stroke, he takes all of it
     if (mine && !slam && (o.boss || o.spec.duel || o.spec.scale > 1.2) && !(o.cap && o.state === 'stag')) { const now = S.t, w = o.spec.duel ? 0.9 : 0.75; if (now - (o.cleanAt || -9) < w) m *= o.spec.duel ? 0.22 : 0.42; else o.cleanAt = now; if (o.state === 'stag') m *= 0.75; }
     // a man who has just been cut by the turning blade is braced for the next pass: for a breath further passes only glance, and do not spoil his swing.
     // (Without this the Greatsword holds a whole camp helpless and the king is never touched; one clean cut per turn-and-a-half keeps its feel.)
@@ -473,7 +473,7 @@ const Adventure = (function () {
     if (o.look) Object.assign(f.p, o.look);
     if (o.boss) { f.boss = o.boss; f.hp = f.max = Math.round(f.max * (base === 'brute' && !s.beast ? 1.25 : 1)); }
     if (o.torch) { f.torchman = true; f.spec = Object.assign({}, s, { ai: 1 }); }
-    if (s.cap) { f.cap = { style: o.style || 'sweep', mode: 'press', t: 2.6 + rnd(), wind: o.wind || Math.max(0.7, 1.0 - tier * 0.12 + 0.12), calls: o.calls || null, from: o.from || null, cry: o.cry || null }; f.p.scale = (f.p.scale || 1) * (o.scale ? 1 : 1.14); if (!o.look) { f.p.hat = 3; f.p.hatc = 0xd9a83a & ~1; } }
+    if (s.cap) { f.cap = { style: o.style || 'sweep', mode: 'press', t: 1.8 + rnd(), wind: o.wind || Math.max(0.7, 1.0 - tier * 0.12 + 0.12), calls: o.calls || null, from: o.from || null, cry: o.cry || null }; f.p.scale = (f.p.scale || 1) * (o.scale ? 1 : 1.14); if (!o.look) { f.p.hat = 3; f.p.hatc = 0xd9a83a & ~1; } }
     f.home = [p0[0], p0[1]]; f.roam = s.beast === 'wolf' ? 1.7 : s.beast ? 1.1 : 0.45; f.wt = rnd() * 3; f.face = rnd() * TAU;
     return api.add(f);
   }
@@ -484,10 +484,11 @@ const Adventure = (function () {
   }
   function rideDay(m) { let d = 0; try { if (typeof Rides !== 'undefined' && Rides.dayOf) { d = Rides.dayOf(m.id) || 0; const G = game(), r = G && G.S && Rides.forDay ? Rides.forDay(G.S.day) : null; if (r && (r.mission === m.id || r.fallback === m.id)) d = G.S.day; } } catch (e) { } return d || m.day || 1; }
   function partyMax() { const q = SQ(); let n = 3; try { if (q && q.max && M) n = Math.min(3, q.max(rideDay(M))); } catch (e) { } return M && M.prince ? Math.min(2, n) : n; }
-  function partyFor() { if (!M) return []; const base = M.solo ? [] : M.with ? M.with.slice() : party.filter(k => KNIGHTS[k]).slice(0, partyMax()); return M.prince ? base.concat('tam') : base; }
+  function partyFor() { if (!M) return []; const base = M.solo ? [] : M.with ? M.with.slice() : party.filter(k => KNIGHTS[k]).slice(0, partyMax()); if (RUN) for (const j of RUN.joined || []) if (base.indexOf(j) < 0) base.push(j); return M.prince ? base.concat('tam') : base; }
   A.spawn = function () {
     says.forEach(s => s.el.remove()); says = []; if (S && S.fire) { const i = B.flames.indexOf(S.fire); if (i >= 0) B.flames.splice(i, 1); const j = E.lights().indexOf(S.fireL); if (j >= 0) E.lights().splice(j, 1); }
     const K = api.K(), Z = A.zone, G = game(); CM = { dmg: 1, hp: 1, knights: 1, morale: 1 }; try { if (G && typeof G.combat === 'function') Object.assign(CM, G.combat() || {}); } catch (e) { }
+    if (RUN) RUN.joined = (RUN.zj || []).slice();
     if (RUN && M && RUN.i !== RUN.zi) { RUN.i = RUN.zi; M = stretchM(RUN.base, RUN.i); }      // begun again: from where this piece of ground was entered
     S = { drag: [], mount: null, t: 0, groups: [], phase: 'go', done: null, vista: null, banter: 3, flags: {}, hudT: 0, down: [], tier: 1, wave: 0, waveT: 3, houses: [], caps: [], lostN: 0, talk: [], talkT: 0.6, q: [], npc: {}, plants: [], sheep: [], bag: 0, step: -1, burns: [], sights: [], walkers: [], open: false, cleared: 0, lobs: [] };
     if (training) { S.vista = null; K.hp = K.max = 100; if (lesson) { lesson.broken = 0; lesson.passed = false; for (let i = 0; i < 6; i++) dummy(i); } return; }
@@ -499,8 +500,7 @@ const Adventure = (function () {
     stage();
     // the party
     const pl = partyFor().filter(id => !(RUN && RUN.down.indexOf(id) >= 0));
-    pl.forEach((id, i) => { const kn = KN(id), sp = id === 'tam' && M.prince > 1 ? kn.spec2 : kn.spec, a = (Z.start[2] || 0) + Math.PI + (i - (pl.length - 1) / 2) * 0.8, p0 = free(K.x + Math.cos(a) * 1.3, K.y + Math.sin(a) * 1.3, 0.35), k = api.mk('knight', p0[0], p0[1], 0, i);
-      k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); if (RUN && RUN.snap && RUN.snap.khp[id]) k.hp = Math.min(k.max, RUN.snap.khp[id]); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; } k.face = Z.start[2] || 0; api.add(k); });
+    pl.forEach((id, i) => ally(id, i, pl.length));
     { const at = { hollow: [7.5, 50.2], moor: [-8.5, 49.5], greenwood: [-22, 51.5], orchard: [-12, 55.2] }[Z.id]; if (at && !RUN && ot.type !== 'hunt' && !/night/.test(Z.sky || '') && !M.startAt) { const w = AdvZones.W2(at[0], at[1]); S.hart = { x: w[0], y: w[1], face: 2.2, white: true, state: 'idle', swingT: 9, flash: 0, spec: EXTRA.stag.spec, p: { scale: 1.1 } }; } }
     S.n = pl.length;
     if (PREP && PREP.mounted && SQ() && !Z.indoor && !M.foot && (RUN ? true : !M.startAt)) { const hs = SQ().HORSES, own = hs.find(h => h[0] === PREP.horse) || hs[0]; S.mount = { on: true, coat: own[1], name: own[0], horse: null, coats: pl.map((id, i) => hs[(hs.indexOf(own) + 1 + i) % hs.length][1]), left: [] }; K.mounted = true; }
@@ -508,6 +508,8 @@ const Adventure = (function () {
     stageFolk();
     hud();
   };
+  function ally(id, i, n, at) { const K = api.K(), Z = A.zone, kn = KN(id), sp = id === 'tam' && M.prince > 1 ? kn.spec2 : kn.spec, a = (Z.start[2] || 0) + Math.PI + (i - (n - 1) / 2) * 0.8, p0 = at ? free(at[0], at[1], 0.35) : free(K.x + Math.cos(a) * 1.3, K.y + Math.sin(a) * 1.3, 0.35), k = api.mk('knight', p0[0], p0[1], 0, i);
+    k.spec = sp; k.hp = k.max = Math.round(sp.hp * CM.knights); if (RUN && RUN.snap && RUN.snap.khp[id]) k.hp = Math.min(k.max, RUN.snap.khp[id]); k.poise = sp.poise; k.r = sp.r; k.slot = i; k.kid = id; k.kn = kn; k.p.name = kn.name; if (kn.scale) k.p.scale = kn.scale; if (kn.bow) k.bowman = true; if (id === 'tam') { k.p.scale = 1; S.prince = k; } k.face = Z.start[2] || 0; return api.add(k); }
   // people who come and do not fight: Ambrose on a quiet errand, the thane at his hunt, whoever the errand is about
   function folk(k, def, at) { const K = api.K(), q = at ? free(at[0], at[1], 0.3) : free(K.x - 1.9, K.y + 0.9, 0.3); S.npc[k] = { x: q[0], y: q[1], key: k, name: def.name, follow: !!def.follow, lines: def.lines || {}, p: Object.assign(api.look('x'), { role: 'villager', hat: 0, name: def.name, x: q[0], y: q[1], fx: 0.7, fy: 0.7 }, def.look || {}) }; }
   // everything a stretch brings: who is in it, and what its task needs on the ground
@@ -523,6 +525,7 @@ const Adventure = (function () {
     if (ot.type === 'hold' && M.startAt) S.waveT = 4;
     if (ot.type === 'burn') for (const n of ot.at) { const p = Z.spots[n]; if (p) S.burns.push({ x: p[0], y: p[1], prog: 0, lit: false, body: Z.spots['E' + n.slice(1)] || p }); }
     if (M.cart && ot.type !== 'escort' && !(S.cart && S.cart.alive)) { const p0 = free(K.x - 1.6, K.y + 0.5, 0.55), c = api.mk('knight', p0[0], p0[1], 0, 0); c.spec = ESC[M.cart.who || 'cart']; c.hp = c.max = c.spec.hp; c.poise = c.spec.poise; c.r = c.spec.r; c.escort = true; c.p.name = M.cart.name || 'The cart'; c.p.scale = 1; c.wp = 1; c.face = Z.start[2] || 0; S.cart = api.add(c); }
+    if (M.joins && KNIGHTS[M.joins] && RUN && !api.F().some(f => f.kid === M.joins) && RUN.down.indexOf(M.joins) < 0 && (RUN.joined || []).indexOf(M.joins) < 0) { const p = spot(M.joinAt || ot.at || 'green'); ally(M.joins, S.n || 0, (S.n || 0) + 1, p); S.n = (S.n || 0) + 1; (RUN.joined = RUN.joined || []).push(M.joins); api.allies(); }
     for (const q of M.sights || []) { const p = spot(q.at); S.sights.push(Object.assign({ x: p[0], y: p[1], r: 1.7, seen: false }, q, { at: undefined })); }
   }
   function stageFolk() { const ot = M.objective;
@@ -538,14 +541,15 @@ const Adventure = (function () {
    *   objective   any objective this file knows (clear, leader, fetch + keep, rescue + stay, hold, defend, ambush, escort, steps, hunt,
    *               burn { at: [spots], need, secs, needs: weapon id });  default { type: 'clear' }
    *   enc, waves, ambush, ambushAt, cart, npc   as for a mission
-   *   sights      [{ at, word, must, say: [[who, text], ...], prop: 'paper' | 'post' | 'none' }]: a thing to walk up to and see; `must` holds the way shut until it is seen
+   *   more        [{ from: spot, units, bark, say }]: further batches that come up, one after another, when a clear-them stretch has been cleared
+ *   sights      [{ at, word, must, say: [[who, text], ...], prop: 'paper' | 'post' | 'none' }]: a thing to walk up to and see; `must` holds the way shut until it is seen
    *   way         the spot the way on is at; wayWord: the word under the arrow; open: the line shown when it opens; door: 'bars' | 'stakes' | false
    *   enter       [[who, text], ...] said as the stretch begins (who: 'king', 'party', a knight id, or an npc key)
    * The last stretch ends the ride.  A captain is a unit ['captain', 1, { boss: 'Name', style: 'sweep' | 'charge' | 'slam', calls: [units], from: spot, cry }].
    */
   A.dungeon = function (id, def) { const m = missions.find(x => x.id === id); if (!m) return null; m.stretches = def.stretches; if (def.zone) m.zone = def.zone; else if (def.stretches[0].zone) m.zone = def.stretches[0].zone; if (def.sky !== undefined) m.sky = def.sky; else if (def.stretches[0].sky !== undefined) m.sky = def.stretches[0].sky;
     if (def.text) m.objective = { type: 'dungeon', text: def.text }; else if (m.objective.type !== 'dungeon') m.objective = { type: 'dungeon', text: m.objective.text }; for (const k of ['startAt', 'with', 'mounted', 'cart']) if (def[k] !== undefined) m[k] = def[k]; if (def.startAt === null) delete m.startAt; m.enc0 = m.enc; return m; };
-  function stretchM(base, i) { const st = base.stretches[i], m = Object.create(base); Object.assign(m, { enc: [], waves: undefined, ambush: undefined, ambushAt: undefined, startAt: undefined, npc: undefined, sights: undefined }, st); if (!st.zone) { let j = i; while (j > 0 && !base.stretches[j].zone) j--; m.zone = base.stretches[j].zone || base.zone; if (st.sky === undefined) m.sky = base.stretches[j].sky !== undefined ? base.stretches[j].sky : base.sky; }
+  function stretchM(base, i) { const st = base.stretches[i], m = Object.create(base); Object.assign(m, { enc: [], waves: undefined, ambush: undefined, ambushAt: undefined, startAt: undefined, npc: undefined, sights: undefined, more: undefined, joins: undefined, joinAt: undefined }, st); if (!st.zone) { let j = i; while (j > 0 && !base.stretches[j].zone) j--; m.zone = base.stretches[j].zone || base.zone; if (st.sky === undefined) m.sky = base.stretches[j].sky !== undefined ? base.stretches[j].sky : base.sky; }
     m.objective = st.objective || { type: 'clear', text: st.text || '' }; m.st = st; m.si = i; return m; }
   function startRun(m) { RUN = m && m.stretches && m.stretches.length ? { base: m, n: m.stretches.length, i: 0, zi: 0, secs: 0, kills: 0, down: [], snap: null, way: null, taught: false, pending: false, carry: null } : null; return RUN ? stretchM(m, 0) : m; }
   const zoneOf = m => skyZone(AdvZones[m.zone], m.sky);
@@ -565,16 +569,16 @@ const Adventure = (function () {
     if (S.open && !S.going) { const w = waySpot(); if (w && Math.hypot(K.x - w[0], K.y - w[1]) < 1.7) { if (quietNear(K.x, K.y, 3.2)) { S.going = true; advance(); } else if (!(S.warnT > 0)) { S.warnT = 3; api.pop(K, 'not with them at your back', 'info'); } } S.warnT = (S.warnT || 0) - dt; }
   }
   function sightsUpdate(dt) { const K = api.K();
-    for (const q of S.sights) { if (q.seen) continue; if (Math.hypot(K.x - q.x, K.y - q.y) > q.r || !quietNear(K.x, K.y, 3.4)) continue; q.seen = true; api.sfx('parry'); snd('card'); api.pop(K, q.word || 'seen', 'good'); S.talk = S.talk.filter(l => l.step !== -2); for (const l of q.say || []) S.talk.push({ k: l[0], text: l[1], step: -2 }); S.talkT = Math.min(S.talkT, 0.3); if (RUN) RUN.seen = (RUN.seen || 0) + 1;
+    for (const q of S.sights) { if (q.seen || q.must && !S.cleared) continue; if (Math.hypot(K.x - q.x, K.y - q.y) > q.r || !quietNear(K.x, K.y, 3.4)) continue; q.seen = true; api.sfx('parry'); snd('card'); api.pop(K, q.word || 'seen', 'good'); S.talk = S.talk.filter(l => l.step !== -2); for (const l of q.say || []) S.talk.push({ k: l[0], text: l[1], step: -2 }); S.talkT = Math.min(S.talkT, 0.3); if (RUN) RUN.seen = (RUN.seen || 0) + 1;
       if (S.phase === 'look') { S.phase = 'go'; later(Math.min(9, 1.2 + (q.say || []).reduce((a, l) => a + 2.2 + l[1].length * 0.02, 0) * 0.6), nextBeat); } hud(); } }
-  function snapshot() { const K = api.K(), khp = {}; for (const f of api.F()) if (f.kind === 'knight' && f.kn && f.alive && !f.escort) khp[f.kid] = Math.min(f.max, f.hp + Math.round(f.max * 0.3)); RUN.snap = { hp: Math.min(K.max, K.hp + Math.round(K.max * 0.3)), khp, bryn: !!S.flags.bryn }; for (const id of S.down) if (RUN.down.indexOf(id) < 0) RUN.down.push(id); }
+  function snapshot() { RUN.zj = (RUN.joined || []).slice(); const K = api.K(), khp = {}; for (const f of api.F()) if (f.kind === 'knight' && f.kn && f.alive && !f.escort) khp[f.kid] = Math.min(f.max, f.hp + Math.round(f.max * 0.3)); RUN.snap = { hp: Math.min(K.max, K.hp + Math.round(K.max * 0.3)), khp, bryn: !!S.flags.bryn }; for (const id of S.down) if (RUN.down.indexOf(id) < 0) RUN.down.push(id); }
   function advance() {
     if (!RUN || !S || S.done) return; const nx = RUN.base.stretches[RUN.i + 1]; if (!nx) return;
     if (nx.zone && !nx.stay) { snapshot(); RUN.secs += S.t; RUN.kills += api.state().kills; RUN.i++; RUN.zi = RUN.i; M = stretchM(RUN.base, RUN.i); A.paused = true; RUN.pending = true; says.forEach(q => q.el.remove()); says = []; wayHide(); if (!A.botSync) setTimeout(travel, 0); return; }
     // the same ground: a moment's breath, and on
     RUN.i++; M = stretchM(RUN.base, RUN.i); const K = api.K(); K.hp = Math.min(K.max, K.hp + Math.round(K.max * 0.12)); for (const f of api.F()) if (f.kind === 'knight' && f.kn && f.alive && !f.escort) f.hp = Math.min(f.max, f.hp + 14); api.allies();
     for (const h of S.houses) if (h.lit && !h.lost) douse(h);
-    Object.assign(S, { groups: [], phase: 'go', wave: 0, waveT: 3, houses: [], lostN: 0, item: null, open: false, cleared: 0, going: false, step: -1, burns: [], sights: [], left: 0, talk: S.talk.filter(l => l.step === -2) }); S.caps = S.caps.filter(c => c.free && !c.gone); S.flags = { start: true, folk: true, road: true, tam: true, bryn: S.flags.bryn, hurt: S.flags.hurt, stay: true };
+    Object.assign(S, { groups: [], phase: 'go', wave: 0, waveT: 3, houses: [], lostN: 0, item: null, open: false, cleared: 0, going: false, step: -1, burns: [], sights: [], left: 0, moreI: 0, talk: S.talk.filter(l => l.step === -2) }); S.caps = S.caps.filter(c => c.free && !c.gone); S.flags = { start: true, folk: true, road: true, tam: true, bryn: S.flags.bryn, hurt: S.flags.hurt, stay: true };
     if (S.cart && !M.cart && M.objective.type !== 'escort') { S.cart.alive = false; S.cart.state = 'dead'; S.cart = null; }
     stage(); stageFolk(); announce(); hud();
   }
@@ -650,13 +654,13 @@ const Adventure = (function () {
     const ot = M.objective, st = ot.steps[S.step], K = api.K(); if (!st || S.flags.ending) return; S.stepT += dt; S.warnT = (S.warnT || 0) - dt;
     const at = st.at && spot(st.at), d = at ? Math.hypot(K.x - at[0], K.y - at[1]) : 0, threat = foes.some(f => !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 2.7);
     if (st.spawn2 && !S.flags.sp2 && d < st.near) { S.flags.sp2 = true; S.stepG = group(Object.assign({ goal: true }, st.spawn2), true); api.sfx('wave'); snd('horn'); const w = S.stepG.list[0]; if (w) api.pop(w, 'snarl', 'hurt'); }
-    let ok = !(st.kill && S.stepG && S.stepG.list.some(o => o.alive)) && !(M.first && S.talk.some(l => l.step === S.step));
+    let ok = !(st.kill && S.stepG && S.stepG.list.some(o => o.alive)) && !((M.first || ot.gate) && S.talk.some(l => l.step === S.step));
     if (at) { if (d > (st.r || 1.3)) { ok = false; S.gather = 0; } else if (st.hold) { const kv = Math.hypot(K.mx || 0, K.my || 0); if (st.still && (kv > 0.4 || K.hold)) { S.gather = Math.max(0, S.gather - dt * 2); if (S.warnT <= 0) { S.warnT = 3; api.pop(K, 'stand still', 'info'); } } else if (threat) { if (S.warnT <= 0) { S.warnT = 3; api.pop(K, st.look ? 'not yet' : 'keep them off first', 'info'); } S.gather = Math.max(0, S.gather - dt); } else S.gather += dt; if (S.gather < st.hold) ok = false; } }
     if (ot.light && !S.flags.dark) { S.left -= dt; if (S.left <= 0) { S.flags.dark = S.flags.ending = true; lightFire(); drawOff(); sayAs('hob', 'That\'s the light gone, sire. Go on down with what you have. I\'ll bring the rest by lantern. I know it in the dark.', 5); later(4.5, () => finish('success')); return; } }
     if (!ok) return;
     if (st.plant !== undefined) { S.bag++; S.plants[st.plant].got = true; api.pop(K, 'feverwort: ' + S.bag + ' of 3', 'good'); api.sfx('parry'); snd('success'); }
     if (S.step + 1 < ot.steps.length) stepStart(S.step + 1);
-    else { S.flags.ending = true; if (foes.length) { drawOff(); api.say('They draw off from the fire', '', 2000); later(2.6, () => finish('success')); } else finish('success'); }
+    else { S.flags.ending = true; if (foes.length) { drawOff(); api.say(ot.endMsg || 'They draw off from the fire', '', 2000); later(2.6, () => finish('success')); } else finish('success'); }
   }
   function dummy(i) {
     const sp = A.zone.spots, far = lesson && (lesson.id === 'bow' || lesson.id === 'pots'), a = rnd() * TAU, r = (far ? 3.6 : 1.8) + rnd() * (sp.R - (far ? 4.4 : 2.8)), K = api.K(); let x = sp.centre[0] + Math.cos(a) * r, y = sp.centre[1] + Math.sin(a) * r;
@@ -736,7 +740,8 @@ const Adventure = (function () {
     if (S.cleared) { beat(dt); S.hudT -= dt; if (S.hudT <= 0) hud(); return; }
     if (ot.type === 'burn') burnUpdate(dt, ot); else
     if (ot.type === 'steps') stepUpdate(dt, foes);
-    else if (ot.type === 'clear') { if (S.groups.filter(g => g.goal).every(g => g.list.every(o => !o.alive))) finish('success'); }
+    else if (ot.type === 'clear') { if (S.groups.filter(g => g.goal).every(g => g.list.every(o => !o.alive))) { const mo = M.more && M.more[S.moreI || 0];      // not one batch of them: the next comes up
+        if (mo) { S.moreI = (S.moreI || 0) + 1; const g = group({ at: mo.from || 'east', units: mo.units, goal: true, fac: mo.fac }, true); if (mo.bark && g.list[0]) speak(g.list[0], mo.bark, 2.8, true, 'foe'); api.sfx('wave'); snd('horn'); api.say(mo.say || 'More of them', '', 1800); hud(); } else finish('success'); } }
     else if (ot.type === 'leader') {
       if (!boss) finish('success');
       else if (M.lastBlow && S.prince && !S.flags.setup && boss.hp < boss.max * 0.22) { S.flags.setup = true; boss.spent = true; boss.tele = 0; api.stagger(boss, 7); api.say('It is down', 'Stand back: let the prince finish it', 3000); speak(S.prince, pick(PRINCE.lines.ready), 3.5, true); }
@@ -784,7 +789,7 @@ const Adventure = (function () {
     if (S.open) { const w = waySpot(); return w ? { at: [w[0], w[1], 2.1], go: w, word: M.st.wayWord || 'This way' } : null; }
     if (S.cleared) return null;
     if (ot.type === 'burn') { const K = api.K(); let b = null, bd = 1e9; for (const q of S.burns) if (!q.lit) { const d = Math.hypot(q.x - K.x, q.y - K.y); if (d < bd) { bd = d; b = q; } } return b ? { at: [b.x, b.y, 2.4], go: [b.x, b.y], word: ot.word || 'Burn it', fire: true } : null; }
-    if (ot.type === 'steps') { const st = ot.steps[S.step]; if (!st || !st.at || S.flags.ending) return null; const p = spot(st.at), foe = F.some(f => f.team === 1 && f.alive && !f.sleep && !f.flee); return { at: st.mark ? [p[0], p[1], 2.0] : null, go: p, loose: foe && !!st.kill }; }
+    if (ot.type === 'steps') { const st = ot.steps[S.step]; if (!st || !st.at || S.flags.ending) return null; const p = spot(st.at), foe = F.some(f => f.team === 1 && f.alive && !f.sleep && !f.flee); return { at: st.mark ? [p[0], p[1], 2.0] : null, go: p, loose: foe && !!st.kill, still: !!st.still, word: RUN && st.mark ? st.word || null : null }; }
     if (S.phase === 'return') return { at: [Z.exit[0], Z.exit[1], 1.9], go: Z.exit, word: RUN ? 'The way out' : null };
     if (ot.type === 'rescue') { const c = S.caps[0]; return { at: [c.x, c.y, 2.1], go: sp(ot.at) }; }
     if (ot.type === 'fetch') return { at: [S.item.x, S.item.y, 1.9], go: [S.item.x, S.item.y], word: RUN ? 'The ' + ot.short : null };
@@ -896,6 +901,7 @@ const Adventure = (function () {
   function cartAI(c, dt) {
     const K = api.K(), R = A.zone.paths[0], t = R[Math.min(c.wp, R.length - 1)]; if (c.state !== 'idle') return;
     const threat = api.F().some(f => f.team === 1 && f.alive && !f.sleep && Math.hypot(f.x - c.x, f.y - c.y) < 3.4), far = Math.hypot(K.x - c.x, K.y - c.y) > 4.8; c.halt = threat ? 'threat' : far ? 'far' : null; if (c.halt) return;
+    if (M && M.objective.type !== 'escort') { const kx = K.x - c.x, ky = K.y - c.y; if (Math.hypot(kx, ky) < 2.3 || kx * (t[0] - c.x) + ky * (t[1] - c.y) < 0) return; }      // only company: it keeps behind him
     const dx = t[0] - c.x, dy = t[1] - c.y, d = Math.hypot(dx, dy) || 1; c.stk = (c.stk || 0) + dt; if (c.stk > 2.5) { c.stk = 0; const moved = Math.hypot(c.x - (c.sx0 === undefined ? 1e9 : c.sx0), c.y - c.sy0); c.sx0 = c.x; c.sy0 = c.y; if (moved < 0.5 && c.wp < R.length - 1) { c.wp++; return; } }   // a waypoint it cannot stand on: take the next
     if (d < 0.5 || (d < 1.7 && api.obst.some(o => Math.hypot(o.x - t[0], o.y - t[1]) < o.r + c.r + 0.3))) { if (c.wp < R.length - 1) c.wp++; return; } let ux = dx / d, uy = dy / d;
     for (const o of api.obst) { const ox = o.x - c.x, oy = o.y - c.y, od = Math.hypot(ox, oy) || 1; if (od < o.r + c.r + 0.45 && ox * ux + oy * uy > 0) { const sd = ux * oy - uy * ox > 0 ? 1 : -1, tx = oy / od * sd, ty = -ox / od * sd; ux = tx - ox / od * 0.25; uy = ty - oy / od * 0.25; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n; break; } }   // go round what is in the road
@@ -938,6 +944,7 @@ const Adventure = (function () {
     for (const s of says) if (s.who === who) { s.el.remove(); s.dead = true; } says = says.filter(s => !s.dead);
     const el = document.createElement('div'); el.className = 'say ' + (cls || ''); el.innerHTML = (name ? '<b>' + name + '</b>' : who.kn ? '<b>' + who.kn.name.replace('Ser ', '') + '</b>' : who.p && who.p.name && cls !== 'foe' && who.p.name.length > 3 && !who.kind ? '<b>' + who.p.name + '</b>' : '') + text; $('pops').appendChild(el);
     says.push({ who, el, t: secs || 3 });
+    while (says.length > 3) { says[0].el.remove(); says.shift(); }      // never more than three at once on a phone
   }
   function banter(k, ev, force) { if (k && k.kn && k.kn.lines[ev]) speak(k, pick(k.kn.lines[ev]), 3.6, force); }
 

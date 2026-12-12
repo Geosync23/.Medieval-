@@ -5,7 +5,7 @@
 (function () {
   if (typeof Castle === 'undefined' || !window.Talk || typeof GameUI === 'undefined') return;
   const api = () => Castle.api;
-  const el = document.createElement('div');
+  const el = document.createElement('div'); el.id = 'ambline';      // (hidden while a scene is on: game_ui.js, body.inscene)
   el.style.cssText = 'position:fixed;z-index:3;transform:translate(-50%,-100%);max-width:190px;background:#fff8e6;color:#2a1c10;border:2px solid #1b1520;box-shadow:0 2px 0 #0b090e;padding:3px 6px;font:11px/1.3 monospace;pointer-events:none;display:none;opacity:.94';
   document.body.appendChild(el);
   let gap = 7, cur = null;

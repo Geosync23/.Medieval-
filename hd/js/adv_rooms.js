@@ -175,7 +175,7 @@
     paths: [[[-16, 57, 1.8], [-10.5, 56.6, 2.4], [-1.2, 56.3, 6.4], [8.6, 56.4, 3.2], [13, 56.2, 2.0]]], start: [-15, 57], exit: [-15, 57],
     spots: { west: [-13.5, 57], lane: [-10.5, 56.6], mid: [-1.2, 56.3], green: [-1.2, 56.3], north: [-1.5, 51], south: [-1, 61.6], east: [9, 56.4], tent: [12.6, 56.2], crews: [6.6, 56.2], ne: [5.5, 52.6], se: [6, 60],
       e1: [0, 0], e2: [0, 0], e3: [0, 0], e4: [0, 0], e5: [0, 0], e6: [0, 0], E1: [0, 0], E2: [0, 0], E3: [0, 0], E4: [0, 0], E5: [0, 0], E6: [0, 0] },
-    ground: (x, y, c) => { const m = c.locate(x, y)[3], d = x - y; if (m < 0.3 && Math.abs(((d + 40) % 3.6) - 1.8) < 0.14 && T.fbm(x * 2, y * 2) > 0.3) return mul(T.dirt(x, y), 0.7); return wild(x, y, c, 0.9); },
+    ground: (x, y, c) => { return wild(x, y, c, 0.9); },
     build(c) { const F = B.flora; ENG.forEach((e, i) => engine(c, e[0], e[1], i));
       { const t = c.sp.tent; K.tent(t[0] + 0.4, t[1] - 2.6, 2.6, 3.0, 1.6, 'y', 0x7e8a84); c.ob(t[0] + 1.7, t[1] - 1.1, 1.5); K.pennon(t[0] + 0.2, t[1] + 1.2, 3.2, SEA, SEA2); B.flames.push({ x: t[0] + 0.1, y: t[1] - 1.5, z: 1.5, s: 0.6 }); E.addLight(t[0] + 0.3, t[1] - 1.0, 1.3, 5, [1.0, 0.75, 0.4], 1.3); }
       { const p = c.sp.crews; K.campfire(c.obst, p[0], p[1] - 2.4, 1.6, 6); for (let i = 0; i < 3; i++) { const q = W2(7 + i * 1.3, 59.4 + (i & 1) * 0.5); B.barrel(q[0], q[1]); } c.ob(W2(8.3, 59.6)[0], W2(8.3, 59.6)[1], 0.9); }

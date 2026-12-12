@@ -44,7 +44,7 @@ const Prep = (function () {
     '#prep .pbot{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}' +
     '#prep .pbot button{position:static;transform:none;pointer-events:auto;font-size:16px;padding:11px 20px;min-height:46px;max-width:92vw;white-space:normal}#prep .pbot button.no{font-weight:400;font-size:13px;color:#e8dcc0;background:rgba(30,22,16,.86);border-color:#6a5a40;box-shadow:none;min-height:36px;padding:7px 14px}' +
     '#prep .pbot .note{font:13px Georgia,serif;color:#e8dcc0;text-shadow:0 1px 2px #000,0 0 6px #000;text-align:center;max-width:92vw}' +
-    '.pbub{position:fixed;z-index:37;transform:translate(-50%,-100%);max-width:min(250px,70vw);background:#f4ecd4;color:#2a1c10;border:2px solid #3a2810;border-radius:12px;padding:7px 11px;font:14px/1.3 Georgia,serif;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}.pbub b{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7a5a2a}.pbub.loud{font-weight:700;font-size:16px;border-width:3px}' +
+    '.pbub{position:fixed;z-index:37;transform:translate(-50%,-100%);box-sizing:border-box;width:max-content;max-width:min(250px,70vw);background:#f4ecd4;color:#2a1c10;border:2px solid #3a2810;border-radius:12px;padding:7px 11px;font:14px/1.3 Georgia,serif;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}.pbub b{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7a5a2a}.pbub.loud{font-weight:700;font-size:16px;border-width:3px}' +
     '#pnames{position:fixed;left:0;top:0;width:0;height:0;z-index:20}#pnames button{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:12px Georgia,serif;color:#f4e8c8;background:rgba(30,22,16,.78);border:1px solid #8a6a3a;border-radius:8px;padding:5px 9px;min-height:30px}body.inscene #pnames{display:none}body:has(#prep.on) #vcorner,body:has(#prep.on) #toast{display:none !important}';
   document.head.appendChild(css);
   const host = document.createElement('div'); host.id = 'prep'; document.body.appendChild(host);
@@ -66,11 +66,12 @@ const Prep = (function () {
   function release() { if (!staged || !STAFF || !STAFF.over) { staged = null; return; } for (const n of staged) try { STAFF.over(n, null); } catch (e) { } staged = null; refresh(); }
 
   /* ---- bubbles of our own: a line over a figure for a few seconds, no tap needed ---- */
-  function say(who, text, at, loud) { for (const b of bubs) if (b.who === who) { b.el.remove(); b.t = 0; } const el = document.createElement('div'); el.className = 'pbub' + (loud ? ' loud' : ''); el.innerHTML = '<b>' + who + '</b>' + text; document.body.appendChild(el); bubs.push({ who, el, at, t: 3.2 + text.length * 0.035 }); bubs = bubs.filter(b => b.t > 0); placeBubs(); try { if (window.Snd) Snd.sfx('click'); } catch (e) { } }
+  function say(who, text, at, loud) { for (const b of bubs) { b.el.remove(); b.t = 0; }      /* one voice at a time: two bubbles side by side cover each other on a phone */ const el = document.createElement('div'); el.className = 'pbub' + (loud ? ' loud' : ''); el.innerHTML = '<b>' + who + '</b>' + text; document.body.appendChild(el); bubs.push({ who, el, at, t: 3.2 + text.length * 0.035 }); bubs = bubs.filter(b => b.t > 0); placeBubs(); try { if (window.Snd) Snd.sfx('click'); } catch (e) { } }
   function placeBubs() { for (const b of bubs) { const a = typeof b.at === 'function' ? b.at() : b.at; if (!a) continue; const p = api().toScreen(a[0], a[1], (a[2] || 0) + 1.25); const hw = (b.el.offsetWidth || 220) / 2 + 6; b.el.style.left = Math.max(hw, Math.min(innerWidth - hw, p[0])) + 'px'; b.el.style.top = Math.max(150, Math.min(innerHeight * 0.55, p[1])) + 'px'; } }
   const posOf = (name, fb) => () => { const m = fig(name); return m && m.x !== undefined && here() === PLACES.armoury.area || m && P && P.step !== 'squad' ? [m.x, m.y, m.z] : fb; };
 
   /* ---- the steps ---- */
+  const hushAll = () => { try { if (UI && UI.closePrompt) UI.closePrompt(); } catch (e) { } };      // whatever bubble was up (the Chamberlain on the room) gives way to the wall, the horses, the gate
   function begin(id, done) {
     id = id || (S().open || [])[0]; if (!id) { if (done) try { done({}); } catch (e) { console.error(e); } return false; }      // nothing to ride to: nothing to prepare
     if (P) cancel(true); const m = mission(id), d1 = S().day === 1;
@@ -112,7 +113,7 @@ const Prep = (function () {
 
   function openArmoury() {
     if (!P || (P.step !== 'armoury' && P.step !== 'weapons' && P.step !== 'squad')) return false; setStep('weapons'); Squad.seen();
-    Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) myLook = true; if (myLook) Castle.look = { x: 65.9, y: 18.6, z: 1.3, w: 560, oy: -60 }; noToast();
+    Castle.paused = true; document.body.classList.add('inscene'); hushAll(); if (!Castle.look) myLook = true; if (myLook) Castle.look = { x: 65.9, y: 18.6, z: 1.3, w: 560, oy: -60 }; noToast();
     const K = api().K(); K.path = null; K.p.fx = 0; K.p.fy = -1;
     draw(); return true;
   }
@@ -178,9 +179,9 @@ const Prep = (function () {
     if (P.step === 'leave') { if (id === 'no') { setStep('gate'); closeUI(); P.wait = 4; return true; } if (id === 'ok') { leave(); return true; } }
     return false;
   }
-  function openStable() { if (!P || P.step !== 'stable') return false; setStep('horses'); Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) { myLook = true; Castle.look = { x: 79.6, y: 25.6, z: 0.8, w: 330, oy: 0 }; } noToast(); api().K().path = null;
+  function openStable() { if (!P || P.step !== 'stable') return false; setStep('horses'); Castle.paused = true; document.body.classList.add('inscene'); hushAll(); if (!Castle.look) { myLook = true; Castle.look = { x: 79.6, y: 25.6, z: 0.8, w: 330, oy: 0 }; } noToast(); api().K().path = null;
     say(DUN, pickOf(DUNSAY), () => { const m = fig(DUN); return m && here() === 'bailey' ? [m.x, m.y, m.z] : [80.9, 24.1, 0]; }); draw(); return true; }
-  function openGate() { if (!P || P.step !== 'gate') return false; setStep('leave'); Castle.paused = true; document.body.classList.add('inscene'); if (!Castle.look) { myLook = true; Castle.look = { x: 82.3, y: 29.8, z: 0.8, w: 330, oy: 0 }; } noToast(); api().K().path = null;
+  function openGate() { if (!P || P.step !== 'gate') return false; setStep('leave'); Castle.paused = true; document.body.classList.add('inscene'); hushAll(); if (!Castle.look) { myLook = true; Castle.look = { x: 82.3, y: 29.8, z: 0.8, w: 330, oy: 0 }; } noToast(); api().K().path = null;
     const first = P.party[0] && Squad.get(P.party[0]);
     if (P.garGate && fig(GAR)) say(GAR, pickOf(sick() ? G_GATE_SICK : G_GATE), () => { const m = fig(GAR); return m ? [m.x, m.y, m.z] : [80.6, 26.9, 0]; }, true);
     else if (first) say(first.name, pickOf(first.says), () => { const m = fig(first.name); return m ? [m.x, m.y, m.z] : [GATEK[0][0], GATEK[0][1], 0]; });

@@ -124,8 +124,8 @@ const Phase = (function () {
       if (bf && bfHall()) { const seats = [[Q, 'w0.hq'], [TAM, 'w0.h3'], [WREN, 'w0.h2']]; for (const [n, k] of seats) if (!(n === WREN && wrenIll()) && st.places[k]) st.over(n, { t0: 5.6, t1: 8.2, k, act: 'at breakfast at the high table', bfast: true }); }
     } catch (e) { console.error(e); }
   }
-  function sit(hall) {
-    const K = api().K(), sol = window.GameBeds && window.GameBeds.solar, st = STAFF(), q = hall ? st && st.places['w0.hk'] : sol && api().cur().id === sol.area && sol.chairs && sol.chairs[0]; if (!q) return;
+  function sit(hall, chair) {
+    const K = api().K(), sol = window.GameBeds && window.GameBeds.solar, st = STAFF(), q = hall ? st && st.places['w0.hk'] : sol && api().cur().id === sol.area && sol.chairs && (sol.chairs[chair || 0] || sol.chairs[0]); if (!q) return;
     K.path = null; K.hold = null; posed = { x: K.x, y: K.y, z: K.z }; K.x = q.x; K.y = q.y; K.z = q.sit; K.p.sit = true; K.p.fx = q.fx; K.p.fy = q.fy; K.p.moving = false;
   }
   function stand() { if (!posed) return; const K = api().K(), q = posed; posed = null; K.p.sit = false; const n = api().nearest(q.x, q.y, q.z, 2); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } }
@@ -186,8 +186,9 @@ const Phase = (function () {
         : { text: 'It wants the king himself. The armoury first, then the horses at the bailey gate. Ready, sire?', yes: 'Make ready', no: 'A moment', short: 'making ready' }; }
     if (nx === 'ride') return g ? Object.assign(W('the bailey gate.'), { short: 'the gate' }) : { text: 'Then the gate, sire. Dunstan has them saddled.', yes: 'To the gate', no: 'A moment', short: 'the gate' };
     if (nx === 'freeB') return g ? Object.assign(W('the evening is his own.'), { short: 'the evening' }) : { text: 'The evening is yours, sire. Shall I say what there is?', yes: 'Go on', no: 'A moment', short: 'the evening' };
-    if (nx === 'supper') { if (g) return Object.assign(W('supper, with the family.'), { short: 'supper' });
+    if (nx === 'supper') { if (g) { const fe = feastOf(); return Object.assign(W(fe && !fe.done && !p.battle ? 'supper: ' + fe.e.title.charAt(0).toLowerCase() + fe.e.title.slice(1) + '.' : 'supper, with the family.'), { short: 'supper' }); }
       const where = kind === 'family' ? 'in the solar' : 'in the Great Hall, at the high table';
+      const fe = feastOf(); if (fe && !fe.done && !p.battle) { const t = 'No family table tonight, sire. ' + (fe.e.blurb || fe.e.title + '.') + ' Shall we go?'; return { text: t.length <= 190 ? t : 'No family table tonight, sire: supper is ' + fe.e.title.charAt(0).toLowerCase() + fe.e.title.slice(1) + '. Shall we go?', yes: 'To supper', no: 'A moment', short: 'supper' }; }
       return p.battle ? { text: 'Bath, bread, bed, sire, and I shall not be particular about the order. Supper is quiet tonight: the family, ' + where + '. Ready?', yes: 'To supper', no: 'A moment', short: 'supper' }
         : { text: pickOf(['Supper, sire? The family is ' + where + ', and Tam has been guarding your chair.', 'The table is laid ' + where + ', and the family with it. Shall we go up to supper?', 'That is the day\'s work, sire. Supper is ' + where + ', with the family. Ready?'], 1), yes: 'To supper', no: 'A moment', short: 'supper' }; }
     if (nx === 'sleep') return g ? Object.assign(W('bed. He underlined it.'), { short: 'bed' })
@@ -223,6 +224,8 @@ const Phase = (function () {
     const d = S().day; let out = [];
     for (const f of offerers) { let r = null; try { r = f(period, d); } catch (e) { console.error(e); } for (const o of [].concat(r || [])) if (o && o.id && !out.some(q => q.id === o.id)) out.push(o); }
     if (d === 1 && period === 'freeA') out = out.filter(o => o.id === 'lesson1');      // the first morning has one thing in it
+    out = out.filter(o => !o.supper);                                                  // an event that is the evening's meal is the supper phase itself (feastOf), not something to do before supper as well
+    { const st = STOR(); if (st && st.EVENTS && st.EVENTS.some(e => e.day === d && e.period === period && !e.supper)) out = out.filter(o => !/^ev:/.test(o.id)); }      // one event to an hour: the dressed one (Stories) stands in for the old card of the same day (game_events.js), before and after it is taken
     return out;
   }
   function collect(period) {
@@ -252,7 +255,7 @@ const Phase = (function () {
   function chooser(period, first) {
     const p = P(), offers = collect(period), nx = after(period), g = gone(), who = g ? 'Wilf' : 'Ambrose'; p.st = 'idle'; p.act = null; running = null; watch = null;
     if (!offers.length) { p.st = 'present'; return; }
-    const ff = nx === 'brief' ? { t: 'Straight to the ride', note: 'the news first, then the armoury and the gate' } : nx === 'supper' ? { t: 'Straight to supper', note: 'with the family' } : nx === 'freeB' ? { t: 'On to the evening', note: 'nothing wants a king on a horse today' } : { t: 'To bed', note: 'the day is done' };
+    const ff = nx === 'brief' ? { t: 'Straight to the ride', note: 'the news first, then the armoury and the gate' } : nx === 'supper' ? { t: 'Straight to supper', note: (() => { const fe = feastOf(); return fe && !fe.done ? fe.e.title.charAt(0).toLowerCase() + fe.e.title.slice(1) : 'with the family'; })() } : nx === 'freeB' ? { t: 'On to the evening', note: 'nothing wants a king on a horse today' } : { t: 'To bed', note: 'the day is done' };
     const line = first ? (g ? 'That is all of it, Your Grace. Or none of it: he wrote that too.' : offers.length === 1 ? 'One thing today, sire. Take it, or tell me to get on.' : 'Any of them, in any order, or none. Say when you have had enough.')
       : (g ? 'Anything else, Your Grace? Or shall we get on?' : nx === 'brief' ? 'Anything else, sire, or shall we see about the ride?' : nx === 'supper' ? 'Anything else, sire, or shall we go up to supper?' : nx === 'sleep' ? 'Anything else, sire, or bed?' : 'Anything else, sire, or shall we get on?');
     UI.card({ kicker: 'Day ' + S().day + ' · ' + (period === 'freeA' ? 'the morning is yours' : period === 'freeB' ? 'the evening is yours' : 'before bed'), title: period === 'night' ? 'Before bed' : 'Free time', cls: 'ledger', advice: [[who, line]],
@@ -289,7 +292,7 @@ const Phase = (function () {
     return out;
   });
   /* the story's scenes that used to wait about the castle with a marker (GameData.SCENE_AT): each is now an offer in a free hour */
-  const HELD = { breakfast1: 1, sickroom: 1, wren_night: 1, wren_sickroom: 1 };
+  const HELD = { breakfast1: 1, sickroom: 1, wren_night: 1, wren_sickroom: 1, supper4: 1 };      // (supper4 is the family supper of day 4 itself: suppScene)
   offerers.push((period, d) => {
     const out = [], s = S();
     for (const q of D.SCENE_AT || []) { if (q.day !== d || HELD[q.id] || !has(q.id) || UI.sceneSeen(q.id) || (q.when && !q.when(s))) continue;
@@ -329,7 +332,12 @@ const Phase = (function () {
     ask('prepare', pre);
   }
   function runDebrief() {
-    const p = P(), s = S(), d = s.day, who = CH(), res = p.rode || {}, a = ADV(), then = () => { p.done.debrief = 1; Game.save(); if (p.battle) ask('supper'); else go('freeB'); }; p.st = 'asking';
+    const p = P(), s = S(), d = s.day, who = CH(), res = p.rode || {}, a = ADV(), end = () => { p.done.home = 1; if (remedy()) { p.st = ''; latch = false; Game.save(); UI.hud(); return; } p.done.debrief = 1; Game.save(); if (p.battle) ask('supper'); else go('freeB'); }; p.st = 'asking';
+    // whoever was carried home is named before the evening begins (Prep.back(): told once)
+    const then = () => { let l = null, sq = null; try { l = PREP() && PREP().back ? PREP().back() : null; sq = Squad; } catch (e) { }
+      const down = l && l.down && sq ? l.down.map(id => { const r = sq.all().find(q => q.id === id); return r && r.until ? r : null; }).filter(Boolean) : []; if (!down.length) return end();
+      const names = down.map(r => r.name).join(' and '), n = Math.max(1, down[0].until - d), till = n <= 1 ? 'morning' : n === 2 ? 'the day after tomorrow' : 'day ' + down[0].until;
+      UI.lines('ph_laid', [[who, gone() ? names + (down.length > 1 ? ' were' : ' was') + ' carried in, Your Grace. Master Reed says not before ' + till + '.' : names + (down.length > 1 ? ' were' : ' was') + ' carried in, sire. Master Reed has ' + (down.length > 1 ? 'them' : 'the patient') + ' and will not let go before ' + till + '. Nobody dies of a ride in this keep.']], end); };
     const sc = first(debriefers, d, res); if (sc) return play(sc, 'ph_debrief', then);
     let lines;
     if (res.battle) { const l = a ? a.lead('battle') : ['Ambrose', 'You are home.']; lines = [[/Wilf/.test(l[0]) ? 'Wilf' : /Pike/.test(l[0]) ? 'Master Godwin Pike' : who, l[1]]]; }
@@ -338,12 +346,15 @@ const Phase = (function () {
       lines = [[/Wilf/.test(l[0]) ? 'Wilf' : who, l[1]]]; if (aft) for (const t of chop(aft, 185).slice(0, 2)) lines.push(['', t]); }
     UI.lines('ph_debrief', lines, then);
   }
-  const remedy = () => { const p = P(), r = p.rode || {}; return S().day === 2 && r.mission === 'wrens-fever' && has('wren_remedy') && !UI.sceneSeen('wren_remedy') && !debriefers.length; };
+  const remedy = () => { const p = P(), r = p.rode || {}; return S().day === 2 && r.mission === 'wrens-fever' && r.outcome === 'success' && has('wren_remedy') && !UI.sceneSeen('wren_remedy'); };      // the feverwort is home: he carries it up himself
   // an event that is the evening's meal (the great supper of day 3, the kitchen wedding): it takes the place of the family table
   const STOR = () => { try { return typeof Stories !== 'undefined' ? Stories : null; } catch (e) { return null; } };
   function feastOf() { const st = STOR(), d = S().day; if (!st || !st.EVENTS) return null; const e = st.EVENTS.find(q => q.day === d && q.supper); if (!e) return null;
     return { e, done: !!((S().stories || {}).done || {})[e.id], at: { a: e.area, x: e.at[0], y: e.at[1], z: e.at[2] || 0, r: 3, label: e.title } }; }
   function feasted() { const p = P(); if (p.feast) return; p.feast = 1; S().today.meals = (S().today.meals || 0) + 1; Game.apply({ hunger: 45, spirits: 6 }); Game.save(); }
+  // a written scene that is the family supper of its day (GameData.SCENES['supper' + day]): played at the table, in place of the card
+  const suppScene = () => { const d = S().day, id = 'supper' + d; return d > 1 && has(id) && !UI.sceneSeen(id) && tonight() === 'family' ? id : null; };
+  function suppDone() { const s = S(), lf = LIFE(); s.today.meals = (s.today.meals || 0) + 1; try { if (lf) { lf.state().today.supper = 'family'; } } catch (e) { } Game.apply({ hunger: 45, spirits: 14, rest: 3, xp: 6 }); Game.save(); }
   const tonight = () => { const lf = LIFE(); try { return lf ? lf.tonight() : 'family'; } catch (e) { return 'family'; } };
   const supped = () => { const p = P(), lf = LIFE(); let s = false; try { s = !!(lf && lf.state().today.supper); } catch (e) { } return s || S().today.meals > (p.meals0 === undefined ? 99 : p.meals0); };
   const wakeDone = () => { const lf = LIFE(); try { return !lf || (lf.state().woke === S().day && !lf.morning); } catch (e) { return true; } };
@@ -361,7 +372,7 @@ const Phase = (function () {
       case 'brief': return { t: g ? 'Wilf has news' : 'Ambrose has news' };
       case 'prepare': { const pr = PREP(); let t = null; try { t = pr && pr.target ? pr.target() : null; } catch (e) { } return t ? { t: (p.mission ? title(p.mission) : 'The ride') + ' · ' + (t.label || 'make ready').toLowerCase(), to: norm(t) } : { t: p.battle ? 'Arming' : 'Making ready for the ride' }; }
       case 'ride': return p.battle ? { t: 'The Host is drawn up and wants its king · the bailey gate', to: 'gate' } : { t: (p.mission ? title(p.mission) : 'The ride') + ' · the horses are at the bailey gate', to: 'gate' };
-      case 'debrief': return remedy() ? { t: 'Take it up to her yourself · the nursery, royal apartments', to: 'person:' + REED } : { t: 'Home' };
+      case 'debrief': return remedy() && p.done.home ? { t: 'Take it up to her yourself · the nursery, royal apartments', to: 'person:' + REED } : { t: 'Home' };
       case 'supper': { const fe = feastOf(); if (fe && !fe.done) return { t: fe.e.title + ' · supper is there tonight', to: fe.at }; const k = tonight(); return k === 'family' ? { t: 'Supper with the family · the solar, top of the great tower', to: 'supper' } : { t: (k === 'great' ? 'The great dinner' : 'Supper with the family') + ' · the high table, great hall', to: 'table' }; }
       case 'sleep': return { t: 'To bed · the royal apartments, top of the north range', to: 'bed' };
     }
@@ -407,9 +418,11 @@ const Phase = (function () {
         if (pr && pr.begin) { try { if (pr.active && pr.active() && pr.state().mission === p.mission) return; return pr.begin(p.mission, done); } catch (e) { console.error(e); } }
         return done(); }
       case 'ride': return onArrive('gate', () => UI.useSpot('gate'));
-      case 'debrief': if (p.done.debrief) return p.battle ? ask('supper') : go('freeB'); if (remedy()) return onArrive('person:' + REED, () => { p.st = 'asking'; UI.scene('wren_remedy', () => { p.done.debrief = 1; Game.save(); go('freeB'); }); }); return runDebrief();
+      case 'debrief': if (p.done.debrief) return p.battle ? ask('supper') : go('freeB'); if (!p.done.home) return runDebrief(); if (remedy()) return onArrive('person:' + REED, () => { p.st = 'asking'; UI.scene('wren_remedy', () => { p.done.debrief = 1; Game.save(); go('freeB'); }); }); p.done.debrief = 1; Game.save(); return;
       case 'supper': { const fe = feastOf(); if (fe && fe.done) { feasted(); return go('night'); } if (fe && !supped()) return onArrive(fe.at, () => { p.st = 'in'; STOR().run(fe.e.id, ok => { if (ok === false) { latch = false; return; } feasted(); if (P().id === 'supper') go('night'); }); }); }
-        if (supped()) return go('night'); return onArrive(now().to, () => UI.useSpot(tonight() === 'family' ? 'supper' : 'table'));
+        if (supped()) return go('night');
+        { const ss = suppScene(); if (ss) return onArrive(now().to, () => { p.st = 'in'; sit(false, 4); if (!UI.scene(ss, () => { stand(); suppDone(); P().st = ''; })) { stand(); p.st = ''; UI.useSpot('supper'); } }); }
+        return onArrive(now().to, () => UI.useSpot(tonight() === 'family' ? 'supper' : 'table'));
       case 'sleep': return onArrive('bed', () => UI.useSpot('bed'));
     }
   }
