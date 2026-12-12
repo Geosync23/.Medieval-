@@ -480,7 +480,17 @@ const AdvZones = {};
     const st = W2(o.start[0], o.start[1]), ex = W2((o.exit || o.start)[0], (o.exit || o.start)[1]);
     /* The surround (o.wide): the place is baked well past the ground that is played on, so that the screen never shows where the world
      * stops.  Behind and to the sides the wood closes in; in front stand big trees whose crowns come up into the bottom of the picture;
-     * the road runs on out of sight.  Nothing of it can be walked: the paths are the same.  window.ADV_DIORAMA = 1 keeps the old frame. */
+     * the road runs on out of sight.  Nothing of it can be walked: the paths are the same.  window.ADV_DIORAMA = 1 keeps the old frame.
+     * wide: true is a broadleaf wood.  Or an object, every field optional:
+     *   side, back, front   margins in d / s units (8, 9, 15);  trees, low   how many points are tried (1150, 900);  dense   0..2 multiplier
+     *   tree(x, y, { front, back, r, k, i, d, s, e }, ctx)   plant this place's own tall thing here (return false to have the default)
+     *   under(x, y, { r, i, d, s, e }, ctx)                  the same for the understorey
+     *   keep(x, y, d, s, low)                                true = leave this spot bare (a river running on, a field, a cliff)
+     *   hgt(front)                                           how tall the tall things are, for the test that keeps them off the fighting
+     *   floor(colour, k, dapple, x, y)                       the ground under the surround (k 0..1 how deep in; default shade and light pools)
+     *   after(ctx, { tall, near, edgeOf, placed, VD0, VD1, VS0, VS1 })   set pieces, once the scatter is done
+     * e is how deep into the surround a point is (0 at the played ground, 1 at the edge of the bake).  o.ground is called for the whole
+     * baked ground, so a river or a road written as a formula runs on by itself. */
     const WD = o.wide && !window.ADV_DIORAMA ? Object.assign({ side: 8, back: 9, front: 15, trees: 1150, low: 900 }, o.wide === true ? {} : o.wide) : null;
     const VD0 = D0 - (WD ? WD.side : 0), VD1 = D1 + (WD ? WD.side : 0), VS0 = S0 - (WD ? WD.back : 0), VS1 = S1 + (WD ? WD.front : 0);
     const edgeOf = (d, s) => WD ? Math.max(0, (D0 - d) / WD.side, (d - D1) / WD.side, (S0 - 4 - s) / (WD.back + 2), (s - S1 + 3) / (WD.front + 3)) : 0;
@@ -490,21 +500,24 @@ const AdvZones = {};
       const overRoad = (x, y, h) => { for (let k = 0.6; k < h; k += 0.5) { const q = ctx.locT(x - k, y - k); if (q[3] + q[2] < 1.25) return true; } return false; };      // the road is seen running out of the picture
       const tall = (x, y, h) => hides(x, y, h) || hides(x + 1.1, y - 1.1, h) || hides(x - 1.1, y + 1.1, h) || overRoad(x, y, h * 0.8) || overRoad(x + 0.9, y - 0.9, h * 0.8) || overRoad(x - 0.9, y + 0.9, h * 0.8);
       for (let i = 0; i < WD.trees; i++) { const d = VD0 - 1 + h2(i, 4001) * (VD1 - VD0 + 2), s = VS0 - 6 + h2(i, 4002) * (VS1 - VS0 + 8), e = edgeOf(d, s), w = W2(d, s), x = w[0], y = w[1], r = h2(i, 4003), k = h2(i, 4004);
-        if (e <= 0.04 || h2(i, 4005) > 0.3 + e * 1.1) continue; const road = ctx.locT(x, y); if (road[3] < 1.5 || locate(x, y)[3] < 2.2) continue;
-        const front = s > S1 - 3, hgt = front ? 9 : 6.4; if (tall(x, y, hgt) || near(x, y, front ? 1.7 : 1.15)) continue; placed.push([x, y]);
+        if (e <= 0.04 || h2(i, 4005) > (0.3 + e * 1.1) * (WD.dense === undefined ? 1 : WD.dense)) continue; const road = ctx.locT(x, y); if (road[3] < 1.5 || locate(x, y)[3] < 2.2 || (WD.keep && WD.keep(x, y, d, s))) continue;
+        const front = s > S1 - 3, hgt = WD.hgt ? WD.hgt(front) : front ? 9 : 6.4; if (tall(x, y, hgt) || near(x, y, front ? 1.7 : 1.15)) continue; placed.push([x, y]);
+        if (WD.tree && WD.tree(x, y, { front, back: s < S0 - 3, r, k, i, d, s, e }, ctx) !== false) continue;
         if (front) { if (r < 0.16) F.pine(x, y, 0, 1.35 + k * 0.5); else B.tree(x, y, { s: 1.65 + k * 0.75, pal: pals[i % 6], flowers: null, n: 12 }); }
         else if (s < S0 - 3) { if (r < 0.34) F.pine(x, y, 0, 1.15 + k * 0.6); else if (r < 0.5) F.giant(x, y, 0.8 + k * 0.3); else if (r < 0.58) F.birch(x, y, 1.1 + k * 0.3); else B.tree(x, y, { s: 1.45 + k * 0.7, pal: pals[i % 6], flowers: null, n: 11 }); }
         else { if (r < 0.26) F.pine(x, y, 0, 1.0 + k * 0.6); else if (r < 0.38) F.birch(x, y, 1.0 + k * 0.35); else B.tree(x, y, { s: 1.3 + k * 0.7, pal: pals[i % 6], flowers: null, n: 10 }); } }
       // the understorey: fern, bush, flowers and stones, thick at the foot of the trees and thinning toward the open ground
       for (let i = 0; i < WD.low; i++) { const d = VD0 + h2(i, 4101) * (VD1 - VD0), s = VS0 + h2(i, 4102) * (VS1 - VS0), e = edgeOf(d, s), w = W2(d, s), x = w[0], y = w[1], r = h2(i, 4103);
-        if (e <= 0 || h2(i, 4105) > 0.35 + e || ctx.locT(x, y)[3] < 0.35 || locate(x, y)[3] < 0.5 || near(x, y, 0.5)) continue;
+        if (e <= 0 || h2(i, 4105) > 0.35 + e || ctx.locT(x, y)[3] < 0.35 || locate(x, y)[3] < 0.5 || near(x, y, 0.5) || (WD.keep && WD.keep(x, y, d, s, true))) continue;
+        if (WD.under && WD.under(x, y, { r, i, d, s, e }, ctx) !== false) continue;
         if (r < 0.36) F.fern(x, y, 0.55 + r); else if (r < 0.62) B.bush(x, y, { s: 0.75 + r * 0.9, pal: pals[i % 6], flowers: i % 5 ? null : undefined, noBlock: true }); else if (r < 0.84) B.flowers(x - 0.3, y, x + 0.3, y + 0.2, 0.02, 6, i, 1.25); else if (r < 0.93) F.boulder(x, y, 0.16 + r * 0.16); else F.stump(x, y); }
+      if (WD.after) WD.after(ctx, { tall, near, edgeOf, placed, VD0, VD1, VS0, VS1 });
     }
     return { id: o.id, name: o.name, wall: o.wall || 'INTO THE HEDGE', small: true, wide: !!WD, view: { d0: VD0, d1: VD1, s0: VS0, s1: VS1, z: ZT }, bounds: bandBounds(VD0, VD1, VS0 - 6, VS1, 0, ZT),
       light: o.light || { amb: [0.44, 0.5, 0.56], sun: [1.0, 0.88, 0.6] }, sky: o.sky, paths, locate, start: [st[0], st[1], o.start[2] === undefined ? -0.6 : o.start[2]], exit: [ex[0], ex[1], 1.5], spots: sp,
       build(obst) { placed.length = 0; ctx.obst = obst; ctx.ob = (x, y, r, e) => obst.push(Object.assign({ x, y, r }, e || {})); ctx.night = /night/.test(this.sky || ''); ctx.snow = /snow/.test(this.sky || '');
         groundQuad(VD0, VD1, VS0 - (WD ? 22 : 6), VS1, 0, (x, y) => { if (!WD && x + y < S0 - 6.5) return -1; let c = o.ground(x, y, ctx);
-          if (WD && c > 0 && c <= 0xffffff) { const e = edgeOf(x - y, x + y); if (e > 0) { const dap = T.fbm(x * 0.55 + 3, y * 0.55), k = Math.min(1, e * 1.6); c = mul(c, 1 - k * (dap > 0.56 ? 0.1 : dap > 0.47 ? 0.3 : 0.42)); } }      /* under the trees: shade, with pools of light let through */
+          if (WD && c > 0 && c <= 0xffffff) { const e = edgeOf(x - y, x + y); if (e > 0) { const dap = T.fbm(x * 0.55 + 3, y * 0.55), k = Math.min(1, e * 1.6); c = WD.floor ? WD.floor(c, k, dap, x, y) : mul(c, 1 - k * (dap > 0.56 ? 0.1 : dap > 0.47 ? 0.3 : 0.42)); } }      /* under the trees: shade, with pools of light let through */
           return ctx.snow && c > 0 && c <= 0xffffff && T.fbm(x * 0.8 + 9, y * 0.8) > 0.44 ? mix(c, h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? 0xb4bcc8 : 0xa8b0be, 0.86) : c; }); o.build(ctx); if (WD) surround(); } };
   }
   function road(x, y, q, w) { const dt = q[3] + q[2], ww = w + T.fbm(x * 0.6, y * 0.6) * 0.35; if (dt > ww) return 0; const c = T.dirt(x, y); return Math.abs(dt - w * 0.45) < 0.06 ? mul(c, 0.84) : dt > ww - 0.2 && h2(Math.floor(x * 16), Math.floor(y * 16)) < 0.5 ? 0 : mul(c, 0.94); }
