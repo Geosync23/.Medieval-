@@ -370,7 +370,7 @@ const Wardrobe = (function () {
     { id: 'campaign', kind: 'day', name: 'The old campaign coat', look: L5('h_campcap', 'm_sash', 'b_campaign', 'l_boots'), earn: { mission: 'ford-toll', any: 1 }, by: 5, from: ALYS, story: 'Buff leather, mended in six countries. It still smells of horse on a wet day.',
       line: 'I have been hiding this since the fever, Your Grace. After the ford I see there is no keeping you in robes. The old coat. Do not thank me.' },
     { id: 'wool', kind: 'day', name: 'Plain brown wool', look: L5('h_bare', 'm_none', 'b_town', 'l_boots'), earn: { own: 'b_town' }, shop: 'the draper in Underwall', story: 'Off the draper\'s cheapest bolt. In it he could be anybody\'s uncle.' },
-    { id: 'night', kind: 'day', name: 'The nightshirt', look: L5('h_night', 'm_none', 'b_night', 'l_slippers', 'c_lantern'), earn: { day: 2 }, from: ALYS, story: 'A fortnight he lived in it. The Queen knitted the bobble.',
+    { id: 'night', kind: 'day', name: 'The nightshirt', look: L5('h_night', 'm_none', 'b_night', 'l_slippers', 'c_none'), earn: { start: 1 }, from: ALYS, story: 'A fortnight he lived in it. The Queen knitted the bobble.',
       line: 'The nightshirt is washed and on its peg, Your Grace. A fortnight you lived in it. Wear it to court if you dare; I shall deny all knowledge.' },
     { id: 'scarlet', kind: 'day', name: 'Feast-day scarlet', look: L5('h_crown', 'm_none', 'b_scarlet', 'l_hose'), earn: { day: 3 }, from: ALYS, story: 'Scarlet from collar to hem. The hall cheers up at the sight of it.',
       line: 'I have had the feast-day scarlet out of the cedar chest, Your Grace. The town sups in the hall tonight, and they will want something to look at.' },

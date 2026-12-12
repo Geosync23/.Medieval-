@@ -376,3 +376,7 @@ no running clock, the player chooses only inside the two free periods. Day one i
 - **Polish helpers** (`adv_zones.js`): `grit()` (weathered rock, no courses), `crag()`, `scarp()` (a natural edge with a turf bank), `hlog()`
   (a lying trunk; `kit.hlog`, `kit.heart`). Rooms fill their next bays through `outBuild` (which also gets `glow` and `ember`); `zone.sky` is
   blanked for the cellar and halls so no weather falls indoors. The fen mist covers the whole bake.
+- **He wakes in the nightshirt** (`game_life.js` `wake()`): the nightshirt is a starting outfit and is put on whenever a morning
+  begins in the bed; every way out of Alys's morning dresses him (`dressUp`: her pick, his own choice, else yesterday's clothes kept
+  in `Game.S.life.worn`, else the court robes), and a morning cut short is caught by the slow tick (`life.pj`). On day 1 "That one"
+  with nothing chosen puts on the court robes. `window.WAKE_DRESSED = 1` keeps the old way.
