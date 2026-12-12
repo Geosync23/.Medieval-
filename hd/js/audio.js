@@ -168,6 +168,7 @@ const Snd = (function () {
     get muted() { return muted; }, MOODS, POOLS, resolve, get playing() { return mood; }, songs: () => Object.keys(MOODS), _compose: k => compose(MOODS[k]).mel,
     unlock() { if (!init()) return; if (ac.state === 'suspended') ac.resume(); if (want !== mood) start(want); },
     music(k) { k = resolve(k); if (!MOODS[k]) k = 'none'; want = k; if (ac && ac.state === 'running' && k !== mood) { if (mood !== 'none' && k !== 'none') { musicBus.gain.cancelScheduledValues(ac.currentTime); musicBus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25); setTimeout(() => { if (want === k) start(k); }, 700); } else start(k); } },
+    note(m, v) { if (!ac || ac.state !== 'running' || muted) return; try { const t = ac.currentTime + 0.01, f = hz(m); tone(sfxBus, 'sine', f, t, 0.004, 1.5, 0.28 * (v || 1)); tone(sfxBus, 'sine', f * 2.76, t, 0.004, 0.6, 0.07 * (v || 1)); tone(sfxBus, 'triangle', f * 2, t, 0.004, 0.9, 0.06 * (v || 1)); } catch (e) { } },
     sfx(name) { if (!ac || ac.state !== 'running' || muted || !FX[name]) return; try { FX[name](ac.currentTime + 0.01); } catch (e) { } },
     toggle() { muted = !muted; try { localStorage.setItem('soldierking.mute', muted ? '1' : '0'); } catch (e) { } if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; },
   };
