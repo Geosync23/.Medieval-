@@ -157,6 +157,7 @@ const Snd = (function () {
     door: t => { tone(sfxBus, 'sine', 120, t, 0.004, 0.18, 0.5, { to: 60 }); noise(sfxBus, t, 0.12, 0.2, { f: 320, q: 2 }); },
     hit: t => { noise(sfxBus, t, 0.07, 0.4, { f: 1800, to: 500, q: 0.7 }); tone(sfxBus, 'square', 180, t, 0.002, 0.06, 0.2, { to: 90 }); },
     kill: t => { noise(sfxBus, t, 0.16, 0.4, { f: 900, to: 200, q: 0.6 }); tone(sfxBus, 'sine', 140, t, 0.003, 0.2, 0.4, { to: 50 }); },
+    cheer: t => { noise(sfxBus, t, 0.9, 0.22, { f: 700, to: 1700, q: 0.6 }); noise(sfxBus, t + 0.12, 0.7, 0.14, { f: 1200, to: 2400, q: 0.8 }); },
     step: t => noise(sfxBus, t, 0.04, 0.08, { f: 420, q: 1.5 }),
     splash: t => noise(sfxBus, t, 0.5, 0.3, { f: 2400, to: 600, q: 0.5 }),
     success: t => [0, 4, 7, 12].forEach((n, i) => tone(sfxBus, 'triangle', hz(62 + n), t + i * 0.11, 0.005, 0.4, 0.25)),

@@ -127,6 +127,7 @@ const War = {};
   const tally = { own0: 0, foe0: 0, dead: [0, 0], fled: [0, 0], sent: [0, 0] };
   let chk = 0, hordeT = 0, lastCombo = 0, drumMode = false, fast = 0, varrow = 'escaped', enginesLeft = 0, pendingFoes = 0, waveQ = [], frameN = 0;
   const flag = k => FREE ? !!choice.allies[k.replace('ally_', '')] : (BT.allies || ['skarn', 'saltmere', 'aurenne']).indexOf(k.replace('ally_', '')) >= 0;   // one story: the allies who come are written, not earned
+  const music = k => { try { if (window.Snd && Snd.music) Snd.music(k); } catch (e) { } };
   const say = (a, b, ms, sfxk) => { api.say(a, b || '', ms || 3200); if (sfxk) { api.sfx('wave'); snd(sfxk); } };
   const fa = () => BF.ax, side = t => t ? -1 : 1;
 
@@ -215,6 +216,17 @@ const War = {};
     else if (speech === 1) for (const R of REG) { if (R.team === 0 && !R.company) R.mor = Math.min(R.morMax, R.mor + 6); if (R.team === 1 && !R.company) R.mor -= 6; }
     else if (speech === 2) { for (const u of knights) { u.max = Math.round(u.max * 1.2); u.hp = u.max; } K.max = Math.round(K.max * 1.08); K.hp = K.max; }
   }
+  /* ---------- the line: before the horns the king walks where he likes along his own host, speaks if he will, and gives the word ---------- */
+  const CHEER = ['THE KING!', 'HARROWMARK!', 'GOD KEEP YOU, SIRE', 'WE ARE WITH YOU', 'FOR THE KING!', 'HE IS ON HIS FEET!', 'LOOK, LADS!'];
+  let cheered = null, spoken = false;
+  War.toLine = function () { if (ph !== 'deploy' && ph !== 'intro') return; ph = 'line'; cheered = new Set(); spoken = false; music('muster'); say('The host is drawn up', 'Walk down the line. Speak to them if you will. They go when you say', 5200); };
+  function lineTick() {
+    const K = api.K(); let i = 0;
+    for (const R of api.REG()) { if (R.team !== 0 || R.company || !R.n) continue; i++; if (cheered.has(R) || Math.hypot(R.cx - K.x, R.cy - K.y) > 5.5) continue; cheered.add(R);
+      const u = (R.units || []).find(q => q.alive) || K; api.pop(u, CHEER[(i + cheered.size) % CHEER.length], 'good'); R.mor = Math.min(R.morMax, R.mor + 3); snd('cheer'); }
+  }
+  War.speak = function (i) { speech = i; spoken = true; const RG = api.REG().filter(R => R.team === 0 && !R.company && R.n); RG.forEach((R, j) => setTimeout(() => { if (ph !== 'line' && ph !== 'fight') return; const u = (R.units || []).find(q => q.alive); if (u) api.pop(u, CHEER[j % CHEER.length], 'good'); }, 500 + j * 260)); snd('cheer'); };
+  War.spoken = () => spoken; War.walked = () => cheered ? cheered.size : 0;
   War.speech = i => { speech = i; }; War.std = () => RS;
   function fig(x, y, d, rows, k) { k = k || 1; for (const r of rows) api.rectS(Math.round(x + r[0] * k), Math.round(y + r[1] * k), Math.ceil(r[2] * k), Math.ceil(r[3] * k), d, r[4]); }
   function drawAmb(A, time) {
@@ -229,7 +241,7 @@ const War = {};
   }
   // where the view rests: on the Host while it is being drawn up, on the king once the horns have sounded
   War.scene = function (x, y) { scene = x === null || x === undefined ? null : { x, y }; };
-  War.cam = function (K) { if (scene && sceneT && ph === 'fight' && !ended && tb > sceneT) { scene = null; sceneT = 0; } if (scene) return scene; if (ph === 'fight' || ended || !slots.length) return K; const q = slotPos(1, 1), p = BF.P(q[0] + 1.5, q[1]); return { x: p[0], y: p[1] }; };
+  War.cam = function (K) { if (scene && sceneT && ph === 'fight' && !ended && tb > sceneT) { scene = null; sceneT = 0; } if (scene) return scene; if (ph === 'fight' || ph === 'line' || ended || !slots.length) return K; const q = slotPos(1, 1), p = BF.P(q[0] + 1.5, q[1]); return { x: p[0], y: p[1] }; };
   function assignKnights() {                               // riders stand with the king; the rest captain the foremost regiments
     const front = slots.filter(s => s.R).sort((a, b) => b.line - a.line || Math.abs(a.j - 1) - Math.abs(b.j - 1)); let ci = 0;
     for (const s of slots) if (s.R) { s.R.cap = null; }
@@ -245,7 +257,7 @@ const War = {};
 
   /* ---------- the horns ---------- */
   War.begin = function () {
-    if (ph === 'fight' || ended) return; ph = 'fight'; tb = 0; T0 = api.time();
+    if (ph === 'fight' || ended) return; ph = 'fight'; tb = 0; T0 = api.time(); music('battle');
     api.setMode(api.MODES[choice.weapon] ? choice.weapon : 'whirl'); api.fight(); drumMode = choice.weapon === 'drum'; lastCombo = 0;
     for (const R of api.REG()) if (R.team === 0 && !R.company) R.stance = order;
         setTimeout(() => { const h = $('help'); if (h) h.classList.add('min'); }, 6500);
@@ -432,7 +444,7 @@ const War = {};
     if (ended) return; ended = true; outcome = o; endT = 1.6; ph = 'end';
     const secs = Math.round(tb), detail = { losses: tally.dead[0], fled: tally.fled[0], kills: tally.dead[1], routed: tally.fled[1], kingKills: kingK, seconds: secs, kingFell: kingOut, knightsDown: knights.filter(k => !k.alive).map(k => k.kn), why: why || '' };
     if (N === 3) { if (o === 'won' && varrow === 'escaped' && lords.varrow && lords.varrow.alive) varrow = 'escaped'; detail.varrow = varrow; } if (N === 2) detail.engines = engines.length - enginesLeft; if (N === 4) detail.osric = lords.osric ? (lords.osric.alive ? 'standing' : 'yielded') : 'unseen';
-    War.result = { n: N, outcome: o, detail };
+    War.result = { n: N, outcome: o, detail }; music(o === 'won' ? 'hope' : 'lament');
     say(o === 'won' ? 'Victory' : o === 'held' ? 'The horns sound the recall' : 'The line gives way', '', 2400, o === 'won' ? 'cheer' : 'horn');
     api.finish(); document.body.classList.remove('fighting');
     if (N === 4 && o !== 'lost') detail.ambrose = 'fell';
@@ -600,6 +612,7 @@ const War = {};
     ctx.imageSmoothingEnabled = zoom < 1; ctx.drawImage(pc, 0, 0, dw, dh, X, Y, w, h); return true;
   };
   War.sprites = function (DL, time) {
+    if (ph === 'line') lineTick();
     const vw = api.view(), REG = api.REG(), K = api.K(), vis = (x, y, m) => { const sx = E.sx(x, y), sy = E.sy(x, y, 0); return sx > vw[0] - m && sx < vw[2] + m && sy > vw[1] - m && sy < vw[3] + m + 60; };
     // men outside the view are not drawn at all: with a thousand on the field this is most of the frame on a phone
     { let w = 0; const x0 = vw[0] - 40, x1 = vw[2] + 40, y0 = vw[1] - 30, y1 = vw[3] + 80;

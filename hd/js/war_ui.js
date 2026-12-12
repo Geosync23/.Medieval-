@@ -48,9 +48,21 @@ const WarUI = {};
       $('c_pg').onclick = () => { page++; intro(); };
     } else {
       look('std');
-      show(head + '<h3>Dawn</h3>' + T.dawn.map(p => '<p>' + esc(p) + '</p>').join('') + '<h3>The king rides down the line, and says:</h3><div class="says">' + SPEECH.map((q, i) => '<button data-s="' + i + '">' + esc(q[0]) + '<small>' + esc(q[1]) + '</small></button>').join('') + '</div>', true);
+      show(head + '<h3>Dawn</h3>' + T.dawn.map(p => '<p>' + esc(p) + '</p>').join('') + (window.WAR_PLAIN ? '<h3>The king rides down the line, and says:</h3><div class="says">' + SPEECH.map((q, i) => '<button data-s="' + i + '">' + esc(q[0]) + '<small>' + esc(q[1]) + '</small></button>').join('') + '</div>' : '<div class="btns"><button class="go" id="c_field">Draw up the host</button></div>'), true);
+      if ($('c_field')) $('c_field').onclick = () => { unlook(); War.toDeploy(); deploy(); };
       for (const el of $('card').querySelectorAll('[data-s]')) el.onclick = () => { War.speech(+el.dataset.s); unlook(); War.toDeploy(); deploy(); };
     }
+  }
+  // the line: the king is on the field and free to walk it; a bar at the foot offers the speech and, when he chooses, the word
+  function line(pick) {
+    let b = $('linebar'); if (!b) { b = document.createElement('div'); b.id = 'linebar'; document.body.appendChild(b); }
+    const done = War.spoken(); const hp = $('help'); if (hp) hp.classList.add('min');
+    b.innerHTML = pick ? '<p>What does the king say?</p>' + SPEECH.map((q, i) => '<button data-s="' + i + '">' + esc(q[0]) + '<small>' + esc(q[1]) + '</small></button>').join('') + '<button id="l_back">Not yet</button>'
+      : '<p>' + (done ? 'They have heard you. They go when you give the word.' : 'Walk down the line: hold a finger where you would go. Speak when you are ready.') + '</p><div class="row">' + (done ? '' : '<button id="l_speak">Speak to the host</button>') + '<button id="l_go" class="go">Sound the charge</button></div>';
+    b.className = 'on';
+    for (const el of b.querySelectorAll('[data-s]')) el.onclick = () => { const i = +el.dataset.s; War.speak(i); War.api.say('The king', SPEECH[i][0].replace(/^"|"$/g, ''), 4200); line(); };
+    if ($('l_back')) $('l_back').onclick = () => line(); if ($('l_speak')) $('l_speak').onclick = () => line(true);
+    if ($('l_go')) $('l_go').onclick = () => { b.className = ''; War.begin(); };
   }
   function deploy() {
     const B = War.texts(), S = War.slots(), ch = War.choice, W = War.weapons(), M = War.api.MODES;
@@ -65,7 +77,7 @@ const WarUI = {};
     if (step) h += '<h3>The king carries</h3><div class="chips">' + W.map(k => '<button data-w="' + k + '" class="' + (k === ch.weapon ? 'on' : '') + '">' + esc(M[k].name) + '</button>').join('') + '</div>';
     if (step) h += '<h3>Knights who ride with the king (the others captain a regiment)</h3><div class="chips">' + War.KN.map(k => '<button data-k="' + k.id + '" class="' + (ch.ride[k.id] ? 'on' : '') + '">' + esc(k.name) + '</button>').join('') + '</div>';
     if (step && War.free && War.n === 4) h += '<h3>Allies (test switches; the story sets these)</h3><div class="chips">' + ['skarn', 'saltmere', 'aurenne'].map(k => '<button data-a="' + k + '" class="' + (ch.allies[k] ? 'on' : '') + '">' + k + '</button>').join('') + '</div>';
-    if (step) h += '<div class="btns"><button id="c_back2">Back</button><button class="go" id="c_go" style="flex:2">Sound the horns</button></div>';
+    if (step) h += '<div class="btns"><button id="c_back2">Back</button><button class="go" id="c_go" style="flex:2">' + (window.WAR_PLAIN ? 'Sound the horns' : 'Ride down the line') + '</button></div>';
     show(h, true);
     if ($('c_next2')) $('c_next2').onclick = () => { step = 1; sel = -1; deploy(); };
     if ($('c_back2')) $('c_back2').onclick = () => { step = 0; deploy(); };
@@ -73,7 +85,7 @@ const WarUI = {};
     for (const el of $('card').querySelectorAll('[data-w]')) el.onclick = () => { ch.weapon = el.dataset.w; deploy(); };
     for (const el of $('card').querySelectorAll('[data-k]')) el.onclick = () => { War.setRide(el.dataset.k, !ch.ride[el.dataset.k]); deploy(); };
     for (const el of $('card').querySelectorAll('[data-a]')) el.onclick = () => { ch.allies[el.dataset.a] = !ch.allies[el.dataset.a]; deploy(); };
-    if ($('c_go')) $('c_go').onclick = () => { hide(); unlook(); War.begin(); };
+    if ($('c_go')) $('c_go').onclick = () => { hide(); unlook(); if (window.WAR_PLAIN) War.begin(); else { War.toLine(); line(); } };
   }
   function bill() {
     const B = War.texts(), r = War.result, d = r.detail, st = War.state(), T = texts();
@@ -109,7 +121,7 @@ const WarUI = {};
     show('<h2>' + (r.outcome === 'won' ? 'Afterwards' : 'At dusk') + ' &middot; ' + esc(B.title) + '</h2><p>' + esc(P[cut]) + '</p><div class="btns"><button class="go" id="c_cut">' + (cut < last ? 'Go on' : 'The reckoning') + '</button></div>', true);
     $('c_cut').onclick = () => { cut++; outcome(); };
   }
-  window.__warCard = function () { if (War.result) outcome(); else if (War.phase() === 'intro') intro(); else if (War.phase() === 'deploy') deploy(); };
+  window.__warCard = function () { if (War.result) outcome(); else if (War.phase() === 'intro') intro(); else if (War.phase() === 'deploy') deploy(); else if (War.phase() === 'line') line(); };
   WarUI.after = function () {
     const B = War.texts(); $('title').textContent = 'Day ' + B.day + ' · ' + B.title; document.title = B.title + ' — The Soldier King';
     $('restart').onclick = () => location.reload();
