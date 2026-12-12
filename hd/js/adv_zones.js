@@ -291,7 +291,7 @@ const AdvZones = {};
     const back = d => { const p = along(TR, d); return p[0] - (p[1] + 0.5) * R2 - T.vn(d * 0.5, 7) * 0.9 - 4.6 * Math.exp(-(((d - TARN[0]) / 6.5) ** 2)); };
     const ROCK = T.pal(['#8c8a86', '#7d7c7a', '#9a9892', '#6f6e6e', '#a6a39a', '#84807a']);
     const ALP = T.pal(['#5f7a44', '#6c8748', '#7a9450', '#8a9c58', '#98a462']), SCREE = T.pal(['#8f8a80', '#9c968a', '#7e7a72', '#a8a294']);
-    const rock = strata(ROCK, 13, (X, Y, c) => { const m = T.fbm(X * 0.05, Y * 0.05); if (m > 0.66 && h2(X >> 1, Y >> 1) < (m - 0.64) * 4) return mix(c, h2(X, Y) < 0.5 ? 0x9aa05a : 0xb8a86a, 0.6); });         // cold grey beds, lichen instead of moss
+    const rock = grit({ pal: ROCK, cap: null });         // cold grey fell rock, massive and weathered, lichen instead of moss (it was strata(): beds and joints, which read as masonry)
     function alp(x, y) {
       const tx = Math.floor(x * U), ty = Math.floor(y * U), n = T.fbm(x * 0.45, y * 0.45), r = h2(tx, ty >> 1);
       const st = T.fbm(x * 1.1 + 13, y * 1.1); if (st > 0.6 && h2(tx >> 1, ty >> 1) < (st - 0.56) * 2.6) return SCREE[(r * 4) | 0];
@@ -562,7 +562,7 @@ const AdvZones = {};
       for (let i = 0; i < 160; i++) { const d = VD0 - 2 + h2(i, 95) * 13.5, s = 57 + h2(i, 96) * 32, [x, y] = W2(d, s), r = h2(i, 97); if (d > DL - 1.2 || s < front(d) + 0.8) continue; const q = TRK(x, y); if (q[3] + q[2] < 1.5) continue;
         if (r < 0.3 && !hidesIt(x, y, 4.6)) B.tree(x, y, { s: 1.1 + h2(i, 98) * 0.5, pal: i & 1 ? T.LEAF_G : T.LEAF_Y, flowers: null, n: 9 }); else if (r < 0.42 && !hidesIt(x, y, 5.5)) F.pine(x, y, 0, 0.9 + h2(i, 98) * 0.4); else if (r < 0.7) F.fern(x, y, 0.6 + h2(i, 98) * 0.5); else if (r < 0.85) B.flowers(x - 0.3, y, x + 0.3, y + 0.2, 0.02, 6, i, 1.2); else F.boulder(x, y, 0.15 + h2(i, 98) * 0.2); }
       { const p = W2(-33.4, 63.4); B.cart(p[0], p[1]); const q = W2(-31.6, 59.2); B.box(q[0] - 0.05, q[1] - 0.05, 0, 0.1, 0.1, 1.5, { side: T.wood, P: { c: 0x6a4a34 } }); B.box(q[0] - 0.1, q[1] - 0.03, 1.1, 0.75, 0.06, 0.24, { side: T.flat(0x9a7a50), noShadow: true }); }
-      for (const l of [[-32.5, 59, 3.5, 13], [-34, 49, 8, 14], [-32, 38, 14, 15], [-34.5, 73, 3, 14], [-33, 27, 19, 15]]) { const w = W2(l[0], l[1]); E.addLight(w[0], w[1], l[2], l[3], [0.8, 0.9, 1.0], 0.62); }
+      for (const l of [[-32.5, 59, 3.5, 13, 0.62], [-33, 43, 11, 16, 0.74], [-34.5, 73, 3, 14, 0.62]]) { const w = W2(l[0], l[1]); E.addLight(w[0], w[1], l[2], l[3], [0.8, 0.9, 1.0], l[4]); }      // (three, not five: one over the hillside does the work of three)
     }
     const st = W2(-27.4, 60.1);
     return { id: 'mine', name: 'The Old Workings', wall: 'INTO THE ROCK', dark: true, wide: WIDE, view: { d0: VD0, d1: VD1, s0: S0, s1: VS1, z: VZ, zmin: WIDE ? 0 : ZB }, bounds: bandBounds(VD0, VD1, S0 - 12, VS1, ZB, WIDE ? 14 : ZT),
@@ -877,13 +877,14 @@ const AdvZones = {};
     const fieldOf = (d, s) => s < F0 || s > F1 ? -1 : d < HG[0] ? 0 : d < lane(s) - 0.9 ? 1 : d < lane(s) + 0.9 ? 4 : d < HG[1] ? 2 : 3;
     const yard = (x, y) => Math.min(Math.hypot(x - SIDE[0][0], y - SIDE[0][1]), Math.hypot(x - SIDE[1][0], y - SIDE[1][1])) < 3.4;
   return place({ id: 'hamlet', name: 'Thornby, on the East Road', wall: 'INTO THE WALL',
-    wide: { front: 18, trees: 1350, low: 1000, keep: (x, y, d, s) => s > F0 - 0.4 && s < F1 + 0.5,
-      tree: (x, y, t) => t.front && t.r > 0.24,
+    wide: { front: 18, trees: 1350, low: 1000, keep: (x, y, d, s, low) => (s > F0 - 0.4 && s < F1 + 0.5) || (low && s > F1 + 1.2 && Math.abs(d + 1) < 13 && h2(Math.floor(x * 3), Math.floor(y * 3)) < 0.85),
+      tree: (x, y, t) => t.front && (t.r > 0.24 || Math.abs(t.d + 1) < 12.5),      // the middle of the foreground is left open: it is farmland, and a crown hides the fields behind it
       floor(c, k, dap, x, y) { const d = x - y, s = x + y, f = fieldOf(d, s), tx = Math.floor(x * U), ty = Math.floor(y * U), r = h2(tx, ty);
         if (f === 0) return mul(c, 1.05); if (f === 4) return c;
         if (f === 1) { const row = Math.floor((d + 60) * 3.4) % 3; return mul(row === 0 ? 0x4e3c2a : row === 1 ? 0x644e38 : 0x5a4632, 0.9 + r * 0.2); }
         if (f === 2) { const cut = s > 69.4 + Math.sin(d * 0.8) * 0.5; return cut ? mul(Math.floor((s + 60) * 3) % 2 ? 0xb49a52 : 0x9c8646, 0.9 + r * 0.2) : mul(Math.floor(d * 6 + s * 2) % 3 ? 0xd8b84e : 0xc4a23e, 0.86 + r * 0.26); }
         if (f === 3) { const row = Math.floor((s + 60) * 2.6) % 3; return row === 0 ? mul(0x5a4632, 0.9 + r * 0.2) : h2(tx >> 2, ty >> 2) < 0.6 ? 0x4a8a3a : 0x3e7a34; }
+        if (s > F1 + 0.5 && Math.abs(d + 1) < 15) { const sw = Math.floor((s + d * 0.25) * 1.6) % 4; return mul(sw === 0 ? mix(c, 0xb8b060, 0.45) : c, (Math.abs(d + 1) > 12 ? 1 - (Math.abs(d + 1) - 12) * 0.1 : 1) * (0.94 + r * 0.1)); }      // the hay meadow below the bottom hedge, lying in swathes
         return yard(x, y) ? c : mul(c, 1 - k * (dap > 0.56 ? 0.1 : dap > 0.47 ? 0.3 : 0.42)); },
       before(c, tl) { const F = B.flora, V = c.V, L = (d0, s0, d1, s1, h, sd) => { const a = W2(d0, s0), b = W2(d1, s1); hedge(a[0], a[1], b[0], b[1], h, sd, HEDGE, sd % 3 ? null : T.pal(['#f4efe0', '#f2b8c6'])); };
         // hedges between the fields, and the gate at the foot of the lane
@@ -895,7 +896,8 @@ const AdvZones = {};
         for (let i = 0; i < 8; i++) { const o = W2(V.D0 + 1 + h2(i, 21) * (HG[0] - V.D0 - 2.5), F0 + 1 + h2(i, 22) * (F1 - F0 - 2.5)); sheep(o[0], o[1], i); }
         { const o = W2(-8, 68.6); B.box(o[0] - 0.04, o[1] - 0.04, 0, 0.08, 0.08, 1.35, { side: T.flat(0x5a4030), noShadow: true }); B.box(o[0] - 0.5, o[1] - 0.03, 0.95, 1.0, 0.06, 0.07, { side: T.flat(0x5a4030), noShadow: true }); B.box(o[0] - 0.2, o[1] - 0.06, 0.6, 0.4, 0.14, 0.5, { side: T.flat(0x7a4a3a), top: T.flat(0x8a5a46) }); E.blob([o[0], o[1], 1.28], 0.14, () => 0xc9b070, { f: E.F_NOAO }); B.cone(o[0], o[1], 1.36, 0.22, 0.2, 6, T.flat(0x4a3a2c), {}); }
         // hedgerow trees along the bottom hedge
-        for (const p of [[-20.5, 1.9, 0], [-9.5, 2.1, 3], [4.5, 1.8, 1], [15.5, 2.2, 2], [23.5, 1.9, 0]]) { const o = W2(p[0], F1 + 0.7); if (tl.tall(o[0], o[1], p[1] * 3.6)) continue; tl.clear(o[0], o[1], 1.6); B.tree(o[0], o[1], { s: p[1], pal: [T.LEAF_D, T.LEAF_G, T.LEAF_D, T.LEAF_Y][p[2]], flowers: null, n: 12 }); }
+        for (const o of [W2(-6, F1 + 4.2), W2(5.5, F1 + 5.4)]) { tl.clear(o[0], o[1], 1.4); rick(o[0], o[1], 0.8); } for (let i = 0; i < 7; i++) { const o = W2(-9 + i * 2.6 + h2(i, 31), F1 + 2.2 + h2(i, 32) * 3.5); stook(o[0], o[1]); }
+        for (const p of [[-20.5, 1.9, 0], [-12.5, 1.25, 3], [11.5, 1.2, 1], [18, 1.9, 2], [23.5, 1.9, 0]]) { const o = W2(p[0], F1 + 0.7); if (tl.tall(o[0], o[1], p[1] * 3.6)) continue; tl.clear(o[0], o[1], 1.6); B.tree(o[0], o[1], { s: p[1], pal: [T.LEAF_D, T.LEAF_G, T.LEAF_D, T.LEAF_Y][p[2]], flowers: null, n: 12 }); }
         // where the road leaves: a cottage to the west, a barn and its rick to the east, a field barn far down the hedge
         { const o = SIDE[0]; tl.clear(o[0], o[1], 3.3); B.house({ x: o[0] - 1.6, y: o[1] - 1.4, w: 3.2, d: 2.8, floors: 1, axis: 'y', seed: 27, jetty: 0.1, roof: T.ROOF_BROWN, plaster: 0xe2d6b8, fy: [{ k: 'door', x: 0.5, w: 15, h: 34 }], fx: [{ k: 'win', x: 0.5, y: 18, w: 13, h: 16 }] }); hay(o[0] + 2.0, o[1] + 0.6); hay(o[0] + 2.0, o[1] + 1.3); fence(o[0] - 1.8, o[1] + 2.6, o[0] + 2.6, o[1] + 2.6, 0.6); }
         { const o = SIDE[1]; tl.clear(o[0], o[1], 3.4); shed(o[0] - 1.8, o[1] - 1.4, 3.6, 2.8, 1.7, 'x', 0x7a5636, T.ROOF_BROWN, 15); Q([o[0] - 0.7, o[1] + 1.41, 0], [1.4, 0, 0], [0, 0, 1.4], (a, b) => b > 1.3 || Math.abs(a - 0.7) < 0.03 ? 0x3a2a1e : 0x5a4030, { n: [0, 1, 0], noShadow: true }); rick(o[0] + 2.9, o[1] + 1.3, 1.0); B.cart(o[0] - 1.6, o[1] + 2.0); }

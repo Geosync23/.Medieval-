@@ -373,3 +373,6 @@ no running clock, the player chooses only inside the two free periods. Day one i
   1.2 s on the build machine); castle areas gain little. The picture is the same except where two pieces lie in the same plane
   (a few hundred stippled pixels at wall ends). `window.BAKE_PLAIN = 1` (or `E.fastBake = false`) draws in the order added, as before.
   `E.prof` holds the stage times of the last bake (`shadow, raster, ao, sun, lamps, pack`, `tex` calls, and `build` on ride pages).
+- **Polish helpers** (`adv_zones.js`): `grit()` (weathered rock, no courses), `crag()`, `scarp()` (a natural edge with a turf bank), `hlog()`
+  (a lying trunk; `kit.hlog`, `kit.heart`). Rooms fill their next bays through `outBuild` (which also gets `glow` and `ember`); `zone.sky` is
+  blanked for the cellar and halls so no weather falls indoors. The fen mist covers the whole bake.
