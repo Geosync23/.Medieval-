@@ -1162,3 +1162,83 @@ Chamberlain, council, knights), `talk_house.js` (service, chapel, garrison, and 
   their days, is the comment at the head of `talk_threads_house.js`. New writing should keep to those days.
 - `tools/talk-check.js` plays every thread through the month three ways and from a late start, checks that each
   begins on its day, advances and ends, that ambient lines fit a bubble and keep the secrets, and prints the counts.
+
+## 21. The railroad: one thing at a time (THE CURRENT DIRECTION; supersedes sections 3, 4 and 11 where they disagree)
+
+The owner's ruling: this is a **linear game set in a castle you can walk about**, not a life sim. Day one is the template and must
+not change in feel. The words for every decision here are clarity, simplicity, elegance: the player never wonders what to do next,
+and is never asked to do two things at once unless the Chamberlain says plainly that it is a choice.
+
+### 21.1 The day is a row of phases
+
+| Phase | Clock shown | What happens |
+| --- | --- | --- |
+| `wake` | 06:00 | Alys Fenn, clothes |
+| `breakfast` | 07:00 | **With the family, every day.** Usually the solar; some days the Great Hall (day 2), with the family at the high table |
+| `court` | 08:00 | Holding court (the staged court) |
+| `freeA` | 10:30 | First free period. The Chamberlain lays out what there is; the player picks |
+| `brief` | 13:00 | The Chamberlain (or whoever brings the news) says what has happened and why it matters |
+| `prepare` | 13:00 | Walk to the **armoury**: choose weapons, choose who rides with you; some days fetch horses from the **stable** |
+| `ride` | 13:30 | Walk to the bailey gate and leave. The adventure (no clock shown) |
+| `debrief` | 17:00 | Back at the gate: the people who rode talk it over; the household reacts |
+| `freeB` | 17:30 | Second free period: the family, the people, the evening's event |
+| `supper` | 19:00 | With the family (or the event's feast) |
+| `night` | 21:00 | Cosy things: a bedtime story for the children, a word with the queen |
+| `sleep` | 22:00 | Bed; the morning |
+
+- **No running clock and no time pressure.** The clock only moves when a phase ends. Needs no longer decay with time; meals, bath and
+  bed still fill them. The strip shows the phase and one line: what to do now.
+- **Moving on is always asked.** When a phase's business is done the Chamberlain asks "Ready for …?"; a yes points the arrow at the
+  next place and the player **walks** there. Teleporting is only for adventures, battles and the few scenes that need it.
+- **Free periods.** At the start of each the Chamberlain presents the day's offers (three or four, never a long list), by tier.
+  The player may do any of them, in any order, each once, or none, then says he is ready. Fast-forward is always on offer
+  ("Straight to the ride", "Straight to supper").
+- **Battle days** (one a week: days 7, 14, 21, 28 or as section 9 has them) take the whole day: breakfast, a council of war in the
+  hall, arming, the march; on the field the king walks freely along the line, gives the speech (dialogue choices), and gives the
+  word to charge when he chooses. Afterwards the field, the dead, the ride home, a quiet supper.
+- Day 1 keeps its script and gains the two free periods and the Chamberlain's explanation that every day has this shape.
+  Day 2 is plain: breakfast in the Great Hall with the family (Wren is feverish and absent; the queen says so), court, a free
+  period the Chamberlain calls free, the ride for the feverwort, the evening. No dawn summons, no nursery errand before court.
+
+### 21.2 Tiers of story
+
+1. **The main plot**: Drossen. Told in the briefs, the adventures, the debriefs and the battles. The player must be given plain,
+   early, personal reasons to hate them (what they do to villages, to prisoners, to children, to their own), shown on rides and
+   brought to court by the people it happened to, never only reported.
+2. **Court stories**: single cases as now; some are arcs that return across days.
+3. **Side plots** (ten to fifteen): arcs that start at court and spill out into **appointments** in a free period ("Mistress Colley
+   asks a word, in the cloister") and sometimes into a ride. Clean, human, one twist each, never convoluted.
+4. **Family stories**: one arc for each of the Queen, Tam, Wren, Ada (through Dame Ottilie and the nursery) and the Dowager if canon
+   has one; five or six short sittings each, untimed, taken in free periods: a walk on the wall, the view behind the town, teaching
+   Tam the sword (the king as teacher), reading with Wren.
+5. **Stories of the people**: the same for staff and townsfolk (a dozen people, three or four sittings each).
+6. **Events** (fifteen to twenty across the month): things happening in the castle and the town in a free period or at supper:
+   a lantern night in the court, a great communal supper with townsfolk on day 3, a fair, mummers, a wrestling match, a wedding.
+   The place is dressed and lit differently, people stand about and can each be talked to. No new mechanics.
+7. **Standing activities**, always available so a period is never empty: weapons practice, teach Tam, a hunt, the bath, a walk in
+   the town, the map table.
+
+Sittings are short: a walk or a seat, a dozen lines in bubbles, one or two choices of manner. They are told in the world.
+
+### 21.3 Adventures are the core
+
+- One a day. Each has a preamble (brief), preparation, the ride, and a debrief; they tell the main plot and build to each battle.
+- **Preparation**: in the armoury the king takes weapons off the wall and names his companions. Knights have a name, a character, an
+  ability in the fight, and a state: a knight who goes down is dragged clear, never killed, and is laid up for some days.
+- **Weapons unlock slowly.** Day 1: Greatsword and Ball & chain only. The rest arrive through the story (a gift, a find, a lesson).
+- **Training is in the world**: a proper training hall in the castle with the master-at-arms (Hale Garrick), not a separate instance.
+- **Horses**: a stable in the bailey; on some rides the party is mounted (hold and drag to ride as to walk; tap to dismount).
+- Rides grow from one skirmish (the boars) to full dungeons: several rooms or stretches, mixed enemies, a captain at the end.
+
+### 21.4 Who owns what in code (so several hands can work at once)
+
+- `game_phase.js` (`Phase`): the row of phases, the clock by phase, "ready?", the free-period chooser, fast-forward.
+  `Phase.cur()` → id; `Phase.day()`; `Phase.next()`; `Phase.on(fn(id, prev))`; `Phase.provide(fn(period, day) → offers)` where
+  `period` is `'freeA' | 'freeB' | 'night'` and an offer is `{ id, tier: 'plot'|'family'|'people'|'event'|'activity', title, who,
+  where, blurb, run(done) }`; `Phase.brief(fn(day) → scene or null)` and `Phase.debrief(fn(day, result))` for the adventure's ends.
+  State in `Game.S.phase = { id, done: {} }`.
+- `game_stories.js` (`Stories`) with data in `story_*.js`: tiers 3 to 7 and the main-plot briefs and debriefs; registers itself
+  with `Phase.provide`. `Stories.offers(period, day)`, `Stories.run(id, done)`, progress in `Game.S.stories`.
+- `game_prep.js` (`Prep`) and `game_squad.js` (`Squad`): armoury, companions, stable, weapon unlocks (`Game.S.arms`), the walk out.
+  `Prep.begin(missionId, done)`; `Squad.all()`, `Squad.fit(day)`, `Squad.pick(names)`, `Squad.down(name, days)`.
+- `audio.js`: a tune per day for the castle, a pool for rides by intensity, a pool for battles.
