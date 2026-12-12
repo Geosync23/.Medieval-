@@ -336,7 +336,7 @@ const AdvZones = {};
       const onTier = (x, y) => { for (let i = TIERS.length - 1; i >= 0; i--) if (x + y < tEdge(TIERS[i], x - y) - 0.45) return [i, tZ(TIERS[i], x)]; return null; };
       /* the tarn's waterfall: two leaps down a buttress behind the pool */
       { const fy = ty0 - TARN[2] - 0.1;
-        B.box(tx0 - 1.5, fy - 2.4, 0, 3.0, 2.4, 3.5, { side: rock, P: { seed: 21 }, top: (s, t) => alp(s + tx0, t + fy) });
+        B.box(tx0 - 1.5, fy - 2.4, 0, 3.0, 2.4, 3.5, { side: rock, P: { seed: 21 }, top: (s, t) => alpS(s + tx0, t + fy) });
         B.box(tx0 - 1.1, fy - 4.0, 0, 2.3, 2.0, 6.0, { side: rock, P: { seed: 23 }, top: (s, t) => snow(s + tx0, t + fy) });
         fall(tx0 - 0.5, tx0 + 0.5, fy + 0.02, 0, 3.5); Q([tx0 - 0.5, fy - 2.0, 3.515], [1.0, 0, 0], [0, 2.0, 0], (s, t) => T.water(s + 3, t), { n: [0, 0, 1], noShadow: true });
         fall(tx0 - 0.42, tx0 + 0.42, fy - 1.98, 3.5, 6.0); Q([tx0 - 0.42, fy - 4.0, 6.015], [0.84, 0, 0], [0, 2.0, 0], (s, t) => T.water(s + 9, t), { n: [0, 0, 1], noShadow: true });
@@ -376,7 +376,7 @@ const AdvZones = {};
         const c = W2(19.2, 56.5); F.cairn && F.cairn(c[0], c[1]); F.windTree && F.windTree(...W2(19.8, 52.6), 0, 1.15); }
       if (WIDE) {
         /* the valley goes on: the wood beyond the river, a hamlet with its bridge, cloud lying below */
-        for (let i = 0; i < 330; i++) { const d = D0 - 1 + h2(i, 151) * (D1 - D0 + 2), fe = 12.5 + h2(i, 152) * 16, s = front(d) + fe, [x, y] = W2(d, s); if (Math.hypot((d - HAM[0]) * 0.6, fe - HAM[1] - 1.5) < 5.2) continue; F.pine(x, y, ZB, 0.7 + h2(i, 153) * 0.6); }
+        for (let i = 0; i < 330; i++) { const d = D0 - 1 + h2(i, 151) * (D1 - D0 + 2), fe = 12.5 + h2(i, 152) * 16, s = front(d) + fe, [x, y] = W2(d, s); if (Math.hypot((d - HAM[0]) * 0.6, fe - HAM[1] - 1.5) < 5.2 || (Math.abs(d - HAM[0] - 1) < 6.5 && fe > 12)) continue; F.pine(x, y, ZB, 0.7 + h2(i, 153) * 0.6); }
         { const cot = (d, fe, w, dd, ax, sd, roof) => { const [x, y] = W2(d, front(d) + fe), P = { mat: 'timber', seed: sd, plaster: 0xe2d2a8, beam: 0x4d3528, kinds: [0], feats: [{ k: ax === 'x' ? 'door' : 'win', x: 0.5, y: 14, w: 12, h: ax === 'x' ? 30 : 16, box: false, lamp: false }] };
             B.box(x, y, ZB, w, dd, 1.45, { side: T.facade, P, noTop: true }); B.gable(x, y, ZB + 1.45, w, dd, 1.15, ax, { P: { pal: roof, seed: sd }, GP: { mat: 'timber', seed: sd + 1, plaster: 0xe2d2a8, beam: 0x4d3528 }, ov: 0.2 }); B.box(x + w * 0.6, y + dd * 0.3, ZB + 1.45, 0.34, 0.34, 1.3, { side: T.facade, P: { mat: 'stone', seed: sd + 2, tint: 0x8a8278 } }); if (snowy) E.blob([x + w / 2, y + dd / 2, ZB + 2.5], 0.5, () => 0xf4f6fa, { f: E.F_NOAO }); };
           cot(8.4, 13.2, 2.6, 2.0, 'x', 301, T.ROOF_BROWN); cot(11.6, 14.6, 2.0, 2.6, 'y', 305, T.ROOF_RED); cot(13.2, 12.4, 2.4, 1.9, 'x', 309, T.ROOF_BROWN); cot(9.8, 16.6, 2.2, 1.8, 'x', 313, T.ROOF_BROWN);
@@ -384,7 +384,7 @@ const AdvZones = {};
           for (let i = 0; i < 9; i++) { const [x, y] = W2(6.4 + i * 1.05, front(6.4 + i * 1.05) + 11.5 + (i & 1) * 0.1); B.box(x - 0.04, y - 0.04, ZB, 0.08, 0.08, 0.5, { side: T.flat(0x5a4030), noShadow: true }); }
           for (let i = 0; i < 5; i++) { const [x, y] = W2(7.4 + h2(i, 31) * 6.5, front(10) + 12.4 + h2(i, 32) * 4.6); E.blob([x, y, ZB + 0.22], 0.2, (a, b, ix, iy) => ((ix + iy) & 7) === 0 ? 0xc8c0b0 : 0xf0ece0, { f: E.F_NOAO }); E.blob([x + 0.22, y + 0.05, ZB + 0.3], 0.1, () => 0x3a3430, { f: E.F_NOAO }); } }      // sheep
         const cloud = (dx, dy, ix, iy) => { const r = h2(ix >> 1, iy >> 1); return dy < -0.25 ? (r < 0.3 ? 0xffffff : 0xf2f5fa) : dy < 0.2 ? (r < 0.25 ? 0xf2f5fa : 0xe2e8f2) : (r < 0.3 ? 0xe2e8f2 : 0xcdd6e6); };
-        for (const b of [[-27, 86, 7], [-12, 90, 9], [3, 87.5, 6], [19, 90, 8], [-20, 77, 3], [22, 80, 4]]) for (let i = 0; i < b[2] * 5; i++) { const a = h2(i, b[0] + 70), d = b[0] + (a - 0.5) * b[2] * 2.2, s = b[1] + (h2(i, b[0] + 71) - 0.5) * 3.2, [x, y] = W2(d, s); E.blob([x, y, -3.6 + h2(i, b[0] + 72) * 1.1 - Math.abs(a - 0.5) * 1.4], 0.9 + h2(i, b[0] + 73) * 1.1, cloud, { f: E.F_NOAO, noShadow: true, seed: i }); }
+        for (const b of [[-27, 86, 7], [-11, 90, 8], [25, 87, 5], [-20, 77, 3], [10, 93.5, 5]]) for (let i = 0; i < b[2] * 5; i++) { const a = h2(i, b[0] + 70), d = b[0] + (a - 0.5) * b[2] * 2.2, s = b[1] + (h2(i, b[0] + 71) - 0.5) * 3.2, [x, y] = W2(d, s); E.blob([x, y, -3.6 + h2(i, b[0] + 72) * 1.1 - Math.abs(a - 0.5) * 1.4], 0.9 + h2(i, b[0] + 73) * 1.1, cloud, { f: E.F_NOAO, noShadow: true, seed: i }); }
         /* up on the terraces: a drovers' bothy, a thread of water coming down, scree where the faces shed */
         { const d = -24.5, [x, y] = W2(d, tEdge(TIERS[1], d) - 1.9), t = onTier(x + 0.9, y + 0.7); if (t) { const z = t[1], P = { mat: 'stone', seed: 201, tint: 0x8f8c86, feats: [{ k: 'door', x: 0.5, w: 12, h: 30, lamp: false }] };
             B.box(x, y, z, 1.9, 1.5, 1.2, { side: T.facade, P, noTop: true }); B.gable(x, y, z + 1.2, 1.9, 1.5, 0.8, 'x', { tex: (s, tt) => snowy ? (h2(Math.floor(s * U) >> 1, Math.floor(tt * V) >> 1) < 0.15 ? 0xd4dcea : 0xf4f6fa) : mul(ALP[(h2(Math.floor(s * U) >> 1, Math.floor(tt * V) >> 2) * 5) | 0], 0.85), gtex: T.facade, P: {}, GP: { mat: 'stone', seed: 203, tint: 0x8f8c86 }, ov: 0.12 });
