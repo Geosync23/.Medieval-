@@ -105,7 +105,8 @@ const Squad = (function () {
   const carried = () => { const ok = arms(); return st().carry.filter(k => ok.indexOf(k) >= 0); };
 
   /* ---- the ride ---- */
-  const mounted = id => MOUNTED.indexOf(id) >= 0;
+  // the plan of the rides (story_rides.js) says which days are ridden on horseback; without it, the list above
+  const mounted = id => { try { if (typeof Rides !== 'undefined' && Rides.forDay) { const r = Rides.forDay(S().day); if (r && (r.mission === id || r.fallback === id || (Game.missionPage && Game.missionPage(id) === r.mission))) return !!r.mounted; const d = Rides.dayOf ? Rides.dayOf(id) : 0, q = d ? Rides.forDay(d) : null; if (q) return !!q.mounted; } } catch (e) { } return MOUNTED.indexOf(id) >= 0; };
   function ride(o) {
     const q = st(); if (o === undefined) return q.ride || null; if (o === null) { q.ride = null; save(); return null; }
     q.ride = Object.assign({ day: today(), weapons: carried(), party: picked(), mounted: mounted(o.mission) }, o); save(); return q.ride;

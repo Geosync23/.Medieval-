@@ -74,6 +74,7 @@ const { chromium } = require('playwright');
   await tapEl('#prep button[data-id="whirl"]'); await tapEl('#prep button[data-id="hammer"]'); await tapEl('#prep button[data-id="flail"]');
   a = await p.evaluate(() => Prep.state()); if (a.weapons.join() !== 'hammer,flail') bad('three taps should leave the last two weapons, not ' + a.weapons); console.log('  carrying: ' + a.weapons);
   await tapEl('#prep .pbot button[data-id="ok"]'); await wait(900); await shot('7-armoury-squad');
+  a = await p.evaluate(() => Prep.state().party); console.log('  the story sends: ' + (a.join(',') || 'nobody')); for (const k of a) { await tapEl('#prep button[data-id="' + k + '"]'); await wait(200); }      // (the day's lead is chosen beforehand: put him back on the list first)
   await tapEl('#prep button[data-id="isolde"]'); await wait(500); let bub = await p.evaluate(() => [...document.querySelectorAll('.pbub')].map(e => e.textContent)); console.log('  ' + JSON.stringify(bub)); if (!bub.some(t => /Isolde/.test(t))) bad('Isolde said nothing when chosen'); await shot('8-chosen');
   await tapEl('#prep button[data-id="hob"]'); await wait(700); await shot('8b-two');
   a = await p.evaluate(() => Prep.state()); console.log('  party: ' + a.party + ' (max ' + a.maxN + ')'); if (a.party.length !== 2) bad('the party is ' + a.party);

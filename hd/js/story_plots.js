@@ -245,7 +245,7 @@ Dickon: He takes a bale in six and calls it a toll. He was turned off without hi
 > just | They were owed, and not paid. That does not make it a toll. | Dickon: No, Your Grace. I do not ask you to call it one. I ask you to know who you are riding at.
 > blunt | Why tell me? I might hang him. | Dickon: You might. But he let my cart through. Every time. He stood in the road and looked at me and let me through.
 Dickon: If you go yourself. And I hear you do. He is the tall one with the bad ear. He will not run. He never learned how.` });
-  sit({ id: 'woolroad2', until: 27, arc: 'woolroad', title: 'The tall one with the bad ear', blurb: 'After the Hollow. A tall man with a bad ear is standing in the bailey under guard, to attention.', where: 'yard', who: ['Jory Marsh', 'Serjeant Hob Carter'], from: 7, after: ['woolroad1'], lines: `
+  sit({ id: 'woolroad2', until: 27, arc: 'woolroad', title: 'The tall one with the bad ear', blurb: 'After the Hollow. A tall man with a bad ear is standing in the bailey under guard, to attention.', where: 'yard', who: ['Jory Marsh', 'Serjeant Hob Carter'], from: 9, after: ['woolroad1'], lines: `
 H: Prisoner from the Hollow, Your Grace. Walked in by himself. Would not be tied. Stood to attention at the gate till somebody noticed.
 Jory: Jory Marsh. Third company, the old Host. Nine years. Discharged at Lammas two years gone. No pay, no paper.
 K: You have been taking my wool.
@@ -254,7 +254,7 @@ H: He has a count, Your Grace. In a book. I never saw a bandit with a book.
 > just | Then the Crown and you are quits, by your own sum. Is that it? | Jory: No, sir. We took it from the weavers, not from you. So we owe them, and you owe us. I cannot make it come out.
 > blunt | You held a road against your own people. | Jory: Yes, sir. I have no answer. I only know how to hold a road. It is all anybody taught me.
 Jory: I should like to be told what I am, sir. Soldier or thief. I have not known for two years.` });
-  sit({ id: 'woolroad3', until: 27, arc: 'woolroad', title: 'Wardens of the road', blurb: 'The Marsh brothers ask a word at the gate, together. One of them is wearing a new badge very stiffly.', where: 'bgate', who: ['Dickon Marsh', 'Jory Marsh'], from: 9, after: ['woolroad2'], lines: `
+  sit({ id: 'woolroad3', until: 27, arc: 'woolroad', title: 'Wardens of the road', blurb: 'The Marsh brothers ask a word at the gate, together. One of them is wearing a new badge very stiffly.', where: 'bgate', who: ['Dickon Marsh', 'Jory Marsh'], from: 10, after: ['woolroad2'], lines: `
 Dickon: He will not say it himself, Your Grace, so I shall. The weavers have their thirty-one bales back. Carted by me, free.
 Jory: And the forty of us are on the road still, sir. Same place. Same palisade. Only now we are to stop the other kind.
 K: Wardens of the wool road. In the Crown's pay. With paper.

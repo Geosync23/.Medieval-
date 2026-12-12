@@ -146,9 +146,9 @@ const Adventure = (function () {
       success: 'The Saltmere captain\'s purse was full of coin struck in Drossen. The treasury has kept the coin and the council has kept the purse, as evidence.', failure: 'The king was carried home wet. The mercenaries have sent a bill for the bolts.',
       enc: [{ at: 'bank', aggro: 5.5, goal: true, units: [['bandit', 2], ['xbow', 2]], bark: 'Span! Span, damn you!' }, { at: 'east', aggro: 6.5, goal: true, units: [['shield', 2], ['xbow', 3], ['brute', 1, { boss: 'Captain Merrow' }]], bark: 'Earn your pay, lads!' }] },
     { id: 'night-watch', title: 'The Broken Watch', zone: 'moor', sky: 'night', day: 11, days: 4, with: ['bryn'], startAt: 'camp', fac: 'skarn', from: 'Ser Bryn Oakes, who would rather it were not the king',
-      brief: 'The Skarn mean to cross Harrow Moor in the dark and be among the farms by morning. Two men at the old watchtower with a fire lit could hold them until the garrison comes up at dawn. Ser Bryn has chosen himself. The king has chosen the other one.',
-      objective: { type: 'hold', text: 'Keep the fire and hold the Broken Watch with Ser Bryn until dawn.', at: 'camp', secs: 80, lit: 'fire', from: ['west', 'east', 'north', 'south'], msg: ['The watch-fire is seen', 'Hold until dawn'], hud: 'Hold the Watch until dawn' }, reward: { approval: 6, gold: 15, renown: 7, xp: 40 },
-      success: 'Dawn came up over the moor on two tired men and a great deal of trampled heather. Ser Bryn has been heard to say it was "done properly", and will not be drawn further.', failure: 'The king was carried off the moor at first light by the garrison, who arrived, as garrisons do, shortly afterwards.',
+      brief: 'The Skarn mean to cross Harrow Moor in the dark and be among the farms by morning. Two men at the old watchtower with a fire lit could hold them until the garrison comes up. Ser Bryn has chosen himself. The king has chosen the other one.',
+      objective: { type: 'hold', text: 'Keep the fire and hold the Broken Watch with Ser Bryn until the garrison comes up.', at: 'camp', secs: 80, lit: 'fire', from: ['west', 'east', 'north', 'south'], msg: ['The watch-fire is seen', 'Hold until the garrison comes'], hud: 'Hold the Watch' }, reward: { approval: 6, gold: 15, renown: 7, xp: 40 },
+      success: 'The garrison came up over the moor in the dark to find two tired men and a great deal of trampled heather. Ser Bryn has been heard to say it was "done properly", and will not be drawn further.', failure: 'The king was carried off the moor by the garrison, who arrived, as garrisons do, shortly afterwards.',
       waves: [[['axe', 3]], [['axe', 3], ['archer', 1]], [['axe', 4], ['archer', 1]], [['axe', 3], ['archer', 2], ['brute', 1]], [['axe', 5], ['brute', 1]]] },
     { id: 'quarry-brands', title: 'The Branding Iron', zone: 'quarry', day: 13, days: 4, fac: 'drossen', from: 'A stonecutter\'s wife, at the postern gate',
       brief: 'The League\'s men have set up in Greywall Quarry. Folk who ran from the Tally are penned there, and there is a brazier lit, and an iron in it with the League\'s mark. It is done to runaways so that they may be "returned to good order". The iron is heating now.',
@@ -549,6 +549,7 @@ const Adventure = (function () {
   function douse(h) { h.lit = false; h.burn = 0; const i = B.flames.indexOf(h.fl); if (i >= 0) B.flames.splice(i, 1); const j = E.lights().indexOf(h.lt); if (j >= 0) E.lights().splice(j, 1); h.fl = null; api.pop(api.K(), 'the fire is out', 'good'); snd('success'); }
   A.update = function (dt) {
     if (!S || S.done) return; S.t += dt; const K = api.K(), F = api.F(), Z = A.zone;
+    try { wayTalk(dt, K, F); } catch (e) { }
     if (torch) { torch.x = K.x; torch.y = K.y; }
     for (const g of S.drag) { g.t += dt; if (g.t < 7) { g.x += g.vx * dt; g.y += g.vy * dt; if (rnd() < dt * 5) api.dust(g.x, g.y, 2); } }
     if (S.mount) { const mt = S.mount; for (const f of F) if (f === K || (f.kind === 'knight' && f.kn && !f.escort)) { if (f.alive && f.state !== 'roll') f.p.z = mt.on ? 0.6 : 0; }
@@ -754,6 +755,16 @@ const Adventure = (function () {
   }
 
   /* ---------- horses: some rides are made mounted (game_squad.js MOUNTED).  Hold or drag to ride as to walk; tap the king to get down, tap the horse to mount ---------- */
+  function wayTalk(dt, K, F) {
+    if (typeof Rides === 'undefined' || !Rides.onTheWay || training || !M) return;
+    if (!S.way) { let day = 0; try { day = (Rides.dayOf && Rides.dayOf(M.id)) || 0; const g = window.Game && Game.S; if (g && Rides.forDay) { const r = Rides.forDay(g.day); if (r && (r.mission === M.id || r.fallback === M.id)) day = g.day; } } catch (e) { }
+      const names = party.map(k => KNIGHTS[k] && KNIGHTS[k].name).filter(Boolean); let rows = []; try { rows = day ? (Rides.onTheWay(day, names) || []) : []; } catch (e) { }
+      S.way = { q: { start: [], mid: [], end: [] }, gap: 2.5, n0: F.filter(f => f.team === 1).length }; for (const r of rows) (S.way.q[r[2] === 'after' ? 'end' : r[2]] || S.way.q.mid).push(r); }
+    const w = S.way; w.gap -= dt; if (w.gap > 0) return; const foes = F.filter(f => f.team === 1 && f.alive), busy = foes.some(f => !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 6);
+    const dead = F.filter(f => f.team === 1 && !f.alive).length, st = w.q.start.length ? 'start' : (dead >= Math.max(1, Math.ceil(Math.max(w.n0, dead + foes.length) / 2)) && w.q.mid.length) ? 'mid' : (!foes.length && w.q.end.length) ? 'end' : null;
+    if (!st || (busy && st !== 'end')) { w.gap = 0.5; return; } const r = w.q[st].shift(), who = r[0] === 'The King' ? K : F.find(f => f.kind === 'knight' && f.alive && f.kn && f.kn.name === r[0]);
+    if (who) { speak(who, r[1], 3 + r[1].length * 0.03, true); w.gap = 4 + r[1].length * 0.035; } else w.gap = 0.2;
+  }
   function dismount(forced) { const mt = S && S.mount, K = api.K(); if (!mt || !mt.on) return false; mt.on = false; K.mounted = false; mt.horse = { x: K.x - 0.5, y: K.y + 0.3, dir: Math.cos(K.face) - Math.sin(K.face) < 0 ? -1 : 1 }; mt.left = api.F().filter(f => f.kind === 'knight' && f.kn && f.alive && !f.escort).map((f, i) => ({ x: f.x - 0.5, y: f.y + 0.35, dir: i & 1 ? 1 : -1, coat: mt.coats[f.slot % mt.coats.length] }));
     for (const f of api.F()) if (f === K || f.kind === 'knight') f.p.z = 0; api.swap(weapon); api.dust(K.x, K.y, 6); api.pop(K, forced ? 'down, and armed' : 'on foot', 'info'); swapBtn(); return true; }
   function mountUp() { const mt = S && S.mount, K = api.K(); if (!mt || mt.on || !mt.horse || !K.alive) return false; if (api.F().some(f => f.team === 1 && f.alive && !f.sleep && !f.flee && Math.hypot(f.x - K.x, f.y - K.y) < 5)) { api.pop(K, 'not with them so close', 'info'); return true; } mt.on = true; K.mounted = true; K.x = mt.horse.x + 0.5; K.y = mt.horse.y - 0.3; mt.horse = null; mt.left = []; api.swap('ride'); api.pop(K, 'mounted', 'good'); swapBtn(); return true; }

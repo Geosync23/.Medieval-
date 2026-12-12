@@ -114,6 +114,7 @@ const { chromium } = require('playwright');
     await play('ev_supper3', 3, 'supper', { event: true });
     await play('ev_cider16', 16, 'cider', { event: true });
     await play('ev_garden18', 18, 'garden', { event: true });
+    await play('ev_tourney10', 10, 'tourney', { event: true });
     // every event: dressed in its place, nobody missing, no way in shut by the dressing
     if (!ONLY) for (const ev of await p.evaluate(() => Stories.EVENTS.map(e => ({ id: e.id, area: e.area, day: e.day, n: e.cast.length })))) { await p.evaluate(() => Stories.cancel()); await enter(ev.area); await clearAll();
       const r = await p.evaluate(ev => { Game.S.day = ev.day; const e = Stories.EVENTS.find(x => x.id === ev.id), K = Castle.api.K(), n = Castle.api.nearest(e.at[0] + 7, e.at[1] + 7, e.at[2] || 0, 4) || Castle.api.nearest(e.at[0] - 7, e.at[1], e.at[2] || 0, 4); if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; } Stories.run(ev.id, () => {}); for (let i = 0; i < 3; i++) __cs.update(1 / 30); __cs.draw(); const a = Stories.armed(), t = Stories.target(); const fp = t && (Castle.api.findPath(K.x, K.y, t.x, t.y) || Castle.api.cur().portals.some(q => { const m = Castle.api.nearest(q.ex === undefined ? q.x : q.ex, q.ey === undefined ? q.y : q.ey, q.z || 0, 2); return m && Castle.api.findPath(m[0], m[1], t.x, t.y); })); return { a, path: !!fp || !t }; }, ev);

@@ -77,6 +77,8 @@ const Prep = (function () {
     P = { mission: id, step: 'armoury', weapons: Squad.carried(), party: [], mounted: Squad.mounted(Game.missionPage ? Game.missionPage(id) : id), done: done || null,
       solo: !!(m && m.solo), fixed: m && m.with ? m.with.slice() : d1 ? ['bryn'] : null, prince: !!(m && m.prince) };
     P.maxN = P.solo ? 0 : P.prince ? Math.min(2, Squad.max()) : Squad.max(); if (P.fixed) P.party = P.fixed.filter(k => Squad.get(k)); else P.party = Squad.picked().filter(k => Squad.fit().some(r => r.id === k)).slice(0, P.maxN);
+    // the knight the story sends today (story_rides.js) is in the party to begin with; the player may still change it
+    try { if (!P.fixed && P.maxN > 0 && typeof Rides !== 'undefined' && Rides.lead) { const ln = Rides.lead(S().day), r = ln && Squad.fit().find(q => q.name === ln); if (r && P.party.indexOf(r.id) < 0) { P.party.unshift(r.id); P.party = P.party.slice(0, P.maxN); } } } catch (e) { console.error(e); }
     if (!P.weapons.length) P.weapons = Squad.arms().slice(0, 1);
     S().squad.prep = { mission: id, step: 'armoury' }; Game.save(); stageArmoury();
     toast('Arm yourself', 'To the armoury, in the barracks across the bailey: weapons off the wall, and who rides with you.');

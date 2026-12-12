@@ -185,7 +185,9 @@ const Stories = (function () {
     if (K.p.sit && A.kseat) { const P = A.kseat, n = api().nearest(P.ax === undefined ? P.x : P.ax, P.ay === undefined ? P.y : P.ay, P.z, 1.9); K.p.sit = false; if (n) { K.x = n[0]; K.y = n[1]; K.z = n[2]; } }
     A.walk = null; for (const m of A.guests) m.p.moving = false; K.p.moving = false; leaveBtn(false);
     if (ok !== false) { q.done[s.id] = day; if (s.arc) q.last[s.arc] = day; Game.choose({ fx: s.fx || (A.ev ? { spirits: 4, commons: 1, xp: 5 } : { spirits: 2, xp: 3 }), flags: ['st_' + s.id].concat(s.flags || []) });
-      const a = s.arc && ARCS[s.arc]; if (a && a.sits.every(x => q.done[x.id])) S().flags['arc_' + a.id] = true; if (A.ev) S().seen['sev:' + s.id] = day; Game.save(); }
+      const a = s.arc && ARCS[s.arc]; if (a && a.sits.every(x => q.done[x.id])) S().flags['arc_' + a.id] = true;
+      // a personal thread that this arc tells (Refit.COVERED: thread key → arc) is heard as the arc is heard, so it is not offered twice
+      try { if (a && typeof Refit !== 'undefined' && Refit.COVERED) for (const k in Refit.COVERED) if (Refit.COVERED[k] === a.id) { S().flags['tv_' + k + '_' + a.sits.indexOf(s)] = 1; if (S().flags['arc_' + a.id]) S().flags['th_' + k] = 1; } } catch (e) { console.error(e); } if (A.ev) S().seen['sev:' + s.id] = day; Game.save(); }
     unstage(true); ARM = null; UI.hud(); if (s.then && ok !== false) try { s.then(); } catch (e) { console.error(e); }
     if (s.mini && ok !== false && typeof Minis !== 'undefined' && Minis.run) { try { Minis.run(s.mini, () => { if (A.done) A.done(true); }); return; } catch (e) { console.error(e); } }
     if (A.done) A.done(ok !== false);
@@ -309,7 +311,7 @@ const Stories = (function () {
   }
   function talkOf(id, rows) { if (!rows || !rows.length) return null; const def = sceneOf(id, rows.filter(r => alive(r.who, S().day)), null);
     def.play = done => { if (!api() || !api().cur()) return UI.scene(null, done, def); const g = gather(rows, done), d2 = sceneOf(id, rows.filter(r => alive(r.who, S().day)), g.figs); return UI.scene(null, g.end, d2); }; return def; }
-  const rideOf = day => RIDE[day] || null;
+  const rideOf = day => { try { if (typeof Rides !== 'undefined' && Rides.missionFor) return Rides.missionFor(day) || null; } catch (e) { } return RIDE[day] || null; };      // the rides file knows the day's ride; the table here is only the fallback
   function brief(day, mission) { day = day || S().day; if (day === 1 && !mission) return null; const id = mission || RIDE[day], b = id && BRIEF[id]; return b ? talkOf('brief:' + id, b.rows) : null; }
   function debrief(day, result, mission) { day = day || S().day; if (day === 1 && !mission) return null; const id = mission || RIDE[day], b = id && DEBRIEF[id]; if (!b) return null; const bad = result === 'fail' || result === false || (result && result.outcome === 'fail'); return talkOf('debrief:' + id, bad && b.failRows.length ? b.failRows : b.rows); }
   const council = n => COUNCIL[n] ? talkOf('council' + n, COUNCIL[n].rows) : null, aftermath = n => COUNCIL[n] ? talkOf('after' + n, COUNCIL[n].afterRows) : null;

@@ -98,6 +98,7 @@
 <script src="js/game_data.js"></script>
 <script src="js/game_story.js"></script>
 <script src="js/game_squad.js"></script>
+<script src="js/story_rides.js"></script>
 <script src="js/adventure.js"></script>
 <script>/* launched from the king's day: only the weapons he has learned, and a way home */
 if (window.Game) { Game.S.learned.forEach(function (n) { if (Adventure.learned.indexOf(n) < 0) Adventure.learned.push(n); }); Game.leaveAdventure = function () { location.href = 'king.html#bailey'; }; var _id = (location.hash || '').slice(1); if (Game.S.open.some(function (m) { return Game.missionPage(m) === _id || m === _id; })) Adventure.unlocked = Game.S.learned.slice();

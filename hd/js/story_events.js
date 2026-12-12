@@ -144,7 +144,10 @@ Wi: I am sent for two hundred eggs, Your Grace. The egg wife says there are two 
 Wi: I have not said. I do not know how to say it to a grown person. ...Would you stand there while I do?` },
     ] });
 
+  Stories.extra('Ser Lambert Vane', { role: 'knight', top: 0x7a2a2a, job: 'a knight of the eastern marches' }); Stories.WHO.Vane = 'Ser Lambert Vane';
   ev({ id: 'ev_tourney10', day: 10, period: 'freeB', title: 'The knights’ tourney', blurb: 'The household knights break blunted lances in the bailey. Ser Isolde has drawn Ser Bryn, and is delighted.', area: 'bailey', at: [64, 34.4, 0], ring: 3.4, crowd: 6,
+    // Ser Lambert Vane's challenge (the mission matter-of-honour) is the centre of the day: taking it up opens the ride
+    then: () => { const S = Game.S; if (S.flags.honour_taken && !S.missions['matter-of-honour']) Game.choose({ mission: 'matter-of-honour' }); },
     dress: [['pole', 59.6, 32.6, 2.6], ['pole', 68.6, 32.6, 2.6], ['bunting', 59.6, 32.6, 68.6, 32.6, 2.5], ['pole', 59.6, 36.6, 2.6], ['pole', 68.6, 36.6, 2.6], ['bunting', 59.6, 36.6, 68.6, 36.6, 2.5], ['bench', 61, 37.2, 2.6, 0.4], ['bench', 64.6, 37.2, 2.6, 0.4], ['stage', 62.6, 31.2, 3, 0.9]],
     open: `
 Ro!: Ser Isolde Marrin, of Fenwick! Against Ser Bryn Oakes, captain of the guard, who has asked me to say that he does not approve!`,
@@ -156,6 +159,10 @@ I: If I unhorse him, may I have the afternoon off? I shall need it. To run.` },
 B: She drops her point on the left. I have told her for two years. Today I am going to show her why, in front of the town.
 > wry | And if she has mended it? | B: Then I shall be on my back in the straw, sire, and prouder than I shall let on.
 > warm | Mind your knee. | B: Hm. My knee and I have an arrangement. It complains tomorrow.` },
+      { who: 'Ser Lambert Vane', lines: `
+Vane: Ser Lambert Vane, of the eastern marches. They say this king fights his own battles. I say a king should prove it. One pass, blunted, before the town.
+> soldierly | Fetch me a lance, Ser Lambert. | G!: HA! I have one READY! I made THREE! I had a FEELING! | !honour_taken
+> wry | Ask me again when my knights have finished embarrassing each other. | Vane: I shall, sire. I am a patient man. It is my only fault.` },
       { who: 'Ser Corwin Hale', lines: `
 Co: I am not riding, sire. I am a bowman. I am keeping the book. Three to one on the captain. Garrick has bet a hammer on the girl.` },
       { who: 'Hale Garrick', lines: `
