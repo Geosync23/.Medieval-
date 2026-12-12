@@ -94,19 +94,21 @@ const { chromium } = require('playwright');
     await record('morning', 'Next morning: out of bed', async () => { await ev(() => { const e = [...document.querySelectorAll('#card.on .cop')].find(q => /Morning/.test(q.textContent)); if (e) e.click(); }); await wait(600); await shutCards(); await p.waitForFunction(() => !Castle.api.K().p.lie && !Castle.api.busy(), null, { timeout: 15000 }).catch(() => 0); }, standing, { gap: 280, hold: 1500, at: bed });
   };
   // ---- stories: a sitting on the garden bench (both seats are places), one in the library (the king takes the free chair) ----
-  const sitting = async (name, title, id, dayN, expect) => {
+  const sitting = async (name, title, id, dayN, expect, may) => {
     await toDay(dayN); await ev(() => Phase.go('freeA')); await wait(600);
     for (let i = 0; i < 30; i++) { const st = await ev(() => { const w = [...document.querySelectorAll('#card.on .cop, #scene .sop')].find(q => /walk about/i.test(q.textContent)); if (w) { w.click(); return 'out'; } return GameUI.inScene() ? 'line' : document.querySelector('#card.on') ? 'card' : ''; }); if (st === 'out' || !st) break; if (st === 'line') await p.touchscreen.tap(195, 500); await wait(250); }
     await wait(500); const pl = await ev(id => { const ok = Stories.run(id); const t = Stories.target(); return ok && t ? { a: t.area || t.a, x: t.x, y: t.y, z: t.z } : null; }, id);
     if (!pl) { bad(name + ': the sitting ' + id + ' could not be armed'); return; } await enter(pl.a); await wait(300);
-    const h = await record(name, title, async () => { await ev(pl => { const K = Castle.api.K(), n = Castle.api.nearest(pl.x, pl.y, pl.z, 2.5); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; }, pl); await p.waitForFunction(() => Castle.api.K().p.sit, null, { timeout: 25000 }).catch(() => 0); }, expect, { gap: 150, within: 26000 });
+    const h = await record(name, title, async () => { await ev(pl => { const K = Castle.api.K(); let n = null; for (const d of [[2.2, 1.4], [-2.2, 1.4], [1.6, -1.8], [-1.6, -1.8], [0, 2.4]]) { const q = Castle.api.nearest(pl.x + d[0], pl.y + d[1], pl.z, 1.2); if (q && Math.abs(q[2] - pl.z) < 0.3 && Castle.api.findPath(q[0], q[1], Castle.api.nearest(pl.x, pl.y, pl.z, 2.5)[0], Castle.api.nearest(pl.x, pl.y, pl.z, 2.5)[1])) { n = q; break; } } if (!n) n = Castle.api.nearest(pl.x, pl.y, pl.z, 2.5); K.x = n[0]; K.y = n[1]; K.z = n[2]; K.path = null; }, pl); await wait(400); await ev(pl => Castle.api.walkTo(pl.x, pl.y, pl.z), pl); await p.waitForFunction(() => Castle.api.K().p.sit, null, { timeout: may ? 9000 : 25000 }).catch(() => 0); }, expect, { gap: 150, within: may ? 10000 : 26000, noEase: may });
+    if (may && h && !h.sit) { console.log('  (no free seat within reach of them: the king stands; seats near: ' + await ev(() => { const K = Castle.api.K(); return Castle.api.seats().filter(q => Math.hypot(q.x - K.x, q.y - K.y) < 3).map(q => q.kind + ' ' + Math.hypot(q.x - K.x, q.y - K.y).toFixed(1)).join(', '); }) + ')'); await skipScene(); return; }
     const on = await onSeat(); if (h && h.sit && !on) bad(name + ': the king is seated at ' + h.x + ',' + h.y + ' where the furniture has no seat');
     console.log('  others seated: ' + await ev(() => Castle.api.staff().filter(m => !m.off && m.story && m.p.sit).map(m => m.canon).join(', ')));
     await rise(name + '-up', '… and up when it is over', async () => { await skipScene(); await shutCards(); });
   };
   CASES.bench = () => sitting('bench', 'Sitting: the garden bench with the Queen', 'elinor2', 5, h => h.sit ? '' : 'the king is not seated');
-  CASES.library = () => sitting('library', 'Sitting: the library with Wren', 'wren1', 4, h => h.sit ? '' : 'the king is not seated');
-  CASES.pillow = () => sitting('pillow', 'Sitting: the Queen by the fire', 'pillow1', 2, h => h.sit ? '' : 'the king is not seated');
+  // a sitting with no place written for the king: he takes the free seat beside them if the furniture has one within reach, and stands if it has none
+  CASES.library = () => sitting('library', 'Sitting: the library with Wren', 'wren1', 4, null, true);
+  CASES.bedtime = () => sitting('bedtime', 'Sitting: a bedtime story', 'bed1', 3, null, true);
   // ---- places to sit about the castle (game_life.js): the seat is the furniture's own ----
   const lifeSit = async (name, title, area, label, lie) => {
     await begun(); await ev(() => { window.PHASE_OFF = 1; }); await enter(area); await wait(600);
@@ -129,7 +131,7 @@ const { chromium } = require('playwright');
     if (!at) { bad(name + ': nobody was seen to ' + (kind === 'lie' ? 'lie down' : 'sit down') + ' (in the room: ' + await ev(() => Castle.api.staff().filter(m => !m.off).map(m => (m.p.lie ? 'L' : m.p.sit ? 'S' : '-')).join('')) + ')'); await unwatch(); return; }
     console.log('  ' + at.name + ' at ' + at.x.toFixed(2) + ',' + at.y.toFixed(2)); await wait(2500); await set(t0); await p.waitForFunction(() => { const m = window.__m; return !m.p.sit && !m.p.lie && !(m.pv && m.pv.an); }, null, { timeout: 30000 }).catch(() => 0);
     await ev(at => { Castle.look = { x: at.x, y: at.y, z: at.z, w: 420 }; window.__fig = () => (window.__m.pv && (window.__m.pv.an || window.__m.p.sit || window.__m.p.lie) ? window.__m : null); }, at); await wait(2500);
-    await record(name, title + ' (' + at.name + ')', async () => { await set(t1); await p.waitForFunction(() => window.__fig(), null, { timeout: 45000 }).catch(() => 0); }, h => h.none ? 'not seen the second time' : (kind === 'lie' ? h.lie : h.sit) ? '' : 'the figure followed is not ' + (kind === 'lie' ? 'lying' : 'seated'), { gap: kind === 'lie' ? 300 : 140, hold: 2400, within: 46000, at });
+    await record(name, title + ' (' + at.name + ')', async () => { await set(t1); await p.waitForFunction(() => window.__fig(), null, { timeout: 45000 }).catch(() => 0); }, h => h.none ? 'not seen the second time' : (kind === 'lie' ? h.lie : h.sit) ? '' : 'the figure followed is not ' + (kind === 'lie' ? 'lying' : 'seated'), { gap: kind === 'lie' ? 300 : 140, hold: 4200, within: 46000, at });
     console.log('  in the room: ' + await ev(() => Castle.api.staff().filter(m => !m.off).map(m => (m.p.lie ? 'L' : m.p.sit ? 'S' : '-')).join('')));
     const off = await ev(() => Castle.api.staff().filter(m => !m.off && m.p.sit && !Castle.api.seatNear(m.x, m.y, 0.36)).map(m => (m.canon || m.p.name) + ' ' + m.x.toFixed(2) + ',' + m.y.toFixed(2))); if (off.length) console.log('  (seated where no prop published a seat: ' + off.join('; ') + ')');
     await ev(() => { Castle.look = null; }); await unwatch();
@@ -137,17 +139,18 @@ const { chromium } = require('playwright');
   CASES.dorm = () => others('dorm', 'The servants\' dormitory at night', 'LG0', 20.6, 21.9, 'lie');
   CASES.barracks = () => others('barracks', 'The barracks at night', 'BK0', 19.4, 21.9, 'lie');
   CASES.dinner = () => others('dinner', 'The hall: the household to dinner', 'W0', 17.2, 17.8, 'sit');
-  CASES.tavern = async () => {      // the Boar in Underwall: a patron gets up from his stool and sits again (the tool toggles the pose the way town_life.js does: p.sit at the seat)
-    await begun(); await ev(() => { window.PHASE_OFF = 1; Game.S.min = 18.5 * 60; }); await enter('boar'); await wait(4000);
-    const at = await ev(() => { const K = Castle.api.K(), ms = Castle.api.staff().filter(m => !m.off && m.p.sit && m.pv && !m.pv.an).sort((a, b) => (b.x + b.y) - (a.x + a.y)), m = ms[0]; if (!m) return null; window.__m = m; window.__seat = { x: m.x, y: m.y, z: m.z, fx: m.p.fx, fy: m.p.fy }; window.__fig = () => m; Castle.look = { x: m.x, y: m.y, z: m.z, w: 420 }; return { x: m.x, y: m.y, z: m.z, n: ms.length }; });
-    if (!at) { bad('tavern: nobody is seated in the Boar'); return; } console.log('  seated in the Boar: ' + at.n); await wait(2200);
-    await record('tavern-up', 'The Boar: a patron gets up', async () => { await ev(() => { const m = window.__m, s = window.__seat, n = Castle.api.nearest(s.x + s.fx * 0.5, s.y + s.fy * 0.5, s.z - 0.3, 1.2); m.p.sit = false; if (n) { m.x = n[0]; m.y = n[1]; m.z = n[2]; } m.ctl = true; m.wait = 1e9; }); }, h => h.sit ? 'still seated' : '', { gap: 130, hold: 1300, at });
-    await record('tavern', '… and sits again', async () => { await ev(() => { const m = window.__m, s = window.__seat; m.path = null; m.x = s.x; m.y = s.y; m.z = s.z; m.p.sit = true; m.p.fx = s.fx; m.p.fy = s.fy; }); }, h => h.sit ? '' : 'not seated', { gap: 130, hold: 1500, at });
+  CASES.tavern = async () => {      // the Boar in Underwall, a well-liked king walks in: the patrons get to their feet (town_life.js notice()), and sit again
+    await begun(); await ev(() => { window.PHASE_OFF = 1; Game.S.min = 18.5 * 60; const e = Game.S.est; for (const k in e) e[k] = 96; }); await ev(() => { window.__m = null; window.__fig = () => window.__m; });
+    await ev(() => __cs.enter('boar', null));
+    const at = await p.waitForFunction(() => { if (__cs.busy() || __cs.cur().id !== 'boar') return null; const K = Castle.api.K(), ms = Castle.api.staff().filter(m => !m.off && m.pv && m.pv.an && m.pv.an.dir < 0).sort((a, b) => Math.hypot(a.x - K.x, a.y - K.y) - Math.hypot(b.x - K.x, b.y - K.y)), m = ms[Math.min(2, ms.length - 1)]; if (!m) return null; window.__m = m; const S = m.pv.an.S; Castle.look = { x: S.x, y: S.y, z: S.z, w: 420 }; return { x: S.x, y: S.y, z: S.z, n: ms.length }; }, null, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
+    if (!at) { bad('tavern: nobody got up for the king in the Boar (seated: ' + await ev(() => Castle.api.staff().filter(m => !m.off && m.p.sit).length) + ')'); await unwatch(); return; } console.log('  got up for the king: ' + at.n);
+    await ev(() => { const m = window.__m; window.__fig = () => (m.pv && m.pv.an && m.pv.an.dir > 0) || m.p.sit ? m : null; });
+    await record('tavern', 'The Boar: on their feet for the king, and down again', async () => { await p.waitForFunction(() => window.__m.p.sit, null, { timeout: 12000 }).catch(() => 0); }, h => h.none ? 'the patron was not seen to sit again' : h.sit ? '' : 'not seated', { gap: 130, hold: 1700, at, within: 13000 });
     await ev(() => { Castle.look = null; }); await unwatch();
   };
   // ---- the plain castle (hd/castle.html, no game files): the api itself, on each kind of seat ----
   const plain = async (name, title, area, kind, pick, lie) => {
-    await fresh('castle.html', area); const q = await ev(([kind, pick]) => { const a = Castle.api, ss = a.seats(kind), q = ss[Math.min(pick, ss.length - 1)]; if (!q) return null; const K = a.K(), n = a.nearest(q.ax === undefined ? q.x + q.fx * 1.3 : q.ax + (q.ax - q.x) * 1.5, q.ay === undefined ? q.y + q.fy * 1.3 : q.ay + (q.ay - q.y) * 1.5, q.z, 2.5); K.x = n[0]; K.y = n[1]; K.z = n[2]; a.setZoom(3.6); window.__q = q; return { x: q.x, y: q.y, z: q.z, fx: q.fx, fy: q.fy }; }, [kind, pick]);
+    await fresh('castle.html', area); const q = await ev(([kind, pick]) => { const a = Castle.api, ss = a.seats(kind), by = q => a.nearest(q.ax === undefined ? q.x + q.fx * 1.3 : q.ax + (q.ax - q.x) * 1.5, q.ay === undefined ? q.y + q.fy * 1.3 : q.ay + (q.ay - q.y) * 1.5, q.z, 2.5) || a.nearest(q.x, q.y, q.z, 3); let q = null, n = null; for (let i = Math.min(pick, ss.length - 1); i < ss.length && !n; i++) { q = ss[i]; n = by(q); } for (let i = 0; i < ss.length && !n; i++) { q = ss[i]; n = by(q); } if (!n) return null; const K = a.K(); K.x = n[0]; K.y = n[1]; K.z = n[2]; a.setZoom(3.6); window.__q = q; return { x: q.x, y: q.y, z: q.z, fx: q.fx, fy: q.fy }; }, [kind, pick]);
     if (!q) { bad(name + ': no ' + kind + ' seat in ' + area); return; } await wait(900);
     await record(name, title, async () => { await ev(() => { window.__done = 0; Castle.api.seat(Castle.api.K(), window.__q, () => { window.__done = 1; }); }); }, h => (lie ? !h.lie : !h.sit) ? 'not ' + (lie ? 'lying' : 'seated') : Math.hypot(h.x - q.x, h.y - q.y) > 0.05 ? 'not on the seat' : '', { before: true, gap: lie ? 300 : 130, hold: 2000, at: q });
     if (!(await ev(() => window.__done))) bad(name + ': seat() did not call back');

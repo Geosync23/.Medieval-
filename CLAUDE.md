@@ -306,3 +306,20 @@ no running clock, the player chooses only inside the two free periods. Day one i
   high table" button (`game_stories.js`).
 - `node tools/seat-check.js [outdir] [cases]`: each case forces the state, takes frames across the transition and asserts the pose;
   contact sheets in `previews/seats-*.png`. About ten minutes for all cases.
+
+## Update: the month through the phases (play-test notes)
+
+- `tools/phase-check.js [outdir] [days] key=value`: `mode=ff`, `lose=4,6` (rides lost), `loseBattle=3`, `load=save.json`, `pace=1`,
+  `shots=play-`, `plan='{...}'`; writes `save-d<N>.json` each morning. A whole month takes two runs (1 to 12, then 12 to 31 from the
+  save). Rides and battles are opened but their results are reported by the tool, not fought.
+- Court under the railroad: the day's written cases are always heard; follow-ups only fill up to four seats (`window.COURT_LONG = 1`
+  lifts it). Most follow-ups are therefore never heard: an open design question.
+- Laid-up companions: `Squad.laid(name, day)`; in bed all day (`GameStaff`), one line at the bedside, left out of sittings, events,
+  briefs and councils; everyone is healed on battle days.
+- `Minis.offers`: odd days in freeB, even days in freeA, all eight in turn; the chooser shows at most two standing activities.
+  `body.inmini` hides town bubbles and ambient lines while a picture is open.
+- Family supper on unwritten days is a bubble scene in `Life.supper()` (day 28 has a mourning version).
+- The ending is shown at the bedside on day 31 (`Phase.holdsEnding()` keeps `game_ending.js` from showing it earlier).
+- `Stories.clearSeats()` hides bystanders around staged figures; a tap on a heard guest passes to an unheard neighbour.
+- Known: an event guest is now and then out of the finger's reach in a full run; story text can contradict a lost ride or battle;
+  the red box piles up late in the month; the return from `war.html` into the debrief is untested.

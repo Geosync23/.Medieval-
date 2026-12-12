@@ -154,7 +154,7 @@ const Stories = (function () {
   }
   // nobody of the household's own timetable shares a seat or a flagstone with a staged figure: two in one chair put the wrong one under the finger
   function clearSeats() { if (!ARM || !ARM.staged || !api() || !api().cur()) return; const list = api().staff();
-    for (const m of list) { if (m.story || m.off) continue; if (ARM.guests.some(g => Math.hypot(g.x - m.x, g.y - m.y) < 0.55 && Math.abs(g.z - m.z) < 0.7)) { m.off = true; ARM.hidden.push(m); } } }
+    for (const m of list) { if (m.story || m.off) continue; if (ARM.guests.some(g => Math.hypot(g.x - m.x, g.y - m.y) < (ARM.ev && g.cast ? 1.0 : 0.55) && Math.abs(g.z - m.z) < 0.7)) { m.off = true; ARM.hidden.push(m); } } }      // (wider round an event's speakers: in the town a passer-by under the finger opens his own card, and the earlier listeners cannot be overruled from here)
   function unstage(walkOff) {
     if (!ARM) return; const list = ARM.list || [], K = api().K();
     for (const m of ARM.guests) { const i = list.indexOf(m), R = realOf(m.canon);
