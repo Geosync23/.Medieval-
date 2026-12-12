@@ -339,6 +339,11 @@ const Phase = (function () {
     UI.lines('ph_debrief', lines, then);
   }
   const remedy = () => { const p = P(), r = p.rode || {}; return S().day === 2 && r.mission === 'wrens-fever' && has('wren_remedy') && !UI.sceneSeen('wren_remedy') && !debriefers.length; };
+  // an event that is the evening's meal (the great supper of day 3, the kitchen wedding): it takes the place of the family table
+  const STOR = () => { try { return typeof Stories !== 'undefined' ? Stories : null; } catch (e) { return null; } };
+  function feastOf() { const st = STOR(), d = S().day; if (!st || !st.EVENTS) return null; const e = st.EVENTS.find(q => q.day === d && q.supper); if (!e) return null;
+    return { e, done: !!((S().stories || {}).done || {})[e.id], at: { a: e.area, x: e.at[0], y: e.at[1], z: e.at[2] || 0, r: 3, label: e.title } }; }
+  function feasted() { const p = P(); if (p.feast) return; p.feast = 1; S().today.meals = (S().today.meals || 0) + 1; Game.apply({ hunger: 45, spirits: 6 }); Game.save(); }
   const tonight = () => { const lf = LIFE(); try { return lf ? lf.tonight() : 'family'; } catch (e) { return 'family'; } };
   const supped = () => { const p = P(), lf = LIFE(); let s = false; try { s = !!(lf && lf.state().today.supper); } catch (e) { } return s || S().today.meals > (p.meals0 === undefined ? 99 : p.meals0); };
   const wakeDone = () => { const lf = LIFE(); try { return !lf || (lf.state().woke === S().day && !lf.morning); } catch (e) { return true; } };
@@ -357,7 +362,7 @@ const Phase = (function () {
       case 'prepare': { const pr = PREP(); let t = null; try { t = pr && pr.target ? pr.target() : null; } catch (e) { } return t ? { t: (p.mission ? title(p.mission) : 'The ride') + ' · ' + (t.label || 'make ready').toLowerCase(), to: norm(t) } : { t: p.battle ? 'Arming' : 'Making ready for the ride' }; }
       case 'ride': return p.battle ? { t: 'The Host is drawn up and wants its king · the bailey gate', to: 'gate' } : { t: (p.mission ? title(p.mission) : 'The ride') + ' · the horses are at the bailey gate', to: 'gate' };
       case 'debrief': return remedy() ? { t: 'Take it up to her yourself · the nursery, royal apartments', to: 'person:' + REED } : { t: 'Home' };
-      case 'supper': { const k = tonight(); return k === 'family' ? { t: 'Supper with the family · the solar, top of the great tower', to: 'supper' } : { t: (k === 'great' ? 'The great dinner' : 'Supper with the family') + ' · the high table, great hall', to: 'table' }; }
+      case 'supper': { const fe = feastOf(); if (fe && !fe.done) return { t: fe.e.title + ' · supper is there tonight', to: fe.at }; const k = tonight(); return k === 'family' ? { t: 'Supper with the family · the solar, top of the great tower', to: 'supper' } : { t: (k === 'great' ? 'The great dinner' : 'Supper with the family') + ' · the high table, great hall', to: 'table' }; }
       case 'sleep': return { t: 'To bed · the royal apartments, top of the north range', to: 'bed' };
     }
     return { t: name(p.id) };
@@ -391,7 +396,8 @@ const Phase = (function () {
         if (d === 1 && !gone()) return ask('breakfast', [[AMB, 'One thing before the eggs, sire. Every day in this keep has the same shape, and I keep it.'], [AMB, 'Breakfast with the family. Court. An hour that is yours. After noon, whatever wants a king on a horse.'], [AMB, 'Then home, another hour of your own, supper, and bed. Nothing begins until you say so.']]);
         return ask('breakfast'); }
       case 'breakfast': if (bfDone()) return ask('court'); return onArrive(now().to, () => { if (d === 1 && has('breakfast1')) UI.useSpot('sc:breakfast1'); else meal(); });
-      case 'court': if (s.today.court) return p.battle ? ask('prepare') : go('freeA'); return onArrive('throne', () => UI.useSpot('throne'));
+      case 'court': if (s.today.court) return p.battle ? ask('prepare') : go('freeA'); return onArrive('throne', () => { let c = null; try { c = p.battle && !p.done.council && STOR() && STOR().council ? STOR().council(p.battle) : null; } catch (e) { console.error(e); }
+          if (c && c.play) { p.done.council = 1; Game.save(); return c.play(() => UI.useSpot('throne')); } UI.useSpot('throne'); });      /* a battle morning: the captains speak first (Stories.council), then the sitting */
       case 'freeA': case 'freeB': case 'night': if (p.st === '' || p.st === 'present') return present(p.id); return;
       case 'brief': return runBrief();
       case 'prepare': {
@@ -402,7 +408,8 @@ const Phase = (function () {
         return done(); }
       case 'ride': return onArrive('gate', () => UI.useSpot('gate'));
       case 'debrief': if (p.done.debrief) return p.battle ? ask('supper') : go('freeB'); if (remedy()) return onArrive('person:' + REED, () => { p.st = 'asking'; UI.scene('wren_remedy', () => { p.done.debrief = 1; Game.save(); go('freeB'); }); }); return runDebrief();
-      case 'supper': if (supped()) return go('night'); return onArrive(now().to, () => UI.useSpot(tonight() === 'family' ? 'supper' : 'table'));
+      case 'supper': { const fe = feastOf(); if (fe && fe.done) { feasted(); return go('night'); } if (fe && !supped()) return onArrive(fe.at, () => { p.st = 'in'; STOR().run(fe.e.id, ok => { if (ok === false) { latch = false; return; } feasted(); if (P().id === 'supper') go('night'); }); }); }
+        if (supped()) return go('night'); return onArrive(now().to, () => UI.useSpot(tonight() === 'family' ? 'supper' : 'table'));
       case 'sleep': return onArrive('bed', () => UI.useSpot('bed'));
     }
   }
