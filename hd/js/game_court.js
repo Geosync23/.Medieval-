@@ -416,7 +416,7 @@ window.Court = (function () {
     const body = lines(c, g), hearing = async () => { over.length = 0; for (const ln of body) await say(ln);
       for (const a of adv) { if (!a || !a[1]) continue; const o = advO(a), f = o.mark; if (speech(o)) { over.push(o); continue; } if (f && !f.p.sit) f.stepT = 1; await say(o); if (f) f.stepT = 0; } };
     let advT = null, advF = null; const stopAdv = () => { clearTimeout(advT); advT = null; if (advF) advF.stepT = 0; advF = null; noBub(); },
-      turnAdv = k => { if (!over.length || !C.active) return; const o = over[k % over.length], t = speech(o); if (advF) advF.stepT = 0; advF = o.mark; if (advF && !advF.p.sit) advF.stepT = 1; if (t) bubble(o, t); L.advised = (L.advised || 0) + 1; advT = setTimeout(() => turnAdv(k + 1), 2400 + (t || '').length * 55); };
+      turnAdv = k => { if (!over.length || !C.active) return; if (k >= over.length && !window.COURT_ADVICE_LOOP) { if (advF) advF.stepT = 0; advF = null; noBub(); return; }      /* each adviser speaks once (COURT_ADVICE_LOOP = 1: they go round again, as before) */ const o = over[k % over.length], t = speech(o); if (advF) advF.stepT = 0; advF = o.mark; if (advF && !advF.p.sit) advF.stepT = 1; if (t) bubble(o, t); L.advised = (L.advised || 0) + 1; advT = setTimeout(() => turnAdv(k + 1), 2400 + (t || '').length * 55); };
     await hearing();
     let o = null; while (!o) {
       const ops = c.options.map(q => ({ t: q.t, off: hungry && q.tone === 'kind' && c.options.length > 2, note: hungry && q.tone === 'kind' && c.options.length > 2 ? 'too hungry to be patient' : (q.mission ? 'opens a mission' : ''), o: q }));

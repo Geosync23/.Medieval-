@@ -44,7 +44,7 @@ const GameUI = (function () {
     if (c.moved && c.moved.length) box.appendChild(el('div', 'cfx', c.moved.map(m => '<span class="' + (m[1] > 0 ? 'up' : 'dn') + '">' + esc(m[0]) + ' ' + (m[1] > 0 ? '&#9650;' : '&#9660;') + '</span>').join(' ')));
     const ops = el('div', 'cops' + (c.grid ? ' grid' : ''));
     for (const o of c.options || [{ t: 'Continue' }]) {
-      const b = el('button', 'cop' + (o.off ? ' off' : '') + (o.wide ? ' wide' : '') + (o.quiet ? ' quiet' : ''), esc(o.t) + (o.badge ? '<em>' + esc(o.badge) + '</em>' : '') + (o.note ? '<small>' + esc(o.note) + '</small>' : ''));
+      const b = el('button', 'cop' + (o.off ? ' off' : '') + (o.wide ? ' wide' : '') + (o.quiet ? ' quiet' : '') + (o.glow ? ' glow' : ''), esc(o.t) + (o.badge ? '<em>' + esc(o.badge) + '</em>' : '') + (o.note ? '<small>' + esc(o.note) + '</small>' : ''));
       if (!o.off) b.onclick = () => { if (ghost()) return; snd('click'); close(); if (o.on) o.on(); };
       ops.appendChild(b);
     }

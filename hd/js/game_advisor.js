@@ -221,9 +221,13 @@ const Advisor = (function () {
     else { const r = route(cur.id, [K.x, K.y, K.z], t.a, t.x === undefined ? null : [t.x, t.y, t.z || 0]); if (!r || !r.edges.length) { GD = null; lead_(null); say('There is no way there from here that I know of, sire, and I know all of them.'); return; }
       const e = r.edges[0], p = cur.portals.find(q => q.name === e.n && q.to === e.to) || cur.portals.find(q => q.to === e.to) || { x: e.t[0], y: e.t[1], z: e.t[2] };
       wp = { x: p.x, y: p.y, z: p.z, portal: true, label: p.label || aname(e.to), name: p.name || e.n, to: e.to, hops: r.edges.length }; }
-    GD.wp = wp; GD.pts = [];
-    const n = a.nearest(wp.x, wp.y, wp.z, 2.2), path = n && a.findPath(K.x, K.y, n[0], n[1]);
-    if (path) for (let i = 3; i < path.length - 1 && GD.pts.length < 14; i += 5) { const p = path[i], q = path[Math.min(path.length - 1, i + 2)], z = a.zAt(p[0], p[1]); if (z === z) GD.pts.push([p[0], p[1], z, q[0] - p[0], q[1] - p[1]]); }
+    GD.wp = wp; GD.pts = chev(wp);
+  }
+  // the gold chevrons on the floor: points along the walked path to the next door, stair or place
+  function chev(wp) {
+    const pts = []; try { const a = api(), K = a.K(), n = a.nearest(wp.x, wp.y, wp.z, 2.2), path = n && a.findPath(K.x, K.y, n[0], n[1]);
+      if (path) for (let i = 3; i < path.length - 1 && pts.length < 14; i += 5) { const p = path[i], q = path[Math.min(path.length - 1, i + 2)], z = a.zAt(p[0], p[1]); if (z === z) pts.push([p[0], p[1], z, q[0] - p[0], q[1] - p[1]]); } } catch (e) { }
+    return pts;
   }
   function arrived() { const g = GD; GD = null; lead_(null); for (const k of ['gmark', 'garrow']) $(k).style.display = 'none'; UI.snd('success'); const a = AD(), k = 'why:' + (g.t.label || g.t.a); if (!g.quiet) { if (g.t.why && a.told[k] !== S().day) { a.told[k] = S().day; say(g.t.why, { secs: 8 }); } else say(line('arrive')); } if (g.done) g.done(); UI.hud(); }
   let AW = null, awT = -9;
@@ -245,11 +249,11 @@ const Advisor = (function () {
   function drawGuide(time) {
     const mk = $('gmark'), ar = $('garrow'), hide = () => { if (mk.style.display !== 'none') mk.style.display = 'none'; if (ar.style.display !== 'none') ar.style.display = 'none'; };
     // with no guide running, the current objective is still pointed at: a marker over it, or an arrow at the edge of the screen
-    if (!GD) { if (time - awT > 0.5 || time < awT) { awT = time; AW = autoWp(); } } else AW = null;
+    if (!GD) { if (time - awT > 0.5 || time < awT) { awT = time; AW = autoWp(); if (AW) AW.pts = chev(AW); } } else AW = null;
     const W_ = GD ? GD.wp : AW; if (!W_ || UI.isOpen()) return hide();
     // chevrons on the floor, in the scene itself (depth-tested, so they pass behind walls and people)
     const ph = Math.floor(time * 5);
-    if (GD && A_.chevrons) GD.pts.forEach((p, i) => {   /* the chevrons on the floor are off by default (Advisor.chevrons = true brings them back) */ const sx = Math.round(E.sx(p[0], p[1])), sy = Math.round(E.sy(p[0], p[1], p[2])), dx = E.sx(p[0] + p[3], p[1] + p[4]) - E.sx(p[0], p[1]), dy = E.sy(p[0] + p[3], p[1] + p[4], p[2]) - E.sy(p[0], p[1], p[2]), dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, d = p[0] + p[1] + p[2] + 0.35, hot = ((i - ph) % 4 + 4) % 4 === 0, c = hot ? 0xfff0a0 : 0xf0c040;
+    if (A_.chevrons !== false && !window.NO_CHEVRONS) (W_.pts || []).forEach((p, i) => {   /* the chevrons on the floor, toward a guide's target or the strip's objective (Advisor.chevrons = false or window.NO_CHEVRONS = 1 takes them off) */ const sx = Math.round(E.sx(p[0], p[1])), sy = Math.round(E.sy(p[0], p[1], p[2])), dx = E.sx(p[0] + p[3], p[1] + p[4]) - E.sx(p[0], p[1]), dy = E.sy(p[0] + p[3], p[1] + p[4], p[2]) - E.sy(p[0], p[1], p[2]), dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, d = p[0] + p[1] + p[2] + 0.35, hot = ((i - ph) % 4 + 4) % 4 === 0, c = hot ? 0xfff0a0 : 0xf0c040;
       for (const sgn of [-1, 1]) for (let k = 0; k <= 16; k++) { const kk = k / 2, bx = sx + ux * 4 - ux * kk * 0.85 + sgn * -uy * kk * 0.8, by = sy + uy * 4 - uy * kk * 0.85 + sgn * ux * kk * 0.8;
         for (let w = -1; w <= 4; w++) { const qx = Math.round(bx - ux * w), qy = Math.round(by - uy * w), col = w < 0 || w > 3 ? 0x3a2608 : c; E.px(qx, qy, d, col); E.px(qx + 1, qy, d, col); } } });
     // the marker over the door or the place, or an arrow at the edge of the screen when it is out of sight
@@ -410,7 +414,7 @@ const Advisor = (function () {
     const ops = list.filter(q => q.id !== 'now').map(q => ({ t: typeof q.label === 'function' ? q.label() : q.label, note: typeof q.hint === 'function' ? q.hint() : q.hint, on: () => { try { q.open(); } catch (e) { console.error(e); } } }));
     UI.card({ kicker: 'Ambrose Thistlewood · the King\'s Chamberlain', title: 'The ledger', cls: 'ledger', grid: true,
       advice: [['Ambrose', first ? 'There. Four pages to start with. I have hidden the rest so as not to frighten you; they will turn up as you need them.' : line('hello')]],
-      options: [{ t: 'What\'s next?', note: n && n.t ? n.t.split(' · ')[0] : 'he leads the way', on }].concat(ops).concat([{ t: n && (n.to || n.act) ? 'Lead on, Ambrose' : 'That is all', wide: true, quiet: true, on }]) });
+      options: [{ t: 'What\'s next?', glow: first, note: n && n.t ? n.t.split(' · ')[0] : 'he leads the way', on }].concat(ops).concat([{ t: n && (n.to || n.act) ? 'Lead on, Ambrose' : 'That is all', wide: true, quiet: true, on }]) });
     UI.react('ledger', {});
   }
   const tick = v => v ? '✓ ' : '○ ';
