@@ -246,7 +246,8 @@ Castle.on = (k, fn) => { const prev = Castle.hooks[k]; Castle.hooks[k] = prev ? 
     return true;
   }
   function rise(m, done) {
-    const p = m.p, s = m.seated; if (!s && !p.sit && !p.lie) { if (done) done(); return false; }
+    const p = m.p; let s = m.seated; if (s && !p.sit && !p.lie) { m.seated = null; if (m !== K) m.fixed = s.fixed0; s = null; }      // (somebody else has already stood him up)
+    if (!s && !p.sit && !p.lie) { if (done) done(); return false; }
     let b; if (s) { b = nearest(s.back[0], s.back[1], s.back[2], 1.8); m.seated = null; if (m !== K) m.fixed = s.fixed0; } else { const S = m.pv && m.pv.seat; b = S && S.ap ? nearest(S.ap[0], S.ap[1], S.floor, 1.8) : nearest(m.x, m.y, m.z - 0.3, 1.8); }
     p.sit = false; p.lie = null; if (b) { m.x = b[0]; m.y = b[1]; m.z = b[2]; } if (m.poseCb) { const f = m.poseCb; m.poseCb = null; f(); } m.poseCb = done || null; return true;
   }
