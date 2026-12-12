@@ -237,3 +237,31 @@ as `index.html` together with the `js/` files it loads, keeping the `js/` folder
 - `node tools/day-one.js [outdir]` plays all of day 1 at 390x844 (taps for every button, line, tag and the whole court; walking
   between areas is fast-forwarded; the ride is played by a bot). About four minutes.
 - `const Life`, `const Drill` and the like are not `window` properties: test with `typeof Life !== 'undefined'`.
+
+## Update: the railroad (docs/DESIGN.md section 21 is the ruling; read it first)
+
+The owner changed the design: a **linear game in a castle you can walk about**. One thing at a time, the Chamberlain asks "ready?",
+no running clock, the player chooses only inside the two free periods. Day one is the template and must not change in feel.
+
+- `hd/js/game_phase.js` (`Phase`): the day as a row of phases (wake, breakfast, court, freeA, brief, prepare, ride, debrief, freeB,
+  supper, night, sleep; battle days 7/14/21/28 have their own row). The clock is set when a phase begins. `Phase.provide(fn(period,
+  day))` collects offers `{ id, tier, title, who, where, blurb, run(done) }` for the chooser (four shown); `Phase.brief` / `Phase.debrief`.
+  `window.PHASE_OFF = 1` restores the old free-roaming day (king-day.js, king-month.js, advisor-check.js, staff-check.js set it);
+  `window.CLOCK_RUNS = 1` restores time decay only. `tools/phase-check.js [outdir] [days]` plays days through the phases.
+- `hd/js/game_stories.js` (`Stories`) with `story_family.js`, `story_people.js`, `story_plots.js`, `story_events.js`, `story_main.js`,
+  `story_night.js`: sittings in arcs (family, people, side plots, activities), dressed events, councils of war. Format at the top of
+  game_stories.js. `tools/stories-check.js`.
+- `hd/js/story_rides.js` (`Rides`): one ride for every non-battle day (reason, brief, lines on the way, debrief); the one day-to-ride
+  table (`Rides.missionFor(day)`). `story_refit.js` (`Refit`): old threads converted to sittings. `docs/WRITING.md` is the stock-take.
+  `tools/rides-check.js`.
+- `hd/js/game_squad.js` (`Squad`): companions (laid up, never killed), weapon unlocks (`Squad.SCHEDULE`; day 1 is Greatsword and Ball
+  & chain). `hd/js/game_prep.js` (`Prep`): armoury, companions, horses, the assembled party at the gate; `Prep.arming` on battle days.
+  The barracks (`BK0`) is now dormitory, armoury and a full training hall. `tools/prep-check.js`.
+- **Lessons run inside king.html**: `window.COMBAT_HOST` (set by game_drill.js) hosts combat.js and adventure.js in the castle frame,
+  so king.html loads `adventure.js` and `combat.js`. The old `adventure.html#drill-<id>` pages are the fallback.
+- `hd/js/game_minis.js` (`Minis`): eight mini-games in a picture over the scene (never a full screen). `tools/minis-check.js`.
+- `audio.js`: 44 songs; `Snd.music('castle')` picks by day, rides and battles by the page's hash; the first ten are unchanged.
+- `war.js` / `war_ui.js`: after deployment the king walks the line (`ph === 'line'`), speaks, and gives the word (`War.toLine`,
+  `War.speak`, `War.begin`); `window.WAR_PLAIN = 1` keeps the old cards.
+- Published `js/` list must include: game_phase, game_stories, story_family, story_people, story_plots, story_events, story_main,
+  story_night, story_rides, story_refit, game_squad, game_prep, game_drill, game_minis, adventure, combat (king.html loads them all).
