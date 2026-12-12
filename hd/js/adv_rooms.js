@@ -214,11 +214,10 @@
     for (let i = 0; i < n - 1; i++) { const o = 0.12 + i * 0.24; if (ax === 'x') B.taper(x + 0.1, y + o, 0.31, 0.1, x + len - 0.1, y + o, 0.31, 0.075, 6, F.bark(0x5c4432)); else B.taper(x + o, y + 0.1, 0.31, 0.1, x + o, y + len - 0.1, 0.31, 0.075, 6, F.bark(0x5c4432)); } }
   function shot(x, y, n) { for (let l = 0; l < n; l++) for (let i = 0; i < n - l; i++) for (let j = 0; j < n - l; j++) E.blob([x + (i + l * 0.5) * 0.27, y + (j + l * 0.5) * 0.27, 0.13 + l * 0.2], 0.15, B.flora.boulderTex(40 + i * 3 + j + l * 7), { f: E.F_NOAO }); }
   // a great tree long down: the trunk along d, the root plate at one end, moss and fern on it
-  function windfall(x, y, len, r, sd) { const F = B.flora, bk = F.bark(0x6e5c4a), ux = 0.7071, uy = -0.7071, x1 = x + ux * len, y1 = y + uy * len, moss = T.leaves(T.pal(['#4a9a3c', '#5cae46', '#3c8a36']), null, 0);
-    B.taper(x, y, r * 0.9, r, x1, y1, r * 0.7, r * 0.55, 10, bk); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; B.taper(x, y, r * 0.9, r * 0.3, x - ux * 0.5 + Math.cos(a) * 0.2, y - uy * 0.5 + Math.sin(a) * 0.2, r * 0.9 + Math.sin(a * 1.7 + sd) * r * 1.4, 0.05, 5, bk, { noShadow: true }); }
+  function windfall(x, y, len, r, sd) { const F = B.flora, bk = F.bark(0x8e7a64), ux = 0.7071, uy = -0.7071, x1 = x + ux * len, y1 = y + uy * len, moss = T.leaves(T.pal(['#4a9a3c', '#5cae46', '#3c8a36']), null, 0);
+    K.hlog(x, y, r * 0.95, r, x1, y1, r * 0.75, r * 0.6, 10, bk); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; B.taper(x, y, r * 0.9, r * 0.3, x - ux * 0.5 + Math.cos(a) * 0.2, y - uy * 0.5 + Math.sin(a) * 0.2, r * 0.9 + Math.sin(a * 1.7 + sd) * r * 1.4, 0.05, 5, bk, { noShadow: true }); }
     E.blob([x - ux * 0.15, y - uy * 0.15, r * 0.9], r * 1.5, (a, b, c, d) => h2(c >> 1, d >> 1) < 0.16 ? 0x8a7a66 : mul(0x4a3a2c, 0.8 + h2(c, d) * 0.3), { seed: sd });      // the root plate, torn up, with pale roots in it
-    Q([x1 + 0.02, y1 + 0.02 - r * 0.55, r * 0.15], [0, r * 1.1, 0], [0, 0, r * 1.1], (s, t, q, a, b) => { const dd = Math.hypot(a - 0.5, b - 0.5); return dd > 0.5 ? -1 : dd > 0.42 ? 0x5a4a3a : mul(0xc9a878, (Math.floor(dd * 16) & 1) ? 0.84 : 1); }, { n: [0.7071, -0.7071, 0], cut: true, noShadow: true });
-    for (let i = 0; i < 9; i++) { const t = 0.12 + h2(sd, i) * 0.8; E.blob([x + ux * len * t, y + uy * len * t, r * 1.7 - t * r * 0.3], 0.16 + h2(sd + 1, i) * 0.14, moss, { seed: sd + i }); }
+    for (let i = 0; i < 9; i++) { const t = 0.12 + h2(sd, i) * 0.8; E.blob([x + ux * len * t, y + uy * len * t, r * 1.9 - t * r * 0.4], 0.16 + h2(sd + 1, i) * 0.14, moss, { seed: sd + i }); }
     B.taper(x + ux * len * 0.55, y + uy * len * 0.55, r * 1.3, 0.09, x + ux * len * 0.62 + 0.3, y + uy * len * 0.62 + 0.5, r * 1.3 + 1.1, 0.03, 5, bk, { noShadow: true }); F.fern(x + 0.5, y + 0.7, 0.8); F.fern(x1 + 0.2, y1 + 0.6, 0.7); F.mushroom(x + ux * 1.2 + 0.4, y + uy * 1.2 + 0.55, 1.3); }
   /* the countries */
   const GORSE = T.pal(['#e9c64c', '#f4e27a', '#d8b03a']), HEATHER = T.pal(['#9a5ea8', '#b070b8', '#7a4a8a', '#c08ac8']);
@@ -339,9 +338,9 @@
   /* past the old frame: old woodland at dusk.  Great trees close in on every side, one of them long down in the fern; the League's supply
    * carts are drawn up under the trees by the road in, with the shot for the engines stacked beside them; lanterns, and fireflies. */
   const parkWide = WIDE && Object.assign({ front: 16, back: 9, side: 8 }, DEEP, {
-    keep: (x, y, d, s, low) => !low && s > 68.6 && d > -13.6 && d < -2.6,      // no big timber in front of the fallen tree: it is there to be seen
+    keep: (x, y, d, s, low) => !low && s > 67.5 && d > -16 && d < -1,      // no big timber in front of the fallen tree: it is there to be seen
     after(c, S) { const F = B.flora, at = (d, s, h, fn) => { const w = W2(d, s); if (!S.tall(w[0], w[1], h) && c.locate(w[0], w[1])[3] > 1.6) fn(w[0], w[1]); };
-      at(-12.5, 69.6, 1.6, (x, y) => windfall(x, y, 6.4, 0.68, 5)); at(9.5, 71.5, 1.3, (x, y) => { for (let i = 0; i < 5; i++) K.rockBlob(x + h2(i, 51) * 2.2, y + h2(i, 52) * 1.6, 0.1, 0.4 + h2(i, 53) * 0.45, 60 + i, 0.85); F.fern(x + 0.6, y + 1.5, 0.9); F.fern(x + 2.0, y + 0.9, 0.8); });
+      at(-12.5, 69.6, 1.6, (x, y) => windfall(x, y, 6.0, 0.58, 5)); at(9.5, 71.5, 1.3, (x, y) => { for (let i = 0; i < 5; i++) K.rockBlob(x + h2(i, 51) * 2.2, y + h2(i, 52) * 1.6, 0.1, 0.4 + h2(i, 53) * 0.45, 60 + i, 0.85); F.fern(x + 0.6, y + 1.5, 0.9); F.fern(x + 2.0, y + 0.9, 0.8); });
       at(-3.4, 67.6, 1.2, (x, y) => shot(x, y, 3)); at(4.6, 68.4, 1.2, (x, y) => { shot(x, y, 3); shot(x + 1.3, y - 0.9, 2); });
       // the carts by the road in, north of it, and their lantern
       at(-21.5, 54.2, 2.2, (x, y) => { B.cart(x, y); B.cart(x - 2.3, y + 0.5); shot(x + 2.0, y - 0.3, 3); B.barrel(x + 0.4, y + 1.6); B.barrel(x + 1.0, y + 1.9); K.torch(x + 2.9, y + 1.2, 1.7, 5.5, 1.3); B.box(x + 2.86, y + 1.16, 0, 0.08, 0.08, 1.25, { side: T.flat(0x4a3626), noShadow: true }); });
@@ -373,7 +372,7 @@
       after(c, S) { const F = B.flora;
         for (let i = 0; i < 44; i++) { const d = i < 22 ? S.VD0 - 1 + i * 0.42 : 16.6 + (i - 22) * 0.42, p = W2(d + h2(i, 4), sd(d) + (i & 1 ? -0.3 : SW + 0.3)); K.rockBlob(p[0], p[1], 0.02, 0.14 + h2(i, 6) * 0.2, i + 30); if (i % 3 === 0) K.reeds(p[0] + 0.3, p[1] + 0.3, 0.6, 0.8, i); }
         for (const d of [-21.6, -19.2, 19.4, 22.8]) { const p = W2(d, sd(d) + 0.5 + h2(d | 0, 9) * (SW - 1.0)); K.rockBlob(p[0], p[1], 0.04, 0.3 + h2(d | 0, 7) * 0.16, 90 + (d | 0)); K.rockBlob(p[0] + 0.5, p[1] - 0.2, 0.02, 0.18, 95 + (d | 0)); }
-        { const p = W2(-23.2, sd(-23.2) - 1.3), bk = F.bark(0x4a372b), q = W2(-21.4, sd(-21.4) + SW + 1.6); B.taper(p[0], p[1], 0.5, 0.36, q[0], q[1], 0.62, 0.24, 9, bk); E.blob([p[0], p[1], 0.5], 0.62, (a, b, cc, dd) => mul(0x4a3a2c, 0.8 + h2(cc, dd) * 0.3), { seed: 4 });
+        { const p = W2(-23.2, sd(-23.2) - 1.3), bk = F.bark(0x4a372b), q = W2(-21.4, sd(-21.4) + SW + 1.6); K.hlog(p[0], p[1], 0.5, 0.4, q[0], q[1], 0.62, 0.3, 9, F.bark(0x66523e), { cap: K.heart }); E.blob([p[0], p[1], 0.5], 0.62, (a, b, cc, dd) => mul(0x4a3a2c, 0.8 + h2(cc, dd) * 0.3), { seed: 4 });
           for (let i = 0; i < 7; i++) { const t = 0.15 + i * 0.12; E.blob([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 0.9], 0.15 + h2(i, 3) * 0.1, T.leaves(T.pal(['#4a9a3c', '#5cae46', '#3c8a36']), null, 0), { seed: i }); } }
         { const p = W2(-7, 68.8); if (!S.tall(p[0], p[1], 1.6)) windfall(p[0], p[1], 4.4, 0.42, 11); const q = W2(6.5, 67.6); if (!S.tall(q[0], q[1], 1.4)) { for (let i = 0; i < 4; i++) K.rockBlob(q[0] + h2(i, 51) * 1.8, q[1] + h2(i, 52) * 1.4, 0.1, 0.36 + h2(i, 53) * 0.4, 70 + i, 0.85); for (let i = 0; i < 5; i++) F.glowshroom(q[0] + 0.3 + h2(i, 54) * 1.6, q[1] + 1.3 + h2(i, 55) * 0.6, 1.1); } }
         for (let i = 0; i < 80; i++) { const d = S.VD0 + h2(i, 61) * (S.VD1 - S.VD0), s = S.VS0 + 4 + h2(i, 62) * (S.VS1 - S.VS0 - 4), w = W2(d, s); if (S.edgeOf(d, s) > 0.05) B.flies.push([w[0], w[1], 0.5 + h2(i, 63) * 1.8, 100 + i]); }

@@ -76,6 +76,14 @@ const AdvZones = {};
     B.flames.push({ x, y, z, s: 0.9 }); E.addLight(x + 0.25, y + 0.25, z + 0.1, r || 6, [1.0, 0.62, 0.28], p || 1.5);
   }
   function post(x, y, h, r, c, point) { B.cyl(x, y, 0, r, h, 6, B.flora.bark(c), { top: T.flat(mul(c, 1.25)) }); if (point) B.cone(x, y, h, r, r * 2.2, 6, T.flat(mul(c, 1.15)), {}); }
+  // a log lying down: a round tube between two points (B.taper only makes upright ones: its rings are level).  o.cap(u, v): the sawn or broken end
+  function hlog(x0, y0, z0, r0, x1, y1, z1, r1, n, tex, o) { o = o || {}; const ax = x1 - x0, ay = y1 - y0, L = Math.hypot(ax, ay) || 1e-6, sx = -ay / L, sy = ax / L, st = TAU / n, len = Math.hypot(ax, ay, z1 - z0), seg = 2 * r0 * Math.sin(Math.PI / n);
+    const pt = (cx, cy, cz, r, a) => [cx + Math.cos(a) * sx * r, cy + Math.cos(a) * sy * r, cz + Math.sin(a) * r], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    for (let i = 0; i < n; i++) { const a = i * st, b = a + st, am = a + st / 2, nn = [Math.cos(am) * sx, Math.cos(am) * sy, Math.sin(am)], vis = nn[0] + nn[1] + nn[2] > -0.05; if (!vis && o.noShadow) continue;
+      const b0 = pt(x0, y0, z0, r0, a), b1 = pt(x0, y0, z0, r0, b), t0 = pt(x1, y1, z1, r1, a), t1 = pt(x1, y1, z1, r1, b), op = { P: o.P, n: vis ? nn : undefined, tri: true, shadowOnly: !vis, noShadow: o.noShadow };
+      Q(b0, sub(b1, b0), sub(t0, b0), (s, t, q, u, v) => tex((i + u) * seg, v * len, q, u, v), op); Q(t1, sub(t0, t1), sub(b1, t1), (s, t, q, u, v) => tex((i + 1 - u) * seg, (1 - v) * len, q, u, v), Object.assign({}, op)); }
+    if (o.cap) for (const [cx, cy, cz, r, sg] of [[x1, y1, z1, r1, 1], [x0, y0, z0, r0, -1]]) { if ((ax + ay) * sg < 0.05 * L) continue; Q([cx - sx * r, cy - sy * r, cz - r], [sx * 2 * r, sy * 2 * r, 0], [0, 0, 2 * r], (s, t, q, u, v) => Math.hypot(u - 0.5, v - 0.5) > 0.5 ? -1 : o.cap(u, v), { n: [ax / L * sg, ay / L * sg, 0], cut: true, noShadow: true }); } }
+  const heart = (u, v) => { const r = Math.hypot(u - 0.5, v - 0.5); return r > 0.44 ? 0x4a3a2c : mul(0xb08e62, 0.8 + (Math.floor(r * 14) & 1) * 0.16); };
   function rockBlob(x, y, z, r, sd, dark) { const tex = B.flora.boulderTex(sd); E.blob([x, y, z], r, dark ? (a, b, c, d) => mul(tex(a, b + 0.6, c, d), dark) : tex, { f: E.F_NOAO }); }
 
   // bedded, fractured rock: long runs of colour, broken bedding lines, vertical cracks that shift from bed to bed
@@ -860,7 +868,7 @@ const AdvZones = {};
   function spoil(x, y, r, h, tex, sd) { B.cone(x, y, 0, r, h, 9, tex, {}); for (let i = 0; i < 7; i++) { const a = h2(sd, i) * TAU, rr = r * (0.55 + h2(sd + 1, i) * 0.6); B.box(x + Math.cos(a) * rr - 0.12, y + Math.sin(a) * rr - 0.1, 0, 0.24 + h2(sd + 2, i) * 0.2, 0.2 + h2(sd + 3, i) * 0.16, 0.12 + h2(sd + 4, i) * 0.16, { side: tex, top: T.flat(0xc4beb0), noShadow: true }); } }
 
   // the helpers the dungeon pieces (adv_rooms.js) are built with
-  AdvZones.kit = { place, road, reeds, fence, hay, deadTree, cottage, pennon, tent, campfire, torch, post, rockBlob, strata, shelf, groundQuad, bandBounds, toWorld, locator, canvasTex, fall };
+  AdvZones.kit = { hlog, heart, place, road, reeds, fence, hay, deadTree, cottage, pennon, tent, campfire, torch, post, rockBlob, strata, shelf, groundQuad, bandBounds, toWorld, locator, canvasTex, fall };
 
   /* ---- 5. Thornby: a hamlet on the east road ---- */
   /* The surround: farmland in front (a pasture, a ploughed strip, wheat half cut and a green crop, parted by hedges, with a lane going
@@ -1157,7 +1165,7 @@ const AdvZones = {};
   /* ---- 12. Hart's Hollow: a glade, a cold fire, a way out the far side ---- */
   /* The surround: deep old wood.  More of the giants, a darker floor with few pools of light, fern, fungus and windfall; a spring pool
    * with its brook running away to the front, a fallen giant, the Hart Stone in its ring of pale caps. */
-  AdvZones.hollow = (function () { let TL = null; const gap = (x, y) => { const d = x - y, s = x + y; return s > 70 && ((d > 2.6 && d < 11.4) || (d > -12.8 && d < -6.6 && s > 72.5)); };      // no big timber in front of the pool or the fallen giant: a crown hides twenty feet of ground behind it
+  AdvZones.hollow = (function () { let TL = null; const gap = (x, y) => { const d = x - y, s = x + y; return s > 70 && ((d > 2.6 && d < 11.4) || (d > -16.5 && d < -4.6)); };      // no big timber in front of the pool or the fallen giant: a crown hides twenty feet of ground behind it
     const POND = W2(7, 70.5), pond = (x, y) => Math.hypot(x - POND[0], y - POND[1]) / (2.0 + T.fbm(x * 0.8, y * 0.8) * 0.9), brook = (x, y) => { const s = x + y; return s < 71 ? 9 : Math.abs(x - y - 7 - Math.sin((s - 71) * 0.45) * 1.6 - (s - 71) * 0.25); };
   return place({ id: 'hollow', name: 'Hart\'s Hollow', wall: 'INTO THE TREES', light: { amb: [0.4, 0.47, 0.53], sun: [1.0, 0.88, 0.55] },
     wide: { trees: 1500, low: 1300, dense: 1.15, hgt: f => f ? 9 : 9.5, keep: (x, y, d, s, low) => pond(x, y) < (low ? 1.05 : 1.5) || brook(x, y) < (low ? 0.5 : 1.0) || (!low && gap(x, y)),
@@ -1165,11 +1173,11 @@ const AdvZones = {};
       tree(x, y, t) { const g = 0.9 + t.k * 0.45; if (t.r < 0.7 || (t.front && TL.tall(x, y, g * 8.6))) return false; B.flora.giant(x, y, g); return true; },
       under(x, y, t, c) { const F = B.flora, r = t.r; if (r < 0.4) F.fern(x, y, 0.7 + r * 1.2); else if (r < 0.48) { F.mushroom(x, y, 1.3); F.mushroom(x + 0.2, y + 0.1, 0.9); F.mushroom(x - 0.1, y + 0.2, 1.1); } else if (r < 0.53) { F.glowshroom(x, y, 1.2); F.glowshroom(x + 0.16, y + 0.1, 0.9); if (c.night && t.i % 3 === 0) E.addLight(x, y, 0.4, 2.4, [0.3, 0.85, 0.8], 0.7); }
         else if (r < 0.57 && t.s < c.S1 + 2) F.log(x, y, 1.3 + r); else return false; return true; },
-      before(c, tl) { TL = tl; const F = B.flora, bk = F.bark(0x4a372b), moss = T.leaves(T.pal(['#4a7a3a', '#5a8a40', '#3e6a34']), null, 0);
+      before(c, tl) { TL = tl; const F = B.flora, bk = F.bark(0x66523e), moss = T.leaves(T.pal(['#4a8a3a', '#5e9a44', '#3e7a34']), null, 0);
         // a giant come down, long ago
-        { const o = W2(-13, 71.5), L = 6.4; if (!tl.tall(o[0] + 3, o[1], 1.6)) { for (let u = 0.5; u < L; u += 1.5) tl.clear(o[0] + u, o[1] + 0.5, 1.5); B.box(o[0], o[1], 0, L, 1.0, 0.9, { side: bk, top: bk, tx: (a, b, q, u, v) => { const r = Math.hypot(u - 0.5, v - 0.5); return r > 0.5 ? 0x3a2a20 : mul(0x9a7a52, 0.8 + (Math.floor(r * 14) & 1) * 0.16); } });
-            for (let i = 0; i < 16; i++) E.blob([o[0] + 0.3 + h2(i, 11) * (L - 0.6), o[1] + 0.2 + h2(i, 12) * 0.7, 0.9], 0.16 + h2(i, 13) * 0.14, moss, { seed: i }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; E.blob([o[0] - 0.1, o[1] + 0.5 + Math.cos(a) * 0.8, 0.6 + Math.sin(a) * 0.6], 0.3, () => 0x3e2e24, { seed: i }); }
-            for (let i = 0; i < 5; i++) F.mushroom(o[0] + 1 + i * 1.1, o[1] + 1.1, 1.2 + h2(i, 3)); F.fern(o[0] + 2.2, o[1] + 1.4, 1.2); F.fern(o[0] + 5, o[1] + 1.3, 1.0); B.taper(o[0] + 3.4, o[1] + 0.5, 0.8, 0.2, o[0] + 3.7, o[1] + 0.3, 2.3, 0.07, 6, bk); } }
+        { const o = W2(-13, 71.5), L = 6.4; if (!tl.tall(o[0] + 3, o[1], 1.6)) { for (let u = 0.5; u < L; u += 1.5) tl.clear(o[0] + u, o[1] + 0.5, 1.5); hlog(o[0], o[1] + 0.5, 0.6, 0.66, o[0] + L, o[1] + 0.5, 0.52, 0.5, 11, bk, { cap: heart });
+            for (let i = 0; i < 16; i++) E.blob([o[0] + 0.3 + h2(i, 11) * (L - 0.6), o[1] + 0.25 + h2(i, 12) * 0.5, 1.12], 0.16 + h2(i, 13) * 0.14, moss, { seed: i }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; E.blob([o[0] - 0.1, o[1] + 0.5 + Math.cos(a) * 0.8, 0.7 + Math.sin(a) * 0.6], 0.3, (p, q, ix, iy) => h2(ix >> 1, iy >> 1) < 0.14 ? 0x8a7a66 : 0x3e2e24, { seed: i }); }
+            for (let i = 0; i < 5; i++) F.mushroom(o[0] + 1 + i * 1.1, o[1] + 1.1, 1.2 + h2(i, 3)); F.fern(o[0] + 2.2, o[1] + 1.4, 1.2); F.fern(o[0] + 5, o[1] + 1.3, 1.0); B.taper(o[0] + 3.4, o[1] + 0.5, 1.0, 0.2, o[0] + 3.7, o[1] + 0.3, 2.5, 0.07, 6, bk); } }
         // the spring pool
         { tl.clear(POND[0], POND[1], 3.0); for (let i = 0; i < 9; i++) { const a = 2.2 + i * 0.42, x = POND[0] + Math.cos(a) * 2.6, y = POND[1] + Math.sin(a) * 2.6; if (i % 3 === 0) F.boulder(x, y, 0.32 + h2(i, 5) * 0.2); else F.fern(x, y, 0.9); } }
         // the Hart Stone
