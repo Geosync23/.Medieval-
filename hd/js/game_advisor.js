@@ -231,6 +231,20 @@ const Advisor = (function () {
   }
   function arrived() { const g = GD; GD = null; lead_(null); for (const k of ['gmark', 'garrow']) $(k).style.display = 'none'; UI.snd('success'); const a = AD(), k = 'why:' + (g.t.label || g.t.a); if (!g.quiet) { if (g.t.why && a.told[k] !== S().day) { a.told[k] = S().day; say(g.t.why, { secs: 8 }); } else say(line('arrive')); } if (g.done) g.done(); UI.hud(); }
   let AW = null, awT = -9;
+  // door by door: the marker stands in the next doorway on the walked path (the first narrow place between walls), not over a goal
+  // that lies beyond a wall. window.GUIDE_DIRECT = 1 keeps the marker on the goal itself, as before.
+  function nextDoor(w) {
+    try { const a = api(), K = a.K(), n = a.nearest(w.x, w.y, w.z, 2.2), p = n && a.findPath(K.x, K.y, n[0], n[1]); if (!p || p.length < 8) return null;
+      const shut = (x, y, z) => { const q = a.zAt(x, y); return q !== q || Math.abs(q - z) > 0.6; }, D = [0], N = [];
+      for (let i = 1; i < p.length; i++) D[i] = D[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      // narrow across x or across y (walls are square to the plan): 1 or 2, else 0
+      const gap = (q, z, dx, dy) => { let L = 0, R = 0; for (let r = 0.3; r <= 1.15; r += 0.2) { if (!L && shut(q[0] - dx * r, q[1] - dy * r, z)) L = r; if (!R && shut(q[0] + dx * r, q[1] + dy * r, z)) R = r; } return L && R && L + R < 1.9; };
+      for (let i = 0; i < p.length; i++) { const q = p[i], z = a.zAt(q[0], q[1]); N[i] = z !== z ? 0 : gap(q, z, 1, 0) ? 1 : gap(q, z, 0, 1) ? 2 : 0; }
+      // a short narrow run is a doorway (mark its middle); a long one is a passage (mark where it lets out)
+      const tot = D[p.length - 1]; for (let i = 0; i < p.length; i++) { if (!N[i]) continue; let e = i; while (e + 1 < p.length && N[e + 1] === N[i]) e++; const k = D[e] - D[i] < 1.6 ? (i + e) >> 1 : e; i = e;
+        if (D[k] < 0.9) continue; if (tot - D[k] < 1.5) break; const q = p[k]; return wayLead({ x: q[0], y: q[1], z: a.zAt(q[0], q[1]), step: true, portal: false, goal: w.goal, label: w.label }); }
+    } catch (e) { } return null;
+  }
   // the edge arrow points the way to walk (a few steps along the path), not straight through the walls
   function wayLead(w) {
     try { const a = api(), K = a.K(), n = a.nearest(w.x, w.y, w.z, 2.2), p = n && a.findPath(K.x, K.y, n[0], n[1]); if (!p || p.length < 2) return w;
@@ -249,16 +263,16 @@ const Advisor = (function () {
   function drawGuide(time) {
     const mk = $('gmark'), ar = $('garrow'), hide = () => { if (mk.style.display !== 'none') mk.style.display = 'none'; if (ar.style.display !== 'none') ar.style.display = 'none'; };
     // with no guide running, the current objective is still pointed at: a marker over it, or an arrow at the edge of the screen
-    if (!GD) { if (time - awT > 0.5 || time < awT) { awT = time; AW = autoWp(); if (AW) AW.pts = chev(AW); } } else AW = null;
-    const W_ = GD ? GD.wp : AW; if (!W_ || UI.isOpen()) return hide();
+    if (time - awT > 0.5 || time < awT) { if (GD) AW = null; else { awT = time; AW = autoWp(); if (AW) { AW.pts = chev(AW); AW.door = nextDoor(AW); } if (GD && GD.wp) GD.wp.door = nextDoor(GD.wp); } }
+    const W0 = GD ? GD.wp : AW, W_ = W0 && (window.GUIDE_DIRECT ? W0 : W0.door || W0); if (!W_ || UI.isOpen()) return hide();
     // chevrons on the floor, in the scene itself (depth-tested, so they pass behind walls and people)
     const ph = Math.floor(time * 5);
-    if (A_.chevrons !== false && !window.NO_CHEVRONS) (W_.pts || []).forEach((p, i) => {   /* the chevrons on the floor, toward a guide's target or the strip's objective (Advisor.chevrons = false or window.NO_CHEVRONS = 1 takes them off) */ const sx = Math.round(E.sx(p[0], p[1])), sy = Math.round(E.sy(p[0], p[1], p[2])), dx = E.sx(p[0] + p[3], p[1] + p[4]) - E.sx(p[0], p[1]), dy = E.sy(p[0] + p[3], p[1] + p[4], p[2]) - E.sy(p[0], p[1], p[2]), dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, d = p[0] + p[1] + p[2] + 0.35, hot = ((i - ph) % 4 + 4) % 4 === 0, c = hot ? 0xfff0a0 : 0xf0c040;
+    if ((A_.chevrons === true || window.CHEVRONS) && !window.NO_CHEVRONS) ((W0 || W_).pts || []).forEach((p, i) => {   /* the chevrons on the floor, are off again: the marker goes door by door instead (Advisor.chevrons = true or window.CHEVRONS = 1 brings them back) */ const sx = Math.round(E.sx(p[0], p[1])), sy = Math.round(E.sy(p[0], p[1], p[2])), dx = E.sx(p[0] + p[3], p[1] + p[4]) - E.sx(p[0], p[1]), dy = E.sy(p[0] + p[3], p[1] + p[4], p[2]) - E.sy(p[0], p[1], p[2]), dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, d = p[0] + p[1] + p[2] + 0.35, hot = ((i - ph) % 4 + 4) % 4 === 0, c = hot ? 0xfff0a0 : 0xf0c040;
       for (const sgn of [-1, 1]) for (let k = 0; k <= 16; k++) { const kk = k / 2, bx = sx + ux * 4 - ux * kk * 0.85 + sgn * -uy * kk * 0.8, by = sy + uy * 4 - uy * kk * 0.85 + sgn * ux * kk * 0.8;
         for (let w = -1; w <= 4; w++) { const qx = Math.round(bx - ux * w), qy = Math.round(by - uy * w), col = w < 0 || w > 3 ? 0x3a2608 : c; E.px(qx, qy, d, col); E.px(qx + 1, qy, d, col); } } });
     // the marker over the door or the place, or an arrow at the edge of the screen when it is out of sight
-    const w = W_, TL = (GD ? GD.t.label : w.goal) || '', s = api().toScreen(w.x, w.y, w.z + 2.75), top = $('hud').offsetHeight + 14, on = s[0] > 30 && s[0] < innerWidth - 30 && s[1] > top + 30 && s[1] < innerHeight - 100;
-    if (on) { ar.style.display = 'none'; mk.style.display = 'block'; mk.style.left = Math.max((mk.offsetWidth || 120) / 2 + 6, Math.min(innerWidth - (mk.offsetWidth || 120) / 2 - 6, s[0])) + 'px'; mk.style.top = (s[1] + Math.sin(time * 4) * 4) + 'px'; const txt = w.portal ? (w.label || 'This way') : TL; if (mk.firstChild.textContent !== txt) mk.firstChild.textContent = txt; mk.firstChild.style.display = txt ? '' : 'none'; }
+    const w = W_, TL = (GD ? GD.t.label : w.goal) || '', s = api().toScreen(w.x, w.y, w.z + (w.step ? 0.9 : 2.75)), top = $('hud').offsetHeight + 14, on = s[0] > 30 && s[0] < innerWidth - 30 && s[1] > top + 30 && s[1] < innerHeight - 100;
+    if (on) { ar.style.display = 'none'; mk.style.display = 'block'; mk.style.left = Math.max((mk.offsetWidth || 120) / 2 + 6, Math.min(innerWidth - (mk.offsetWidth || 120) / 2 - 6, s[0])) + 'px'; mk.style.top = (s[1] + Math.sin(time * 4) * 4) + 'px'; const txt = w.step ? 'This way' : w.portal ? (w.label || 'This way') : TL; if (mk.firstChild.textContent !== txt) mk.firstChild.textContent = txt; mk.firstChild.style.display = txt ? '' : 'none'; }
     else { mk.style.display = 'none'; ar.style.display = 'block'; const cx = innerWidth / 2, cy = (top + innerHeight - 90) / 2, kk = api().K(), ks = api().toScreen(kk.x, kk.y, kk.z + 1), vs = w.via ? api().toScreen(w.via[0], w.via[1], (w.via[2] || 0) + 1) : null, ang = vs && Math.hypot(vs[0] - ks[0], vs[1] - ks[1]) > 8 ? Math.atan2(vs[1] - ks[1], vs[0] - ks[0]) : Math.atan2(s[1] - cy, s[0] - cx), hw = (ar.offsetWidth || 120) / 2 + 6, x = Math.max(hw, Math.min(innerWidth - hw, s[0])), y = Math.max(top + 40, Math.min(innerHeight - 170, s[1])); ar.style.left = x + 'px'; ar.style.top = y + 'px'; ar.firstChild.style.transform = 'rotate(' + ang + 'rad)'; const txt = (w.portal && TL && w.label ? TL + ' · via ' + String(w.label).replace(/\s*[↑↓]/, '') : w.portal ? w.label : TL) || 'This way'; if (ar.lastChild.textContent !== txt) ar.lastChild.textContent = txt; }
   }
 
@@ -365,6 +379,8 @@ const Advisor = (function () {
   function dawn() { const a = AD(), s = S(); a.due = PH() ? 0 : s.day;      // (the morning word is a page of the ledger under the railroad, not a thing owed)
     a.obj = null; if (a.nm === undefined) { a.nm = Object.keys(s.missions).length; a.nb = [1, 2, 3, 4].filter(n => s.flags['battle' + n]).length; } if (s.day === 28 || (s.day % 7 === 6 && s.day < 28)) teach('battleeve'); stage(); company(); Game.save(); }
   const atDoor = () => S().day === 2 && !PH() && has('sickroom') && !UI.sceneSeen('sickroom') ? ['Alys', '"Your Grace. The Queen is in the nursery, and says will you come. It is the Princess Wren. Master Reed is with her."'] : (D.AFTER_AMBROSE || {}).morning && D.AFTER_AMBROSE.morning[S().day] && gone() ? [D.AFTER_AMBROSE.morning[S().day][0], '"' + D.AFTER_AMBROSE.morning[S().day][1] + '"'] : gone() ? ['Alys', '"The queen is in the solar, Your Grace, with the ledger and the day. She said to say there is no hurry."'] : AD().with ? ['Alys', '"Master Thistlewood is outside the door with the day, Your Grace. He has been there since five. He says he has not."'] : ['Alys', '"Master Thistlewood left the day on your table, Your Grace, and says the bell will fetch him."'];
+  // he speaks only to a king who has walked up to him: a short clear walk between them, not a wall (window.WORD_NEAR = 1: by distance alone, as before)
+  function facing(m) { if (window.WORD_NEAR) return true; try { const a = api(), K = a.K(); if (Math.abs((m.z || 0) - K.z) > 0.8) return false; const n = a.nearest(m.x, m.y, m.z, 1.2), p = n && a.findPath(K.x, K.y, n[0], n[1]); if (!p) return false; let d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return d < 3.2; } catch (e) { return true; } }
   function giveWord() {
     const s = S(), a = AD(), o = objective(), g = gone(); if (UI.isOpen()) return;
     if (o && o.goal && gscene(o) && !o.goal.person && !o.goal.area && !o.goal.spot && has(gscene(o))) { a.word = s.day; return UI.scene(gscene(o), () => { stage(); company(); if (s.day === 1) return; const n = now(); if (n.to) guide(n.to, { lead: true, quiet: true }); teach('walk'); }); }
@@ -513,7 +529,7 @@ const Advisor = (function () {
     const e = GameStaff.errand(AMB), m = him(), K = a.K();
     if (e && e.kind === 'adv' && e.zone && e.wait && privSaid !== e.zone && m) { privSaid = e.zone; if (!(ad.due === s.day && ad.word !== s.day)) say(line(e.zone.name === 'bath' ? 'bathwait' : 'bedwait')); } else if (e && !e.zone) privSaid = null;
     // the morning word, at the chamber door or at breakfast
-    if (!UI.isOpen() && !gone() && m && ad.with && ad.word !== s.day && (ad.due === s.day || (objective() || {}).id === 'd1_word') && Game.hour() < 11 && (a.cur().id === 'N2' || a.cur().id === 'W0') && !GameStaff.privy(K, a.cur().id) && dist(m) < 3) giveWord();
+    if (!UI.isOpen() && !gone() && m && ad.with && ad.word !== s.day && (ad.due === s.day || (objective() || {}).id === 'd1_word') && Game.hour() < 11 && (a.cur().id === 'N2' || a.cur().id === 'W0') && !GameStaff.privy(K, a.cur().id) && dist(m) < 2.2 && facing(m)) giveWord();
     if (!UI.isOpen() && gone() && ad.due === s.day && ad.word !== s.day && a.cur().id === 'N2' && Game.hour() < 8) giveWord();
     // a soft objective left alone for a while: he says so once, warmly, and lets it be
     const o = objective(); if (o && !GD && !UI.isOpen() && !PH()) { ad.objT = (ad.objT || 0) + 0.5; if (ad.objT > 150 && ad.told['w:' + o.id] !== s.day && beside()) { ad.told['w:' + o.id] = s.day; say(line('wander')); } }
@@ -630,7 +646,7 @@ const Advisor = (function () {
   } catch (e) { } }, 300);
 
   const A_ = { ready: true, jump, jumpTarget, _wp: () => autoWp(), AMB, add, open, summon, bell, say, note, teach, now, lead, guide, stopGuide, guideOn: () => !!GD, guideStep: () => GD && GD.wp ? Object.assign({ area: api().cur().id, target: GD.t.label || GD.t.a }, GD.wp) : null, route, resolve,
-    setWith, DAY1, restage: () => stage(), setKnights, withKing: () => !gone() && AD().with, knights: () => knightList().length, where: whereText, gone, isHim: m => !!(m && m.rost && m.rost.name === AMB), tapped, hud, dawn, atDoor, giveWord, resume, objective, sections: () => SEC, LINES, TEACH, state: AD, line };
+    setWith, DAY1, restage: () => stage(), setKnights, withKing: () => !gone() && AD().with, knights: () => knightList().length, where: whereText, gone, isHim: m => !!(m && m.rost && m.rost.name === AMB), tapped, hud, dawn, atDoor, giveWord, nextDoor, facing, resume, objective, sections: () => SEC, LINES, TEACH, state: AD, line };
   return A_;
 })();
 window.Advisor = Advisor;

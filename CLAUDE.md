@@ -394,3 +394,10 @@ no running clock, the player chooses only inside the two free periods. Day one i
   fast travel to the place the strip names, always offered (`window.JUMP_KNOWN = 1`: only into an area he has stood in, `Game.S.seen.been`, filled on every
   `enter`); a town destination jumps to the castle gate; never while a card, scene, court or preparation is up. He lands a step short and walks the last
   step, so the place opens as if he had walked. `window.NO_JUMP = 1` leaves it out.
+- **The way, door by door** (`game_advisor.js`): no arrows on the floor (`Advisor.chevrons = true` or `window.CHEVRONS = 1` brings the gold
+  chevrons back). The marker "This way" stands in the next doorway on the walked path (`nextDoor`: the first short narrow place between
+  walls, found on the nav grid; a long narrow run is a passage and is marked where it lets out), then the next, then the portal or the
+  place itself. `window.GUIDE_DIRECT = 1` keeps the marker on the goal. Rides have no guide. The Chamberlain's morning word and the
+  day-1 talk at the door start only with a short clear walk between him and the king (`facing`; `window.WORD_NEAR = 1`: by distance).
+- Court: advisers' bubbles over an open ruling are shown once each (`window.COURT_ADVICE_LOOP = 1` for the old round). On day 1 the
+  ledger's "What's next?" glows the first time (`glow: true` on a card option).
