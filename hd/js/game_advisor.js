@@ -233,7 +233,11 @@ const Advisor = (function () {
   let AW = null, awT = -9;
   // door by door: the marker stands in the next doorway on the walked path (the first narrow place between walls), not over a goal
   // that lies beyond a wall. window.GUIDE_DIRECT = 1 keeps the marker on the goal itself, as before.
-  function nextDoor(w) {
+  // the mark does not move on until he is clear of the doorway he is in: half a pace and more beyond its far side
+  let heldDoor = null;
+  function nextDoor(w) { const d = nextDoor0(w), h = heldDoor; try { const K = api().K(); if (h && h.a === api().cur().id && (!d || Math.hypot(d.x - h.x, d.y - h.y) > 0.5) && Math.hypot(K.x - h.x, K.y - h.y) < 0.62 && Math.abs(K.z - h.z) < 0.8) return h; } catch (e) { }
+    heldDoor = d; if (d) d.a = api().cur().id; return d; }
+  function nextDoor0(w) {
     try { const a = api(), K = a.K(), n = a.nearest(w.x, w.y, w.z, 2.2), p = n && a.findPath(K.x, K.y, n[0], n[1]); if (!p || p.length < 8) return null;
       const shut = (x, y, z) => { const q = a.zAt(x, y); return q !== q || Math.abs(q - z) > 0.6; }, D = [0], N = [];
       for (let i = 1; i < p.length; i++) D[i] = D[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
@@ -241,8 +245,8 @@ const Advisor = (function () {
       const gap = (q, z, dx, dy) => { let L = 0, R = 0; for (let r = 0.3; r <= 1.15; r += 0.2) { if (!L && shut(q[0] - dx * r, q[1] - dy * r, z)) L = r; if (!R && shut(q[0] + dx * r, q[1] + dy * r, z)) R = r; } return L && R && L + R < 1.9; };
       for (let i = 0; i < p.length; i++) { const q = p[i], z = a.zAt(q[0], q[1]); N[i] = z !== z ? 0 : gap(q, z, 1, 0) ? 1 : gap(q, z, 0, 1) ? 2 : 0; }
       // a short narrow run is a doorway (mark its middle); a long one is a passage (mark where it lets out)
-      const tot = D[p.length - 1]; for (let i = 0; i < p.length; i++) { if (!N[i]) continue; let e = i; while (e + 1 < p.length && N[e + 1] === N[i]) e++; const k = D[e] - D[i] < 1.6 ? (i + e) >> 1 : e; i = e;
-        if (D[k] < 0.9) continue; if (tot - D[k] < 1.5) break; const q = p[k]; return wayLead({ x: q[0], y: q[1], z: a.zAt(q[0], q[1]), step: true, portal: false, goal: w.goal, label: w.label }); }
+      const tot = D[p.length - 1]; for (let i = 0; i < p.length; i++) { if (!N[i]) continue; let e = i; while (e + 1 < p.length && N[e + 1] === N[i]) e++; const k = i === 0 || D[e] - D[i] >= 1.6 ? e : (i + e) >> 1; i = e;      /* standing in it (i === 0): the mark stays on its far side until he is through */
+        if (tot - D[k] < 1.5) break; const q = p[k]; return wayLead({ x: q[0], y: q[1], z: a.zAt(q[0], q[1]), step: true, portal: false, goal: w.goal, label: w.label }); }
     } catch (e) { } return null;
   }
   // the edge arrow points the way to walk (a few steps along the path), not straight through the walls
