@@ -235,7 +235,7 @@ const Advisor = (function () {
   // that lies beyond a wall. window.GUIDE_DIRECT = 1 keeps the marker on the goal itself, as before.
   // the mark does not move on until he is clear of the doorway he is in: half a pace and more beyond its far side
   let heldDoor = null;
-  function nextDoor(w) { const d = nextDoor0(w), h = heldDoor; try { const K = api().K(); if (h && h.a === api().cur().id && (!d || Math.hypot(d.x - h.x, d.y - h.y) > 0.5) && Math.hypot(K.x - h.x, K.y - h.y) < 0.62 && Math.abs(K.z - h.z) < 0.8) return h; } catch (e) { }
+  function nextDoor(w) { const d = nextDoor0(w), h = heldDoor; try { const K = api().K(); if (h && h.a === api().cur().id && (!d || Math.hypot(d.x - h.x, d.y - h.y) > 0.5) && Math.hypot(K.x - h.x, K.y - h.y) < 0.4 && Math.abs(K.z - h.z) < 0.8) return h; } catch (e) { }
     heldDoor = d; if (d) d.a = api().cur().id; return d; }
   function nextDoor0(w) {
     try { const a = api(), K = a.K(), n = a.nearest(w.x, w.y, w.z, 2.2), p = n && a.findPath(K.x, K.y, n[0], n[1]); if (!p || p.length < 8) return null;
