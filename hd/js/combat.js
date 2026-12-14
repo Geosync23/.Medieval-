@@ -258,6 +258,7 @@
   }
 
   /* ---------- the king, per control scheme ---------- */
+  const GSW = window.SWORD_LONG ? { r: 1.55, len: 1.5, held: 0 } : { r: 1.05, len: 0.9, held: 30 };
   const CUT = { wind: 0.1, reach: 1.3, arc: 1.9, dmg: 13, pd: 14, rec: 0.2, lunge: 0.35, sta: 11 }, LUNGE = { wind: 0.22, reach: 1.5, arc: 1.1, dmg: 28, pd: 34, rec: 0.42, lunge: 1.7, sta: 24 },
     FINISH = { wind: 0.16, reach: 1.5, arc: 2.7, dmg: 22, pd: 40, rec: 0.38, lunge: 0.5, sta: 14 }, AUTO = { wind: 0.16, reach: 1.3, arc: 1.9, dmg: 15, pd: 16, rec: 0.3, lunge: 0.2 }, DUEL = { wind: 0.2, reach: 1.3, arc: 1.6, dmg: 9, pd: 20, rec: 0.3, lunge: 0.15 };
   const JAB = { wind: 0.1, reach: 1.25, arc: 1.6, dmg: 7, pd: 8, rec: 0.25 }, BEAT = 0.6; let HM = { out: false }, HD = null, RH = null, FL = null, PR = [], HK = { out: false }, BW = { aim: null }, WH = null, PT = null, LD = { on: false };
@@ -557,6 +558,7 @@
       },
       drawTop() { for (const a of BW.fly) { const sp = Math.hypot(a.vx, a.vy), x1 = a.x - a.vx / sp * 0.5, y1 = a.y - a.vy / sp * 0.5; sline(Math.round(E.sx(x1, y1)), Math.round(E.sy(x1, y1, 0.9)), Math.round(E.sx(a.x, a.y)), Math.round(E.sy(a.x, a.y, 0.9)), a.x + a.y + 1.2, 0xe8dcc0, 0xa89a78, 2); } },
     },
+    // the greatsword is a big two-hander in the hand and no longer than that when it spins (window.SWORD_LONG = 1: the short sword that grew, as before)
     whirl: {
       id: 'whirl', name: 'Greatsword', tokens: 3, extra: 1, w: true, slide: 0.05, slam: true, title: 'Greatsword: spin up like a top',
       help: ['<b>Flick</b> to wind up a spin; every flick adds more (yellow bar) and shoves him that way', 'While he spins the blade <b>cuts everyone around him</b>, faster and harder the more spin he has', 'A spinning king <b>slides</b> and <b>bounces off rocks and the tree line</b> with a shockwave; <b>hold</b> to steer the slide', 'Spin bleeds away. Come down from a big spin and he is <b>dizzy</b> for a moment', 'Not spinning: <b>hold</b> to walk, <b>tap</b> for a plain cut'],
@@ -581,12 +583,12 @@
         const w = WH, sp = Math.abs(w.spin); w.spin *= Math.pow(0.62, dt); w.ang += w.spin * dt; w.peak = Math.max(w.peak, sp);
         if (sp >= 3 && K.state === 'idle') {
           K.noWeapon = true; K.face = w.ang; const cdn = Math.max(0.24, 2.2 / sp);
-          for (const o of F) if (o.team === 1 && o.alive && Math.hypot(o.x - K.x, o.y - K.y) < 1.55 + o.r && (w.hitAt.get(o) || -9) < time - cdn) { w.hitAt.set(o, time); hit(o, { x: K.x, y: K.y, team: 0 }, { dmg: 2 + sp * 0.7, pd: sp * 2.2, push: 2 + sp * 0.25 }); }
-          w.fxT -= dt; if (w.fxT <= 0) { w.fxT = 0.1; fx.push({ k: 'sw', x: K.x, y: K.y, face: w.ang - (w.spin > 0 ? 0.9 : -0.9), reach: 1.55, arc: 2.2, t: 0.05, life: 0.14, col: 0xffffff }); }
+          for (const o of F) if (o.team === 1 && o.alive && Math.hypot(o.x - K.x, o.y - K.y) < GSW.r + o.r && (w.hitAt.get(o) || -9) < time - cdn) { w.hitAt.set(o, time); hit(o, { x: K.x, y: K.y, team: 0 }, { dmg: 2 + sp * 0.7, pd: sp * 2.2, push: 2 + sp * 0.25 }); }
+          w.fxT -= dt; if (w.fxT <= 0) { w.fxT = 0.1; fx.push({ k: 'sw', x: K.x, y: K.y, face: w.ang - (w.spin > 0 ? 0.9 : -0.9), reach: GSW.r, arc: 2.2, t: 0.05, life: 0.14, col: 0xffffff }); }
         } else { K.noWeapon = false; if (w.peak > 10 && sp < 3 && K.state === 'idle') { stagger(K, 0.9); pop(K, 'dizzy', 'hurt'); } if (sp < 3) w.peak = 0; }
       },
       meter() { return Math.abs(WH.spin) / 16; },
-      drawTop() { if (Math.abs(WH.spin) < 3 || K.state !== 'idle') return; const tx = K.x + Math.cos(WH.ang) * 1.5, ty = K.y + Math.sin(WH.ang) * 1.5, d = Math.max(K.x + K.y, tx + ty) + 1.3; sline(Math.round(E.sx(K.x, K.y)), Math.round(E.sy(K.x, K.y, 0.8)), Math.round(E.sx(tx, ty)), Math.round(E.sy(tx, ty, 0.8)), d, 0xf4f6fa, 0xa8aebc, 3); },
+      drawTop() { if (Math.abs(WH.spin) < 3 || K.state !== 'idle') return; const tx = K.x + Math.cos(WH.ang) * GSW.len, ty = K.y + Math.sin(WH.ang) * GSW.len, d = Math.max(K.x + K.y, tx + ty) + 1.3; sline(Math.round(E.sx(K.x, K.y)), Math.round(E.sy(K.x, K.y, 0.8)), Math.round(E.sx(tx, ty)), Math.round(E.sy(tx, ty, 0.8)), d, 0xf4f6fa, 0xa8aebc, 3); },
     },
     pots: {
       id: 'pots', name: 'Fire pots', tokens: 3, extra: 1, w: true, slide: 0.05, slam: true, title: 'Fire pots: lob, wait, boom',
@@ -906,6 +908,11 @@
       const hx = sx + sg * Math.round(5 * sc), hy = sy - Math.round(13 * sc), L = (f.kind === 'brute' ? 17 : f.kind === 'king' ? 15 : 12) * (f.kind === 'brute' ? 1.1 : 1);
       const ex = hx + sg * Math.cos(a) * L, ey = hy - Math.sin(a) * L;
       if (f === K && K.noWeapon) { } else if (f === K && mode.id === 'moment') { const fxs = Math.cos(f.face) - Math.sin(f.face), fys = (Math.cos(f.face) + Math.sin(f.face)) * 0.5, n = Math.hypot(fxs, fys) || 1, tx = hx + fxs / n * 24, ty = hy + 3 + fys / n * 24; sline(hx - fxs / n * 9, hy + 3 - fys / n * 9, tx, ty, d, 0x9a7a50, 0x6a4c30, 2); rectS(Math.round(tx) - 1, Math.round(ty) - 1, 3, 3, d, 0xe4e8f0); rectS(Math.round(hx + fxs / n * 15), Math.round(hy + 1 + fys / n * 15), 3, 4, d, 0xb8323a); }
+      else if (f === K && mode.id === 'whirl' && GSW.held) {      // two hands on a long grip, a wide cross, a blade nearly his own height
+        const ca = sg * Math.cos(a), sa = -Math.sin(a), G = GSW.held, px = hx - ca * 5, py = hy - sa * 5;
+        sline(px, py, hx + ca * 3, hy + sa * 3, d, 0x6a4a2a, 0x4a3420, 2); rectS(Math.round(px) - 1, Math.round(py) - 1, 3, 3, d, 0xe8c84a);
+        sline(hx + ca * 3, hy + sa * 3, hx + ca * G, hy + sa * G, d, 0xe9edf4, 0xa8aebc, 3);
+        sline(hx + ca * 3 - sa * 4, hy + sa * 3 + ca * 4, hx + ca * 3 + sa * 4, hy + sa * 3 - ca * 4, d, 0xe8c84a, 0xb89428, 2); }
       else if (f.kind === 'king' && !MACE[mode.id]) { sline(hx, hy, ex, ey, d, 0xe4e8f0, 0xa8aebc, 2); rectS(Math.round(hx + sg * Math.cos(a) * 2 - 1), Math.round(hy - Math.sin(a) * 2 - 1), 3, 3, d, 0xe8c84a); }
       else if (f.kind === 'brute' || f.kind === 'king') { sline(hx, hy, ex, ey, d, 0x7a5636, 0x5a3e28, 3); rectS(Math.round(ex) - 2, Math.round(ey) - 2, 5, 5, d, 0x4a3424); rectS(Math.round(ex) - 1, Math.round(ey) - 1, 2, 2, d, 0x9aa0ac); }
       else { sline(hx, hy, ex, ey, d, 0x8a6a46, 0x6a4c30, 2); rectS(Math.round(hx + sg * Math.cos(a) * (L - 3)) - 1, Math.round(hy - Math.sin(a) * (L - 3)) - 2, 4, 4, d, 0xa8aeb8); }

@@ -401,3 +401,6 @@ no running clock, the player chooses only inside the two free periods. Day one i
   day-1 talk at the door start only with a short clear walk between him and the king (`facing`; `window.WORD_NEAR = 1`: by distance).
 - Court: advisers' bubbles over an open ruling are shown once each (`window.COURT_ADVICE_LOOP = 1` for the old round). On day 1 the
   ledger's "What's next?" glows the first time (`glow: true` on a card option).
+- **Greatsword** (`combat.js`, `GSW`): a two-hander nearly the king's height in the hand (long grip, wide cross), and the spinning blade
+  is no longer than that: drawn 0.9 units (was 1.5), hits within 1.05 (was 1.55). `window.SWORD_LONG = 1` keeps the old short sword
+  that grew. Still strong for the bot (grey-pack won in 24 s unhurt).
