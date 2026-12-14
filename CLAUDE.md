@@ -404,3 +404,8 @@ no running clock, the player chooses only inside the two free periods. Day one i
 - **Greatsword** (`combat.js`, `GSW`): a two-hander nearly the king's height in the hand (long grip, wide cross), and the spinning blade
   is no longer than that: drawn 0.9 units (was 1.5), hits within 1.05 (was 1.55). `window.SWORD_LONG = 1` keeps the old short sword
   that grew. Still strong for the bot (grey-pack won in 24 s unhurt).
+- **Android package** (`android/`: `AndroidManifest.xml`, `src/…/MainActivity.java`, `icon.py`, `build.sh`): a full-screen WebView around the
+  published pages (assets `index.html`, `king.html`, `war.html`, `adventure.html`, `js/`), no network, save in the WebView's local storage.
+  `android/build.sh <web dir> <keystore> <out.apk>` (aapt, javac, dalvik-exchange, zipalign, apksigner from Ubuntu's packages; Google's
+  download host is not reachable from the cloud sessions). **The signing keystore is never committed** (`android/.gitignore`); an update
+  installs over an older copy only if signed with the same keystore. Built and verified by the tools; not yet run on a device.
