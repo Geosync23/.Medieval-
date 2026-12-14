@@ -588,7 +588,13 @@
         } else { K.noWeapon = false; if (w.peak > 10 && sp < 3 && K.state === 'idle') { stagger(K, 0.9); pop(K, 'dizzy', 'hurt'); } if (sp < 3) w.peak = 0; }
       },
       meter() { return Math.abs(WH.spin) / 16; },
-      drawTop() { if (Math.abs(WH.spin) < 3 || K.state !== 'idle') return; const tx = K.x + Math.cos(WH.ang) * GSW.len, ty = K.y + Math.sin(WH.ang) * GSW.len, d = Math.max(K.x + K.y, tx + ty) + 1.3; sline(Math.round(E.sx(K.x, K.y)), Math.round(E.sy(K.x, K.y, 0.8)), Math.round(E.sx(tx, ty)), Math.round(E.sy(tx, ty, 0.8)), d, 0xf4f6fa, 0xa8aebc, 3); },
+      drawTop() { if (Math.abs(WH.spin) < 3 || K.state !== 'idle') return;
+        if (!GSW.held) { const tx = K.x + Math.cos(WH.ang) * GSW.len, ty = K.y + Math.sin(WH.ang) * GSW.len, d = Math.max(K.x + K.y, tx + ty) + 1.3; sline(Math.round(E.sx(K.x, K.y)), Math.round(E.sy(K.x, K.y, 0.8)), Math.round(E.sx(tx, ty)), Math.round(E.sy(tx, ty, 0.8)), d, 0xf4f6fa, 0xa8aebc, 3); return; }
+        // held out in both hands at the belt, arms reaching to the grip; it passes behind him on the far half of the turn
+        const c = Math.cos(WH.ang), sn = Math.sin(WH.ang), far = c + sn < 0, d = K.x + K.y + (far ? 0.55 : 1.3), P = (r, z) => [Math.round(E.sx(K.x + c * r, K.y + sn * r)), Math.round(E.sy(K.x + c * r, K.y + sn * r, z))];
+        const sh = P(0.02, 0.5), g0 = P(0.14, 0.42), g1 = P(0.3, 0.43), tip = P(GSW.len, 0.47), px = -sn * 0.11, py = c * 0.11, X = q => [Math.round(E.sx(K.x + c * 0.3 + px * q, K.y + sn * 0.3 + py * q)), Math.round(E.sy(K.x + c * 0.3 + px * q, K.y + sn * 0.3 + py * q, 0.43))], x0 = X(-1), x1 = X(1);
+        sline(sh[0] - 3, sh[1], g0[0], g0[1], d, 0x9aa0ac, 0x6a707c, 2); sline(sh[0] + 3, sh[1], g1[0], g1[1], d, 0x9aa0ac, 0x6a707c, 2);
+        sline(g0[0], g0[1], g1[0], g1[1], d, 0x6a4a2a, 0x4a3420, 2); sline(g1[0], g1[1], tip[0], tip[1], d, 0xf4f6fa, 0xa8aebc, 3); sline(x0[0], x0[1], x1[0], x1[1], d, 0xe8c84a, 0xb89428, 2); },
     },
     pots: {
       id: 'pots', name: 'Fire pots', tokens: 3, extra: 1, w: true, slide: 0.05, slam: true, title: 'Fire pots: lob, wait, boom',
